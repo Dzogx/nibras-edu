@@ -1,0 +1,214 @@
+"use client";
+
+import * as React from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ArrowRight, Rocket, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Stepper } from "@/components/ui/tabs";
+import { useWizardStore } from "@/stores/wizard";
+import { useToast } from "@/components/ui/toast";
+import { streamGeneration } from "@/lib/api-client";
+import { LessonMetaStep } from "./lesson-meta-step";
+import { ObjectivesStep, CompetencyStep } from "./steps-objectives-competency";
+import { StrategyStep } from "./strategy-step";
+import { GenerationProgress, type StageState } from "./generation-progress";
+import { generationStages, type GenerationStage } from "@/schemas/api";
+import { lessonPackageInputSchema, type LessonPackageInput } from "@/schemas/lesson";
+
+const steps = [
+  { id: "meta", label: "معلومات الدرس" },
+  { id: "objectives", label: "الأهداف" },
+  { id: "competency", label: "الكفاءة" },
+  { id: "strategy", label: "الاستراتيجية والمخرجات" },
+];
+
+type Phase = "form" | "generating";
+
+export function GeneratorWizard() {
+  const router = useRouter();
+  const { push } = useToast();
+  const { step, setStep, input, mode, reset } = useWizardStore();
+  const [phase, setPhase] = React.useState<Phase>("form");
+  const [stages, setStages] = React.useState<Record<GenerationStage, StageState>>(
+    () => Object.fromEntries(generationStages.map((s) => [s, "pending"])) as Record<GenerationStage, StageState>,
+  );
+  const [error, setError] = React.useState<string | null>(null);
+  const abortRef = React.useRef<AbortController | null>(null);
+
+  function validateStep(current: number): string | null {
+    const meta = input.meta;
+    if (!meta) return "أكمل معلومات الدرس.";
+    if (current === 0) {
+      if (!meta.country?.trim()) return "الدولة مطلوبة.";
+      if (!meta.cycle?.trim() && systemsRequired) return "الطور مطلوب.";
+      if (!meta.level?.trim()) return "المستوى مطلوب.";
+      if (!meta.subject?.trim() || meta.subject === "__manual__") return "المادة مطلوبة.";
+      if (!meta.unit?.trim() || meta.unit === "__manual__") return "الوحدة مطلوبة.";
+      if (!meta.title || meta.title.trim().length < 3) return "عنوان الدرس مطلوب (3 أحرف على الأقل).";
+    }
+    if (current === 1) {
+      if (input.objectivesMode === "manual") {
+        const count =
+          (input.objectives?.cognitive.length ?? 0) +
+          (input.objectives?.skill.length ?? 0) +
+          (input.objectives?.affective.length ?? 0);
+        if (count === 0) return "أضف هدفًا واحدًا على الأقل أو اختر التوليد التلقائي.";
+        const hasEmpty = [
+          ...(input.objectives?.cognitive ?? []),
+          ...(input.objectives?.skill ?? []),
+          ...(input.objectives?.affective ?? []),
+        ].some((o) => !o.text.trim());
+        if (hasEmpty) return "أكمل نص كل هدف أو احذف الفارغ.";
+      }
+    }
+    return null;
+  }
+
+  const systemsRequired = false; // الأنظمة بدون بيانات تسمح بالإدخال الحر
+
+  function next() {
+    const err = validateStep(step);
+    if (err) {
+      push({ tone: "warning", title: err });
+      return;
+    }
+    // الوضع السريع: من معلومات الدرس مباشرة إلى المراجعة والتوليد
+    if (mode === "quick" && step === 0) {
+      setStep(3);
+      return;
+    }
+    setStep(Math.min(step + 1, steps.length - 1));
+  }
+
+  async function startGeneration() {
+    const err = validateStep(0) ?? validateStep(1);
+    if (err) {
+      push({ tone: "warning", title: err });
+      return;
+    }
+    const parsed = lessonPackageInputSchema.safeParse(input);
+    if (!parsed.success) {
+      const first = parsed.error.issues[0];
+      push({
+        tone: "warning",
+        title: "أكمل البيانات قبل التوليد",
+        description: first ? `${first.path.join(".")} — ${first.message}` : undefined,
+      });
+      return;
+    }
+    setPhase("generating");
+    setError(null);
+    setStages(Object.fromEntries(generationStages.map((s) => [s, "pending"])) as Record<GenerationStage, StageState>);
+    await runGeneration(parsed.data);
+  }
+
+  async function runGeneration(payload: LessonPackageInput) {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      await streamGeneration(
+        "/api/generate/package",
+        payload,
+        (event) => {
+          const evt = event as { type: string; stage?: GenerationStage; status?: StageState; lessonId?: string; message?: string };
+          if (evt.type === "stage" && evt.stage && evt.status) {
+            setStages((prev) => ({ ...prev, [evt.stage!]: evt.status! }));
+          } else if (evt.type === "done" && evt.lessonId) {
+            setStages((prev) => {
+              const nextStages = { ...prev };
+              for (const s of generationStages) {
+                if (nextStages[s] === "pending" || nextStages[s] === "running") nextStages[s] = "done";
+              }
+              return nextStages;
+            });
+            push({ tone: "success", title: "اكتملت الحزمة التعليمية 🎉", description: "تُفتح الآن صفحة الدرس" });
+            reset();
+            setTimeout(() => {
+              router.push(`/lessons/${evt.lessonId}`);
+              router.refresh();
+            }, 900);
+          } else if (evt.type === "error") {
+            setError(evt.message ?? "تعذّر إنشاء الحزمة التعليمية.");
+          }
+        },
+        controller.signal,
+      );
+    } catch (err) {
+      if ((err as Error).name === "AbortError") return;
+      setError(err instanceof Error ? err.message : "تعذّر إنشاء الحزمة التعليمية.");
+    }
+  }
+
+  if (phase === "generating") {
+    return (
+      <div className="py-8">
+        <GenerationProgress
+          stages={stages}
+          error={error}
+          onRetry={() => {
+            setError(null);
+            setStages(Object.fromEntries(generationStages.map((s) => [s, "pending"])) as Record<GenerationStage, StageState>);
+            const parsed = lessonPackageInputSchema.safeParse(input);
+            if (parsed.success) void runGeneration(parsed.data);
+          }}
+          onCancel={() => {
+            abortRef.current?.abort();
+            setPhase("form");
+            setError(null);
+          }}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-black text-ink-900">
+            <Sparkles className="size-6 text-brand-700" aria-hidden />
+            مولد الحزمة التعليمية
+          </h1>
+          <p className="mt-1 text-sm text-ink-500">
+            {mode === "quick" ? "الوضع السريع — أقل خطوات ممكنة" : "أربع مراحل قصيرة ثم توليد كامل الحزمة"}
+          </p>
+        </div>
+      </div>
+
+      <Stepper steps={steps} current={step} />
+
+      <Card>
+        <CardContent className="p-5 md:p-6">
+          {step === 0 ? <LessonMetaStep /> : null}
+          {step === 1 ? <ObjectivesStep /> : null}
+          {step === 2 ? <CompetencyStep /> : null}
+          {step === 3 ? <StrategyStep /> : null}
+
+          <div className="mt-6 flex items-center justify-between border-t border-sand-200 pt-4">
+            <Button
+              variant="outline"
+              onClick={() => setStep(mode === "quick" && step === 3 ? 0 : Math.max(0, step - 1))}
+              disabled={step === 0}
+            >
+              <ArrowRight className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden />
+              السابق
+            </Button>
+            {step < steps.length - 1 ? (
+              <Button onClick={next}>
+                التالي
+                <ArrowLeft className="size-4 rtl:rotate-0 ltr:rotate-180" aria-hidden />
+              </Button>
+            ) : (
+              <Button size="lg" onClick={startGeneration}>
+                <Rocket className="size-4" aria-hidden />
+                ولّد الحزمة التعليمية
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

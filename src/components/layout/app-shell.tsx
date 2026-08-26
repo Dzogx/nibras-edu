@@ -1,0 +1,169 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  BookOpen,
+  CircleHelp,
+  Database,
+  GraduationCap,
+  LayoutDashboard,
+  Library,
+  LogOut,
+  Menu,
+  Settings,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores/auth";
+import { useToast } from "@/components/ui/toast";
+import { siteConfig } from "@/config/site";
+
+const navItems = [
+  { href: "/dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+  { href: "/generate", label: "إنشاء مورد", icon: Sparkles },
+  { href: "/library", label: "مكتبتي", icon: Library },
+  { href: "/lessons", label: "دروسي", icon: BookOpen },
+  { href: "/curriculum", label: "المناهج", icon: Database },
+  { href: "/settings", label: "الإعدادات", icon: Settings },
+];
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuthStore();
+  const { push } = useToast();
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  async function handleLogout() {
+    await logout();
+    push({ tone: "info", title: "تم تسجيل الخروج" });
+    router.push("/");
+    router.refresh();
+  }
+
+  const initials = (user?.fullName ?? "م")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("");
+
+  const sidebar = (
+    <div className="flex h-full flex-col">
+      <Link href="/dashboard" className="flex h-16 items-center gap-2.5 border-b border-sand-200 px-5">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-soft">
+          <GraduationCap className="size-6" aria-hidden />
+        </span>
+        <span className="flex flex-col leading-tight">
+          <span className="font-black text-ink-900">{siteConfig.nameAr}</span>
+          <span className="text-[10px] font-bold text-brand-700">{siteConfig.name}</span>
+        </span>
+      </Link>
+      <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="التنقل الجانبي">
+        {navItems.map((item) => {
+          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+                active
+                  ? "bg-brand-700 text-white shadow-soft"
+                  : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
+              )}
+            >
+              <item.icon className="size-5 shrink-0" aria-hidden />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="border-t border-sand-200 p-3">
+        <Link
+          href="/generate"
+          className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-brand-700 to-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-soft transition-opacity hover:opacity-90"
+        >
+          <Sparkles className="size-4" aria-hidden />
+          حزمة تعليمية جديدة
+        </Link>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-sand-50">
+      {/* Sidebar ثابت على الشاشات الكبيرة */}
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-sand-200 bg-white lg:block">
+        {sidebar}
+      </aside>
+
+      {/* Sidebar للهاتف */}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-ink-900/40" onClick={() => setMobileOpen(false)} aria-hidden />
+          <aside className="absolute inset-y-0 start-0 w-72 border-e border-sand-200 bg-white shadow-soft">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="إغلاق القائمة"
+              className="absolute end-3 top-4 rounded-lg p-1.5 text-ink-500 hover:bg-sand-100"
+            >
+              <X className="size-5" aria-hidden />
+            </button>
+            {sidebar}
+          </aside>
+        </div>
+      ) : null}
+
+      <div className="lg:ms-64">
+        {/* Top bar */}
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-sand-200 bg-sand-50/90 px-4 backdrop-blur">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="فتح القائمة"
+              className="rounded-xl border border-sand-300 bg-white p-2 text-ink-700 hover:bg-sand-100 lg:hidden"
+            >
+              <Menu className="size-5" aria-hidden />
+            </button>
+            <p className="hidden text-sm font-bold text-ink-700 md:block">
+              {navItems.find((item) => pathname.startsWith(item.href))?.label ?? siteConfig.tagline}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="hidden items-center gap-2 rounded-xl border border-sand-200 bg-white px-3 py-1.5 sm:flex">
+              <span className="flex size-7 items-center justify-center rounded-full bg-brand-100 text-xs font-black text-brand-800" aria-hidden>
+                {initials}
+              </span>
+              <span className="max-w-36 truncate text-sm font-bold text-ink-900">
+                {user?.fullName ?? "—"}
+              </span>
+            </div>
+            <a href="/help" target="_blank" rel="noopener noreferrer" aria-label="دليل الاستخدام" title="دليل الاستخدام"
+               className="flex size-10 items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-sand-100 hover:text-brand-700">
+              <CircleHelp className="size-5" aria-hidden />
+            </a>
+            <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="تسجيل الخروج" title="تسجيل الخروج">
+              <LogOut aria-hidden />
+            </Button>
+          </div>
+        </header>
+
+        <main id="main-content" className="mx-auto max-w-6xl p-4 md:p-6 lg:p-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

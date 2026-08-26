@@ -1,0 +1,152 @@
+import { describe, expect, it } from "vitest";
+import {
+  lessonPlanContentSchema,
+  objectivesSetSchema,
+  quickSuggestSchema,
+  lessonPackageInputSchema,
+} from "./lesson";
+import { activeCardContentSchema } from "./active-learning";
+import { mindMapContentSchema } from "./mind-map";
+import { activitiesContentSchema } from "./activities";
+import { assessmentInputSchema } from "./assessment";
+import { assessmentContentSchema } from "./assessment";
+import { rubricContentSchema } from "./rubric";
+
+const meta = {
+  country: "الجزائر",
+  cycle: "التعليم المتوسط",
+  level: "السنة الثانية متوسط",
+  subject: "علوم الطبيعة والحياة",
+  unit: "التغذية",
+  sequence: "المقطع 1",
+  domain: "علوم",
+  title: "الوجبة المتوازنة",
+  durationMin: 55,
+  learnerCount: 32,
+};
+
+describe("LessonPlanSchema", () => {
+  it("يقبل مذكرة مكتملة البنية", () => {
+    const plan = {
+      meta,
+      competency: { target: "ك", finals: [], components: [], knowledgeResources: [], methodologicalResources: [] },
+      objectives: {
+        cognitive: [{ text: "يتعرف المفهوم", bloom: "remember" }],
+        skill: [{ text: "يحلل", bloom: "analyze" }],
+        affective: [],
+      },
+      prerequisites: [],
+      materials: ["السبورة"],
+      teachingMethods: ["الحوار"],
+      phases: [
+        {
+          title: "وضعية الانطلاق",
+          durationMin: 10,
+          teacherRole: "يطرح الوضعية",
+          learnerRole: "يناقش",
+          activity: "مناقشة",
+          tools: [],
+          assessment: "شفهي",
+        },
+      ],
+      assessment: "تكويني",
+      summary: "ملخص",
+      keyTerms: [{ term: "وجبة", definition: "تعريف" }],
+    };
+    const result = lessonPlanContentSchema.parse(plan);
+    expect(result.phases).toHaveLength(1);
+    expect(result.phases[0]!.durationMin).toBe(10);
+  });
+
+  it("يرفض مذكرة بلا مراحل", () => {
+    const result = lessonPlanContentSchema.safeParse({
+      meta,
+      competency: {},
+      objectives: {},
+      phases: [],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("يرفض عنوان درس قصيرًا", () => {
+    const result = quickSuggestSchema.safeParse({ level: "x", subject: "y", title: "أ" });
+    expect(result.success).toBe(false);
+  });
+
+  it("يعيّن قيمًا افتراضية للأهداف", () => {
+    const result = objectivesSetSchema.parse({});
+    expect(result.cognitive).toEqual([]);
+    expect(result.skill).toEqual([]);
+  });
+});
+
+describe("مدخلات الحزمة", () => {
+  it("يقبل الوضع الافتراضي الكامل", () => {
+    const result = lessonPackageInputSchema.parse({ meta });
+    expect(result.objectivesMode).toBe("auto");
+    expect(result.resources.lessonPlan).toBe(true);
+  });
+});
+
+describe("ActiveLearningSchema", () => {
+  it("يعبّئ القيم الافتراضية", () => {
+    const result = activeCardContentSchema.parse({ strategy: "التعلم التعاوني" });
+    expect(result.durationMin).toBe(30);
+    expect(result.steps).toEqual([]);
+  });
+  it("يرفض بطاقة بلا استراتيجية", () => {
+    expect(activeCardContentSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe("MindMapSchema", () => {
+  it("يقبل بنية شجرية سليمة", () => {
+    const map = {
+      root: "الوجبة المتوازنة",
+      branches: [{ title: "التعريف", children: ["مفهوم"] }],
+    };
+    const result = mindMapContentSchema.parse(map);
+    expect(result.branches[0]!.children).toEqual(["مفهوم"]);
+  });
+  it("يرفض خريطة بلا فروع", () => {
+    expect(mindMapContentSchema.safeParse({ root: "x", branches: [] }).success).toBe(false);
+  });
+});
+
+describe("AssessmentSchema", () => {
+  it("يقبل سؤال QCM مع خيار صحيح", () => {
+    const assessment = assessmentContentSchema.parse({
+      kind: "exam",
+      questions: [
+        {
+          type: "mcq",
+          text: "سؤال؟",
+          options: [
+            { text: "أ", isCorrect: true },
+            { text: "ب" },
+          ],
+          points: 2,
+        },
+      ],
+    });
+    expect(assessment.questions[0]!.options[0]!.isCorrect).toBe(true);
+  });
+  it("مدخلات التقويم تتحقق من القيود", () => {
+    expect(assessmentInputSchema.safeParse({ kind: "exam", questionCount: 50 }).success).toBe(false);
+  });
+});
+
+describe("RubricSchema", () => {
+  it("يقبل شبكة بمعيار واحد", () => {
+    const rubric = rubricContentSchema.parse({
+      criteria: [{ name: "الدقة", levels: {} }],
+    });
+    expect(rubric.criteria[0]!.levels.excellent).toBe("");
+  });
+});
+
+describe("ActivitiesSchema", () => {
+  it("يرفض مجموعة أنشطة فارغة", () => {
+    expect(activitiesContentSchema.safeParse({ items: [] }).success).toBe(false);
+  });
+});

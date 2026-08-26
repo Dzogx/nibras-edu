@@ -1,0 +1,539 @@
+"use client";
+
+import * as React from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Award,
+  BookOpen,
+  ClipboardCheck,
+  Gauge,
+  KeyRound,
+  Lightbulb,
+  ListChecks,
+  Plus,
+  Save,
+  Trash2,
+  Wrench,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, CardContent, Progress } from "@/components/ui/card";
+import { Input, Label, Select, Textarea } from "@/components/ui/form-controls";
+import { bloomLevels, bloomLevelLabels, type BloomLevel } from "@/schemas/common";
+import { lessonPlanContentSchema, type LessonPhase, type LessonPlanContent, type Objective } from "@/schemas/lesson";
+import { useResourceEditor } from "./use-resource-editor";
+import { useToast } from "@/components/ui/toast";
+import type { ResourceInfo } from "./lesson-view";
+
+/* ============================================================
+ * محرر مذكرة الدرس — تعديل كامل: الأهداف، المراحل، الأزمنة…
+ * ============================================================ */
+
+export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
+  const { content, patch, dirty, saving, save } = useResourceEditor<LessonPlanContent>(
+    resource,
+    lessonPlanContentSchema,
+  );
+  const { push } = useToast();
+
+  const totalDuration = content.phases.reduce((a, p) => a + p.durationMin, 0);
+  const durationDiff = totalDuration - content.meta.durationMin;
+  const score = content.pedagogicalScore?.score ?? 0;
+
+  function updatePhase(index: number, phasePatch: Partial<LessonPhase>) {
+    patch((prev) => ({
+      ...prev,
+      phases: prev.phases.map((p, i) => (i === index ? { ...p, ...phasePatch } : p)),
+    }));
+  }
+
+  function movePhase(index: number, direction: -1 | 1) {
+    patch((prev) => {
+      const phases = [...prev.phases];
+      const target = index + direction;
+      if (target < 0 || target >= phases.length) return prev;
+      [phases[index], phases[target]] = [phases[target]!, phases[index]!];
+      return { ...prev, phases };
+    });
+  }
+
+  function addPhase() {
+    patch((prev) => ({
+      ...prev,
+      phases: [
+        ...prev.phases,
+        {
+          id: Math.random().toString(36).slice(2, 10),
+          title: "مرحلة جديدة",
+          durationMin: 10,
+          teacherRole: "",
+          learnerRole: "",
+          activity: "",
+          tools: [],
+          assessment: "",
+        },
+      ],
+    }));
+  }
+
+  function removePhase(index: number) {
+    if (content.phases.length <= 1) {
+      push({ tone: "warning", title: "لا يمكن حذف كل المراحل — أبقِ مرحلة واحدة على الأقل" });
+      return;
+    }
+    patch((prev) => ({ ...prev, phases: prev.phases.filter((_, i) => i !== index) }));
+  }
+
+  function autoBalanceDurations() {
+    patch((prev) => {
+      const total = prev.meta.durationMin;
+      const count = prev.phases.length;
+      const base = Math.max(5, Math.floor(total / count / 5) * 5);
+      const phases = prev.phases.map((p) => ({ ...p, durationMin: base }));
+      let sum = base * count;
+      let i = 0;
+      while (sum !== total && i < 200) {
+        const idx = sum < total ? 0 : phases.findIndex((p) => p.durationMin > 5);
+        if (idx === -1) break;
+        phases[idx]!.durationMin += sum < total ? 5 : -5;
+        sum = phases.reduce((a, p) => a + p.durationMin, 0);
+        i++;
+      }
+      return { ...prev, phases };
+    });
+    push({ tone: "info", title: "أُعيد توزيع الزمن بالتساوي", description: "عدّل الأزمنة يدويًا كما تحتاج" });
+  }
+
+  return (
+    <div className="space-y-5">
+      {/* شريط الحفظ والمؤشر التربوي */}
+      <Card className="sticky top-16 z-10">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="min-w-44">
+              <div className="flex items-center justify-between text-xs font-bold">
+                <span className="flex items-center gap-1 text-ink-700">
+                  <Gauge className="size-3.5 text-brand-700" aria-hidden />
+                  المؤشر التربوي
+                </span>
+                <span className={score >= 80 ? "text-emerald-700" : score >= 60 ? "text-amber-600" : "text-red-600"}>
+                  {score}/100
+                </span>
+              </div>
+              <Progress value={score} className="mt-1.5" label="المؤشر التربوي" />
+            </div>
+            <div className="text-xs">
+              <p className={durationDiff === 0 ? "font-bold text-emerald-700" : "font-bold text-amber-600"}>
+                مجموع أزمنة المراحل: {totalDuration} د {durationDiff === 0 ? "✓ مطابق للمدة" : `(المدة ${content.meta.durationMin} د)`}
+              </p>
+              {durationDiff !== 0 ? (
+                <button type="button" onClick={autoBalanceDurations} className="mt-1 font-bold text-brand-700 hover:underline">
+                  إعادة توزيع تلقائية
+                </button>
+              ) : null}
+            </div>
+          </div>
+          <Button onClick={save} loading={saving} disabled={!dirty}>
+            <Save className="size-4" aria-hidden />
+            {dirty ? "حفظ التعديلات" : "محفوظ ✓"}
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* المؤشرات التفصيلية */}
+      {content.pedagogicalScore && content.pedagogicalScore.score > 0 ? (
+        <Card>
+          <CardContent className="grid gap-4 p-5 md:grid-cols-3">
+            <div>
+              <p className="mb-2 text-xs font-black text-emerald-700">نقاط القوة</p>
+              <ul className="space-y-1 text-xs text-ink-700">
+                {content.pedagogicalScore.strengths.slice(0, 4).map((s, i) => (
+                  <li key={i}>✓ {s}</li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-black text-red-600">نقاط الضعف</p>
+              <ul className="space-y-1 text-xs text-ink-700">
+                {content.pedagogicalScore.weaknesses.length > 0 ? (
+                  content.pedagogicalScore.weaknesses.slice(0, 4).map((s, i) => <li key={i}>• {s}</li>)
+                ) : (
+                  <li className="text-ink-500">لا شيء يُذكر</li>
+                )}
+              </ul>
+            </div>
+            <div>
+              <p className="mb-2 text-xs font-black text-brand-700">اقتراحات التحسين</p>
+              <ul className="space-y-1 text-xs text-ink-700">
+                {content.pedagogicalScore.suggestions.slice(0, 4).map((s, i) => (
+                  <li key={i}>← {s}</li>
+                ))}
+              </ul>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* المعلومات العامة */}
+      <Card>
+        <CardContent className="p-5">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-black text-ink-900">
+            <BookOpen className="size-5 text-brand-700" aria-hidden />
+            المعلومات العامة
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Label>عنوان الدرس</Label>
+              <Input value={content.meta.title} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, title: e.target.value } }))} />
+            </div>
+            <div>
+              <Label>المادة</Label>
+              <Input value={content.meta.subject} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, subject: e.target.value } }))} />
+            </div>
+            <div>
+              <Label>المستوى</Label>
+              <Input value={content.meta.level} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, level: e.target.value } }))} />
+            </div>
+            <div>
+              <Label>الوحدة</Label>
+              <Input value={content.meta.unit} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, unit: e.target.value } }))} />
+            </div>
+            <div>
+              <Label>مدة الحصة (دقيقة)</Label>
+              <Input
+                type="number"
+                min={15}
+                max={240}
+                value={content.meta.durationMin}
+                onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, durationMin: Number(e.target.value) } }))}
+              />
+            </div>
+            <div>
+              <Label>عدد المتعلمين</Label>
+              <Input
+                type="number"
+                min={1}
+                max={120}
+                value={content.meta.learnerCount ?? 30}
+                onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, learnerCount: Number(e.target.value) } }))}
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* الكفاءة */}
+      <Card>
+        <CardContent className="p-5">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-black text-ink-900">
+            <Award className="size-5 text-brand-700" aria-hidden />
+            الكفاءة
+          </h2>
+          <div className="space-y-3">
+            <div>
+              <Label>الكفاءة المستهدفة</Label>
+              <Textarea rows={2} value={content.competency.target}
+                onChange={(e) => patch((p) => ({ ...p, competency: { ...p.competency, target: e.target.value } }))} />
+            </div>
+            {(
+              [
+                ["finals", "الكفاءات الختامية"],
+                ["components", "مركبات الكفاءة"],
+                ["knowledgeResources", "الموارد المعرفية"],
+                ["methodologicalResources", "الموارد المنهجية"],
+              ] as const
+            ).map(([key, label]) => (
+              <div key={key}>
+                <Label>{label}</Label>
+                <Textarea
+                  rows={2}
+                  value={content.competency[key].join("\n")}
+                  placeholder="كل عنصر في سطر"
+                  onChange={(e) =>
+                    patch((p) => ({
+                      ...p,
+                      competency: {
+                        ...p.competency,
+                        [key]: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean),
+                      },
+                    }))
+                  }
+                />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* الأهداف */}
+      <Card>
+        <CardContent className="p-5">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-black text-ink-900">
+            <ListChecks className="size-5 text-brand-700" aria-hidden />
+            الأهداف التعليمية
+          </h2>
+          <div className="space-y-4">
+            {(
+              [
+                ["cognitive", "أهداف معرفية"],
+                ["skill", "أهداف مهارية"],
+                ["affective", "أهداف وجدانية"],
+              ] as const
+            ).map(([key, label]) => (
+              <div key={key} className="rounded-xl border border-sand-200 p-3">
+                <p className="mb-2 text-sm font-bold text-ink-900">{label}</p>
+                <div className="space-y-2">
+                  {content.objectives[key].map((objective, i) => (
+                    <div key={i} className="flex items-start gap-2">
+                      <Input
+                        value={objective.text}
+                        onChange={(e) =>
+                          patch((p) => ({
+                            ...p,
+                            objectives: {
+                              ...p.objectives,
+                              [key]: p.objectives[key].map((o, j) =>
+                                j === i ? { ...o, text: e.target.value } : o,
+                              ),
+                            },
+                          }))
+                        }
+                        aria-label={`${label} ${i + 1}`}
+                      />
+                      <Select
+                        className="w-32 shrink-0"
+                        value={objective.bloom}
+                        onChange={(e) =>
+                          patch((p) => ({
+                            ...p,
+                            objectives: {
+                              ...p.objectives,
+                              [key]: p.objectives[key].map((o, j) =>
+                                j === i ? { ...o, bloom: e.target.value as BloomLevel } : o,
+                              ),
+                            },
+                          }))
+                        }
+                        aria-label={`مستوى بلوم ${i + 1}`}
+                      >
+                        {bloomLevels.map((b) => (
+                          <option key={b} value={b}>{bloomLevelLabels[b]}</option>
+                        ))}
+                      </Select>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="shrink-0 text-red-500 hover:bg-red-50"
+                        onClick={() =>
+                          patch((p) => ({
+                            ...p,
+                            objectives: { ...p.objectives, [key]: p.objectives[key].filter((_, j) => j !== i) },
+                          }))
+                        }
+                        aria-label={`حذف ${label} ${i + 1}`}
+                      >
+                        <Trash2 aria-hidden />
+                      </Button>
+                    </div>
+                  ))}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      patch((p) => ({
+                        ...p,
+                        objectives: {
+                          ...p.objectives,
+                          [key]: [...p.objectives[key], { text: "", bloom: "understand" } as Objective],
+                        },
+                      }))
+                    }
+                  >
+                    <Plus className="size-3.5" aria-hidden />
+                    إضافة هدف
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* التخطيط: مكتسبات ووسائل وطرائق */}
+      <Card>
+        <CardContent className="grid gap-4 p-5 md:grid-cols-3">
+          <div>
+            <Label><ClipboardCheck className="me-1 inline size-3.5" aria-hidden />المكتسبات القبلية</Label>
+            <Textarea rows={4} value={content.prerequisites.join("\n")} placeholder="كل عنصر في سطر"
+              onChange={(e) => patch((p) => ({ ...p, prerequisites: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) }))} />
+          </div>
+          <div>
+            <Label><Wrench className="me-1 inline size-3.5" aria-hidden />الوسائل التعليمية</Label>
+            <Textarea rows={4} value={content.materials.join("\n")} placeholder="كل وسيلة في سطر"
+              onChange={(e) => patch((p) => ({ ...p, materials: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) }))} />
+          </div>
+          <div>
+            <Label><Lightbulb className="me-1 inline size-3.5" aria-hidden />طرائق التدريس</Label>
+            <Textarea rows={4} value={content.teachingMethods.join("\n")} placeholder="كل طريقة في سطر"
+              onChange={(e) => patch((p) => ({ ...p, teachingMethods: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) }))} />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* سير الحصة */}
+      <Card>
+        <CardContent className="p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+              <BookOpen className="size-5 text-brand-700" aria-hidden />
+              سير الحصة ({content.phases.length} مراحل)
+            </h2>
+            <Button variant="secondary" size="sm" onClick={addPhase}>
+              <Plus className="size-3.5" aria-hidden />
+              إضافة مرحلة
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            {content.phases.map((phase, i) => (
+              <div key={phase.id} className="rounded-2xl border border-sand-200 p-4">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
+                  <Badge tone="default">المرحلة {i + 1}</Badge>
+                  <Input
+                    className="h-9 max-w-52 flex-1"
+                    value={phase.title}
+                    onChange={(e) => updatePhase(i, { title: e.target.value })}
+                    aria-label="عنوان المرحلة"
+                  />
+                  <div className="flex items-center gap-1">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={180}
+                      className="h-9 w-20"
+                      value={phase.durationMin}
+                      onChange={(e) => updatePhase(i, { durationMin: Number(e.target.value) })}
+                      aria-label="زمن المرحلة بالدقائق"
+                    />
+                    <span className="text-xs font-bold text-ink-500">دقيقة</span>
+                  </div>
+                  <div className="ms-auto flex items-center gap-0.5">
+                    <Button variant="ghost" size="icon" className="size-8" onClick={() => movePhase(i, -1)} disabled={i === 0} aria-label="نقل المرحلة للأعلى">
+                      <ArrowUp className="size-4" aria-hidden />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="size-8" onClick={() => movePhase(i, 1)} disabled={i === content.phases.length - 1} aria-label="نقل المرحلة للأسفل">
+                      <ArrowDown className="size-4" aria-hidden />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="size-8 text-red-500 hover:bg-red-50" onClick={() => removePhase(i)} aria-label="حذف المرحلة">
+                      <Trash2 className="size-4" aria-hidden />
+                    </Button>
+                  </div>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div>
+                    <Label>دور الأستاذ</Label>
+                    <Textarea rows={3} value={phase.teacherRole} onChange={(e) => updatePhase(i, { teacherRole: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label>دور المتعلم</Label>
+                    <Textarea rows={3} value={phase.learnerRole} onChange={(e) => updatePhase(i, { learnerRole: e.target.value })} />
+                  </div>
+                  <div>
+                    <Label>النشاط</Label>
+                    <Textarea rows={3} value={phase.activity} onChange={(e) => updatePhase(i, { activity: e.target.value })} />
+                  </div>
+                  <div className="space-y-3">
+                    <div>
+                      <Label>الوسائل</Label>
+                      <Textarea rows={1} value={phase.tools.join("، ")} placeholder="وسيلة، وسيلة…"
+                        onChange={(e) => updatePhase(i, { tools: e.target.value.split(/[،,]/).map((s) => s.trim()).filter(Boolean) })} />
+                    </div>
+                    <div>
+                      <Label>التقويم</Label>
+                      <Textarea rows={1} value={phase.assessment} onChange={(e) => updatePhase(i, { assessment: e.target.value })} />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* التقويم العام والملخص والمفاهيم */}
+      <Card>
+        <CardContent className="space-y-4 p-5">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+            <ClipboardCheck className="size-5 text-brand-700" aria-hidden />
+            التقويم والخلاصة
+          </h2>
+          <div>
+            <Label>خطة التقويم العام</Label>
+            <Textarea rows={2} value={content.assessment} onChange={(e) => patch((p) => ({ ...p, assessment: e.target.value }))} />
+          </div>
+          <div>
+            <Label>ملخص الدرس</Label>
+            <Textarea rows={3} value={content.summary} onChange={(e) => patch((p) => ({ ...p, summary: e.target.value }))} />
+          </div>
+          <div>
+            <Label><KeyRound className="me-1 inline size-3.5" aria-hidden />الكلمات والمفاهيم الأساسية</Label>
+            <div className="space-y-2">
+              {content.keyTerms.map((term, i) => (
+                <div key={i} className="flex items-start gap-2">
+                  <Input
+                    className="max-w-48"
+                    value={term.term}
+                    placeholder="المفهوم"
+                    onChange={(e) =>
+                      patch((p) => ({
+                        ...p,
+                        keyTerms: p.keyTerms.map((t, j) => (j === i ? { ...t, term: e.target.value } : t)),
+                      }))
+                    }
+                    aria-label={`مفهوم ${i + 1}`}
+                  />
+                  <Input
+                    value={term.definition}
+                    placeholder="التعريف"
+                    onChange={(e) =>
+                      patch((p) => ({
+                        ...p,
+                        keyTerms: p.keyTerms.map((t, j) => (j === i ? { ...t, definition: e.target.value } : t)),
+                      }))
+                    }
+                    aria-label={`تعريف ${i + 1}`}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="shrink-0 text-red-500 hover:bg-red-50"
+                    onClick={() => patch((p) => ({ ...p, keyTerms: p.keyTerms.filter((_, j) => j !== i) }))}
+                    aria-label={`حذف مفهوم ${i + 1}`}
+                  >
+                    <Trash2 aria-hidden />
+                  </Button>
+                </div>
+              ))}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => patch((p) => ({ ...p, keyTerms: [...p.keyTerms, { term: "", definition: "" }] }))}
+              >
+                <Plus className="size-3.5" aria-hidden />
+                إضافة مفهوم
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* زر حففظ سفلي */}
+      <div className="flex justify-end">
+        <Button size="lg" onClick={save} loading={saving} disabled={!dirty}>
+          <Save className="size-4" aria-hidden />
+          {dirty ? "حفظ التعديلات" : "محفوظ ✓"}
+        </Button>
+      </div>
+    </div>
+  );
+}

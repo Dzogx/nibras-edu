@@ -1,0 +1,260 @@
+"use client";
+
+import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  BookOpen,
+  ClipboardList,
+  FileText,
+  GitBranch,
+  Info,
+  Lightbulb,
+  ListChecks,
+  Plus,
+  Table2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, CardContent } from "@/components/ui/card";
+import { Tabs } from "@/components/ui/tabs";
+import { LessonPlanEditor } from "./lesson-plan-editor";
+import { ActiveCardEditor } from "./active-card-editor";
+import { MindMapEditor } from "@/components/mindmap/mind-map-editor";
+import { ActivitiesEditor } from "./activities-editor";
+import { AssessmentEditor } from "./assessment-editor";
+import { RubricEditor } from "./rubric-editor";
+import { DemoBanner, ResourceToolbar } from "./resource-toolbar";
+import { useToast } from "@/components/ui/toast";
+import { api } from "@/lib/api-client";
+import { strategyLabels } from "@/data/strategies";
+import type { LessonMeta, ObjectivesSet } from "@/schemas/lesson";
+import type { ResourceType } from "@/schemas/common";
+
+export interface LessonInfo {
+  id: string;
+  title: string;
+  meta: LessonMeta;
+  objectives: ObjectivesSet | null;
+  strategy: string | null;
+  status: string;
+  updatedAt: string;
+}
+
+export interface ResourceInfo {
+  id: string;
+  type: ResourceType;
+  kind: string | null;
+  title: string;
+  content: unknown;
+  isFavorite: boolean;
+  tags: string[];
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LessonDocumentInfo {
+  id: string;
+  fileName: string;
+  characters: number;
+}
+
+export function LessonView({
+  lesson,
+  resources,
+  documents = [],
+  initialTab,
+  initialResourceId,
+}: {
+  lesson: LessonInfo;
+  resources: ResourceInfo[];
+  documents?: LessonDocumentInfo[];
+  initialTab?: string;
+  initialResourceId?: string;
+}) {
+  const queryClient = useQueryClient();
+  const { push } = useToast();
+
+  const [tab, setTab] = React.useState<string>(() => {
+    if (initialTab) return initialTab;
+    return "lesson_plan";
+  });
+
+  const plan = resources.find((r) => r.type === "lesson_plan") ?? null;
+  const card = resources.find((r) => r.type === "active_card") ?? null;
+  const map = resources.find((r) => r.type === "mind_map") ?? null;
+  const activities = resources.find((r) => r.type === "activities") ?? null;
+  const formative = resources.find((r) => r.type === "assessment" && r.kind === "formative") ?? null;
+  const exam = resources.find((r) => r.type === "assessment" && r.kind === "exam") ?? null;
+  const rubric = resources.find((r) => r.type === "rubric") ?? null;
+
+  const tabs = [
+    { value: "lesson_plan", label: "المذكرة", icon: <FileText className="size-4" aria-hidden />, badge: plan ? "" : "!" },
+    { value: "active_card", label: "بطاقة التعلم النشط", icon: <BookOpen className="size-4" aria-hidden />, badge: card ? "" : "!" },
+    { value: "mind_map", label: "الخريطة الذهنية", icon: <GitBranch className="size-4" aria-hidden />, badge: map ? "" : "!" },
+    { value: "activities", label: "الأنشطة", icon: <Lightbulb className="size-4" aria-hidden />, badge: activities ? "" : "!" },
+    { value: "formative", label: "التقويم التكويني", icon: <ClipboardList className="size-4" aria-hidden />, badge: formative ? "" : "!" },
+    { value: "exam", label: "الاختبار", icon: <ListChecks className="size-4" aria-hidden />, badge: exam ? "" : "!" },
+    { value: "rubric", label: "شبكة التقييم", icon: <Table2 className="size-4" aria-hidden />, badge: rubric ? "" : "!" },
+  ];
+
+  async function generateMissing(type: string) {
+    const kind = type === "formative" || type === "exam" ? type : undefined;
+    const routeType = type === "formative" || type === "exam" ? "assessment" : type;
+    try {
+      const result = await api<{ resourceId: string }>(`/api/generate/${routeType}`, {
+        method: "POST",
+        body: JSON.stringify({
+          lessonId: lesson.id,
+          options: kind ? { kind } : {},
+        }),
+      });
+      push({ tone: "success", title: "تم التوليد 🎉" });
+      await queryClient.invalidateQueries();
+      window.location.reload();
+      void result;
+    } catch (err) {
+      push({
+        tone: "error",
+        title: "تعذّر التوليد",
+        description: err instanceof Error ? err.message : "أعد المحاولة.",
+      });
+    }
+  }
+
+  const currentResource = React.useMemo(() => {
+    switch (tab) {
+      case "lesson_plan": return plan;
+      case "active_card": return card;
+      case "mind_map": return map;
+      case "activities": return activities;
+      case "formative": return formative;
+      case "exam": return exam;
+      case "rubric": return rubric;
+      default: return null;
+    }
+  }, [tab, plan, card, map, activities, formative, exam, rubric]);
+
+  // إذا طُلب مورد محدد نفتح تبويبه
+  React.useEffect(() => {
+    if (initialResourceId) {
+      const target = resources.find((r) => r.id === initialResourceId);
+      if (target) {
+        setTab(target.type === "assessment" ? (target.kind ?? "formative") : target.type);
+      }
+    }
+  }, [initialResourceId, resources]);
+
+  return (
+    <div className="space-y-5">
+      {/* رأس الدرس */}
+      <Card>
+        <CardContent className="p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-black text-ink-900">{lesson.title}</h1>
+                <Badge tone={lesson.status === "complete" ? "default" : "sand"}>
+                  {lesson.status === "complete" ? "مكتمل" : "مسودة"}
+                </Badge>
+                {documents.map((doc) => (
+                  <Badge key={doc.id} tone="blue" title={`وثيقة مرجعية — ${doc.characters.toLocaleString("ar-DZ")} حرفًا`}>
+                    📎 {doc.fileName}
+                  </Badge>
+                ))}
+              </div>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-500">
+                <span>{lesson.meta.subject}</span>
+                <span aria-hidden>•</span>
+                <span>{lesson.meta.level}</span>
+                <span aria-hidden>•</span>
+                <span>{lesson.meta.unit}</span>
+                <span aria-hidden>•</span>
+                <span>{lesson.meta.durationMin} دقيقة</span>
+                {lesson.strategy ? (
+                  <>
+                    <span aria-hidden>•</span>
+                    <span className="font-semibold text-brand-700">
+                      {strategyLabels[lesson.strategy as keyof typeof strategyLabels] ?? lesson.strategy}
+                    </span>
+                  </>
+                ) : null}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Tabs tabs={tabs} value={tab} onValueChange={setTab} />
+
+      {/* شريط أدوات المورد الحالي */}
+      {currentResource ? (
+        <ResourceToolbar resource={currentResource} lessonId={lesson.id} />
+      ) : null}
+
+      {/* محتوى التبويب */}
+      <div>
+        {tab === "lesson_plan" ? (
+          plan ? <LessonPlanEditor resource={plan} /> : <MissingResource type="lesson_plan" onGenerate={() => generateMissing("lesson_plan")} />
+        ) : null}
+        {tab === "active_card" ? (
+          card ? <ActiveCardEditor resource={card} /> : <MissingResource type="active_card" onGenerate={() => generateMissing("active_card")} />
+        ) : null}
+        {tab === "mind_map" ? (
+          map ? <MindMapEditor resource={map} /> : <MissingResource type="mind_map" onGenerate={() => generateMissing("mind_map")} />
+        ) : null}
+        {tab === "activities" ? (
+          activities ? <ActivitiesEditor resource={activities} /> : <MissingResource type="activities" onGenerate={() => generateMissing("activities")} />
+        ) : null}
+        {tab === "formative" ? (
+          formative ? <AssessmentEditor resource={formative} /> : <MissingResource type="formative" onGenerate={() => generateMissing("formative")} />
+        ) : null}
+        {tab === "exam" ? (
+          exam ? <AssessmentEditor resource={exam} /> : <MissingResource type="exam" onGenerate={() => generateMissing("exam")} />
+        ) : null}
+        {tab === "rubric" ? (
+          rubric ? <RubricEditor resource={rubric} /> : <MissingResource type="rubric" onGenerate={() => generateMissing("rubric")} />
+        ) : null}
+      </div>
+
+      {/* معلومات */}
+      <Card>
+        <CardContent className="flex items-start gap-3 p-4 text-xs text-ink-500">
+          <Info className="size-4 shrink-0 text-brand-700" aria-hidden />
+          <p>
+            كل تعديل يُحفظ كإصدار جديد — يمكنك استرجاع أي نسخة سابقة من «تاريخ النسخ» في شريط الأدوات أعلاه.
+            التصدير متاح PDF (طباعة A4) و DOCX لكل مورد.
+          </p>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function MissingResource({ type, onGenerate }: { type: string; onGenerate: () => void }) {
+  const labels: Record<string, string> = {
+    lesson_plan: "مذكرة درس",
+    active_card: "بطاقة تعلم نشط",
+    mind_map: "خريطة ذهنية",
+    activities: "أنشطة",
+    formative: "تقويم تكويني",
+    exam: "اختبار",
+    rubric: "شبكة تقييم",
+  };
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-sand-300 bg-white px-6 py-14 text-center">
+      <div className="flex size-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+        <Plus className="size-7" aria-hidden />
+      </div>
+      <div>
+        <h3 className="text-base font-bold text-ink-900">لا يوجد {labels[type]} لهذا الدرس بعد</h3>
+        <p className="mt-1 text-sm text-ink-500">ولّده الآن اعتمادًا على معلومات الدرس</p>
+      </div>
+      <Button onClick={onGenerate}>
+        <Plus className="size-4" aria-hidden />
+        توليد {labels[type]}
+      </Button>
+    </div>
+  );
+}
+
+export { DemoBanner };

@@ -1,0 +1,166 @@
+import { PEDAGOGUE_SYSTEM, lessonContextText, type PromptSpec } from "./base";
+import type { LessonMeta } from "@/schemas/lesson";
+import type { ActivitiesInput } from "@/schemas/activities";
+import type { AssessmentInput } from "@/schemas/assessment";
+import type { RubricInput } from "@/schemas/rubric";
+
+/* ---------- بطاقة التعلم النشط ---------- */
+
+export function buildActiveCardPrompt(input: {
+  meta: LessonMeta;
+  strategy: string;
+  objective: string;
+}): PromptSpec {
+  return {
+    system: PEDAGOGUE_SYSTEM,
+    version: "active-card-v1",
+    user: `أنشئ بطاقة تعلم نشط مستقلة قابلة للطباعة.
+
+الدرس:
+${lessonContextText(input.meta)}
+
+الاستراتيجية: ${input.strategy}
+الهدف من النشاط: ${input.objective || "حدّد هدفًا مناسبًا"}
+
+أعد JSON:
+{
+  "strategy": "اسم الاستراتيجية بالعربية",
+  "objective": "...",
+  "durationMin": 30,
+  "learnerCount": ${input.meta.learnerCount ?? 30},
+  "grouping": "طريقة تشكيل المجموعات بدقة",
+  "tools": ["..."],
+  "teacherInstructions": ["تعليمات خطوة بخطوة للأستاذ"],
+  "learnerInstructions": ["تعليمات واضحة للمتعلمين"],
+  "steps": [{ "title": "...", "description": "...", "durationMin": 5 }],
+  "promptingQuestions": ["أسئلة محفزة للتفكير"],
+  "outcomes": ["نواتج التعلم المتوقعة"],
+  "assessment": "طريقة تقويم النشاط"
+}
+اجعل مجموع زمن الخطوات قريبًا من durationMin، وعدد الخطوات من 3 إلى 5.`,
+  };
+}
+
+/* ---------- الخريطة الذهنية ---------- */
+
+export function buildMindMapPrompt(input: { meta: LessonMeta }): PromptSpec {
+  return {
+    system: PEDAGOGUE_SYSTEM,
+    version: "mind-map-v1",
+    user: `أنشئ خريطة ذهنية لمفاهيم الدرس. ممنوع إرجاع HTML — بنية JSON فقط.
+
+الدرس:
+${lessonContextText(input.meta)}
+
+أعد JSON:
+{
+  "title": "عنوان الخريطة",
+  "root": "المفهوم المركزي",
+  "branches": [
+    { "title": "محور رئيسي", "children": ["فكرة فرعية", "فكرة فرعية", "فكرة فرعية"] }
+  ]
+}
+اجعل عدد الفروع من 4 إلى 6، وكل فرع يحمل من 2 إلى 4 أفكار فرعية قصيرة (3-8 كلمات).`,
+  };
+}
+
+/* ---------- الأنشطة ---------- */
+
+export function buildActivitiesPrompt(input: {
+  meta: LessonMeta;
+  options: ActivitiesInput;
+}): PromptSpec {
+  return {
+    system: PEDAGOGUE_SYSTEM,
+    version: "activities-v1",
+    user: `أنشئ ${input.options.count} أنشطة صفية.
+
+الدرس:
+${lessonContextText(input.meta)}
+
+القيود: مستوى الصعوبة ${input.options.difficulty}، الزمن الكلي المتاح ${input.options.durationMin} دقيقة، عدد المتعلمين ${input.options.learnerCount}.
+${input.options.types.length ? `الأنواع المطلوبة: ${input.options.types.join(", ")}` : "نوّع بين الأنواع."}
+${input.options.objective ? `الهدف المستهدف: ${input.options.objective}` : ""}
+
+أنواع النشاط المسموحة (type): individual, pair, group, oral, written, digital, research, problem_situation, document_study, map_analysis, image_analysis, table_analysis, discussion, role_play
+
+أعد JSON:
+{ "items": [{
+  "type": "group",
+  "title": "عنوان النشاط",
+  "objective": "الهدف من النشاط",
+  "difficulty": "easy|medium|hard",
+  "durationMin": 15,
+  "grouping": "طريقة التجميع",
+  "materials": ["..."],
+  "instructions": "تعليمات النشاط كاملة قابلة للتوزيع",
+  "answerKey": "عناصر الإجابة أو فارغ"
+}] }`,
+  };
+}
+
+/* ---------- التقويم / الاختبار ---------- */
+
+export function buildAssessmentPrompt(input: {
+  meta: LessonMeta;
+  options: AssessmentInput;
+}): PromptSpec {
+  const { options } = input;
+  return {
+    system: PEDAGOGUE_SYSTEM,
+    version: "assessment-v1",
+    user: `أنشئ ${options.kind === "exam" ? "اختبارًا" : "تقويمًا تكوينيًا"} في الدرس.
+
+الدرس:
+${lessonContextText(input.meta)}
+
+القيود:
+- عدد الأسئلة: ${options.questionCount}
+- مجموع النقاط: ${options.totalPoints} بالضبط (وزّعها على الأسئلة)
+- المدة: ${options.durationMin} دقيقة
+- الصعوبة العامة: ${options.difficulty}
+- مستوى بلوم الأقصى المستهدف: ${options.bloom}
+${options.types.length ? `- أنواع الأسئلة المطلوبة: ${options.types.join(", ")}` : "- نوّع أنواع الأسئلة."}
+
+أنواع الأسئلة المسموحة (type): mcq, true_false, matching, ordering, fill_blank, short, analytical, integration
+
+أعد JSON:
+{ "kind": "${options.kind}", "title": "...", "instructions": "تعليمات عامة للمتعلم", "durationMin": ${options.durationMin}, "questions": [
+  { "type": "mcq", "text": "...", "options": [{"text":"...","isCorrect":true},{"text":"...","isCorrect":false}], "answer": "الحل الصحيح مع تعليل قصير", "points": 2, "bloom": "remember", "difficulty": "easy" },
+  { "type": "true_false", "text": "...", "answer": "صح/خطأ مع التعليل", "points": 1, "bloom": "understand", "difficulty": "easy" },
+  { "type": "matching", "text": "...", "pairs": [{"left":"...","right":"..."}], "answer": "...", "points": 4, "bloom": "understand", "difficulty": "medium" },
+  { "type": "fill_blank", "text": "نص فيه فراغ ______ ", "answer": "الكلمات الناقصة", "points": 2, "bloom": "remember", "difficulty": "easy" },
+  { "type": "ordering", "text": "...", "orderItems": ["عنصر","عنصر"], "correctOrder": ["الترتيب الصحيح"], "answer": "...", "points": 2, "bloom": "understand", "difficulty": "medium" },
+  { "type": "short", "text": "...", "answer": "عناصر الإجابة", "points": 2, "bloom": "apply", "difficulty": "medium" },
+  { "type": "analytical", "text": "...", "answer": "...", "points": 3, "bloom": "analyze", "difficulty": "hard" },
+  { "type": "integration", "text": "وضعية إدماجية كاملة...", "answer": "معايير التقويم", "points": 5, "bloom": "synthesize", "difficulty": "hard" }
+] }
+اجعل مجموع points يساوي ${options.totalPoints} بالضبط. لسؤال mcq ضع خيارًا صحيحًا واحدًا على الأقل. املأ فقط الحقول المناسبة لكل نوع سؤال والبقية مصفوفات فارغة.`,
+  };
+}
+
+/* ---------- شبكة التقييم ---------- */
+
+export function buildRubricPrompt(input: RubricInput): PromptSpec {
+  return {
+    system: PEDAGOGUE_SYSTEM,
+    version: "rubric-v1",
+    user: `أنشئ شبكة تقييم (Rubric).
+
+المهمة المقيَّمة: ${input.task}
+المستوى: ${input.level || "عام"}
+الكفاءة: ${input.competency || "غير محددة"}
+عدد المعايير: ${input.criteriaCount}
+
+أعد JSON:
+{ "task": "...", "level": "...", "competency": "...", "criteria": [
+  { "name": "اسم المعيار", "weight": 1, "levels": {
+      "excellent": "وصف مستوى ممتاز",
+      "very_good": "وصف جيد جدًا",
+      "good": "وصف جيد",
+      "needs_improvement": "وصف يحتاج تحسينًا"
+  } }
+] }
+اجعل الأوصاف محددة وقابلة للملاحظة والقياس، ومتدرجة فعليًا في الجودة.`,
+  };
+}

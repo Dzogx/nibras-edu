@@ -1,0 +1,381 @@
+import { FileText } from "lucide-react";
+import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
+import { activeCardContentSchema, type ActiveCardContent } from "@/schemas/active-learning";
+import { mindMapContentSchema, type MindMapContent } from "@/schemas/mind-map";
+import { activitiesContentSchema, type ActivitiesContent } from "@/schemas/activities";
+import { assessmentContentSchema, type AssessmentContent } from "@/schemas/assessment";
+import { rubricContentSchema, type RubricContent } from "@/schemas/rubric";
+import { bloomLevelLabels, type ResourceType } from "@/schemas/common";
+import { activityTypeLabels } from "@/schemas/activities";
+import { difficultyLabels } from "@/schemas/common";
+import { assessmentKindLabels, questionTypeLabels } from "@/schemas/assessment";
+import { rubricLevelLabels } from "@/schemas/rubric";
+import { siteConfig } from "@/config/site";
+
+/* ============================================================
+ * مستند الطباعة A4 — عربي RTL، تصميم نظيف قابل للطباعة
+ * ============================================================ */
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="avoid-break mt-6">
+      <h2 className="mb-2 border-b-2 border-brand-700 pb-1 text-base font-black text-brand-800">
+        {title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function Footer() {
+  return (
+    <p className="mt-8 border-t border-sand-300 pt-3 text-center text-[10px] text-ink-500">
+      أُنشئ بواسطة منصة {siteConfig.nameAr} — {siteConfig.name}
+    </p>
+  );
+}
+
+export function PrintDocument({
+  type,
+  title,
+  content,
+}: {
+  type: ResourceType;
+  title: string;
+  content: unknown;
+}) {
+  try {
+    switch (type) {
+      case "lesson_plan":
+        return <LessonPlanPrint content={lessonPlanContentSchema.parse(content)} />;
+      case "active_card":
+        return <ActiveCardPrint content={activeCardContentSchema.parse(content)} />;
+      case "mind_map":
+        return <MindMapPrint content={mindMapContentSchema.parse(content)} />;
+      case "activities":
+        return <ActivitiesPrint content={activitiesContentSchema.parse(content)} />;
+      case "assessment":
+        return <AssessmentPrint content={assessmentContentSchema.parse(content)} />;
+      case "rubric":
+        return <RubricPrint content={rubricContentSchema.parse(content)} />;
+      default:
+        return <p className="text-center text-sm text-ink-500">نوع غير مدعوم للطباعة</p>;
+    }
+  } catch {
+    return (
+      <p className="mt-10 text-center text-sm text-red-600">
+        تعذّر تحليل محتوى المورد للطباعة — {title}
+      </p>
+    );
+  }
+}
+
+/* ---------- مذكرة الدرس ---------- */
+
+function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
+  const m = content.meta;
+  return (
+    <article>
+      <header className="text-center">
+        <p className="text-sm font-bold text-ink-700">{m.country}</p>
+        <p className="text-sm text-ink-700">{m.cycle} — {m.subject}</p>
+        <h1 className="mt-2 text-2xl font-black text-brand-800">مذكرة درس: {m.title}</h1>
+      </header>
+
+      <Section title="المعلومات العامة">
+        <table className="w-full text-sm">
+          <tbody>
+            <tr className="border-b border-sand-200">
+              <th className="p-2 text-start font-bold">المستوى</th><td className="p-2">{m.level}</td>
+              <th className="p-2 text-start font-bold">الوحدة</th><td className="p-2">{m.unit || "—"}</td>
+            </tr>
+            <tr className="border-b border-sand-200">
+              <th className="p-2 text-start font-bold">المقطع</th><td className="p-2">{m.sequence || "—"}</td>
+              <th className="p-2 text-start font-bold">المجال</th><td className="p-2">{m.domain || "—"}</td>
+            </tr>
+            <tr className="border-b border-sand-200">
+              <th className="p-2 text-start font-bold">المدة</th><td className="p-2">{m.durationMin} دقيقة</td>
+              <th className="p-2 text-start font-bold">عدد المتعلمين</th><td className="p-2">{m.learnerCount ?? "—"}</td>
+            </tr>
+          </tbody>
+        </table>
+      </Section>
+
+      <Section title="الكفاءة المستهدفة">
+        <p className="text-sm leading-relaxed">{content.competency.target || "—"}</p>
+        {content.competency.finals.length > 0 ? (
+          <ul className="mt-2 list-inside list-disc text-sm">
+            {content.competency.finals.map((item, i) => <li key={i}>{item}</li>)}
+          </ul>
+        ) : null}
+      </Section>
+
+      <Section title="الأهداف التعليمية">
+        <ul className="space-y-1 text-sm">
+          {content.objectives.cognitive.map((o, i) => (
+            <li key={`c${i}`}>• <span className="font-semibold">معرفي</span> ({bloomLevelLabels[o.bloom]}): {o.text}</li>
+          ))}
+          {content.objectives.skill.map((o, i) => (
+            <li key={`s${i}`}>• <span className="font-semibold">مهاري</span> ({bloomLevelLabels[o.bloom]}): {o.text}</li>
+          ))}
+          {content.objectives.affective.map((o, i) => (
+            <li key={`a${i}`}>• <span className="font-semibold">وجداني</span> ({bloomLevelLabels[o.bloom]}): {o.text}</li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="سير الحصة">
+        <div className="space-y-3">
+          {content.phases.map((phase, i) => (
+            <div key={phase.id} className="avoid-break rounded-lg border border-sand-300 p-3">
+              <p className="mb-1.5 text-sm font-black text-brand-800">
+                {i + 1}. {phase.title} — <span className="text-ink-700">{phase.durationMin} دقيقة</span>
+              </p>
+              <table className="w-full text-[13px]">
+                <tbody>
+                  <tr><th className="w-24 p-1.5 text-start align-top font-bold">دور الأستاذ</th><td className="p-1.5">{phase.teacherRole || "—"}</td></tr>
+                  <tr><th className="p-1.5 text-start align-top font-bold">دور المتعلم</th><td className="p-1.5">{phase.learnerRole || "—"}</td></tr>
+                  <tr><th className="p-1.5 text-start align-top font-bold">النشاط</th><td className="p-1.5">{phase.activity || "—"}</td></tr>
+                  <tr><th className="p-1.5 text-start align-top font-bold">الوسائل</th><td className="p-1.5">{phase.tools.join("، ") || "—"}</td></tr>
+                  <tr><th className="p-1.5 text-start align-top font-bold">التقويم</th><td className="p-1.5">{phase.assessment || "—"}</td></tr>
+                </tbody>
+              </table>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {content.keyTerms.length > 0 ? (
+        <Section title="الكلمات والمفاهيم الأساسية">
+          <table className="w-full text-sm">
+            <tbody>
+              {content.keyTerms.map((term, i) => (
+                <tr key={i} className="border-b border-sand-200">
+                  <th className="w-40 p-1.5 text-start font-bold">{term.term}</th>
+                  <td className="p-1.5">{term.definition}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Section>
+      ) : null}
+
+      {content.summary ? (
+        <Section title="ملخص الدرس">
+          <p className="text-sm leading-relaxed">{content.summary}</p>
+        </Section>
+      ) : null}
+
+      <Footer />
+    </article>
+  );
+}
+
+/* ---------- بطاقة التعلم النشط ---------- */
+
+function ActiveCardPrint({ content }: { content: ActiveCardContent }) {
+  return (
+    <article>
+      <h1 className="text-center text-2xl font-black text-brand-800">بطاقة تعلّم نشط</h1>
+      <p className="mt-1 text-center text-sm font-bold text-ink-700">{content.strategy}</p>
+      <Section title="بيانات النشاط">
+        <table className="w-full text-sm">
+          <tbody>
+            <tr className="border-b border-sand-200"><th className="w-32 p-2 text-start font-bold">الهدف</th><td className="p-2">{content.objective || "—"}</td></tr>
+            <tr className="border-b border-sand-200"><th className="p-2 text-start font-bold">الزمن</th><td className="p-2">{content.durationMin} دقيقة</td></tr>
+            <tr className="border-b border-sand-200"><th className="p-2 text-start font-bold">عدد المتعلمين</th><td className="p-2">{content.learnerCount}</td></tr>
+            <tr className="border-b border-sand-200"><th className="p-2 text-start font-bold">التجميع</th><td className="p-2">{content.grouping || "—"}</td></tr>
+            <tr><th className="p-2 text-start font-bold">الأدوات</th><td className="p-2">{content.tools.join("، ") || "—"}</td></tr>
+          </tbody>
+        </table>
+      </Section>
+      <Section title="خطوات النشاط">
+        <ol className="space-y-2 text-sm">
+          {content.steps.map((step, i) => (
+            <li key={i} className="avoid-break rounded-lg border border-sand-300 p-2">
+              <p className="font-black">{i + 1}. {step.title} <span className="text-ink-500">({step.durationMin} د)</span></p>
+              <p className="mt-0.5 leading-relaxed">{step.description}</p>
+            </li>
+          ))}
+        </ol>
+      </Section>
+      <Section title="تعليمات المتعلمين">
+        <ul className="list-inside list-disc space-y-1 text-sm">{content.learnerInstructions.map((item, i) => <li key={i}>{item}</li>)}</ul>
+      </Section>
+      <Section title="أسئلة محفزة">
+        <ul className="list-inside list-disc space-y-1 text-sm">{content.promptingQuestions.map((item, i) => <li key={i}>{item}</li>)}</ul>
+      </Section>
+      <Section title="التقويم">
+        <p className="text-sm leading-relaxed">{content.assessment || "—"}</p>
+      </Section>
+      <Footer />
+    </article>
+  );
+}
+
+/* ---------- الخريطة الذهنية ---------- */
+
+function MindMapPrint({ content }: { content: MindMapContent }) {
+  return (
+    <article>
+      <h1 className="text-center text-2xl font-black text-brand-800">{content.title || "خريطة ذهنية"}</h1>
+      <div className="mt-6 text-center">
+        <p className="mx-auto w-fit rounded-full bg-brand-700 px-6 py-2 text-base font-black text-white">{content.root}</p>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        {content.branches.map((branch, i) => (
+          <div key={i} className="avoid-break rounded-xl border-2 border-sand-300 p-3">
+            <p className="mb-2 border-b border-sand-300 pb-1 text-sm font-black text-ink-900">{branch.title}</p>
+            <ul className="space-y-1 text-sm">
+              {branch.children.map((child, j) => <li key={j}>• {child}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="mt-6 text-center text-xs text-ink-500">
+        <FileText className="me-1 inline size-3" aria-hidden />
+        للخريطة التفاعلية الكاملة عد إلى الدرس وصدّرها PNG من المحرر.
+      </p>
+      <Footer />
+    </article>
+  );
+}
+
+/* ---------- الأنشطة ---------- */
+
+function ActivitiesPrint({ content }: { content: ActivitiesContent }) {
+  return (
+    <article>
+      <h1 className="text-center text-2xl font-black text-brand-800">ورقة الأنشطة الصفية</h1>
+      {content.items.map((activity, i) => (
+        <section key={activity.id} className="avoid-break mt-5 rounded-xl border border-sand-300 p-4">
+          <p className="text-base font-black text-ink-900">
+            النشاط {i + 1}: {activity.title}
+          </p>
+          <p className="mt-1 text-xs font-semibold text-ink-500">
+            {activityTypeLabels[activity.type]} — {difficultyLabels[activity.difficulty]} — {activity.durationMin} دقيقة — {activity.grouping || "—"}
+          </p>
+          {activity.objective ? <p className="mt-2 text-sm"><span className="font-bold">الهدف:</span> {activity.objective}</p> : null}
+          <p className="mt-2 text-sm leading-relaxed"><span className="font-bold">التعليمات:</span> {activity.instructions || "—"}</p>
+          {activity.materials.length > 0 ? (
+            <p className="mt-1 text-xs text-ink-500">الوسائل: {activity.materials.join("، ")}</p>
+          ) : null}
+        </section>
+      ))}
+      <Footer />
+    </article>
+  );
+}
+
+/* ---------- التقويم / الاختبار ---------- */
+
+function AssessmentPrint({ content }: { content: AssessmentContent }) {
+  const isExam = content.kind === "exam";
+  return (
+    <article>
+      <h1 className="text-center text-2xl font-black text-brand-800">
+        {content.title || assessmentKindLabels[content.kind]}
+      </h1>
+      <p className="mt-1 text-center text-sm font-bold text-ink-700">
+        المدة: {content.durationMin} دقيقة — مجموع النقاط: {content.totalPoints}
+      </p>
+      {content.instructions ? (
+        <p className="mt-3 rounded-lg bg-sand-100 p-3 text-sm">{content.instructions}</p>
+      ) : null}
+      <div className="mt-5 space-y-4">
+        {content.questions.map((question, i) => (
+          <section key={question.id} className="avoid-break">
+            <p className="text-sm font-black text-ink-900">
+              السؤال {i + 1}: <span className="text-xs font-semibold text-ink-500">({questionTypeLabels[question.type]} — {question.points} ن)</span>
+            </p>
+            <p className="mt-1 text-sm leading-relaxed">{question.text}</p>
+            {question.type === "mcq" ? (
+              <ul className="mt-1.5 space-y-1 text-sm">
+                {question.options.map((option, j) => (
+                  <li key={j}>{["أ", "ب", "ج", "د", "هـ"][j] ?? String(j + 1)}) {option.text}</li>
+                ))}
+              </ul>
+            ) : null}
+            {question.type === "matching" ? (
+              <table className="mt-2 w-full text-sm">
+                <tbody>
+                  {question.pairs.map((pair, j) => (
+                    <tr key={j}>
+                      <td className="border border-sand-300 p-1.5">{pair.left}</td>
+                      <td className="border border-sand-300 p-1.5">{pair.right}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
+            {question.type === "ordering" ? (
+              <p className="mt-1.5 text-sm">العناصر: {question.orderItems.join(" / ")}</p>
+            ) : null}
+            {isExam ? (
+              <div className="mt-2 h-10 rounded-lg border-b border-dashed border-sand-300" aria-label="مساحة الإجابة" />
+            ) : null}
+          </section>
+        ))}
+      </div>
+
+      {isExam && content.questions.some((q) => q.answer) ? (
+        <div className="print-break">
+          <h2 className="mt-8 border-b-2 border-brand-700 pb-1 text-lg font-black text-brand-800">
+            مفتاح التصحيح — لا يُوزَّع مع الورقة
+          </h2>
+          <ol className="mt-3 space-y-2 text-sm">
+            {content.questions.map((question, i) => (
+              <li key={question.id}>
+                <span className="font-bold">{i + 1}.</span> {question.answer || "—"}
+              </li>
+            ))}
+          </ol>
+        </div>
+      ) : null}
+      <Footer />
+    </article>
+  );
+}
+
+/* ---------- شبكة التقييم ---------- */
+
+function RubricPrint({ content }: { content: RubricContent }) {
+  const levelKeys = ["excellent", "very_good", "good", "needs_improvement"] as const;
+  return (
+    <article>
+      <h1 className="text-center text-2xl font-black text-brand-800">شبكة التقييم</h1>
+      <table className="mt-5 w-full text-sm">
+        <tbody>
+          <tr className="border-b border-sand-200"><th className="w-28 p-2 text-start font-bold">المهمة</th><td className="p-2">{content.task || "—"}</td></tr>
+          <tr className="border-b border-sand-200"><th className="p-2 text-start font-bold">المستوى</th><td className="p-2">{content.level || "—"}</td></tr>
+          <tr><th className="p-2 text-start font-bold">الكفاءة</th><td className="p-2">{content.competency || "—"}</td></tr>
+        </tbody>
+      </table>
+      <div className="mt-5 overflow-x-auto">
+        <table className="w-full border-collapse text-[12px]">
+          <thead>
+            <tr className="bg-brand-50">
+              <th className="border border-sand-300 p-2 text-start font-black">المعيار</th>
+              {levelKeys.map((key) => (
+                <th key={key} className="border border-sand-300 p-2 text-start font-black">{rubricLevelLabels[key]}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {content.criteria.map((criterion) => (
+              <tr key={criterion.id} className="avoid-break">
+                <td className="border border-sand-300 p-2 font-bold">{criterion.name}</td>
+                {levelKeys.map((key) => (
+                  <td key={key} className="border border-sand-300 p-2 align-top leading-snug">
+                    {criterion.levels[key] || "—"}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Footer />
+    </article>
+  );
+}

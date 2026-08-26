@@ -1,0 +1,188 @@
+import type { ResourceType } from "@/schemas/common";
+import type { LessonMeta, ObjectivesSet } from "@/schemas/lesson";
+
+/* ============================================================
+ * عقد طبقة البيانات (Repository Contract)
+ * تنفيذه: LocalRepository (تطوير/تجربة) أو SupabaseRepository (إنتاج)
+ * ============================================================ */
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  fullName: string;
+  avatarUrl: string | null;
+  country: string;
+  language: "ar" | "fr" | "en";
+  createdAt: string;
+}
+
+export interface LessonRecord {
+  id: string;
+  userId: string;
+  title: string;
+  meta: LessonMeta;
+  objectives: ObjectivesSet | null;
+  strategy: string | null;
+  status: "draft" | "generating" | "complete";
+  isFavorite: boolean;
+  tags: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ResourceRecord {
+  id: string;
+  lessonId: string | null;
+  userId: string;
+  type: ResourceType;
+  /** للتقويمات: formative | exam */
+  kind: string | null;
+  title: string;
+  /** المحتوى المُتحقق منه — يُفكّ بأنواع Schemas عند الاستعمال */
+  content: unknown;
+  isFavorite: boolean;
+  tags: string[];
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VersionRecord {
+  id: string;
+  resourceType: ResourceType;
+  resourceId: string;
+  userId: string;
+  version: number;
+  snapshot: unknown;
+  createdAt: string;
+}
+
+export interface AIGenerationRecord {
+  id: string;
+  userId: string;
+  task: string;
+  provider: string;
+  model: string;
+  promptVersion: string;
+  inputTokens: number;
+  outputTokens: number;
+  durationMs: number;
+  status: "success" | "error";
+  errorCode: string | null;
+  errorMessage: string | null;
+  createdAt: string;
+}
+
+export interface CurriculumSnapshot {
+  systems: {
+    id: string;
+    name: string;
+    country: string;
+    description: string;
+    isDemo: boolean;
+    cycles: { id: string; name: string; levels: { id: string; name: string; orderIndex: number }[] }[];
+    subjects: { id: string; name: string; code: string; cycle?: string }[];
+  }[];
+  units: {
+    id: string;
+    systemId: string;
+    levelId: string;
+    subjectId: string;
+    title: string;
+    description: string;
+    isDemo: boolean;
+    domain?: string;
+    sequence?: string;
+  }[];
+}
+
+export interface DashboardStats {
+  lessons: number;
+  byType: Record<ResourceType, number>;
+  recentResources: (ResourceRecord & { lessonTitle: string | null })[];
+  recentLessons: LessonRecord[];
+  aiUsage: { total: number; tokens: number; errors: number; last24h: number };
+}
+
+export interface ResourceFilters {
+  types?: ResourceType[];
+  search?: string;
+  favoriteOnly?: boolean;
+  lessonId?: string;
+  sort?: "recent" | "oldest" | "title";
+  limit?: number;
+}
+
+export interface CurriculumBundleInput {
+  system: { name: string; country: string; description?: string };
+  levels: { cycle: string; name: string; orderIndex?: number }[];
+  subjects: { name: string; cycle: string; code?: string }[];
+  units: {
+    cycle: string;
+    level: string;
+    subject: string;
+    title: string;
+    description?: string;
+    domain?: string;
+    sequence?: string;
+  }[];
+}
+
+/** وثيقة مرجعية مرفقة بالدرس (أساس مسار RAG) */
+export interface LessonDocument {
+  id: string;
+  lessonId: string;
+  userId: string;
+  fileName: string;
+  text: string;
+  pages?: number | null;
+  createdAt: string;
+}
+
+export interface CurriculumImportResult {
+  systemCreated: boolean;
+  levelsCreated: number;
+  subjectsCreated: number;
+  unitsImported: number;
+  unitsSkipped: number;
+}
+
+export interface DataRepository {
+  readonly kind: "local" | "supabase";
+
+  /* --- المناهج --- */
+  getCurriculum(): Promise<CurriculumSnapshot>;
+  /** استيراد حزمة مناهج كاملة (ينشئ النظام والمستويات والمواد عند الحاجة) */
+  importCurriculumBundle(bundle: CurriculumBundleInput): Promise<CurriculumImportResult>;
+
+  /* --- الملف الشخصي --- */
+  getProfile(userId: string): Promise<Profile | null>;
+  updateProfile(userId: string, patch: Partial<Omit<Profile, "id" | "createdAt">>): Promise<Profile>;
+
+  /* --- الدروس --- */
+  createLesson(userId: string, data: { title: string; meta: LessonMeta; objectives?: ObjectivesSet | null; strategy?: string | null; status?: LessonRecord["status"] }): Promise<LessonRecord>;
+  getLesson(userId: string, lessonId: string): Promise<LessonRecord | null>;
+  listLessons(userId: string): Promise<LessonRecord[]>;
+  updateLesson(userId: string, lessonId: string, patch: Partial<Pick<LessonRecord, "title" | "meta" | "objectives" | "strategy" | "status" | "isFavorite" | "tags">>): Promise<LessonRecord | null>;
+  deleteLesson(userId: string, lessonId: string): Promise<boolean>;
+
+  /* --- الموارد --- */
+  createResource(userId: string, resource: Omit<ResourceRecord, "createdAt" | "updatedAt" | "version">): Promise<ResourceRecord>;
+  getResource(userId: string, type: ResourceType, resourceId: string): Promise<ResourceRecord | null>;
+  listResources(userId: string, filters?: ResourceFilters): Promise<(ResourceRecord & { lessonTitle: string | null })[]>;
+  updateResource(userId: string, type: ResourceType, resourceId: string, patch: Partial<Pick<ResourceRecord, "title" | "content" | "isFavorite" | "tags" | "kind">>): Promise<ResourceRecord | null>;
+  deleteResource(userId: string, type: ResourceType, resourceId: string): Promise<boolean>;
+  duplicateResource(userId: string, type: ResourceType, resourceId: string): Promise<ResourceRecord | null>;
+
+  /* --- وثائق الدرس المرجعية --- */
+  addLessonDocument(userId: string, lessonId: string, doc: { fileName: string; text: string; pages?: number | null }): Promise<LessonDocument>;
+  listLessonDocuments(userId: string, lessonId: string): Promise<LessonDocument[]>;
+
+  /* --- تاريخ النسخ --- */
+  addVersion(userId: string, type: ResourceType, resourceId: string, snapshot: unknown): Promise<VersionRecord>;
+  listVersions(userId: string, type: ResourceType, resourceId: string): Promise<VersionRecord[]>;
+
+  /* --- استعمال الذكاء الاصطناعي --- */
+  logGeneration(record: Omit<AIGenerationRecord, "id" | "createdAt">): Promise<void>;
+  getStats(userId: string): Promise<DashboardStats>;
+}

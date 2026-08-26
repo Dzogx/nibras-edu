@@ -1,0 +1,149 @@
+import { z } from "zod";
+import {
+  bloomLevelSchema,
+  generationMetaSchema,
+  pedagogicalScoreSchema,
+} from "./common";
+
+/* ============================================================
+ * معلومات الدرس (المدخلات)
+ * ============================================================ */
+
+export const lessonMetaSchema = z.object({
+  country: z.string().min(1, "الدولة مطلوبة"),
+  systemId: z.string().optional(),
+  cycle: z.string().min(1, "الطور مطلوب"),
+  level: z.string().min(1, "المستوى مطلوب"),
+  subject: z.string().min(1, "المادة مطلوبة"),
+  unit: z.string().min(1, "الوحدة مطلوبة"),
+  sequence: z.string().optional().default(""),
+  domain: z.string().optional().default(""),
+  title: z.string().min(3, "عنوان الدرس مطلوب"),
+  durationMin: z.coerce.number().int().min(15).max(240),
+  learnerCount: z.coerce.number().int().min(1).max(120).optional(),
+});
+export type LessonMeta = z.infer<typeof lessonMetaSchema>;
+
+/* ============================================================
+ * الأهداف التعليمية
+ * ============================================================ */
+
+export const objectiveSchema = z.object({
+  text: z.string().min(3, "نص الهدف مطلوب"),
+  bloom: bloomLevelSchema.default("understand"),
+});
+export type Objective = z.infer<typeof objectiveSchema>;
+
+export const objectivesSetSchema = z.object({
+  cognitive: z.array(objectiveSchema).default([]),
+  skill: z.array(objectiveSchema).default([]),
+  affective: z.array(objectiveSchema).default([]),
+});
+export type ObjectivesSet = z.infer<typeof objectivesSetSchema>;
+
+/* ============================================================
+ * الكفاءة
+ * ============================================================ */
+
+export const competencySchema = z.object({
+  target: z.string().default(""),
+  finals: z.array(z.string()).default([]),
+  components: z.array(z.string()).default([]),
+  knowledgeResources: z.array(z.string()).default([]),
+  methodologicalResources: z.array(z.string()).default([]),
+});
+export type Competency = z.infer<typeof competencySchema>;
+
+/* ============================================================
+ * مراحل الحصة
+ * ============================================================ */
+
+export const lessonPhaseSchema = z.object({
+  id: z.string().default(() => Math.random().toString(36).slice(2, 10)),
+  title: z.string().min(1, "عنوان المرحلة مطلوب"),
+  durationMin: z.coerce.number().int().min(0).max(180).default(10),
+  teacherRole: z.string().default(""),
+  learnerRole: z.string().default(""),
+  activity: z.string().default(""),
+  tools: z.array(z.string()).default([]),
+  assessment: z.string().default(""),
+});
+export type LessonPhase = z.infer<typeof lessonPhaseSchema>;
+
+/* ============================================================
+ * المذكرة الكاملة
+ * ============================================================ */
+
+export const lessonPlanContentSchema = z.object({
+  meta: lessonMetaSchema,
+  competency: competencySchema,
+  objectives: objectivesSetSchema,
+  prerequisites: z.array(z.string()).default([]),
+  materials: z.array(z.string()).default([]),
+  teachingMethods: z.array(z.string()).default([]),
+  phases: z.array(lessonPhaseSchema).min(1, "يجب أن تحتوي المذكرة على مرحلة واحدة على الأقل"),
+  assessment: z.string().default(""),
+  summary: z.string().default(""),
+  keyTerms: z.array(z.object({ term: z.string(), definition: z.string() })).default([]),
+  meta_info: generationMetaSchema,
+  pedagogicalScore: pedagogicalScoreSchema,
+});
+export type LessonPlanContent = z.infer<typeof lessonPlanContentSchema>;
+
+/** المدخلات الكاملة لمولد الحزمة */
+/** وثيقة مرجعية مرفقة (نص مستخرج من الكتاب/الوثيقة الرسمية) */
+export const documentContextSchema = z.object({
+  fileName: z.string().default("وثيقة"),
+  text: z.string().max(60_000),
+});
+
+export const lessonPackageInputSchema = z.object({
+  documentContext: documentContextSchema.optional(),
+  meta: lessonMetaSchema,
+  objectivesMode: z.enum(["auto", "manual"]).default("auto"),
+  objectives: objectivesSetSchema.default({ cognitive: [], skill: [], affective: [] }),
+  competency: competencySchema.default({
+    target: "",
+    finals: [],
+    components: [],
+    knowledgeResources: [],
+    methodologicalResources: [],
+  }),
+  strategyMode: z.enum(["auto", "manual"]).default("auto"),
+  strategy: z.string().optional(),
+  resources: z
+    .object({
+      lessonPlan: z.boolean().default(true),
+      activeCard: z.boolean().default(true),
+      mindMap: z.boolean().default(true),
+      activities: z.boolean().default(true),
+      formative: z.boolean().default(true),
+      exam: z.boolean().default(true),
+      rubric: z.boolean().default(true),
+      summaryKeyTerms: z.boolean().default(true),
+    })
+    .default({}),
+});
+export type LessonPackageInput = z.infer<typeof lessonPackageInputSchema>;
+
+/** اقتراح «التوليد السريع» — يقترح الباقي من 3 حقول فقط */
+export const quickSuggestSchema = z.object({
+  level: z.string().min(1),
+  subject: z.string().min(1),
+  title: z.string().min(3),
+  country: z.string().default("الجزائر"),
+  cycle: z.string().default(""),
+});
+export type QuickSuggestInput = z.infer<typeof quickSuggestSchema>;
+
+export const quickSuggestionSchema = z.object({
+  unit: z.string(),
+  domain: z.string(),
+  durationMin: z.number().int().min(15).max(240),
+  learnerCount: z.number().int().min(1).max(120),
+  objectives: objectivesSetSchema,
+  competency: competencySchema,
+  strategy: z.string(),
+  rationale: z.string().default(""),
+});
+export type QuickSuggestion = z.infer<typeof quickSuggestionSchema>;

@@ -1,0 +1,405 @@
+import {
+  AlignmentType,
+  BorderStyle,
+  Document,
+  HeadingLevel,
+  Packer,
+  PageOrientation,
+  Paragraph,
+  ShadingType,
+  Table,
+  TableCell,
+  TableRow,
+  TextRun,
+  WidthType,
+} from "docx";
+import type { LessonPlanContent } from "@/schemas/lesson";
+import type { ActiveCardContent } from "@/schemas/active-learning";
+import type { MindMapContent } from "@/schemas/mind-map";
+import type { ActivitiesContent } from "@/schemas/activities";
+import type { AssessmentContent } from "@/schemas/assessment";
+import type { RubricContent } from "@/schemas/rubric";
+import { bloomLevelLabels, difficultyLabels } from "@/schemas/common";
+import { activityTypeLabels } from "@/schemas/activities";
+import { assessmentKindLabels, questionTypeLabels } from "@/schemas/assessment";
+
+/* ============================================================
+ * تصدير DOCX — عربي RTL بالكامل، جاهز للطباعة A4
+ * ============================================================ */
+
+const BRAND = "0d9488";
+
+function rtlText(text: string, opts: { bold?: boolean; size?: number; color?: string } = {}) {
+  return new TextRun({
+    text,
+    rightToLeft: true,
+    bold: opts.bold,
+    size: opts.size ?? 24, // نصف نقطة => 12pt
+    color: opts.color,
+    font: "Arial",
+  });
+}
+
+function rtl(text: string, opts: { bold?: boolean; size?: number; color?: string; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; spacing?: number } = {}) {
+  return new Paragraph({
+    bidirectional: true,
+    alignment: opts.align ?? AlignmentType.RIGHT,
+    spacing: { after: opts.spacing ?? 120 },
+    children: [rtlText(text, opts)],
+  });
+}
+
+function heading(text: string) {
+  return new Paragraph({
+    bidirectional: true,
+    alignment: AlignmentType.RIGHT,
+    heading: HeadingLevel.HEADING_2,
+    spacing: { before: 240, after: 120 },
+    children: [rtlText(text, { bold: true, size: 30, color: BRAND })],
+  });
+}
+
+function bullet(text: string) {
+  return new Paragraph({
+    bidirectional: true,
+    alignment: AlignmentType.RIGHT,
+    bullet: { level: 0 },
+    spacing: { after: 60 },
+    children: [rtlText(text)],
+  });
+}
+
+function cell(text: string, opts: { bold?: boolean; width?: number; header?: boolean } = {}) {
+  return new TableCell({
+    width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+    shading: opts.header
+      ? { type: ShadingType.CLEAR, fill: "e6f5f3", color: "auto" }
+      : undefined,
+    children: [
+      new Paragraph({
+        bidirectional: true,
+        alignment: AlignmentType.RIGHT,
+        children: [rtlText(text, { bold: opts.bold ?? opts.header, size: 22 })],
+      }),
+    ],
+  });
+}
+
+function table(rows: string[][], widths?: number[]) {
+  return new Table({
+    visuallyRightToLeft: true,
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: rows.map(
+      (row, i) =>
+        new TableRow({
+          children: row.map((text, j) =>
+            cell(text, { header: i === 0, width: widths?.[j] }),
+          ),
+        }),
+    ),
+  });
+}
+
+const pageProps = {
+  page: {
+    margin: { top: 720, bottom: 720, left: 720, right: 720 },
+  },
+};
+
+function footerNote(): Paragraph {
+  return new Paragraph({
+    bidirectional: true,
+    alignment: AlignmentType.CENTER,
+    border: { top: { style: BorderStyle.SINGLE, size: 4, color: BRAND } },
+    spacing: { before: 360 },
+    children: [
+      rtlText("أُنشئ بواسطة منصة نبراس التعليمية (Nibras Edu)", { size: 18, color: "6b7280" }),
+    ],
+  });
+}
+
+function document(children: (Paragraph | Table)[]) {
+  return new Document({
+    sections: [{ properties: { ...pageProps }, children: [...children, footerNote()] }],
+  });
+}
+
+/* ---------- مذكرة الدرس ---------- */
+
+export function lessonPlanToDocx(plan: LessonPlanContent): Document {
+  const m = plan.meta;
+  const children: (Paragraph | Table)[] = [
+    rtl("الجمهورية الجزائرية — وزارة التربية الوطنية", { align: AlignmentType.CENTER, bold: true, size: 22 }),
+    rtl(m.cycle, { align: AlignmentType.CENTER, size: 22 }),
+    rtl(m.subject, { align: AlignmentType.CENTER, size: 22 }),
+    new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 120, after: 240 },
+      children: [rtlText(`مذكرة درس: ${m.title}`, { bold: true, size: 36, color: BRAND })],
+    }),
+    heading("المعلومات العامة"),
+    table(
+      [
+        ["المستوى", m.level, "الوحدة", m.unit || "—"],
+        ["المقطع التعلمي", m.sequence || "—", "المجال", m.domain || "—"],
+        ["المدة", `${m.durationMin} دقيقة`, "عدد المتعلمين", String(m.learnerCount ?? "—")],
+      ],
+      [15, 35, 15, 35],
+    ),
+    heading("الكفاءة المستهدفة"),
+    rtl(plan.competency.target || "—"),
+    ...(plan.competency.finals.length > 0
+      ? [rtl("الكفاءات الختامية:", { bold: true }), ...plan.competency.finals.map(bullet)]
+      : []),
+    heading("مركبات الكفاءة"),
+    ...plan.competency.components.map(bullet),
+    heading("الأهداف التعليمية"),
+    ...plan.objectives.cognitive.map((o) => bullet(`معرفي (${bloomLevelLabels[o.bloom]}): ${o.text}`)),
+    ...plan.objectives.skill.map((o) => bullet(`مهاري (${bloomLevelLabels[o.bloom]}): ${o.text}`)),
+    ...plan.objectives.affective.map((o) => bullet(`وجداني (${bloomLevelLabels[o.bloom]}): ${o.text}`)),
+    heading("المكتسبات القبلية"),
+    ...plan.prerequisites.map(bullet),
+    heading("الوسائل التعليمية"),
+    ...plan.materials.map(bullet),
+    heading("طرائق التدريس"),
+    ...plan.teachingMethods.map(bullet),
+    heading("سير الحصة"),
+  ];
+
+  for (const phase of plan.phases) {
+    children.push(
+      rtl(`المرحلة: ${phase.title} — الزمن: ${phase.durationMin} دقيقة`, { bold: true, color: BRAND }),
+    );
+    children.push(
+      table(
+        [
+          ["دور الأستاذ", phase.teacherRole || "—"],
+          ["دور المتعلم", phase.learnerRole || "—"],
+          ["النشاط", phase.activity || "—"],
+          ["الوسائل", phase.tools.join("، ") || "—"],
+          ["التقويم", phase.assessment || "—"],
+        ],
+        [22, 78],
+      ),
+    );
+  }
+
+  children.push(heading("التقويم"), rtl(plan.assessment || "—"));
+
+  if (plan.keyTerms.length > 0) {
+    children.push(heading("الكلمات والمفاهيم الأساسية"));
+    children.push(
+      table(
+        [["المفهوم", "التعريف"], ...plan.keyTerms.map((t) => [t.term, t.definition])],
+        [30, 70],
+      ),
+    );
+  }
+  if (plan.summary) {
+    children.push(heading("ملخص الدرس"), rtl(plan.summary));
+  }
+  return document(children);
+}
+
+/* ---------- بطاقة التعلم النشط ---------- */
+
+export function activeCardToDocx(card: ActiveCardContent): Document {
+  const children: (Paragraph | Table)[] = [
+    new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 240 },
+      children: [rtlText("بطاقة تعلّم نشط", { bold: true, size: 36, color: BRAND })],
+    }),
+    table(
+      [
+        ["الاستراتيجية", card.strategy],
+        ["الهدف", card.objective || "—"],
+        ["الزمن", `${card.durationMin} دقيقة`],
+        ["عدد المتعلمين", String(card.learnerCount)],
+        ["تشكيل المجموعات", card.grouping || "—"],
+        ["الأدوات", card.tools.join("، ") || "—"],
+      ],
+      [25, 75],
+    ),
+    heading("تعليمات الأستاذ"),
+    ...card.teacherInstructions.map(bullet),
+    heading("تعليمات المتعلمين"),
+    ...card.learnerInstructions.map(bullet),
+    heading("خطوات النشاط"),
+    table(
+      [
+        ["الخطوة", "الوصف", "الزمن"],
+        ...card.steps.map((s) => [s.title, s.description, `${s.durationMin} د`]),
+      ],
+      [25, 60, 15],
+    ),
+    heading("أسئلة محفزة"),
+    ...card.promptingQuestions.map(bullet),
+    heading("نواتج التعلم"),
+    ...card.outcomes.map(bullet),
+    heading("طريقة التقويم"),
+    rtl(card.assessment || "—"),
+  ];
+  return document(children);
+}
+
+/* ---------- الخريطة الذهنية (نص هرمي) ---------- */
+
+export function mindMapToDocx(map: MindMapContent): Document {
+  const children: (Paragraph | Table)[] = [
+    new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 240 },
+      children: [rtlText(map.title || "خريطة ذهنية", { bold: true, size: 36, color: BRAND })],
+    }),
+    rtl(map.root, { bold: true, size: 30 }),
+  ];
+  for (const branch of map.branches) {
+    children.push(rtl(`◆ ${branch.title}`, { bold: true, color: BRAND, spacing: 80 }));
+    for (const child of branch.children) {
+      children.push(rtl(`• ${child}`, { spacing: 40 }));
+    }
+  }
+  return document(children);
+}
+
+/* ---------- الأنشطة ---------- */
+
+export function activitiesToDocx(content: ActivitiesContent): Document {
+  const children: (Paragraph | Table)[] = [
+    new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 240 },
+      children: [rtlText("ورقة الأنشطة الصفية", { bold: true, size: 36, color: BRAND })],
+    }),
+  ];
+  for (const [i, activity] of content.items.entries()) {
+    children.push(
+      rtl(`النشاط ${i + 1}: ${activity.title}`, { bold: true, color: BRAND, size: 28 }),
+    );
+    children.push(
+      table(
+        [
+          ["النوع", activityTypeLabels[activity.type]],
+          ["الهدف", activity.objective || "—"],
+          ["الصعوبة", difficultyLabels[activity.difficulty]],
+          ["الزمن", `${activity.durationMin} دقيقة`],
+          ["التجميع", activity.grouping || "—"],
+          ["الوسائل", activity.materials.join("، ") || "—"],
+        ],
+        [25, 75],
+      ),
+    );
+    children.push(rtl("التعليمات:", { bold: true }), rtl(activity.instructions || "—"));
+    if (activity.answerKey) {
+      children.push(rtl("عناصر الإجابة:", { bold: true }), rtl(activity.answerKey));
+    }
+  }
+  return document(children);
+}
+
+/* ---------- التقويم / الاختبار ---------- */
+
+export function assessmentToDocx(content: AssessmentContent): Document {
+  const children: (Paragraph | Table)[] = [
+    new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 120 },
+      children: [
+        rtlText(content.title || assessmentKindLabels[content.kind], { bold: true, size: 36, color: BRAND }),
+      ],
+    }),
+    rtl(`المدة: ${content.durationMin} دقيقة — مجموع النقاط: ${content.totalPoints}`, {
+      align: AlignmentType.CENTER,
+      size: 22,
+    }),
+    rtl(content.instructions || "", { size: 22 }),
+  ];
+  let pointsSoFar = 0;
+  for (const [i, q] of content.questions.entries()) {
+    pointsSoFar += q.points;
+    children.push(
+      rtl(`السؤال ${i + 1}: (${questionTypeLabels[q.type]} — ${q.points} نقطة)`, {
+        bold: true,
+        color: BRAND,
+      }),
+    );
+    children.push(rtl(q.text));
+    if (q.type === "mcq") {
+      q.options.forEach((opt, j) => {
+        children.push(rtl(`${["أ", "ب", "ج", "د", "هـ"][j] ?? String(j + 1)}) ${opt.text}`));
+      });
+    }
+    if (q.type === "matching" && q.pairs.length > 0) {
+      children.push(
+        table([
+          ["العنصر", "المقابل"],
+          ...q.pairs.map((p) => [p.left, p.right]),
+        ]),
+      );
+    }
+    if (q.type === "ordering" && q.orderItems.length > 0) {
+      children.push(rtl(`العناصر: ${q.orderItems.join(" / ")}`));
+    }
+  }
+  children.push(rtl(`مجموع النقاط: ${pointsSoFar}`, { bold: true }));
+  // مفتاح التصحيح في صفحة مستقلة
+  children.push(
+    new Paragraph({
+      bidirectional: true,
+      pageBreakBefore: true,
+      children: [rtlText("مفتاح التصحيح والإجابات النموذجية", { bold: true, size: 32, color: BRAND })],
+      alignment: AlignmentType.RIGHT,
+    }),
+  );
+  for (const [i, q] of content.questions.entries()) {
+    children.push(rtl(`السؤال ${i + 1}: ${q.answer || "—"}`));
+  }
+  return document(children);
+}
+
+/* ---------- شبكة التقييم ---------- */
+
+export function rubricToDocx(content: RubricContent): Document {
+  const children: (Paragraph | Table)[] = [
+    new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      spacing: { after: 120 },
+      children: [rtlText("شبكة التقييم", { bold: true, size: 36, color: BRAND })],
+    }),
+    table(
+      [
+        ["المهمة", content.task || "—"],
+        ["المستوى", content.level || "—"],
+        ["الكفاءة", content.competency || "—"],
+      ],
+      [25, 75],
+    ),
+    heading("المعايير ومستويات الأداء"),
+    table([
+      ["المعيار", "ممتاز", "جيد جدًا", "جيد", "يحتاج تحسينًا"],
+      ...content.criteria.map((c) => [
+        c.name,
+        c.levels.excellent,
+        c.levels.very_good,
+        c.levels.good,
+        c.levels.needs_improvement,
+      ]),
+    ]),
+  ];
+  return document(children);
+}
+
+/* ---------- التحويل إلى ملف ---------- */
+
+export async function docxToBuffer(doc: Document): Promise<Buffer> {
+  return Packer.toBuffer(doc);
+}
+
+void PageOrientation;

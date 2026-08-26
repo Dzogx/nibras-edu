@@ -1,0 +1,308 @@
+"use client";
+
+import * as React from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
+import {
+  Download,
+  FileText,
+  History,
+  Info,
+  Printer,
+  Star,
+  Trash2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge, FavoriteButton } from "@/components/ui/card";
+import { Drawer } from "@/components/ui/overlay";
+import { Dropdown, DropdownItem } from "@/components/ui/overlay";
+import { useToast } from "@/components/ui/toast";
+import { api } from "@/lib/api-client";
+import { formatDateAr } from "@/lib/utils";
+import type { ResourceInfo } from "./lesson-view";
+
+/* ============================================================
+ * شريط أدوات المورد: حفظ/تفضيل/تصدير/نسخ/حذف + تاريخ النسخ
+ * ============================================================ */
+
+export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo; lessonId: string }) {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { push } = useToast();
+  const [versionsOpen, setVersionsOpen] = React.useState(false);
+  const [confirmDelete, setConfirmDelete] = React.useState(false);
+
+  const demoNote = (resource.content as { meta_info?: { note?: string } })?.meta_info?.note;
+
+  async function toggleFavorite() {
+    try {
+      await api(`/api/resources/${resource.type}/${resource.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isFavorite: !resource.isFavorite }),
+      });
+      await queryClient.invalidateQueries();
+      router.refresh();
+    } catch {
+      push({ tone: "error", title: "تعذّر تحديث المفضلة" });
+    }
+  }
+
+  async function removeResource() {
+    try {
+      await api(`/api/resources/${resource.type}/${resource.id}`, { method: "DELETE" });
+      push({ tone: "success", title: "تم حذف المورد" });
+      await queryClient.invalidateQueries();
+      router.refresh();
+    } catch {
+      push({ tone: "error", title: "تعذّر الحذف" });
+    }
+  }
+
+  return (
+    <>
+      {demoNote ? <DemoBanner note={demoNote} /> : null}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-soft">
+        <div className="flex min-w-0 items-center gap-2">
+          <FavoriteButton active={resource.isFavorite} onClick={toggleFavorite} />
+          <p className="truncate text-sm font-bold text-ink-900">{resource.title}</p>
+          <Badge tone="sand">إصدار {resource.version}</Badge>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <a href={`/print/${resource.type}/${resource.id}`} target="_blank" rel="noopener noreferrer">
+            <Button variant="outline" size="sm">
+              <Printer className="size-3.5" aria-hidden />
+              PDF / طباعة
+            </Button>
+          </a>
+          <a href={`/api/export/docx/${resource.type}/${resource.id}`}>
+            <Button variant="outline" size="sm">
+              <Download className="size-3.5" aria-hidden />
+              DOCX
+            </Button>
+          </a>
+          <Button variant="outline" size="sm" onClick={() => setVersionsOpen(true)}>
+            <History className="size-3.5" aria-hidden />
+            تاريخ النسخ
+          </Button>
+          <Dropdown
+            trigger={
+              <Button variant="ghost" size="sm" aria-label="خيارات إضافية">
+                •••
+              </Button>
+            }
+          >
+            <DropdownItem
+              onClick={async () => {
+                try {
+                  const result = await api<{ resource: { id: string } }>(
+                    `/api/resources/${resource.type}/${resource.id}/duplicate`,
+                    { method: "POST" },
+                  );
+                  push({ tone: "success", title: "تم إنشاء نسخة" });
+                  await queryClient.invalidateQueries();
+                  router.refresh();
+                  void result;
+                } catch {
+                  push({ tone: "error", title: "تعذّر إنشاء نسخة" });
+                }
+              }}
+            >
+              <FileText className="size-4" aria-hidden />
+              إنشاء نسخة
+            </DropdownItem>
+            <DropdownItem destructive onClick={() => setConfirmDelete(true)}>
+              <Trash2 className="size-4" aria-hidden />
+              حذف المورد
+            </DropdownItem>
+          </Dropdown>
+        </div>
+      </div>
+
+      {/* تأكيد الحذف */}
+      {confirmDelete ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-ink-900/40" onClick={() => setConfirmDelete(false)} aria-hidden />
+          <div className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-soft">
+            <h2 className="text-lg font-black text-ink-900">حذف المورد؟</h2>
+            <p className="mt-2 text-sm text-ink-500">
+              سيُحذف «{resource.title}» نهائيًا مع تاريخ نسخه. لا يمكن التراجع.
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setConfirmDelete(false)}>إلغاء</Button>
+              <Button variant="destructive" onClick={removeResource}>حذف نهائي</Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      <VersionsDrawer
+        open={versionsOpen}
+        onClose={() => setVersionsOpen(false)}
+        resource={resource}
+        lessonId={lessonId}
+      />
+    </>
+  );
+}
+
+export function DemoBanner({ note }: { note: string }) {
+  return (
+    <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
+      <Info className="size-5 shrink-0 text-amber-600" aria-hidden />
+      <p className="text-sm leading-relaxed text-amber-900">{note}</p>
+    </div>
+  );
+}
+
+/* ============================================================
+ * تاريخ النسخ + المقارنة والاسترجاع
+ * ============================================================ */
+
+interface VersionItem {
+  id: string;
+  version: number;
+  snapshot: unknown;
+  createdAt: string;
+}
+
+export function VersionsDrawer({
+  open,
+  onClose,
+  resource,
+  lessonId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  resource: ResourceInfo;
+  lessonId?: string;
+}) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const { push } = useToast();
+  const [versions, setVersions] = React.useState<VersionItem[]>([]);
+  const [loading, setLoading] = React.useState(false);
+  const [compareVersion, setCompareVersion] = React.useState<VersionItem | null>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    setLoading(true);
+    api<{ versions: VersionItem[] }>(`/api/resources/${resource.type}/${resource.id}/versions`)
+      .then((data) => setVersions(data.versions))
+      .catch(() => push({ tone: "error", title: "تعذّر جلب تاريخ النسخ" }))
+      .finally(() => setLoading(false));
+  }, [open, resource.type, resource.id, push]);
+
+  async function restore(version: number) {
+    try {
+      await api(`/api/resources/${resource.type}/${resource.id}/versions`, {
+        method: "POST",
+        body: JSON.stringify({ version }),
+      });
+      push({ tone: "success", title: `تم استرجاع الإصدار ${version}` });
+      await queryClient.invalidateQueries();
+      router.refresh();
+      onClose();
+    } catch (err) {
+      push({
+        tone: "error",
+        title: "تعذّر الاسترجاع",
+        description: err instanceof Error ? err.message : undefined,
+      });
+    }
+  }
+
+  return (
+    <Drawer open={open} onClose={onClose} title="تاريخ النسخ">
+      {loading ? (
+        <p className="text-sm text-ink-500">جارٍ التحميل...</p>
+      ) : versions.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-sand-300 p-4 text-center text-sm text-ink-500">
+          لا نسخ سابقة — هذا هو الإصدار الأول من المورد.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          <div className="rounded-xl border border-brand-200 bg-brand-50 p-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-brand-900">الإصدار {resource.version} (الحالي)</p>
+            </div>
+            <p className="mt-0.5 text-xs text-brand-800/70">آخر تحديث {formatDateAr(resource.updatedAt)}</p>
+          </div>
+          {versions.map((version) => (
+            <div key={version.id} className="rounded-xl border border-sand-200 bg-white p-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-bold text-ink-900">الإصدار {version.version}</p>
+                  <p className="mt-0.5 text-xs text-ink-500">{formatDateAr(version.createdAt)}</p>
+                </div>
+                <div className="flex gap-1.5">
+                  <Button variant="outline" size="sm" onClick={() => setCompareVersion(compareVersion?.id === version.id ? null : version)}>
+                    مقارنة
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => restore(version.version)}>
+                    استرجاع
+                  </Button>
+                </div>
+              </div>
+              {compareVersion?.id === version.id ? (
+                <div className="mt-3 grid gap-2 border-t border-sand-200 pt-3 text-xs sm:grid-cols-2">
+                  <div className="rounded-lg bg-sand-50 p-2">
+                    <p className="mb-1 font-bold text-ink-700">الإصدار {version.version}</p>
+                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-ink-500" dir="auto">
+                      {summarize(version.snapshot)}
+                    </pre>
+                  </div>
+                  <div className="rounded-lg bg-brand-50 p-2">
+                    <p className="mb-1 font-bold text-brand-800">الحالي (إصدار {resource.version})</p>
+                    <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words text-brand-900/80" dir="auto">
+                      {summarize(resource.content)}
+                    </pre>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </div>
+      )}
+      {lessonId ? null : null}
+    </Drawer>
+  );
+}
+
+/** ملخص نصي مبسط للمقارنة */
+function summarize(content: unknown): string {
+  if (!content || typeof content !== "object") return String(content ?? "");
+  const obj = content as Record<string, unknown>;
+  const lines: string[] = [];
+  for (const [key, value] of Object.entries(obj).slice(0, 30)) {
+    if (key === "meta_info" || key === "pedagogicalScore") continue;
+    const text =
+      typeof value === "string"
+        ? value
+        : Array.isArray(value)
+          ? `${value.length} عنصرًا`
+          : typeof value === "object" && value !== null
+            ? "كائن"
+            : String(value);
+    lines.push(`${key}: ${text.slice(0, 100)}`);
+  }
+  return lines.join("\n");
+}
+
+export function SaveButton({
+  onSave,
+  saving,
+  dirty,
+  label = "حفظ التعديلات",
+}: {
+  onSave: () => void;
+  saving: boolean;
+  dirty: boolean;
+  label?: string;
+}) {
+  return (
+    <Button onClick={onSave} loading={saving} disabled={!dirty} size="lg">
+      <Star className="hidden" aria-hidden />
+      {dirty ? label : "محفوظ ✓"}
+    </Button>
+  );
+}
