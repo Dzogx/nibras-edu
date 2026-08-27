@@ -173,6 +173,17 @@ export function AssessmentEditor({ resource }: { resource: ResourceInfo }) {
                 <Textarea rows={2} value={question.text} onChange={(e) => updateQuestion(i, { text: e.target.value })} />
               </div>
 
+              {/* السند/الوثيقة (أساسي في الاجتماعيات) */}
+              <div>
+                <Label>السند / الوثيقة (اختياري)</Label>
+                <Textarea
+                  rows={3}
+                  placeholder="نص الوثيقة أو وصف الجدول/الخريطة/المبيان المرافق للسؤال"
+                  value={question.document ?? ""}
+                  onChange={(e) => updateQuestion(i, { document: e.target.value || undefined })}
+                />
+              </div>
+
               {/* خيارات QCM */}
               {question.type === "mcq" ? (
                 <div>

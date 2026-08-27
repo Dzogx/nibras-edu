@@ -465,7 +465,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
       if (patch.title !== undefined) update.title = patch.title;
       if (patch.isFavorite !== undefined) update.is_favorite = patch.isFavorite;
       if (patch.tags !== undefined) update.tags = patch.tags;
-      if (patch.kind !== undefined) update.kind = patch.kind;
+      if (patch.kind !== undefined && type === "assessment") update.kind = patch.kind;
       if (patch.content !== undefined) {
         const current = await this.getResource(userId, type, resourceId);
         if (current) {
@@ -730,7 +730,7 @@ function contentProjections(resource: ResourceRecord, type: ResourceType): Recor
     }
     case "assessment":
       return {
-        type: content.kind ?? null,
+        kind: content.kind ?? null,
         questions: content.questions ?? null,
         total_points: content.totalPoints ?? null,
         duration: content.durationMin ?? null,
@@ -750,12 +750,15 @@ async function contentToRow(resource: Omit<ResourceRecord, "createdAt" | "update
     id: resource.id,
     lesson_id: resource.lessonId,
     user_id: userId,
-    kind: resource.kind,
     title: resource.title,
     content: resource.content,
     is_favorite: resource.isFavorite,
     tags: resource.tags,
   };
+  // عمود kind موجود فقط في جدول assessments
+  if (resource.type === "assessment") {
+    base.kind = resource.kind;
+  }
   void seedSystems;
   void seedSubjects;
   void seedUnits;

@@ -17,6 +17,7 @@ import type { ActivitiesContent, Activity, ActivitiesInput, ActivityType } from 
 import type { AssessmentContent, AssessmentInput, Question } from "@/schemas/assessment";
 import type { RubricContent, RubricInput } from "@/schemas/rubric";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
+import { isSocialStudies } from "@/data/subject-families";
 
 export const DEMO_NOTE =
   "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفّي.";
@@ -182,6 +183,75 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
   const { meta, objectives, competency, strategy } = input;
   const stratLabel = strategyLabels[(strategy as TeachingStrategy) in strategyLabels ? (strategy as TeachingStrategy) : "cooperative_learning"];
   const t = meta.title;
+
+  /* قوالب خاصة بالاجتماعيات: بنية الوضعيات والسندات */
+  if (isSocialStudies(meta.subject)) {
+    const integration = meta.situationType === "integration";
+    const segLabel = meta.unit || "المقطع";
+    const socialTitles = integration
+      ? ["تقديم وضعية الإدماج والتعليمات", "تنشيط الموارد وتوظيفها", "إنجاز المهمة المركبة", "التقويم بالمعايير", "الخلاصة"]
+      : ["تقديم الوضعية وإثارة المشكلة", "بناء التعلمات باستثمار السندات", "التركيب والخلاصة", "التقويم والمعالجة"];
+    const socialRatios = integration ? [0.15, 0.25, 0.35, 0.15, 0.1] : [0.2, 0.45, 0.2, 0.15];
+    const socialDurations = allocateDurations(meta.durationMin, socialRatios);
+    const support = integration
+      ? "وضعية إدماج مركبة تجمع موارد المقطع كاملة"
+      : "سند مناسب للموضوع (نص/وثيقة/جدول/خريطة/مبيان) مع تعليمات دقيقة";
+    const phases = socialTitles.map((title, i) => ({
+      id: rid(),
+      title,
+      durationMin: socialDurations[i] ?? 10,
+      teacherRole: integration
+        ? "يقدم وضعية الإدماج وشرائحها (السياق، السند، التعليمات، أعباء العمل) ويوزع الأدوار وفق معايير التقويم المعلنة."
+        : title.includes("تقديم")
+          ? `يعرض السند ويطرح مشكلة دالة مرتبطة بـ«${t}» ضمن ${segLabel}، ويثير تساؤلات المتعلمين.`
+          : title.includes("بناء")
+            ? `يوجه استثمار السندات (قراءة، تحليل، مقارنة) ويصحح المفاهيم ويدون الخلاصات على السبورة حول «${t}».`
+            : title.includes("تركيب")
+              ? "يقود بناء خطاطة تركيبية جماعية تلخص المفاهيم والمصطلحات الأساسية."
+              : "يتحقق من بلوغ الأهداف بأسئلة تقويمية متدرجة ويعالج التعثرات فورًا.",
+      learnerRole: integration
+        ? "يوظف مكتسبات المقطع كلها في حل الوضعية المركبة، فرديًا أو ضمن مجموعة، وفق التعليمات."
+        : title.includes("تقديم")
+          ? "يتأمل السند ويصوغ فرضيات وأسئلة حول المشكلة المطروحة."
+          : title.includes("بناء")
+            ? "يستخرج المعطيات من السندات، يناقش مع مجموعته، ويدون النتائج."
+            : title.includes("تركيب")
+              ? "يبني الخطاطة/الخلاصة بأسلوبه ويكتبها في دفتره."
+              : "يجيب عن أسئلة التقويم ويشارك في التصحيح الجماعي.",
+      activity: integration
+        ? `إنجاز مهمة إدماجية حول «${t}»: توظيف موارد ${segLabel} في وضعية ذات دلالة مع تقويم محكي بالمعايير.`
+        : title.includes("تقديم")
+          ? `وضعية انطلاق من ${support} حول «${t}».`
+          : title.includes("بناء")
+            ? `استثمار السندات: قراءة وتحليل وتنظيم المعطيات في جدول أو خطاطة حول «${t}».`
+            : title.includes("تركيب")
+              ? "بناء خلاصة تركيبية (خطاطة ذهنية مبسطة على السبورة)."
+              : "تمارين تقويمية شفهية وكتابية قصيرة.",
+      tools: ["السندات والوثائق", "السبورة", "الكتاب المدرسي", "دفتر المتعلم"],
+      assessment: title.includes("التقويم")
+        ? "تقويم مرحلي بأسئلة مباشرة وفهم، مع معالجة فورية."
+        : "ملاحظة وتوجيه أثناء استثمار السندات.",
+    }));
+    return {
+      meta: { ...meta },
+      competency,
+      objectives,
+      prerequisites: [`المكتسبات السابقة المرتبطة بـ${segLabel} في ${meta.subject}`],
+      materials: ["الوثائق والسندات المرافقة للوضعية", "الكتاب المدرسي", "السبورة", "أدوات الرسم والخرائط"],
+      teachingMethods: ["التعلم بالوضعيات المشكلات", "استثمار الوثائق والسندات", "الحوار والمناقشة"],
+      phases,
+      assessment: "تقويم مرحلي بكل وضعية + تقويم بخطة معايير عند الإدماج، مع معالجة فورية للأخطاء.",
+      summary: `تناولت الوضعية «${t}» ضمن ${segLabel} في مادة ${meta.subject} انطلاقًا من ${support}، وبُنيت التعلمات باستثمار السندات ثم رُكبت في خلاصة قبل التقويم.`,
+      keyTerms: keyTermsDemo(meta),
+      meta_info: {
+        provider: "demo",
+        model: "template-engine-v1",
+        note: DEMO_NOTE,
+        generatedAt: new Date().toISOString(),
+      },
+      pedagogicalScore: { score: 0, strengths: [], weaknesses: [], suggestions: [] },
+    };
+  }
 
   const includesRemediation = meta.durationMin >= 60;
   const ratios = includesRemediation
@@ -720,7 +790,34 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
 
 function examQuestions(meta: LessonMeta, options: AssessmentInput, count: number, per: number): Question[] {
   const t = meta.title;
+  const social = isSocialStudies(meta.subject);
   const pool: Question[] = [
+    ...(social
+      ? [
+          {
+            id: rid(),
+            type: "analytical" as const,
+            text: `اعتمادًا على الوثيقة أعلاه، حلّل الظاهرة المدروسة في «${t}» وبيّن العوامل المفسرة لها ثم استخلص نتيجة عامة.`,
+            document: `سند (وثيقة/نص): مقتطف ذو صلة بموضوع «${t}» من ${meta.subject} — ${meta.level}. يتضمن معطيات وأرقامًا تستدعي القراءة والتحليل والتفسير.`,
+            options: [], pairs: [], orderItems: [], correctOrder: [],
+            answer: "استخراج المعطيات + تحليلها + تفسيرها + استخلاص نتيجة عامة مرتبطة بالوثيقة.",
+            points: per,
+            bloom: "analyze" as const,
+            difficulty: "medium" as const,
+          },
+          {
+            id: rid(),
+            type: "integration" as const,
+            text: `وضعية إدماجية: بالاعتماد على مكتسباتك حول «${t}» وعلى السند المرفق، أنجز المهمة المطلوبة في فقرة من خمسة أسطر على الأقل.`,
+            document: `سند: جدول/مبيان/نص مرتبط بـ«${t}» (يُرفق عند الطباعة أو يُختار من الكتاب المدرسي).`,
+            options: [], pairs: [], orderItems: [], correctOrder: [],
+            answer: "معايير التقويم: فهم الوضعية، توظيف السند والمكتسبات، انسجام الإجابة، سلامة اللغة.",
+            points: per + 2,
+            bloom: "synthesize" as const,
+            difficulty: "hard" as const,
+          },
+        ]
+      : []),
     {
       id: rid(),
       type: "mcq",

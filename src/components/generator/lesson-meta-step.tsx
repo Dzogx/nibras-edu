@@ -10,6 +10,12 @@ import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
 import { ReferenceDocumentUpload } from "./reference-document-upload";
 import type { QuickSuggestion } from "@/schemas/lesson";
+import {
+  SOCIAL_SEGMENTS,
+  fieldLabelsFor,
+  isSocialStudies,
+  situationTypeLabels,
+} from "@/data/subject-families";
 
 /** المرحلة 1: معلومات الدرس — مع التوليد السريع */
 export function LessonMetaStep() {
@@ -18,6 +24,9 @@ export function LessonMetaStep() {
   const { mode, setMode, input, setMeta, applySuggestion, suggestionApplied } = useWizardStore();
   const [suggesting, setSuggesting] = React.useState(false);
   const [manualUnit, setManualUnit] = React.useState(false);
+
+  const labels = fieldLabelsFor(input.meta?.subject);
+  const social = isSocialStudies(input.meta?.subject);
 
   const curriculum = data?.curriculum;
   const systems = curriculum?.systems ?? [];
@@ -173,8 +182,8 @@ export function LessonMetaStep() {
         </div>
 
         <div className="sm:col-span-2">
-          <Label htmlFor="unit" required>الوحدة</Label>
-          {hasUnits && !manualUnit ? (
+          <Label htmlFor="unit" required>{labels.unit}</Label>
+          {(social || (hasUnits && !manualUnit)) ? (
             <div className="flex gap-2">
               <Select
                 id="unit"
@@ -182,7 +191,12 @@ export function LessonMetaStep() {
                 value={input.meta?.unit}
                 onChange={(e) => setMeta({ unit: e.target.value })}
               >
-                <option value="">اختر الوحدة…</option>
+                <option value="">{labels.unitPlaceholder}</option>
+                {social && !hasUnits
+                  ? SOCIAL_SEGMENTS.map((seg) => (
+                      <option key={seg} value={seg}>{seg}</option>
+                    ))
+                  : null}
                 {units.map((u) => (
                   <option key={u.id} value={u.title}>
                     {u.title}
@@ -211,10 +225,10 @@ export function LessonMetaStep() {
         </div>
 
         <div>
-          <Label htmlFor="sequence">المقطع التعلمي</Label>
+          <Label htmlFor="sequence">{labels.sequence}</Label>
           <Input
             id="sequence"
-            placeholder="اختياري"
+            placeholder={labels.sequencePlaceholder}
             value={input.meta?.sequence ?? ""}
             onChange={(e) => setMeta({ sequence: e.target.value })}
           />
@@ -231,7 +245,7 @@ export function LessonMetaStep() {
         </div>
 
         <div className="sm:col-span-2">
-          <Label htmlFor="title" required>عنوان الدرس</Label>
+          <Label htmlFor="title" required>{labels.title}</Label>
           <Input
             id="title"
             placeholder="مثال: الوجبة المتوازنة"
@@ -240,6 +254,32 @@ export function LessonMetaStep() {
             className="text-base font-bold"
           />
         </div>
+
+        {social ? (
+          <div className="sm:col-span-2">
+            <Label>نوع الوضعية</Label>
+            <div className="flex flex-wrap gap-2">
+              {(["learning", "integration"] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  aria-pressed={(input.meta?.situationType ?? "learning") === st}
+                  onClick={() => setMeta({ situationType: st })}
+                  className={`rounded-xl border px-4 py-2 text-sm font-bold transition-colors ${
+                    (input.meta?.situationType ?? "learning") === st
+                      ? "border-brand-700 bg-brand-700 text-white"
+                      : "border-sand-300 bg-white text-ink-700 hover:bg-sand-100"
+                  }`}
+                >
+                  {situationTypeLabels[st]}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-[11px] text-ink-500">
+              بنية الاجتماعيات: 3 مقاطع لكل مادة، كل مقطع 3 وضعيات تعليمية على الأقل + وضعية إدماج كلي
+            </p>
+          </div>
+        ) : null}
 
         <div>
           <Label htmlFor="duration" required>مدة الحصة (دقيقة)</Label>

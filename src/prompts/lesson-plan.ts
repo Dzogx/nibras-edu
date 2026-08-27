@@ -1,4 +1,4 @@
-import { PEDAGOGUE_SYSTEM, lessonContextText, type PromptSpec } from "./base";
+import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 
 const VERSION = "lesson-plan-v1";
@@ -16,13 +16,15 @@ export function buildLessonPlanPrompt(input: {
     ...objectives.affective.map((o) => `- (وجداني/${o.bloom}) ${o.text}`),
   ].join("\n");
 
+  const social = socialStudiesGuidance(meta.subject);
+
   return {
     system: PEDAGOGUE_SYSTEM,
     version: VERSION,
     user: `أنشئ مذكرة درس كاملة.
 
 سياق الدرس:
-${lessonContextText(meta)}
+${lessonContextText(meta)}${social}
 
 الكفاءة المستهدفة: ${competency.target || "استنتجها من الدرس"}
 

@@ -288,6 +288,12 @@ function AssessmentPrint({ content }: { content: AssessmentContent }) {
             <p className="text-sm font-black text-ink-900">
               السؤال {i + 1}: <span className="text-xs font-semibold text-ink-500">({questionTypeLabels[question.type]} — {question.points} ن)</span>
             </p>
+            {question.document ? (
+              <div className="mt-2 rounded-lg border border-sand-300 bg-sand-50 p-3">
+                <p className="mb-1 text-[11px] font-black text-brand-800">السند / الوثيقة:</p>
+                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-ink-700">{question.document}</p>
+              </div>
+            ) : null}
             <p className="mt-1 text-sm leading-relaxed">{question.text}</p>
             {question.type === "mcq" ? (
               <ul className="mt-1.5 space-y-1 text-sm">

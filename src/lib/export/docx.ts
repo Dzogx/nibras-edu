@@ -329,6 +329,9 @@ export function assessmentToDocx(content: AssessmentContent): Document {
         color: BRAND,
       }),
     );
+    if (q.document) {
+      children.push(rtl(`السند / الوثيقة: ${q.document}`, { size: 20 }));
+    }
     children.push(rtl(q.text));
     if (q.type === "mcq") {
       q.options.forEach((opt, j) => {

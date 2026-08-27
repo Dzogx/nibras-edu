@@ -42,6 +42,8 @@ export const questionSchema = z.object({
   id: z.string().default(() => Math.random().toString(36).slice(2, 10)),
   type: questionTypeSchema,
   text: z.string().min(1, "نص السؤال مطلوب"),
+  /** السند/الوثيقة (نص، جدول، خريطة…) — أساسي في اجتماعيات */
+  document: z.string().optional(),
   options: z.array(mcqOptionSchema).default([]),
   pairs: z.array(matchingPairSchema).default([]),
   orderItems: z.array(z.string()).default([]),

@@ -1,4 +1,4 @@
-import { PEDAGOGUE_SYSTEM, lessonContextText, type PromptSpec } from "./base";
+import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
 import type { LessonMeta } from "@/schemas/lesson";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
@@ -106,6 +106,7 @@ export function buildAssessmentPrompt(input: {
   options: AssessmentInput;
 }): PromptSpec {
   const { options } = input;
+  const social = socialStudiesGuidance(input.meta.subject);
   return {
     system: PEDAGOGUE_SYSTEM,
     version: "assessment-v1",
@@ -126,6 +127,7 @@ ${options.types.length ? `- أنواع الأسئلة المطلوبة: ${option
 
 أعد JSON:
 { "kind": "${options.kind}", "title": "...", "instructions": "تعليمات عامة للمتعلم", "durationMin": ${options.durationMin}, "questions": [
+  { "type": "short", "text": "...", "document": "نص السند/الوثيقة إن وجدت (اختياري)", ... },
   { "type": "mcq", "text": "...", "options": [{"text":"...","isCorrect":true},{"text":"...","isCorrect":false}], "answer": "الحل الصحيح مع تعليل قصير", "points": 2, "bloom": "remember", "difficulty": "easy" },
   { "type": "true_false", "text": "...", "answer": "صح/خطأ مع التعليل", "points": 1, "bloom": "understand", "difficulty": "easy" },
   { "type": "matching", "text": "...", "pairs": [{"left":"...","right":"..."}], "answer": "...", "points": 4, "bloom": "understand", "difficulty": "medium" },
@@ -135,7 +137,7 @@ ${options.types.length ? `- أنواع الأسئلة المطلوبة: ${option
   { "type": "analytical", "text": "...", "answer": "...", "points": 3, "bloom": "analyze", "difficulty": "hard" },
   { "type": "integration", "text": "وضعية إدماجية كاملة...", "answer": "معايير التقويم", "points": 5, "bloom": "synthesize", "difficulty": "hard" }
 ] }
-اجعل مجموع points يساوي ${options.totalPoints} بالضبط. لسؤال mcq ضع خيارًا صحيحًا واحدًا على الأقل. املأ فقط الحقول المناسبة لكل نوع سؤال والبقية مصفوفات فارغة.`,
+اجعل مجموع points يساوي ${options.totalPoints} بالضبط. لسؤال mcq ضع خيارًا صحيحًا واحدًا على الأقل. املأ فقط الحقول المناسبة لكل نوع سؤال والبقية مصفوفات فارغة.${social}`,
   };
 }
 

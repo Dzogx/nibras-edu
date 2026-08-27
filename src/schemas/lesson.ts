@@ -11,6 +11,8 @@ import {
 
 export const lessonMetaSchema = z.object({
   country: z.string().min(1, "الدولة مطلوبة"),
+  /** وضعيات الاجتماعيات: تعليمية تعلمية أو إدماج كلي */
+  situationType: z.enum(["learning", "integration"]).optional(),
   systemId: z.string().optional(),
   cycle: z.string().min(1, "الطور مطلوب"),
   level: z.string().min(1, "المستوى مطلوب"),
