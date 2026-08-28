@@ -13,6 +13,15 @@ import { rubricContentSchema } from "@/schemas/rubric";
 
 export const metadata = { title: "طباعة" };
 
+import { Amiri } from "next/font/google";
+
+const amiri = Amiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "700"],
+  display: "swap",
+  variable: "--font-amiri",
+});
+
 /** صفحة طباعة A4 — تُفتح في تبويب جديد ثم window.print() → PDF */
 export default async function PrintPage({
   params,
@@ -31,10 +40,13 @@ export default async function PrintPage({
   if (!resource) notFound();
 
   return (
-    <div className="min-h-screen bg-sand-100 py-6 print:bg-white print:py-0" dir="rtl">
+    <div className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
         <PrintTrigger className="mb-4" title={resource.title} />
-        <div className="print-sheet rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10">
+        <div
+          className="print-sheet rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10"
+          style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}
+        >
           <PrintDocument
             type={parsedType.data}
             title={resource.title}

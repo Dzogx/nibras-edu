@@ -80,6 +80,17 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
               DOCX
             </Button>
           </a>
+          {resource.type !== "mind_map" ? (
+            <a
+              href={`/api/export/tex/${resource.type}/${resource.id}`}
+              title="ملف LaTeX يُجمَّع PDF بجودة نشر على overleaf.com مجانًا"
+            >
+              <Button variant="outline" size="sm">
+                <Download className="size-3.5" aria-hidden />
+                LaTeX
+              </Button>
+            </a>
+          ) : null}
           <Button variant="outline" size="sm" onClick={() => setVersionsOpen(true)}>
             <History className="size-3.5" aria-hidden />
             تاريخ النسخ
