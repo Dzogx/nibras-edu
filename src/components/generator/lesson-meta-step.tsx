@@ -17,6 +17,7 @@ import {
   situationTypeLabels,
 } from "@/data/subject-families";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
+import { getSituations } from "@/data/situations";
 
 /** المرحلة 1: معلومات الدرس — مع التوليد السريع */
 export function LessonMetaStep() {
@@ -28,6 +29,20 @@ export function LessonMetaStep() {
 
   const labels = fieldLabelsFor(input.meta?.subject);
   const social = isSocialStudies(input.meta?.subject);
+
+  // الوضعيات الرسمية المتاحة لهذا المقطع
+  const levelShort =
+    input.meta?.level?.includes("الأولى") ? "1AM" :
+    input.meta?.level?.includes("الثانية") ? "2AM" :
+    input.meta?.level?.includes("الثالثة") ? "3AM" :
+    input.meta?.level?.includes("الرابعة") ? "4AM" : "";
+  const subjectShort =
+    input.meta?.subject === "التاريخ" ? "sub-hist" :
+    input.meta?.subject === "الجغرافيا" ? "sub-geo" :
+    input.meta?.subject === "التربية المدنية" ? "sub-civ" : "";
+  const situations = input.meta?.unit
+    ? getSituations(levelShort, subjectShort, input.meta.unit)
+    : [];
 
   // تركيز المنتج: الاجتماعيات — التعليم المتوسط — الجزائر
   const curriculum = data?.curriculum;
@@ -210,12 +225,40 @@ export function LessonMetaStep() {
 
         <div>
           <Label htmlFor="sequence">{labels.sequence}</Label>
-          <Input
-            id="sequence"
-            placeholder={labels.sequencePlaceholder}
-            value={input.meta?.sequence ?? ""}
-            onChange={(e) => setMeta({ sequence: e.target.value })}
-          />
+          {situations.length > 0 ? (
+            <>
+              <Select
+                id="sequence"
+                value={input.meta?.sequence ?? ""}
+                onChange={(e) => {
+                  const title = e.target.value;
+                  const situation = situations.find((s) => s.title === title);
+                  setMeta({
+                    sequence: title,
+                    situationType: situation?.integration ? "integration" : "learning",
+                  });
+                }}
+              >
+                <option value="">اختر الوضعية…</option>
+                {situations.map((sit) => (
+                  <option key={sit.title} value={sit.title}>
+                    {sit.integration ? "★ " : ""}{sit.title}
+                  </option>
+                ))}
+                <option value="__manual__">✍️ إدخال يدوي…</option>
+              </Select>
+              <p className="mt-1 text-[11px] text-ink-500">
+                {situations.length} وضعية موثقة من المخطط السنوي الرسمي — ★ = إدماج كلي
+              </p>
+            </>
+          ) : (
+            <Input
+              id="sequence"
+              placeholder={labels.sequencePlaceholder}
+              value={input.meta?.sequence}
+              onChange={(e) => setMeta({ sequence: e.target.value })}
+            />
+          )}
         </div>
 
         <div>
