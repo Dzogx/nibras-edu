@@ -17,7 +17,7 @@ import {
   situationTypeLabels,
 } from "@/data/subject-families";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
-import { getSituations } from "@/data/situations";
+import { getSituations, SITUATIONS } from "@/data/situations";
 
 /** المرحلة 1: معلومات الدرس — مع التوليد السريع */
 export function LessonMetaStep() {
@@ -57,7 +57,27 @@ export function LessonMetaStep() {
   const selectedCycle = cycles.find((c) => c.name === input.meta?.cycle);
   const levels = selectedCycle?.levels ?? [];
 
-  const units = unitsFor(curriculum, input.meta?.level ?? "", input.meta?.subject ?? "");
+  const dbUnits = unitsFor(curriculum, input.meta?.level ?? "", input.meta?.subject ?? "");
+  // fallback: عند غياب بيانات قاعدة البيانات، استعمل المقاطع الرسمية المدمجة
+  const SEGMENT_NAMES: Record<string, string[]> = {};
+  for (const subjects of Object.values(SITUATIONS)) {
+    for (const [subjId, segments] of Object.entries(subjects)) {
+      if (!SEGMENT_NAMES[subjId]) SEGMENT_NAMES[subjId] = [];
+      for (const segName of Object.keys(segments)) {
+        if (!SEGMENT_NAMES[subjId].includes(segName)) SEGMENT_NAMES[subjId].push(segName);
+      }
+    }
+  }
+  const fallbackUnits = social && dbUnits.length === 0
+    ? SEGMENT_NAMES[(input.meta?.subject ?? "").includes("تاريخ") ? "sub-hist"
+        : (input.meta?.subject ?? "").includes("جغراف") ? "sub-geo"
+        : (input.meta?.subject ?? "").includes("مدني") ? "sub-civ" : ""] ?? []
+    : [];
+  const units = [...dbUnits, ...fallbackUnits.map((name, i) => ({
+    id: `fb-${i}`,
+    title: name,
+    isDemo: false,
+  }))].filter((u, idx, arr) => arr.findIndex((x) => x.title === u.title) === idx);
   const hasUnits = units.length > 0;
 
   async function onQuickSuggest() {
