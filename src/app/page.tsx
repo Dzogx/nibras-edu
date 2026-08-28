@@ -120,21 +120,21 @@ export default async function LandingPage() {
             <div className="flex flex-col items-start gap-6">
               <Badge tone="amber" className="px-3 py-1 text-xs">
                 <Sparkles className="size-3.5" aria-hidden />
-                صُمم للمعلم الجزائري أولًا — وجاهز لكل الأنظمة العربية
+                لأستاذ الاجتماعيات — التعليم المتوسط — الجزائر 🇩🇿
               </Badge>
               <h1 className="text-4xl font-black leading-[1.2] text-ink-900 md:text-5xl">
-                درس واحد…
+                وضعية تعليمية واحدة…
                 <span className="mt-1 block bg-gradient-to-l from-brand-600 to-brand-800 bg-clip-text text-transparent">
-                  حزمة تعليمية كاملة
+                  حزمة اجتماعيات كاملة
                 </span>
               </h1>
               <p className="max-w-lg text-base leading-relaxed text-ink-500 md:text-lg">
-                حوِّل معلومات درسك إلى <strong className="text-ink-900">مذكرة احترافية</strong> و
-                <strong className="text-ink-900"> بطاقة تعلم نشط</strong> و
-                <strong className="text-ink-900"> خريطة ذهنية</strong> و
-                <strong className="text-ink-900"> أنشطة</strong> و
-                <strong className="text-ink-900"> تقويمات واختبارات</strong> و
-                <strong className="text-ink-900"> شبكات تقييم</strong> — خلال دقائق، بجودة تربوية مراجَعة.
+                حوِّل <strong className="text-ink-900">وضعيتك التعليمية</strong> في التاريخ أو الجغرافيا أو التربية المدنية إلى
+                <strong className="text-ink-900"> مذكرة بالسندات</strong> و
+                <strong className="text-ink-900"> اختبارات بالوثائق</strong> و
+                <strong className="text-ink-900"> وضعية إدماج كلي</strong> و
+                <strong className="text-ink-900"> شبكات تقييم بالمعايير</strong> — وفق
+                <strong className="text-ink-900"> المقاطع الرسمية</strong> للمخططات السنوية 2022.
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Link href={user ? "/generate" : "/register"}>
@@ -169,14 +169,14 @@ export default async function LandingPage() {
                 <CardContent className="p-6">
                   <div className="mb-4 flex items-center justify-between">
                     <Badge>مذكرة درس</Badge>
-                    <span className="text-xs font-bold text-ink-500">السنة 2 متوسط — علوم الطبيعة والحياة</span>
+                    <span className="text-xs font-bold text-ink-500">السنة 2 متوسط — التاريخ — المقطع الأول</span>
                   </div>
-                  <h3 className="text-xl font-black text-ink-900">الوجبة المتوازنة</h3>
+                  <h3 className="text-xl font-black text-ink-900">قراءة وثيقة تاريخية</h3>
                   <div className="mt-4 space-y-2.5 text-sm">
                     {[
-                      { icon: Target, label: "الكفاءة: توظيف موارد التغذية في وضعيات دالة" },
-                      { icon: BookOpen, label: "الأهداف: 3 معرفية + 2 مهارية + 2 وجدانية (بلوم)" },
-                      { icon: Workflow, label: "الاستراتيجية: التعلم بالاستقصاء" },
+                      { icon: Target, label: "الكفاءة: توظيف الوثائق في وضعيات دالة" },
+                      { icon: BookOpen, label: "الوضعية: تقديم السند ← بناء ← تركيب ← تقويم" },
+                      { icon: Workflow, label: "الاستراتيجية: استثمار الوثائق والسندات" },
                     ].map((row, i) => (
                       <div key={i} className="flex items-center gap-2.5 rounded-xl bg-sand-50 p-2.5">
                         <row.icon className="size-4 shrink-0 text-brand-700" aria-hidden />
@@ -223,7 +223,7 @@ export default async function LandingPage() {
           <div className="mx-auto max-w-6xl px-4">
             <h2 className="text-center text-3xl font-black text-ink-900">كيف تعمل المنصة؟</h2>
             <p className="mx-auto mt-3 max-w-2xl text-center text-ink-500">
-              ثلاث خطوات فقط بين معلومات درسك وحزمة تعليمية جاهزة للطباعة
+              ثلاث خطوات فقط بين وضعيتك التعليمية وحزمة جاهزة للطباعة — بمقاطع الاجتماعيات الرسمية
             </p>
             <div className="mt-10 grid gap-6 md:grid-cols-3">
               {[
@@ -299,7 +299,7 @@ export default async function LandingPage() {
                     </Badge>
                     <span className="text-xs text-ink-500">سحب • تعديل • تصدير PNG</span>
                   </div>
-                  <svg viewBox="0 0 480 260" className="w-full" role="img" aria-label="مثال خريطة ذهنية حول الوجبة المتوازنة">
+                  <svg viewBox="0 0 480 260" className="w-full" role="img" aria-label="مثال خريطة ذهنية حول الوثيقة التاريخية">
                     <line x1="240" y1="130" x2="110" y2="55" stroke="#d8cfba" strokeWidth="2" />
                     <line x1="240" y1="130" x2="110" y2="205" stroke="#d8cfba" strokeWidth="2" />
                     <line x1="240" y1="130" x2="370" y2="55" stroke="#d8cfba" strokeWidth="2" />
@@ -311,27 +311,27 @@ export default async function LandingPage() {
                     <line x1="110" y1="205" x2="40" y2="240" stroke="#e9e4d8" strokeWidth="1.5" />
                     <line x1="370" y1="205" x2="440" y2="240" stroke="#e9e4d8" strokeWidth="1.5" />
                     <ellipse cx="240" cy="130" rx="78" ry="26" fill="#0d9488" />
-                    <text x="240" y="136" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">الوجبة المتوازنة</text>
+                    <text x="240" y="136" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">الوثيقة التاريخية</text>
                     <ellipse cx="110" cy="55" rx="55" ry="21" fill="#d97706" />
-                    <text x="110" y="60" textAnchor="middle" fill="white" fontSize="11" fontWeight="bold">المجموعات الغذائية</text>
+                    <text x="110" y="60" textAnchor="middle" fill="white" fontSize="11" fontWeight="bold">النقد الخارجي</text>
                     <ellipse cx="370" cy="55" rx="48" ry="21" fill="#7c3aed" />
-                    <text x="370" y="60" textAnchor="middle" fill="white" fontSize="11" fontWeight="bold">الطاقة والاحتياجات</text>
+                    <text x="370" y="60" textAnchor="middle" fill="white" fontSize="11" fontWeight="bold">النقد الداخلي</text>
                     <ellipse cx="110" cy="205" rx="42" ry="21" fill="#dc2626" />
-                    <text x="110" y="210" textAnchor="middle" fill="white" fontSize="11" fontWeight="bold">الأمراض</text>
+                    <text x="110" y="210" textAnchor="middle" fill="white" fontSize="11" fontWeight="bold">قيمة الوثيقة</text>
                     <ellipse cx="370" cy="205" rx="48" ry="21" fill="#2563eb" />
-                    <text x="370" y="210" textAnchor="middle" fill="white" fontSize="11" fontWeight="bold">النظام الغذائي</text>
+                    <text x="370" y="210" textAnchor="middle" fill="white" fontSize="11" fontWeight="bold">مصادر الوثيقة</text>
                     <rect x="8" y="10" width="62" height="20" rx="10" fill="#f5f2ea" stroke="#d8cfba" />
-                    <text x="39" y="24" textAnchor="middle" fill="#374151" fontSize="10">البنيات</text>
+                    <text x="39" y="24" textAnchor="middle" fill="#374151" fontSize="10">الشهادات</text>
                     <rect x="8" y="70" width="62" height="20" rx="10" fill="#f5f2ea" stroke="#d8cfba" />
-                    <text x="39" y="84" textAnchor="middle" fill="#374151" fontSize="10">الوظائف</text>
+                    <text x="39" y="84" textAnchor="middle" fill="#374151" fontSize="10">السندات</text>
                     <rect x="410" y="10" width="62" height="20" rx="10" fill="#f5f2ea" stroke="#d8cfba" />
-                    <text x="441" y="24" textAnchor="middle" fill="#374151" fontSize="10">السعرات</text>
+                    <text x="441" y="24" textAnchor="middle" fill="#374151" fontSize="10">المصنفات</text>
                     <rect x="410" y="70" width="62" height="20" rx="10" fill="#f5f2ea" stroke="#d8cfba" />
-                    <text x="441" y="84" textAnchor="middle" fill="#374151" fontSize="10">النشاط</text>
+                    <text x="441" y="84" textAnchor="middle" fill="#374151" fontSize="10">المؤلف</text>
                     <rect x="8" y="230" width="62" height="20" rx="10" fill="#f5f2ea" stroke="#d8cfba" />
-                    <text x="39" y="244" textAnchor="middle" fill="#374151" fontSize="10">السمنة</text>
+                    <text x="39" y="244" textAnchor="middle" fill="#374151" fontSize="10">الأصل</text>
                     <rect x="410" y="230" width="62" height="20" rx="10" fill="#f5f2ea" stroke="#d8cfba" />
-                    <text x="441" y="244" textAnchor="middle" fill="#374151" fontSize="10">التنويع</text>
+                    <text x="441" y="244" textAnchor="middle" fill="#374151" fontSize="10">التاريخ</text>
                   </svg>
                 </CardContent>
               </Card>
@@ -346,7 +346,7 @@ export default async function LandingPage() {
                     </Badge>
                     <span className="text-xs text-ink-500">قابلة للطباعة A4</span>
                   </div>
-                  <h3 className="text-lg font-black text-ink-900">استراتيجية: فكّر – زاوج – شارك</h3>
+                  <h3 className="text-lg font-black text-ink-900">استراتيجية: استثمار الوثيقة</h3>
                   <dl className="mt-4 space-y-2 text-sm">
                     <div className="flex justify-between rounded-xl bg-sand-50 px-3 py-2">
                       <dt className="font-bold text-ink-700">الزمن</dt>
@@ -365,7 +365,7 @@ export default async function LandingPage() {
                     <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
                       <dt className="font-bold text-amber-800">سؤال محفّز</dt>
                       <dd className="mt-1 text-amber-900">
-                        «أي وجبة من وجباتك اليومية أقرب إلى الوجبة المتوازنة؟ ولماذا؟»
+                        «ماذا تخبرنا هذه الوثيقة عن الفترة التاريخية المدروسة؟»
                       </dd>
                     </div>
                   </dl>
@@ -379,9 +379,9 @@ export default async function LandingPage() {
         <section className="py-16">
           <div className="mx-auto max-w-4xl px-4">
             <div className="rounded-3xl bg-gradient-to-l from-brand-800 to-brand-600 p-10 text-center text-white shadow-soft">
-              <h2 className="text-3xl font-black">جاهز لإعداد حصتك القادمة؟</h2>
+              <h2 className="text-3xl font-black">جاهز لإعداد وضعيتك القادمة؟</h2>
               <p className="mx-auto mt-3 max-w-xl text-brand-100">
-                أنشئ حسابك وولّد أول حزمة تعليمية خلال دقائق — درس واحد يكفي.
+                أنشئ حسابك وولّد أول حزمة لوضعيتك القادمة خلال دقائق — وضعية واحدة تكفي.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <Link href={user ? "/generate" : "/register"}>

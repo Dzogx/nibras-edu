@@ -1,7 +1,8 @@
 /**
- * بيانات الأنظمة التعليمية — تجريبية وموسومة بـ isDemo.
- * لا يوجد محتوى رسمي هنا: البنية data-driven تتيح استيراد المناهج
- * لاحقًا من JSON/CSV/Excel أو إدخالها في جداول Supabase.
+ * بذرة المناهج — نسخة مركزة:
+ * أساتذة الاجتماعيات في التعليم المتوسط (الجزائر).
+ * المقاطع الثلاثة لكل مادة من المخططات السنوية الرسمية 2022
+ * (الأحجام الزمنية وعدد الوضعيات كما في الوثائق الرسمية).
  */
 export interface SeedLevel {
   id: string;
@@ -38,150 +39,92 @@ export interface SeedUnit {
   sequence?: string;
 }
 
-const lvl = (n: number, name: string): SeedLevel => ({ id: `lv-${n}`, name, orderIndex: n });
+const MIDDLE_LEVELS: SeedLevel[] = [
+  { id: "lv-1am", name: "السنة الأولى متوسط", orderIndex: 6 },
+  { id: "lv-2am", name: "السنة الثانية متوسط", orderIndex: 7 },
+  { id: "lv-3am", name: "السنة الثالثة متوسط", orderIndex: 8 },
+  { id: "lv-4am", name: "السنة الرابعة متوسط", orderIndex: 9 },
+];
 
 export const seedSystems: SeedSystem[] = [
   {
     id: "sys-dz",
-    name: "النظام التعليمي الجزائري",
+    name: "النظام التعليمي الجزائري — التعليم المتوسط",
     country: "الجزائر",
-    description: "بيانات تجريبية للبنية فقط — المناهج الرسمية تُستورد لاحقًا",
-    isDemo: true,
+    description: "المقاطع من المخططات السنوية الرسمية 2022 (وزارة التربية الوطنية)",
+    isDemo: false,
     cycles: [
-      {
-        id: "cycle-primary",
-        name: "التعليم الابتدائي",
-        levels: [
-          lvl(1, "السنة الأولى ابتدائي"),
-          lvl(2, "السنة الثانية ابتدائي"),
-          lvl(3, "السنة الثالثة ابتدائي"),
-          lvl(4, "السنة الرابعة ابتدائي"),
-          lvl(5, "السنة الخامسة ابتدائي"),
-        ],
-      },
       {
         id: "cycle-middle",
         name: "التعليم المتوسط",
-        levels: [
-          lvl(6, "السنة الأولى متوسط"),
-          lvl(7, "السنة الثانية متوسط"),
-          lvl(8, "السنة الثالثة متوسط"),
-          lvl(9, "السنة الرابعة متوسط"),
-        ],
-      },
-      {
-        id: "cycle-secondary",
-        name: "التعليم الثانوي",
-        levels: [
-          lvl(10, "السنة الأولى ثانوي"),
-          lvl(11, "السنة الثانية ثانوي"),
-          lvl(12, "السنة الثالثة ثانوي"),
-        ],
+        levels: MIDDLE_LEVELS,
       },
     ],
   },
-  {
-    id: "sys-ma",
-    name: "النظام التعليمي المغربي",
-    country: "المغرب",
-    description: "بنية فارغة — لم تُستورد بيانات المناهج بعد",
-    isDemo: false,
-    cycles: [],
-  },
-  {
-    id: "sys-tn",
-    name: "النظام التعليمي التونسي",
-    country: "تونس",
-    description: "بنية فارغة — لم تُستورد بيانات المناهج بعد",
-    isDemo: false,
-    cycles: [],
-  },
-];
-
-const primarySubjects = [
-  "اللغة العربية",
-  "الرياضيات",
-  "التربية الإسلامية",
-  "التربية العلمية والتكنولوجية",
-  "التربية المدنية",
-  "التاريخ والجغرافيا",
-  "اللغة الفرنسية",
-  "اللغة الإنجليزية",
-];
-const middleSubjects = [
-  "اللغة العربية",
-  "اللغة الفرنسية",
-  "اللغة الإنجليزية",
-  "الرياضيات",
-  "علوم الطبيعة والحياة",
-  "العلوم الفيزيائية",
-  "التاريخ والجغرافيا",
-  "التربية الإسلامية",
-  "الإعلام الآلي",
-  "التربية المدنية",
-];
-const secondarySubjects = [
-  "اللغة العربية وآدابها",
-  "اللغة الفرنسية",
-  "اللغة الإنجليزية",
-  "الرياضيات",
-  "علوم الطبيعة والحياة",
-  "العلوم الفيزيائية",
-  "التاريخ والجغرافيا",
-  "العلوم الإسلامية",
-  "الفلسفة",
-  "الإعلام الآلي",
-  "الهندسة الكهربائية",
 ];
 
 export const seedSubjects: SeedSubject[] = [
-  ...primarySubjects.map((name, i) => ({
-    id: `sub-p-${i}`,
-    name,
-    code: `P${i + 1}`,
-    cycleId: "cycle-primary",
-    systemId: "sys-dz",
-  })),
-  ...middleSubjects.map((name, i) => ({
-    id: `sub-m-${i}`,
-    name,
-    code: `M${i + 1}`,
-    cycleId: "cycle-middle",
-    systemId: "sys-dz",
-  })),
-  ...secondarySubjects.map((name, i) => ({
-    id: `sub-s-${i}`,
-    name,
-    code: `S${i + 1}`,
-    cycleId: "cycle-secondary",
-    systemId: "sys-dz",
-  })),
+  { id: "sub-hist", name: "التاريخ", code: "HIS", cycleId: "cycle-middle", systemId: "sys-dz" },
+  { id: "sub-geo", name: "الجغرافيا", code: "GEO", cycleId: "cycle-middle", systemId: "sys-dz" },
+  { id: "sub-civ", name: "التربية المدنية", code: "CIV", cycleId: "cycle-middle", systemId: "sys-dz" },
 ];
 
-/** وحدات تجريبية عامة (غير رسمية) تُعرض كأمثلة على بنية الوحدة */
-const demoUnitTitles = [
-  "الوحدة الأولى (مثال تجريبي)",
-  "الوحدة الثانية (مثال تجريبي)",
-  "الوحدة الثالثة (مثال تجريبي)",
-];
+/** المقاطع الرسمية: [المقطع 1، المقطع 2، المقطع 3] لكل مادة مع الأحجام الزمنية بالساعات */
+const SEGMENT_HOURS: Record<string, Record<string, [number, number, number]>> = {
+  "lv-1am": { "sub-hist": [8, 12, 7], "sub-geo": [10, 10, 7], "sub-civ": [10, 10, 7] },
+  "lv-2am": { "sub-hist": [8, 10, 7], "sub-geo": [10, 10, 7], "sub-civ": [10, 9, 8] },
+  "lv-3am": { "sub-hist": [8, 12, 7], "sub-geo": [10, 10, 7], "sub-civ": [10, 9, 8] },
+  "lv-4am": { "sub-hist": [10, 10, 10], "sub-geo": [10, 10, 7], "sub-civ": [10, 9, 8] },
+};
 
-export const seedUnits: SeedUnit[] = seedSystems[0]!.cycles.flatMap((cycle) =>
-  cycle.levels.flatMap((level) =>
-    seedSubjects
-      .filter((s) => s.cycleId === cycle.id)
-      .slice(0, 4)
-      .flatMap((subject) =>
-        demoUnitTitles.slice(0, 2).map((title, i) => ({
-          id: `unit-${level.id}-${subject.id}-${i}`,
-          systemId: "sys-dz",
-          levelId: level.id,
-          subjectId: subject.id,
-          title,
-          description: "وحدة تجريبية — تُستبدل بالمنهج الرسمي عند الاستيراد",
-          isDemo: true,
-        })),
-      ),
-  ),
+const SEGMENT_NAMES: Record<string, [string, string, string]> = {
+  "sub-hist": ["الوثائق التاريخية", "التاريخ الوطني", "التاريخ العام"],
+  "sub-geo": ["المجال الجغرافي", "السكان والتنمية", "السكان والبيئة"],
+  "sub-civ": ["الحياة الجماعية", "الحياة المدنية", "الحياة الديمقراطية ومؤسسات الجمهورية"],
+};
+
+/** عدد الوضعيات + الإدماج لكل مقطع (من المخططات الرسمية حيث سُمّيت) */
+const SEGMENT_SITUATIONS: Record<string, Record<string, [string, string, string]>> = {
+  "lv-1am": {
+    "sub-hist": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
+    "sub-geo": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
+    "sub-civ": ["وضعيتان + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
+  },
+  "lv-2am": {
+    "sub-hist": ["3 وضعيات + إدماج كلي", "وضعيتان + إدماج كلي", "3 وضعيات + إدماج كلي"],
+    "sub-geo": ["وضعيتان + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
+    "sub-civ": ["3 وضعيات + إدماج كلي", "بنود المقطع وفق المخطط الرسمي", "4 وضعيات + إدماج كلي"],
+  },
+  "lv-3am": {
+    "sub-hist": ["3 وضعيات + إدماج كلي", "6 وضعيات + إدماج كلي", "بنود المقطع وفق المخطط الرسمي"],
+    "sub-geo": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
+    "sub-civ": ["3 وضعيات + إدماج كلي", "وضعيتان + إدماج كلي", "وضعية واحدة + إدماج كلي"],
+  },
+  "lv-4am": {
+    "sub-hist": ["بنود المقطع وفق المخطط الرسمي", "بنود المقطع وفق المخطط الرسمي", "بنود المقطع وفق المخطط الرسمي"],
+    "sub-geo": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
+    "sub-civ": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
+  },
+};
+
+const ORDINALS = ["الأول", "الثاني", "الثالث"];
+
+export const seedUnits: SeedUnit[] = MIDDLE_LEVELS.flatMap((level) =>
+  seedSubjects.flatMap((subject) => {
+    const names = SEGMENT_NAMES[subject.id]!;
+    const hours = SEGMENT_HOURS[level.id]![subject.id]!;
+    const situations = SEGMENT_SITUATIONS[level.id]![subject.id]!;
+    return names.map((name, i) => ({
+      id: `unit-${level.id}-${subject.id}-${i + 1}`,
+      systemId: "sys-dz",
+      levelId: level.id,
+      subjectId: subject.id,
+      title: `المقطع ${ORDINALS[i]}: ${name} (${hours[i]} سا)`,
+      description: situations[i]!,
+      isDemo: false,
+      domain: situations[i]!,
+    }));
+  }),
 );
 
 export type CurriculumTree = {
@@ -197,4 +140,7 @@ export function buildCurriculumTree(): CurriculumTree {
   };
 }
 
-
+/** مواد الاجتماعيات الثلاث — هوية المنتج المركزة */
+export const FOCUSED_SUBJECTS = seedSubjects.map((s) => s.name);
+export const FOCUSED_CYCLE = "التعليم المتوسط";
+export const FOCUSED_COUNTRY = "الجزائر";

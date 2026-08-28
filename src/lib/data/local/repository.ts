@@ -525,13 +525,14 @@ export async function ensureSeed(): Promise<void> {
       systemId: "sys-dz",
       cycle: "التعليم المتوسط",
       level: "السنة الثانية متوسط",
-      subject: "علوم الطبيعة والحياة",
-      unit: "التغذية عند الإنسان (مثال تجريبي)",
-      sequence: "المقطع الأول",
-      domain: "علوم الطبيعة والحياة",
-      title: "الوجبة المتوازنة",
+      subject: "التاريخ",
+      unit: "المقطع الأول: الوثائق التاريخية (8 سا)",
+      sequence: "الوضعية الأولى",
+      domain: "3 وضعيات + إدماج كلي",
+      title: "قراءة وثيقة تاريخية والتعرف على قيمتها",
       durationMin: 55,
       learnerCount: 32,
+      situationType: "learning",
     };
     const strategy = pickStrategy(meta);
     const objectives = objectivesDemo(meta);

@@ -187,15 +187,18 @@ describe.skipIf(process.env.RUN_SUPABASE_TESTS === "1")("المستودع الم
     expect(statsB.aiUsage.total).toBe(0);
   });
 
-  it("يعيد شجرة المناهج مع الأنظمة والمواد", async () => {
+  it("يعيد شجرة المناهج المركزة: اجتماعيات متوسط الجزائر", async () => {
     const repo = await getRepo();
     const curriculum = await repo.getCurriculum();
     const dz = curriculum.systems.find((s) => s.country === "الجزائر");
     expect(dz).toBeDefined();
-    expect(dz!.cycles.length).toBe(3);
-    expect(dz!.subjects.length).toBeGreaterThan(5);
-    expect(dz!.isDemo).toBe(true);
-    expect(curriculum.units.length).toBeGreaterThan(0);
+    expect(dz!.cycles.length).toBe(1);
+    expect(dz!.cycles[0]!.name).toBe("التعليم المتوسط");
+    expect(dz!.cycles[0]!.levels.length).toBe(4);
+    expect(dz!.subjects.map((s) => s.name)).toEqual(["التاريخ", "الجغرافيا", "التربية المدنية"]);
+    expect(curriculum.units.length).toBe(36);
+    const official = curriculum.units.filter((u) => !u.isDemo);
+    expect(official.length).toBe(36);
   });
 });
 

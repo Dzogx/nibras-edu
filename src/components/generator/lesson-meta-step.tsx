@@ -16,6 +16,7 @@ import {
   isSocialStudies,
   situationTypeLabels,
 } from "@/data/subject-families";
+import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
 
 /** المرحلة 1: معلومات الدرس — مع التوليد السريع */
 export function LessonMetaStep() {
@@ -28,17 +29,18 @@ export function LessonMetaStep() {
   const labels = fieldLabelsFor(input.meta?.subject);
   const social = isSocialStudies(input.meta?.subject);
 
+  // تركيز المنتج: الاجتماعيات — التعليم المتوسط — الجزائر
   const curriculum = data?.curriculum;
   const systems = curriculum?.systems ?? [];
+
+  React.useEffect(() => {
+    setMeta({ country: FOCUSED_COUNTRY, cycle: FOCUSED_CYCLE });
+  }, [setMeta]);
 
   const selectedSystem = systems.find((s) => s.country === input.meta?.country) ?? systems[0];
   const cycles = selectedSystem?.cycles ?? [];
   const selectedCycle = cycles.find((c) => c.name === input.meta?.cycle);
   const levels = selectedCycle?.levels ?? [];
-  const subjects = (selectedSystem?.subjects ?? []).filter((s) => {
-    if (!selectedCycle || !s.cycle) return true;
-    return s.cycle === selectedCycle.id || s.cycle === selectedCycle.name || selectedCycle.id.endsWith(s.cycle);
-  });
 
   const units = unitsFor(curriculum, input.meta?.level ?? "", input.meta?.subject ?? "");
   const hasUnits = units.length > 0;
@@ -108,41 +110,17 @@ export function LessonMetaStep() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <Label htmlFor="country" required>الدولة</Label>
-          <Select
-            id="country"
-            value={input.meta?.country}
-            onChange={(e) => setMeta({ country: e.target.value })}
-          >
-            {systems.length > 0 ? (
-              systems.map((s) => (
-                <option key={s.id} value={s.country}>{s.country}</option>
-              ))
-            ) : (
-              <option value={input.meta?.country ?? "الجزائر"}>{input.meta?.country ?? "الجزائر"}</option>
-            )}
-          </Select>
-          {selectedSystem?.isDemo ? (
-            <p className="mt-1 text-[11px] text-amber-700">بيانات النظام تجريبية — المناهج الرسمية تُستورد لاحقًا</p>
-          ) : null}
-        </div>
-
-        <div>
-          <Label htmlFor="cycle" required>الطور</Label>
-          <Select
-            id="cycle"
-            value={input.meta?.cycle}
-            onChange={(e) => setMeta({ cycle: e.target.value, level: "", subject: "", unit: "" })}
-          >
-            <option value="">اختر الطور…</option>
-            {cycles.map((c) => (
-              <option key={c.id} value={c.name}>{c.name}</option>
-            ))}
-            {cycles.length === 0 && input.meta?.cycle ? (
-              <option value={input.meta.cycle}>{input.meta.cycle}</option>
-            ) : null}
-          </Select>
+        <div className="sm:col-span-2">
+          <Label>السياق</Label>
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sand-200 bg-sand-50 px-4 py-2.5 text-sm font-bold text-ink-700">
+            <span>🇩🇿 {FOCUSED_COUNTRY}</span>
+            <span aria-hidden className="text-sand-300">|</span>
+            <span>{FOCUSED_CYCLE}</span>
+            <span aria-hidden className="text-sand-300">|</span>
+            <span className="text-brand-700">اجتماعيات</span>
+          </div>
+          <input type="hidden" id="country" value={FOCUSED_COUNTRY} />
+          <input type="hidden" id="cycle" value={FOCUSED_CYCLE} />
         </div>
 
         <div>
@@ -160,25 +138,31 @@ export function LessonMetaStep() {
               <option value={input.meta.level}>{input.meta.level}</option>
             ) : null}
           </Select>
-          {levels.length === 0 && cycles.length === 0 && input.meta?.cycle ? (
-            <p className="mt-1 text-[11px] text-ink-500">لا بيانات لهذا النظام — أدخل المعلومات يدويًا في الحقول النصية</p>
-          ) : null}
         </div>
 
-        <div>
-          <Label htmlFor="subject" required>المادة</Label>
-          <Input
-            id="subject"
-            list="subject-options"
-            placeholder="اختر أو اكتب اسم المادة"
-            value={input.meta?.subject}
-            onChange={(e) => setMeta({ subject: e.target.value })}
-          />
-          <datalist id="subject-options">
-            {[...new Set(subjects.map((s) => s.name))].map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
+        <div className="sm:col-span-2">
+          <Label required>المادة</Label>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="اختيار المادة">
+            {FOCUSED_SUBJECTS.map((name) => {
+              const active = input.meta?.subject === name;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setMeta({ subject: name, unit: "" })}
+                  className={`rounded-xl border px-5 py-2.5 text-sm font-bold transition-colors ${
+                    active
+                      ? "border-brand-700 bg-brand-700 text-white shadow-soft"
+                      : "border-sand-300 bg-white text-ink-700 hover:bg-sand-100"
+                  }`}
+                >
+                  {name}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="sm:col-span-2">
