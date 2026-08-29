@@ -18,6 +18,7 @@ import {
 } from "@/data/subject-families";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
 import { getSituations, SITUATIONS } from "@/data/situations";
+import { getCompetencyData } from "@/data/competencies";
 
 /** المرحلة 1: معلومات الدرس — مع التوليد السريع */
 export function LessonMetaStep() {
@@ -253,10 +254,13 @@ export function LessonMetaStep() {
                 onChange={(e) => {
                   const sitTitle = e.target.value;
                   const situation = situations.find((s) => s.title === sitTitle);
+                  // املأ الكفاءة تلقائيًا من المخطط الرسمي
+                  const comp = getCompetencyData(levelShort, input.meta?.subject ?? "", input.meta?.unit ?? "");
                   setMeta({
                     sequence: sitTitle,
                     title: sitTitle === "__manual__" ? "" : sitTitle,
                     situationType: situation?.integration ? "integration" : "learning",
+                    domain: comp.final || comp.comprehensive || "",
                   });
                 }}
               >
@@ -285,6 +289,16 @@ export function LessonMetaStep() {
 
 
         <input type="hidden" id="title" value={input.meta?.title ?? ""} />
+
+        {/* الكفاءة الختامية — تُملأ تلقائيًا من المخطط الرسمي */}
+        {input.meta?.domain ? (
+          <div className="sm:col-span-2">
+            <Label>الكفاءة الختامية (من المخطط الرسمي)</Label>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+              {input.meta.domain}
+            </div>
+          </div>
+        ) : null}
 
         {/* العنوان — يُملأ تلقائيًا من الوضعية */}
         {input.meta?.title ? (
