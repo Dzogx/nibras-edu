@@ -1,4 +1,5 @@
 import { aiConfig } from "@/config/ai";
+import { logger } from "@/lib/logger";
 import {
   AIAuthError,
   AIError,
@@ -24,6 +25,12 @@ export interface OpenAICompatibleOptions {
   apiKey: () => string | undefined;
   /** وصف عربي للمزود (يظهر في صفحة الحالة) */
   label: string;
+  /** سقف رموز الإخراج الافتراضي لهذا المزود (بعض الخطط المجانية أضيق) */
+  maxOutputTokens?: number;
+  /** إعادة محاولة عند حدود المعدل إذا كانت مهلة الانتظار معقولة */
+  rateLimitMaxRetries?: number;
+  /** أطول انتظار مقبول لإعادة المحاولة (ملّي ثانية) */
+  rateLimitMaxWaitMs?: number;
 }
 
 export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions): AIProvider {
@@ -34,68 +41,115 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions)
     model,
     isDemo: false,
     async complete<T>(req: AIRequest<T>): Promise<AIResult<T>> {
-      return validatedComplete(
-        { name: id, model, isDemo: false },
-        req,
-        async (userPrompt, temperature, maxTokens) => {
-          const call = async (useJsonFormat: boolean): Promise<Response> => {
-            const body: Record<string, unknown> = {
-              model,
-              temperature,
-              max_tokens: maxTokens,
-              messages: [
-                { role: "system", content: req.system },
-                { role: "user", content: userPrompt },
-              ],
-            };
-            // بعض المزودات المتوافقة لا تدعم response_format — نفعّلها ثم نحتاط
-            if (useJsonFormat) body.response_format = { type: "json_object" };
-            return fetchWithTimeout(`${baseUrl}/chat/completions`, {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${options.apiKey() ?? ""}`,
-                // ترويسات تعريف التطبيق (تظهر في لوحة OpenRouter — اختيارية للبقية)
-                "HTTP-Referer": process.env.OPENAI_HTTP_REFERER || "https://nibras-edu.app",
-                "X-Title": "Nibras Edu",
-              },
-              body: JSON.stringify(body),
-            });
-          };
+      const maxTokens = req.maxOutputTokens ?? options.maxOutputTokens ?? 8000;
 
-          let response = await call(true);
-          if (response.status === 400) {
-            // إعادة المحاولة بدون response_format (توافق الوسطاء) — النظام يتعامل مع JSON من نص خام
-            response = await call(false);
+      const run = (): Promise<AIResult<T>> =>
+        validatedComplete(
+          { name: id, model, isDemo: false },
+          { ...req, maxOutputTokens: maxTokens },
+          async (userPrompt, temperature, maxTok) => {
+            const call = async (useJsonFormat: boolean): Promise<Response> => {
+              const body: Record<string, unknown> = {
+                model,
+                temperature,
+                max_tokens: maxTok,
+                messages: [
+                  { role: "system", content: req.system },
+                  { role: "user", content: userPrompt },
+                ],
+              };
+              // بعض المزودات المتوافقة لا تدعم response_format — نفعّلها ثم نحتاط
+              if (useJsonFormat) body.response_format = { type: "json_object" };
+              return fetchWithTimeout(`${baseUrl}/chat/completions`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: `Bearer ${options.apiKey() ?? ""}`,
+                  // ترويسات تعريف التطبيق (تظهر في لوحة OpenRouter — اختيارية للبقية)
+                  "HTTP-Referer": process.env.OPENAI_HTTP_REFERER || "https://nibras-edu.app",
+                  "X-Title": "Nibras Edu",
+                },
+                body: JSON.stringify(body),
+              });
+            };
+
+            let response = await call(true);
+            if (response.status === 400) {
+              // إعادة المحاولة بدون response_format (توافق الوسطاء) — النظام يتعامل مع JSON من نص خام
+              response = await call(false);
+            }
+            if (!response.ok) {
+              const body = await response.text().catch(() => "");
+              if (response.status === 401 || response.status === 403) {
+                throw new AIAuthError("مفتاح المزود غير صالح أو منتهي الصلاحية.");
+              }
+              // حدود المعدل (429) أو تجاوز حصة الرموز (413 rate_limit_exceeded)
+              if (
+                response.status === 429 ||
+                (response.status === 413 && body.includes("rate_limit_exceeded"))
+              ) {
+                const retryAfterSec = Number(response.headers.get("retry-after") ?? "0");
+                throw new AIError(
+                  "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل.",
+                  "AI_RATE_LIMIT",
+                  undefined,
+                  retryAfterSec > 0 ? retryAfterSec * 1000 : undefined,
+                );
+              }
+              if (response.status === 404) {
+                throw new AIProviderError(`النموذج «${model}» غير متوفر لدى هذا المزود (404).`);
+              }
+              throw new AIProviderError(`خطأ من المزود (${response.status}): ${body.slice(0, 300)}`);
+            }
+            const json = (await response.json()) as {
+              choices?: { message?: { content?: string } }[];
+              usage?: { prompt_tokens?: number; completion_tokens?: number };
+            };
+            const text = json.choices?.[0]?.message?.content ?? "";
+            return {
+              text,
+              usage: {
+                inputTokens: json.usage?.prompt_tokens ?? 0,
+                outputTokens: json.usage?.completion_tokens ?? 0,
+              },
+            };
+          },
+          aiConfig.defaults.maxRepairAttempts,
+        );
+
+      /* إعادة محاولة ذكية عند حدود المعدل: ننتظر المدة التي يحددها
+         المزود (retry-after) إن كانت قصيرة، ثم نعيد — بدل السقوط
+         فورًا على المزود التالي. */
+      const maxRetries = options.rateLimitMaxRetries ?? 1;
+      const maxWaitMs = options.rateLimitMaxWaitMs ?? 25_000;
+      let attempt = 0;
+      for (;;) {
+        try {
+          return await run();
+        } catch (error) {
+          const waitMs =
+            error instanceof AIError && error.code === "AI_RATE_LIMIT" ? error.retryAfterMs : undefined;
+          if (
+            error instanceof AIError &&
+            error.code === "AI_RATE_LIMIT" &&
+            waitMs !== undefined &&
+            waitMs > 0 &&
+            waitMs <= maxWaitMs &&
+            attempt < maxRetries
+          ) {
+            attempt += 1;
+            logger.warn("rate limit — waiting then retrying", {
+              provider: id,
+              task: req.task,
+              waitMs,
+              attempt,
+            });
+            await new Promise((resolve) => setTimeout(resolve, waitMs + 500));
+            continue;
           }
-          if (!response.ok) {
-            const body = await response.text().catch(() => "");
-            if (response.status === 401 || response.status === 403) {
-              throw new AIAuthError("مفتاح المزود غير صالح أو منتهي الصلاحية.");
-            }
-            if (response.status === 429) {
-              throw new AIError("تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل.", "AI_RATE_LIMIT");
-            }
-            if (response.status === 404) {
-              throw new AIProviderError(`النموذج «${model}» غير متوفر لدى هذا المزود (404).`);
-            }
-            throw new AIProviderError(`خطأ من المزود (${response.status}): ${body.slice(0, 300)}`);
-          }
-          const json = (await response.json()) as {
-            choices?: { message?: { content?: string } }[];
-            usage?: { prompt_tokens?: number; completion_tokens?: number };
-          };
-          const text = json.choices?.[0]?.message?.content ?? "";
-          return {
-            text,
-            usage: {
-              inputTokens: json.usage?.prompt_tokens ?? 0,
-              outputTokens: json.usage?.completion_tokens ?? 0,
-            },
-          };
-        },
-        aiConfig.defaults.maxRepairAttempts,
-      );
+          throw error;
+        }
+      }
     },
   };
 }
@@ -121,6 +175,11 @@ export function createGroqProvider(): AIProvider {
     baseUrl,
     model,
     apiKey: () => process.env.GROQ_API_KEY,
+    // الخطط المجانية عند Groq: 8000 رمز/دقيقة — سقف إخراج أضيق
+    // + إعادة محاولة ذكية عند حدود المعدل وفق retry-after
+    maxOutputTokens: 4000,
+    rateLimitMaxRetries: 1,
+    rateLimitMaxWaitMs: 25_000,
   });
 }
 

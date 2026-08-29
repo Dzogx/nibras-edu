@@ -59,11 +59,14 @@ export interface AIProvider {
 export class AIError extends Error {
   code: string;
   override cause?: unknown;
-  constructor(message: string, code = "AI_ERROR", cause?: unknown) {
+  /** مهلة الانتظار التي يوصي بها المزود قبل إعادة المحاولة (بالميلي ثانية) */
+  retryAfterMs?: number;
+  constructor(message: string, code = "AI_ERROR", cause?: unknown, retryAfterMs?: number) {
     super(message);
     this.name = "AIError";
     this.code = code;
     this.cause = cause;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
