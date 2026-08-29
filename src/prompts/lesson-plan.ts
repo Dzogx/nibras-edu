@@ -53,31 +53,15 @@ ${objText || "استنتجها من الدرس"}
 استراتيجية التعلم النشط المعتمدة: ${strategy}
 ${strategyText}
 
-أعد JSON وفق البنية (أسماء الحقول حرفيًا):
-{
-  "meta": { "country": "...", "cycle": "...", "level": "...", "subject": "...", "unit": "...", "sequence": "...", "domain": "...", "title": "...", "durationMin": ${meta.durationMin}, "learnerCount": ${meta.learnerCount ?? 30} },
-  "objectives": { "cognitive": [{"text":"...","bloom":"remember"}], "skill": [{"text":"...","bloom":"apply"}], "affective": [{"text":"...","bloom":"evaluate"}] },
-  "competency": { "target":"...", "finals":["..."], "components":["..."], "knowledgeResources":["..."], "methodologicalResources":["..."] },
-  "prerequisites": ["المكتسبات القبلية..."],
-  "materials": ["الوسائل..."],
-  "teachingMethods": [${JSON.stringify(strategy)}],
-  "strategyProfile": {
-    "name": "اسم الاستراتيجية بالعربية",
-    "rationale": "تعليل اختيارها لهذه الوضعية بالذات",
-    "grouping": "التنظيم الصفي المعتمد",
-    "teacherRole": ["أدوار الأستاذ في هذه الاستراتيجية — من ملف الاستراتيجية أعلاه مع تكييفها للوضعية"],
-    "learnerRole": ["أدوار المتعلم — من ملف الاستراتيجية أعلاه مع تكييفها للوضعية"],
-    "implementationSteps": [{"title": "خطوة", "description": "..."}],
-    "techniques": ["التقنيات المرافقة"]
-  },
-  "phases": [
-    { "title": "وضعية الانطلاق", "durationMin": 10, "teacherRole": "...", "learnerRole": "...", "activity": "...", "tools": ["..."], "assessment": "..." },
-    { "title": "بناء التعلمات", "durationMin": 25, "teacherRole": "...", "learnerRole": "...", "activity": "...", "tools": ["..."], "assessment": "..." }
-  ],
-  "assessment": "خطة التقويم العام...",
-  "summary": "ملخص الدرس في فقرة",
-  "keyTerms": [{ "term": "...", "definition": "..." }]
-}
+أعد JSON بهذه الحقول حرفيًا (الأعداد أعدادًا صحيحة، وbloom من: remember/understand/apply/analyze/synthesize/evaluate):
+- meta: نسخ من سياق الدرس أعلاه (country, cycle, level, subject, unit, sequence, domain, title, durationMin=${meta.durationMin}, learnerCount=${meta.learnerCount ?? 30})
+- objectives: { cognitive: [{text, bloom}], skill: [...], affective: [...] }
+- competency: { target, finals[], components[], knowledgeResources[], methodologicalResources[] }
+- prerequisites[], materials[]
+- teachingMethods: أدرج فيها "${strategy}"
+- strategyProfile: { name, rationale, grouping, teacherRole[], learnerRole[], implementationSteps: [{title, description}], techniques[] } — من ملف الاستراتيجية أعلاه مكيفًا لهذه الوضعية
+- phases[]: كل مرحلة { title, durationMin, teacherRole, learnerRole, activity, tools[], assessment }
+- assessment (خطة التقويم)، summary (فقرة)، keyTerms: [{term, definition}]
 
 ملاحظات:
 - اجعل مجموع "durationMin" في phases يساوي ${meta.durationMin} بالضبط.
