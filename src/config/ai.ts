@@ -6,7 +6,15 @@
  * كلها متوافقة مع واجهة OpenAI، وعند فشل أحدها يُتجاوز تلقائيًا إلى التالي،
  * والمحرك التجريبي المحلي شبكة الأمان الأخيرة دائمًا.
  */
-export type AIProviderKind = "auto" | "openai" | "anthropic" | "groq" | "gemini" | "github" | "demo";
+export type AIProviderKind =
+  | "auto"
+  | "openai"
+  | "anthropic"
+  | "groq"
+  | "gemini"
+  | "github"
+  | "vercel_gateway"
+  | "demo";
 
 export const aiConfig = {
   provider: (process.env.AI_PROVIDER as AIProviderKind) || "auto",
@@ -33,6 +41,12 @@ export const aiConfig = {
   gemini: {
     baseUrl: process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai",
     model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
+    maxOutputTokens: 8000,
+  },
+  /** بوابة Vercel للذكاء الاصطناعي — 5$ رصيد شهري مجاني، +200 نموذج */
+  vercelGateway: {
+    baseUrl: process.env.VERCEL_AI_GATEWAY_BASE_URL || "https://ai-gateway.vercel.sh/v1",
+    model: process.env.VERCEL_AI_GATEWAY_MODEL || "google/gemini-2.5-flash",
     maxOutputTokens: 8000,
   },
   /** GitHub Models — مجاني بحساب GitHub */

@@ -225,6 +225,19 @@ export function createGeminiProvider(): AIProvider {
   });
 }
 
+/** بوابة Vercel AI Gateway — 5$ رصيد شهري مجاني و200+ نموذج (vercel.com/ai-gateway) */
+export function createVercelGatewayProvider(): AIProvider {
+  const { baseUrl, model } = aiConfig.vercelGateway;
+  return createOpenAICompatibleProvider({
+    id: "vercel_gateway",
+    label: "Vercel AI Gateway",
+    baseUrl,
+    model,
+    apiKey: () => process.env.VERCEL_AI_GATEWAY_KEY,
+    maxOutputTokens: 8000,
+  });
+}
+
 /** GitHub Models — مجاني بحساب GitHub (github.com/marketplace/models) */
 export function createGitHubModelsProvider(): AIProvider {
   const { baseUrl, model } = aiConfig.github;

@@ -7,6 +7,7 @@ import {
   createGroqProvider,
   createGeminiProvider,
   createGitHubModelsProvider,
+  createVercelGatewayProvider,
 } from "./providers/openai";
 import { createAnthropicProvider } from "./providers/anthropic";
 import { createFallbackChainProvider } from "./providers/chain";
@@ -15,7 +16,7 @@ import { createFallbackChainProvider } from "./providers/chain";
  * حل المزود الحالي حسب الإعدادات والمفاتيح المتوفرة.
  *
  * auto (الافتراضي): سلسلة تجاوز تلقائي بترتيب الأولوية
- *   groq ← gemini ← github ← openai ← anthropic ← المحرك التجريبي
+ *   groq ← gemini ← vercel_gateway ← github ← openai ← anthropic ← المحرك التجريبي
  * أي مزود صريح (openai/groq/…) يعمل منفردًا إن وُجد مفتاحه.
  * تُقرأ المفاتيح في وقت الاستدعاء (لا عند تهيئة الوحدة) ليناسب بيئات النشر.
  */
@@ -26,6 +27,7 @@ export function resolveAIProvider(): AIProvider {
 
   const groq = process.env.GROQ_API_KEY ? createGroqProvider() : null;
   const gemini = process.env.GEMINI_API_KEY ? createGeminiProvider() : null;
+  const vercelGateway = process.env.VERCEL_AI_GATEWAY_KEY ? createVercelGatewayProvider() : null;
   const github = process.env.GITHUB_MODELS_TOKEN ? createGitHubModelsProvider() : null;
   const openai = process.env.OPENAI_API_KEY ? createOpenAIProvider() : null;
   const anthropic = process.env.ANTHROPIC_API_KEY ? createAnthropicProvider() : null;
@@ -36,6 +38,8 @@ export function resolveAIProvider(): AIProvider {
         return groq;
       case "gemini":
         return gemini;
+      case "vercel_gateway":
+        return vercelGateway;
       case "github":
         return github;
       case "openai":
@@ -53,7 +57,7 @@ export function resolveAIProvider(): AIProvider {
     logger.warn(`AI_PROVIDER=${kind} لكن مفتاحه غير موجود — العودة إلى السلسلة/الوضع التجريبي.`);
   }
 
-  const chain = [groq, gemini, github, openai, anthropic].filter(
+  const chain = [groq, gemini, vercelGateway, github, openai, anthropic].filter(
     (p): p is AIProvider => p !== null,
   );
   if (chain.length === 0) return demoProvider;
@@ -107,6 +111,13 @@ const PROVIDER_CATALOG: Omit<AIProviderStatus, "configured" | "order">[] = [
     setupUrl: "https://aistudio.google.com/apikey",
   },
   {
+    id: "vercel_gateway",
+    label: "Vercel AI Gateway",
+    model: aiConfig.vercelGateway.model,
+    envVar: "VERCEL_AI_GATEWAY_KEY",
+    setupUrl: "https://vercel.com/ai-gateway",
+  },
+  {
     id: "github",
     label: "GitHub Models",
     model: aiConfig.github.model,
@@ -135,6 +146,8 @@ function hasKey(id: string): boolean {
       return Boolean(process.env.GROQ_API_KEY);
     case "gemini":
       return Boolean(process.env.GEMINI_API_KEY);
+    case "vercel_gateway":
+      return Boolean(process.env.VERCEL_AI_GATEWAY_KEY);
     case "github":
       return Boolean(process.env.GITHUB_MODELS_TOKEN);
     case "openai":
