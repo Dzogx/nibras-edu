@@ -1,4 +1,5 @@
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
+import { ASSESSMENT_CRITERIA } from "@/data/pedagogy";
 import type { LessonMeta } from "@/schemas/lesson";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
@@ -106,7 +107,7 @@ export function buildAssessmentPrompt(input: {
   options: AssessmentInput;
 }): PromptSpec {
   const { options } = input;
-  const social = socialStudiesGuidance(input.meta.subject);
+  const social = socialStudiesGuidance(input.meta.subject) + "\n" + ASSESSMENT_CRITERIA;
   return {
     system: PEDAGOGUE_SYSTEM,
     version: "assessment-v1",

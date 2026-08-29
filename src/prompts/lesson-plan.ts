@@ -1,4 +1,5 @@
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
+import { buildPedagogicalPrompt } from "@/data/pedagogy";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 
 const VERSION = "lesson-plan-v1";
@@ -18,10 +19,23 @@ export function buildLessonPlanPrompt(input: {
 
   const social = socialStudiesGuidance(meta.subject);
 
+  // السياق البيداغوجي الكامل — العقل التربوي
+  const pedagogical = buildPedagogicalPrompt({
+    subject: meta.subject,
+    level: meta.level,
+    segment: meta.unit,
+    situation: meta.sequence || meta.title,
+    situationType: meta.situationType === "integration" ? "integration" : "learning",
+    comprehensiveCompetency: "", // يُملأ من المعالج
+    finalCompetency: meta.domain || "",
+  });
+
   return {
     system: PEDAGOGUE_SYSTEM,
     version: VERSION,
-    user: `أنشئ مذكرة درس كاملة.
+    user: `${pedagogical}
+
+أنشئ مذكرة درس كاملة.
 
 سياق الدرس:
 ${lessonContextText(meta)}${social}
