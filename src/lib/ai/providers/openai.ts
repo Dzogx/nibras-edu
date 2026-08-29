@@ -186,9 +186,10 @@ export function createGroqProvider(): AIProvider {
     // compound حده الخارجي 70k رمز/دقيقة — لكن المذكرة الغنية
     // تصل إلى 5000+ رمز إخراج فيجب ألا يقطعها السقف
     maxOutputTokens: 8000,
-    // إعادة محاولة ذكية عند حدود المعدل الداخلية وفق retry-after
+// إعادة محاولة ذكية عند حدود المعدل الداخلية وفق retry-after
+    // (نافذة الحصة تسترد خلال ~30-60 ثانية)
     rateLimitMaxRetries: 1,
-    rateLimitMaxWaitMs: 25_000,
+    rateLimitMaxWaitMs: 35_000,
   });
 
   const light = createOpenAICompatibleProvider({

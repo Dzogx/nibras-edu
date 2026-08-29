@@ -11,8 +11,6 @@ import {
   STRATEGY_PROFILES,
   strategyProfileFor,
   subjectKeyFor,
-  situationKindLabels,
-  subjectKeyLabels,
   type SituationKind,
   type SubjectKey,
   type StrategyProfile,
@@ -292,35 +290,26 @@ export function strategyPromptText(strategyId: string): string {
   const profile = strategyProfileFor(strategyId);
   if (!profile) return "";
   return `
-## ملف الاستراتيجية المعتمدة (يلتزم به كل نشاط وكل مرحلة)
+## الاستراتيجية المعتمدة: ${profile.label} — ${profile.tagline}
+التنظيم: ${profile.grouping} | الزمن الأنسب: ${profile.durationHint} | الأساس: ${profile.family}
 
-**الاستراتيجية:** ${profile.label} — ${profile.tagline}
-**الأساس:** ${profile.family}
-**التنظيم الصفي:** ${profile.grouping}
-**الزمن الأنسب:** ${profile.durationHint}
-
-### دور الأستاذ (يُجسد في كل مرحلة من مراحل الحصة):
+### دور الأستاذ (يجسد في كل مرحلة):
 ${profile.teacherRole.map((r) => `- ${r}`).join("\n")}
 
-### دور المتعلم (يُجسد في كل مرحلة من مراحل الحصة):
+### دور المتعلم (يجسد في كل مرحلة):
 ${profile.learnerRole.map((r) => `- ${r}`).join("\n")}
 
-### خطوات تنفيذ الاستراتيجية:
+### خطوات التنفيذ:
 ${profile.steps.map((s, i) => `${i + 1}. ${s.title}: ${s.description}`).join("\n")}
 
 ### تقنيات مرافقة: ${profile.techniques.join("، ")}
-
-### احتياطات (تجنبها): ${profile.cautions.join("؛ ")}
+### تجنب: ${profile.cautions.join("؛ ")}
 `;
 }
 
+
 /** فقرة إرشادية عامة حول التعلم النشط تُلحق بالسياق البيداغوجي */
 export const ACTIVE_LEARNING_GUIDANCE = `
-## التعلم النشط في مواد الاجتماعيات (إلزامي)
-
-كل حصة تُبنى على استراتيجية تعلم نشط واحدة على الأقل، مع تحديد واضح لدور الأستاذ ودور المتعلم في كل مرحلة:
-- الأستاذ منشّط وموجّه ومقيّم — لا ملقّن: يهيّئ السندات، يطرح المشكل، يوجّه بالأسئلة، يصحّح ويقوّم بالمعايير.
-- المتعلم فاعل يبني تعلمه: يقرأ السند، يستخرج، يناقش، يقارن، يستنتج، ينتج — لا مستمع.
-- رتّب الأنشطة بحيث يكون زمن كلام المتعلمين أكبر من زمن كلام الأستاذ.
-- اختر الاستراتيجية وفق نوع الوضعية: ${situationKindLabels.cognitive} / ${situationKindLabels.methodological} / ${situationKindLabels.affective} / ${situationKindLabels.integration}، وطبيعة المادة (${Object.values(subjectKeyLabels).join(" / ")}).
+## التعلم النشط (إلزامي)
+حصة مبنية على استراتيجية تعلم نشط واحدة على الأقل، بدور محدد للأستاذ (منشّط يهيّئ السندات ويطرح المشكل ويقوّم بالمعايير) ودور فاعل للمتعلم (يقرأ السند، يستخرج، يناقش، يستنتج، ينتج). اجعل زمن كلام المتعلمين أطول من زمن كلام الأستاذ.
 `;
