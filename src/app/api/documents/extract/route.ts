@@ -13,7 +13,7 @@ import { logger } from "@/lib/logger";
  * رفع multipart مع حقول اختيارية: firstPage / lastPage (للوثائق الضخمة).
  */
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const MAX_FILE_SIZE = 150 * 1024 * 1024; // 150MB
 const MAX_TEXT_RETURN = 400_000; // حد النص المُعاد للواجهة

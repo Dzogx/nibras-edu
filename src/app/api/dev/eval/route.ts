@@ -17,7 +17,7 @@ import type { AssessmentContent } from "@/schemas/assessment";
  */
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const bodySchema = z.object({
   caseId: z.string().min(1),

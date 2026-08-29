@@ -19,7 +19,7 @@ const bodySchema = z.object({
   subject: z.string().optional(),
 });
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   return handleRoute(async () => {
