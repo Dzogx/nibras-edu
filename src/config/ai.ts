@@ -26,7 +26,8 @@ export const aiConfig = {
     model: process.env.GROQ_MODEL || "groq/compound-mini",
     /** نموذج خفيف للمهام الصغيرة — حصة رموز منفصلة عن النموذج الأساسي */
     lightModel: process.env.GROQ_LIGHT_MODEL || "openai/gpt-oss-20b",
-    maxOutputTokens: 4000,
+    /** المذكرة الغنية تصل إلى 5000+ رمز — يجب ألا يقطعها السقف */
+    maxOutputTokens: 8000,
   },
   /** Google Gemini عبر AI Studio — واجهة متوافقة مع OpenAI */
   gemini: {

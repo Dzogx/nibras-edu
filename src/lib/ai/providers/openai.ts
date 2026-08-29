@@ -183,9 +183,10 @@ export function createGroqProvider(): AIProvider {
     baseUrl,
     model,
     apiKey: () => process.env.GROQ_API_KEY,
-    // الخطط المجانية عند Groq: 8000 رمز/دقيقة — سقف إخراج أضيق
-    // + إعادة محاولة ذكية عند حدود المعدل وفق retry-after
-    maxOutputTokens: 4000,
+    // compound حده الخارجي 70k رمز/دقيقة — لكن المذكرة الغنية
+    // تصل إلى 5000+ رمز إخراج فيجب ألا يقطعها السقف
+    maxOutputTokens: 8000,
+    // إعادة محاولة ذكية عند حدود المعدل الداخلية وفق retry-after
     rateLimitMaxRetries: 1,
     rateLimitMaxWaitMs: 25_000,
   });
