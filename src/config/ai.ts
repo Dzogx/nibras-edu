@@ -32,7 +32,7 @@ export const aiConfig = {
   /** Google Gemini عبر AI Studio — واجهة متوافقة مع OpenAI */
   gemini: {
     baseUrl: process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai",
-    model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
     maxOutputTokens: 8000,
   },
   /** GitHub Models — مجاني بحساب GitHub */

@@ -43,7 +43,7 @@ Groq ← Gemini ← GitHub Models ← OpenAI ← Anthropic ← المحرك ال
 3. اضغط **Create API key** → انسخ المفتاح (يبدأ بـ `AIza`)
 4. أضف المتغير: `GEMINI_API_KEY`
 
-- النموذج الافتراضي: `gemini-2.5-flash` (سريع ومتقن للعربية)
+- النموذج الافتراضي: `gemini-3.5-flash` (متقن للعربية)
 - يعمل عبر الواجهة المتوافقة مع OpenAI — لا تعديل إضافي مطلوب
 
 ## 3️⃣ GitHub Models — بحساب GitHub الذي تملكه أصلًا 🐙
