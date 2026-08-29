@@ -166,10 +166,18 @@ export function createOpenAIProvider(): AIProvider {
   });
 }
 
+/**
+ * مهام صغيرة الخرج (بنى قصيرة) تُوجَّه إلى نموذج خفيف:
+ * Groq تحدّد حصة الرموز (8000/دقيقة) لكل نموذج على حدة، فتوزيع
+ * المهام على نموذجين يضاعف الإنتاجية المجانية قبل أي تجاوز.
+ */
+const GROQ_LIGHT_TASKS = new Set<string>(["objectives", "strategy", "suggest"]);
+
 /** Groq — مجاني، سريع جدًا، بلا بطاقة (console.groq.com) */
 export function createGroqProvider(): AIProvider {
-  const { baseUrl, model } = aiConfig.groq;
-  return createOpenAICompatibleProvider({
+  const { baseUrl, model, lightModel } = aiConfig.groq;
+
+  const heavy = createOpenAICompatibleProvider({
     id: "groq",
     label: "Groq",
     baseUrl,
@@ -181,6 +189,26 @@ export function createGroqProvider(): AIProvider {
     rateLimitMaxRetries: 1,
     rateLimitMaxWaitMs: 25_000,
   });
+
+  const light = createOpenAICompatibleProvider({
+    id: "groq",
+    label: "Groq",
+    baseUrl,
+    model: lightModel,
+    apiKey: () => process.env.GROQ_API_KEY,
+    maxOutputTokens: 2500,
+    rateLimitMaxRetries: 0,
+  });
+
+  return {
+    name: "groq",
+    model,
+    isDemo: false,
+    complete<T>(req: AIRequest<T>): Promise<AIResult<T>> {
+      const provider = GROQ_LIGHT_TASKS.has(req.task) ? light : heavy;
+      return provider.complete(req);
+    },
+  };
 }
 
 /** Google Gemini عبر AI Studio — واجهة متوافقة مع OpenAI (aistudio.google.com) */
