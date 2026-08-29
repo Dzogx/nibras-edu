@@ -31,6 +31,9 @@ export interface OpenAICompatibleOptions {
   rateLimitMaxRetries?: number;
   /** أطول انتظار مقبول لإعادة المحاولة (ملّي ثانية) */
   rateLimitMaxWaitMs?: number;
+  /** إعادة محاولة عند انشغال الخدمة مؤقتًا (5xx) — ضغط الطلب عابر عادة */
+  serverErrorMaxRetries?: number;
+  serverErrorRetryDelayMs?: number;
 }
 
 export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions): AIProvider {
@@ -99,6 +102,13 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions)
               if (response.status === 404) {
                 throw new AIProviderError(`النموذج «${model}» غير متوفر لدى هذا المزود (404).`);
               }
+              if (response.status >= 500) {
+                // انشغال مؤقت (ضغط طلب) — قابل لإعادة المحاولة بعد قليل
+                throw new AIError(
+                  `الخدمة مشغولة مؤقتًا (${response.status}). أعد المحاولة بعد قليل.`,
+                  "AI_SERVER_BUSY",
+                );
+              }
               throw new AIProviderError(`خطأ من المزود (${response.status}): ${body.slice(0, 300)}`);
             }
             const json = (await response.json()) as {
@@ -117,34 +127,47 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions)
           aiConfig.defaults.maxRepairAttempts,
         );
 
-      /* إعادة محاولة ذكية عند حدود المعدل: ننتظر المدة التي يحددها
-         المزود (retry-after) إن كانت قصيرة، ثم نعيد — بدل السقوط
-         فورًا على المزود التالي. */
-      const maxRetries = options.rateLimitMaxRetries ?? 1;
+      /* إعادة محاولة ذكية:
+         1) حدود المعدل: ننتظر المدة التي يحددها المزود (retry-after) إن كانت قصيرة
+         2) انشغال الخدمة (5xx): ضغط الطلب عابر — نعيد بعد مهلة قصيرة */
+      const maxRateRetries = options.rateLimitMaxRetries ?? 1;
       const maxWaitMs = options.rateLimitMaxWaitMs ?? 25_000;
-      let attempt = 0;
+      const maxBusyRetries = options.serverErrorMaxRetries ?? 2;
+      const busyDelayMs = options.serverErrorRetryDelayMs ?? 4_000;
+      let rateAttempts = 0;
+      let busyAttempts = 0;
       for (;;) {
         try {
           return await run();
         } catch (error) {
-          const waitMs =
-            error instanceof AIError && error.code === "AI_RATE_LIMIT" ? error.retryAfterMs : undefined;
-          if (
-            error instanceof AIError &&
-            error.code === "AI_RATE_LIMIT" &&
-            waitMs !== undefined &&
-            waitMs > 0 &&
-            waitMs <= maxWaitMs &&
-            attempt < maxRetries
-          ) {
-            attempt += 1;
-            logger.warn("rate limit — waiting then retrying", {
+          if (error instanceof AIError && error.code === "AI_RATE_LIMIT") {
+            const waitMs = error.retryAfterMs;
+            if (
+              waitMs !== undefined &&
+              waitMs > 0 &&
+              waitMs <= maxWaitMs &&
+              rateAttempts < maxRateRetries
+            ) {
+              rateAttempts += 1;
+              logger.warn("rate limit — waiting then retrying", {
+                provider: id,
+                task: req.task,
+                waitMs,
+                attempt: rateAttempts,
+              });
+              await new Promise((resolve) => setTimeout(resolve, waitMs + 500));
+              continue;
+            }
+            throw error;
+          }
+          if (error instanceof AIError && error.code === "AI_SERVER_BUSY" && busyAttempts < maxBusyRetries) {
+            busyAttempts += 1;
+            logger.warn("server busy — retrying shortly", {
               provider: id,
               task: req.task,
-              waitMs,
-              attempt,
+              attempt: busyAttempts,
             });
-            await new Promise((resolve) => setTimeout(resolve, waitMs + 500));
+            await new Promise((resolve) => setTimeout(resolve, busyDelayMs));
             continue;
           }
           throw error;
