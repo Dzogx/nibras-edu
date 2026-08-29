@@ -23,7 +23,7 @@ export const aiConfig = {
   /** Groq — مجاني بلا بطاقة، سريع جدًا */
   groq: {
     baseUrl: process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1",
-    model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+    model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
     maxOutputTokens: 8000,
   },
   /** Google Gemini عبر AI Studio — واجهة متوافقة مع OpenAI */

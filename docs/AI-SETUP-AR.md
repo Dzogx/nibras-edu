@@ -26,8 +26,12 @@ Groq ← Gemini ← GitHub Models ← OpenAI ← Anthropic ← المحرك ال
 3. اضغط **Create API Key** → سمّه `nibras` → انسخ المفتاح (يبدأ بـ `gsk_`)
 4. في Vercel (الخطوة ⬇️) أضف المتغير: `GROQ_API_KEY`
 
-- النموذج الافتراضي: `llama-3.3-70b-versatile` (ممتاز للعربية)
-- الحصة المجانية: نحو 14,000 طلب/يوم — تكفي مدرسة كاملة 🎉
+- النموذج الافتراضي: `openai/gpt-oss-120b` — الأقوى للعربية والبنى المهيكلة
+- بديل أسرع: اضبط `GROQ_MODEL=qwen/qwen3.8-27b`
+- حصة مجانية يومية سخية — تكفي مدرسة 🎉
+- ملاحظة: تُحدّث Groq قائمة نماذجها أحيانًا؛ إن ظهر خطأ «النموذج غير موجود»
+  راجع المتاح من [console.groq.com/docs/models](https://console.groq.com/docs/models)
+  وحدّث `GROQ_MODEL` في Vercel.
 
 ## 2️⃣ Google Gemini — الأسخى حصة 🌟
 
