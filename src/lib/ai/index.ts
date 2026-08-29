@@ -2,38 +2,178 @@ import { aiConfig } from "@/config/ai";
 import { logger } from "@/lib/logger";
 import type { AIProvider } from "./provider";
 import { demoProvider } from "./providers/demo";
-import { createOpenAIProvider } from "./providers/openai";
+import {
+  createOpenAIProvider,
+  createGroqProvider,
+  createGeminiProvider,
+  createGitHubModelsProvider,
+} from "./providers/openai";
 import { createAnthropicProvider } from "./providers/anthropic";
+import { createFallbackChainProvider } from "./providers/chain";
 
 /**
  * حل المزود الحالي حسب الإعدادات والمفاتيح المتوفرة.
- * auto: أول مزود لديه مفتاح، وإلا المحرك التجريبي المحلي.
- * يُقرأ في وقت الاستدعاء (وليس عند تهيئة الوحدة) ليناسب بيئات النشر.
+ *
+ * auto (الافتراضي): سلسلة تجاوز تلقائي بترتيب الأولوية
+ *   groq ← gemini ← github ← openai ← anthropic ← المحرك التجريبي
+ * أي مزود صريح (openai/groq/…) يعمل منفردًا إن وُجد مفتاحه.
+ * تُقرأ المفاتيح في وقت الاستدعاء (لا عند تهيئة الوحدة) ليناسب بيئات النشر.
  */
 export function resolveAIProvider(): AIProvider {
   const kind = aiConfig.provider;
-  const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
-  const hasAnthropic = Boolean(process.env.ANTHROPIC_API_KEY);
 
   if (kind === "demo") return demoProvider;
 
-  if (kind === "openai") {
-    if (hasOpenAI) return createOpenAIProvider();
-    logger.warn("AI_PROVIDER=openai لكن OPENAI_API_KEY غير موجود — العودة إلى الوضع التجريبي.");
-    return demoProvider;
+  const groq = process.env.GROQ_API_KEY ? createGroqProvider() : null;
+  const gemini = process.env.GEMINI_API_KEY ? createGeminiProvider() : null;
+  const github = process.env.GITHUB_MODELS_TOKEN ? createGitHubModelsProvider() : null;
+  const openai = process.env.OPENAI_API_KEY ? createOpenAIProvider() : null;
+  const anthropic = process.env.ANTHROPIC_API_KEY ? createAnthropicProvider() : null;
+
+  const byKind = () => {
+    switch (kind) {
+      case "groq":
+        return groq;
+      case "gemini":
+        return gemini;
+      case "github":
+        return github;
+      case "openai":
+        return openai;
+      case "anthropic":
+        return anthropic;
+      default:
+        return null;
+    }
+  };
+
+  const explicit = byKind();
+  if (explicit) return explicit;
+  if (kind !== "auto") {
+    logger.warn(`AI_PROVIDER=${kind} لكن مفتاحه غير موجود — العودة إلى السلسلة/الوضع التجريبي.`);
   }
-  if (kind === "anthropic") {
-    if (hasAnthropic) return createAnthropicProvider();
-    logger.warn("AI_PROVIDER=anthropic لكن ANTHROPIC_API_KEY غير موجود — العودة إلى الوضع التجريبي.");
-    return demoProvider;
-  }
-  if (hasOpenAI) return createOpenAIProvider();
-  if (hasAnthropic) return createAnthropicProvider();
-  return demoProvider;
+
+  const chain = [groq, gemini, github, openai, anthropic].filter(
+    (p): p is AIProvider => p !== null,
+  );
+  if (chain.length === 0) return demoProvider;
+  return createFallbackChainProvider(chain, demoProvider);
 }
 
 export function isDemoMode(): boolean {
   return resolveAIProvider().isDemo;
+}
+
+/* ============================================================
+ * حالة مزوددي الذكاء الاصطناعي — للصفحة التشخيصية
+ * ============================================================ */
+
+export interface AIProviderStatus {
+  id: string;
+  label: string;
+  model: string;
+  configured: boolean;
+  envVar: string;
+  setupUrl: string;
+  order: number;
+}
+
+export interface AIStatus {
+  /** وضع التوليد الفعلي: مزود حقيقي أو تجريبي */
+  mode: "live" | "demo";
+  /** معرّف المزود الأول في السلسلة (الأساسي) */
+  primary: string | null;
+  /** السلسلة الفعلية بالترتيب (المفعّلون فقط) */
+  chain: AIProviderStatus[];
+  /** كل المزوددين المدعومين مع حالة التهيئة */
+  supported: AIProviderStatus[];
+  /** إعداد AI_PROVIDER الحالي */
+  providerSetting: string;
+}
+
+const PROVIDER_CATALOG: Omit<AIProviderStatus, "configured" | "order">[] = [
+  {
+    id: "groq",
+    label: "Groq",
+    model: aiConfig.groq.model,
+    envVar: "GROQ_API_KEY",
+    setupUrl: "https://console.groq.com/keys",
+  },
+  {
+    id: "gemini",
+    label: "Google Gemini",
+    model: aiConfig.gemini.model,
+    envVar: "GEMINI_API_KEY",
+    setupUrl: "https://aistudio.google.com/apikey",
+  },
+  {
+    id: "github",
+    label: "GitHub Models",
+    model: aiConfig.github.model,
+    envVar: "GITHUB_MODELS_TOKEN",
+    setupUrl: "https://github.com/marketplace/models",
+  },
+  {
+    id: "openai",
+    label: "OpenAI / وسيط متوافق",
+    model: aiConfig.openai.model,
+    envVar: "OPENAI_API_KEY",
+    setupUrl: "https://platform.openai.com/api-keys",
+  },
+  {
+    id: "anthropic",
+    label: "Anthropic",
+    model: aiConfig.anthropic.model,
+    envVar: "ANTHROPIC_API_KEY",
+    setupUrl: "https://console.anthropic.com/settings/keys",
+  },
+];
+
+function hasKey(id: string): boolean {
+  switch (id) {
+    case "groq":
+      return Boolean(process.env.GROQ_API_KEY);
+    case "gemini":
+      return Boolean(process.env.GEMINI_API_KEY);
+    case "github":
+      return Boolean(process.env.GITHUB_MODELS_TOKEN);
+    case "openai":
+      return Boolean(process.env.OPENAI_API_KEY);
+    case "anthropic":
+      return Boolean(process.env.ANTHROPIC_API_KEY);
+    default:
+      return false;
+  }
+}
+
+export function getAIStatus(): AIStatus {
+  const chain: AIProviderStatus[] = [];
+  const supported: AIProviderStatus[] = [];
+  let order = 0;
+
+  for (const entry of PROVIDER_CATALOG) {
+    const configured = hasKey(entry.id);
+    const status: AIProviderStatus = { ...entry, configured, order: order + 1 };
+    if (configured) {
+      order += 1;
+      status.order = order;
+      chain.push(status);
+    }
+    supported.push(status);
+  }
+
+  const providerSetting = aiConfig.provider;
+  let mode: "live" | "demo" = chain.length > 0 ? "live" : "demo";
+  let primary = chain[0]?.id ?? null;
+
+  // مزود صريح واحد يعمل منفردًا
+  if (providerSetting !== "auto") {
+    const explicit = chain.find((p) => p.id === providerSetting) ?? null;
+    mode = explicit ? "live" : "demo";
+    primary = explicit?.id ?? null;
+  }
+
+  return { mode, primary, chain, supported, providerSetting };
 }
 
 export type { AIProvider, AIRequest, AIResult } from "./provider";

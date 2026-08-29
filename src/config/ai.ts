@@ -1,8 +1,12 @@
 /**
  * إعدادات محرك الذكاء الاصطناعي: النماذج، درجات الحرارة، حدود الاستخدام.
  * لا توضع أي مفاتيح هنا — المفاتيح تُقرأ من متغيرات البيئة على الخادم فقط.
+ *
+ * سلسلة المزوددين (الوضع auto): groq ← gemini ← github ← openai ← anthropic
+ * كلها متوافقة مع واجهة OpenAI، وعند فشل أحدها يُتجاوز تلقائيًا إلى التالي،
+ * والمحرك التجريبي المحلي شبكة الأمان الأخيرة دائمًا.
  */
-export type AIProviderKind = "auto" | "openai" | "anthropic" | "demo";
+export type AIProviderKind = "auto" | "openai" | "anthropic" | "groq" | "gemini" | "github" | "demo";
 
 export const aiConfig = {
   provider: (process.env.AI_PROVIDER as AIProviderKind) || "auto",
@@ -14,6 +18,24 @@ export const aiConfig = {
   anthropic: {
     baseUrl: process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com",
     model: process.env.ANTHROPIC_MODEL || "claude-3-5-sonnet-latest",
+    maxOutputTokens: 8000,
+  },
+  /** Groq — مجاني بلا بطاقة، سريع جدًا */
+  groq: {
+    baseUrl: process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1",
+    model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+    maxOutputTokens: 8000,
+  },
+  /** Google Gemini عبر AI Studio — واجهة متوافقة مع OpenAI */
+  gemini: {
+    baseUrl: process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    maxOutputTokens: 8000,
+  },
+  /** GitHub Models — مجاني بحساب GitHub */
+  github: {
+    baseUrl: process.env.GITHUB_MODELS_BASE_URL || "https://models.github.ai/inference",
+    model: process.env.GITHUB_MODELS_MODEL || "openai/gpt-4.1-mini",
     maxOutputTokens: 8000,
   },
   defaults: {
