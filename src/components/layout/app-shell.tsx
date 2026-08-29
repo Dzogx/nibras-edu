@@ -29,7 +29,8 @@ const navItems = [
   { href: "/library", label: "مكتبتي", icon: Library },
   { href: "/lessons", label: "دروسي", icon: BookOpen },
   { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
-  { href: "/curriculum", label: "المناهج", icon: Database },
+  { href: "/bank", label: "بنك السندات", icon: Database },
+  { href: "/curriculum", label: "المناهج", icon: GraduationCap },
   { href: "/settings", label: "الإعدادات", icon: Settings },
 ];
 

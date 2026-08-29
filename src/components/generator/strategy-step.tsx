@@ -22,6 +22,8 @@ import {
   type StrategyRecommendation,
 } from "@/lib/strategies/recommend";
 import { isSocialStudies } from "@/data/subject-families";
+import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
+import { ExternalLink } from "lucide-react";
 
 /* ============================================================
  * المرحلة 4: استراتيجية التعلم النشط + اختيار المخرجات
@@ -196,6 +198,17 @@ export function StrategyStep() {
   ]);
 
   const topPick = recommendations[0];
+
+  /* سندات حقيقية مقترحة من بنك الزملاء لهذه الوضعية */
+  const bankSuggestions = React.useMemo(() => {
+    if (!input.meta?.subject) return [];
+    return suggestedBankResources({
+      level: input.meta.level,
+      subject: input.meta.subject,
+      title: input.meta.title,
+      count: 4,
+    });
+  }, [input.meta?.subject, input.meta?.level, input.meta?.title]);
   const kind = input.meta?.subject
     ? inferSituationKind({
         situationKind: input.meta.situationKind,
@@ -314,6 +327,37 @@ export function StrategyStep() {
           يُدمج ملف الاستراتيجية كاملًا (دور الأستاذ، دور المتعلم، خطوات التنفيذ) في مذكرة الدرس وبطاقة التعلم النشط.
         </p>
       </div>
+
+      {/* سندات حقيقية مقترحة لهذه الوضعية — من بنك الزملاء */}
+      {bankSuggestions.length > 0 ? (
+        <div>
+          <Label>سندات حقيقية مقترحة لهذه الوضعية 🗂️</Label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {bankSuggestions.map((r) => (
+              <a
+                key={r.id}
+                href={r.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/70 p-3 transition-colors hover:border-brand-400 hover:bg-brand-50/60"
+              >
+                <span className="text-xl leading-none" aria-hidden>
+                  {bankCategoryLabels[r.category].icon}
+                </span>
+                <div className="flex-1">
+                  <p className="text-xs font-bold text-ink-900 group-hover:text-brand-800">{r.title}</p>
+                  <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-500">{r.description}</p>
+                </div>
+                <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-brand-700" aria-hidden />
+              </a>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
+            💡 نصيحة مهنية: افتح السند المناسب واستعن به عند التوليد — أو أرفق صفحات الكتاب المدرسي
+            كوثيقة مرجعية في الخطوة الأولى ليولّد المحرك من مصدر رسمي مباشرة.
+          </p>
+        </div>
+      ) : null}
 
       {/* المخرجات */}
       <div>
