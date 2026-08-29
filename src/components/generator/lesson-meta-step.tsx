@@ -251,10 +251,11 @@ export function LessonMetaStep() {
                 id="sequence"
                 value={input.meta?.sequence ?? ""}
                 onChange={(e) => {
-                  const title = e.target.value;
-                  const situation = situations.find((s) => s.title === title);
+                  const sitTitle = e.target.value;
+                  const situation = situations.find((s) => s.title === sitTitle);
                   setMeta({
-                    sequence: title,
+                    sequence: sitTitle,
+                    title: sitTitle === "__manual__" ? "" : sitTitle,
                     situationType: situation?.integration ? "integration" : "learning",
                   });
                 }}
@@ -274,33 +275,36 @@ export function LessonMetaStep() {
           ) : (
             <Input
               id="sequence"
-              placeholder={labels.sequencePlaceholder}
-              value={input.meta?.sequence}
-              onChange={(e) => setMeta({ sequence: e.target.value })}
+              placeholder="اختر المقطع أولًا لتظهر الوضعيات…"
+              value={input.meta?.sequence ?? ""}
+              onChange={(e) => setMeta({ sequence: e.target.value, title: e.target.value })}
             />
           )}
         </div>
 
-        <div>
-          <Label htmlFor="domain">المجال</Label>
-          <Input
-            id="domain"
-            placeholder="اختياري"
-            value={input.meta?.domain ?? ""}
-            onChange={(e) => setMeta({ domain: e.target.value })}
-          />
-        </div>
 
-        <div className="sm:col-span-2">
-          <Label htmlFor="title" required>{labels.title}</Label>
-          <Input
-            id="title"
-            placeholder="مثال: الوجبة المتوازنة"
-            value={input.meta?.title}
-            onChange={(e) => setMeta({ title: e.target.value })}
-            className="text-base font-bold"
-          />
-        </div>
+
+        <input type="hidden" id="title" value={input.meta?.title ?? ""} />
+
+        {/* العنوان — يُملأ تلقائيًا من الوضعية */}
+        {input.meta?.title ? (
+          <div className="sm:col-span-2">
+            <Label>عنوان الوضعية (تلقائي)</Label>
+            <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-base font-bold text-brand-900">
+              {input.meta.title}
+            </div>
+          </div>
+        ) : (
+          <div className="sm:col-span-2">
+            <Label required>عنوان الوضعية</Label>
+            <Input
+              placeholder="اكتب عنوان الوضعية إن لم تكن في القائمة"
+              value={input.meta?.title ?? ""}
+              onChange={(e) => setMeta({ title: e.target.value })}
+              className="text-base font-bold"
+            />
+          </div>
+        )}
 
         {social ? (
           <div className="sm:col-span-2">

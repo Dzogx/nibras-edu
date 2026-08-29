@@ -44,8 +44,8 @@ export function GeneratorWizard() {
       if (!meta.cycle?.trim() && systemsRequired) return "الطور مطلوب.";
       if (!meta.level?.trim()) return "المستوى مطلوب.";
       if (!meta.subject?.trim() || meta.subject === "__manual__") return "المادة مطلوبة.";
-      if (!meta.unit?.trim() || meta.unit === "__manual__") return "الوحدة مطلوبة.";
-      if (!meta.title || meta.title.trim().length < 3) return "عنوان الدرس مطلوب (3 أحرف على الأقل).";
+      if (!meta.unit?.trim() || meta.unit === "__manual__") return "المقطع مطلوب.";
+      if (!meta.title || meta.title.trim().length < 3) return "اختر وضعية من القائمة (أو اكتب عنوانها).";
     }
     if (current === 1) {
       if (input.objectivesMode === "manual") {
