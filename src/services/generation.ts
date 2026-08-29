@@ -39,6 +39,7 @@ import {
 import { rubricContentSchema, rubricInputSchema, type RubricContent } from "@/schemas/rubric";
 import { validateLessonPlan } from "@/lib/validation/pedagogical";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
+import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
 import type { GenerationStage } from "@/schemas/api";
 
@@ -165,6 +166,16 @@ export async function generateLessonPackage(
         userId,
       });
       const plan = planResult.data as LessonPlanContent;
+      // أضمن ملف استراتيجية التعلم النشط (الأدوار والخطوات) حتى لو أغفله المزود
+      if (!plan.strategyProfile || !plan.strategyProfile.name) {
+        plan.strategyProfile = buildStrategyProfileContent(strategy, {
+          subject: parsed.meta.subject,
+          level: parsed.meta.level,
+          title: parsed.meta.title,
+          sequence: parsed.meta.sequence,
+          unit: parsed.meta.unit,
+        });
+      }
       plan.pedagogicalScore = validateLessonPlan(plan);
       await repo.createResource(userId, {
         id: randomUUID(),

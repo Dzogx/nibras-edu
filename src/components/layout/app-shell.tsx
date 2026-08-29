@@ -10,6 +10,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   Library,
+  Lightbulb,
   LogOut,
   Menu,
   Settings,
@@ -27,6 +28,7 @@ const navItems = [
   { href: "/generate", label: "إنشاء مورد", icon: Sparkles },
   { href: "/library", label: "مكتبتي", icon: Library },
   { href: "/lessons", label: "دروسي", icon: BookOpen },
+  { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
   { href: "/curriculum", label: "المناهج", icon: Database },
   { href: "/settings", label: "الإعدادات", icon: Settings },
 ];

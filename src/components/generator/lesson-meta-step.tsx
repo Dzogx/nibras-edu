@@ -16,6 +16,8 @@ import {
   isSocialStudies,
   situationTypeLabels,
 } from "@/data/subject-families";
+import { situationKindFromIndex } from "@/lib/strategies/recommend";
+import { situationKindShortLabels } from "@/data/strategies";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
 import { getSituations, SITUATIONS } from "@/data/situations";
 import { getCompetencyData } from "@/data/competencies";
@@ -254,12 +256,19 @@ export function LessonMetaStep() {
                 onChange={(e) => {
                   const sitTitle = e.target.value;
                   const situation = situations.find((s) => s.title === sitTitle);
+                  // نوع الوضعية من ترتيبها في المقطع: 1=معرفية، 2=منهجية، 3=قيمية
+                  const order = situation
+                    ? situations.slice(0, situations.indexOf(situation)).filter((s) => !s.integration).length
+                    : 0;
                   // املأ الكفاءة تلقائيًا من المخطط الرسمي
                   const comp = getCompetencyData(levelShort, input.meta?.subject ?? "", input.meta?.unit ?? "");
                   setMeta({
                     sequence: sitTitle,
                     title: sitTitle === "__manual__" ? "" : sitTitle,
                     situationType: situation?.integration ? "integration" : "learning",
+                    situationKind: situation
+                      ? situationKindFromIndex(order, situation.integration === true)
+                      : undefined,
                     domain: comp.final || comp.comprehensive || "",
                   });
                 }}
@@ -275,6 +284,12 @@ export function LessonMetaStep() {
               <p className="mt-1 text-[11px] text-ink-500">
                 {situations.length} وضعية موثقة من المخطط السنوي الرسمي — ★ = إدماج كلي
               </p>
+              {input.meta?.situationKind ? (
+                <p className="mt-1 inline-flex items-center gap-1 rounded-lg bg-brand-50 border border-brand-200 px-2.5 py-1 text-[11px] font-bold text-brand-800">
+                  <Sparkles className="size-3" aria-hidden />
+                  نوع الوضعية المكتشف: {situationKindShortLabels[input.meta.situationKind]}
+                </p>
+              ) : null}
             </>
           ) : (
             <Input
@@ -329,7 +344,17 @@ export function LessonMetaStep() {
                   key={st}
                   type="button"
                   aria-pressed={(input.meta?.situationType ?? "learning") === st}
-                  onClick={() => setMeta({ situationType: st })}
+                  onClick={() =>
+                    setMeta({
+                      situationType: st,
+                      situationKind:
+                        st === "integration"
+                          ? "integration"
+                          : input.meta?.situationKind === "integration"
+                            ? "cognitive"
+                            : input.meta?.situationKind,
+                    })
+                  }
                   className={`rounded-xl border px-4 py-2 text-sm font-bold transition-colors ${
                     (input.meta?.situationType ?? "learning") === st
                       ? "border-brand-700 bg-brand-700 text-white"

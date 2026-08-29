@@ -55,10 +55,21 @@ describe("محرك القوالب (المزود التجريبي)", () => {
     expect(durations.every((d) => d >= 5 && d % 5 === 0)).toBe(true);
   });
 
-  it("يختار استراتيجية مناسبة لطبيعة المادة", () => {
-    expect(pickStrategy({ subject: "الرياضيات" })).toBe("inquiry_based");
-    expect(pickStrategy({ subject: "اللغة العربية" })).toBe("think_pair_share");
-    expect(pickStrategy({ subject: "التاريخ والجغرافيا" })).toBe("case_study");
+  it("يختار استراتيجية مناسبة للمادة ونوع الوضعية وعنوانها", () => {
+    expect(
+      pickStrategy({ subject: "التاريخ", level: "السنة الأولى متوسط", title: "دراسة الآثار" }),
+    ).toBe("case_study");
+    expect(
+      pickStrategy({
+        subject: "الجغرافيا",
+        level: "السنة الثانية متوسط",
+        title: "قراءة مبيان توزيع السكان",
+        situationKind: "methodological",
+      }),
+    ).toBe("inquiry_based");
+    expect(
+      pickStrategy({ subject: "التربية المدنية", level: "السنة الأولى متوسط", title: "تقبل الآخر" }),
+    ).toBe("role_play");
   });
 
   it("يولّد بطاقة تعلم نشط صحيحة لكل استراتيجية", () => {

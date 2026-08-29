@@ -124,6 +124,43 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
         </ul>
       </Section>
 
+      {content.strategyProfile && content.strategyProfile.name ? (
+        <Section title={`استراتيجية التعلم النشط: ${content.strategyProfile.name}`}>
+          {content.strategyProfile.rationale ? (
+            <p className="mb-2 text-sm leading-relaxed text-ink-700">{content.strategyProfile.rationale}</p>
+          ) : null}
+          <div className="grid gap-2 sm:grid-cols-2">
+            <div className="rounded-lg border border-brand-200 bg-brand-50/50 p-2.5">
+              <p className="text-sm font-bold text-brand-900">دور الأستاذ</p>
+              <ul className="mt-1 space-y-0.5 text-[13px] leading-relaxed">
+                {content.strategyProfile.teacherRole.map((role, i) => <li key={i}>• {role}</li>)}
+              </ul>
+            </div>
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2.5">
+              <p className="text-sm font-bold text-emerald-900">دور المتعلم</p>
+              <ul className="mt-1 space-y-0.5 text-[13px] leading-relaxed">
+                {content.strategyProfile.learnerRole.map((role, i) => <li key={i}>• {role}</li>)}
+              </ul>
+            </div>
+          </div>
+          {content.strategyProfile.implementationSteps.length > 0 ? (
+            <ol className="mt-2 space-y-0.5 text-[13px] leading-relaxed">
+              {content.strategyProfile.implementationSteps.map((step, i) => (
+                <li key={i}>
+                  {i + 1}. <span className="font-bold">{step.title}</span>
+                  {step.description ? ` — ${step.description}` : ""}
+                </li>
+              ))}
+            </ol>
+          ) : null}
+          {content.strategyProfile.techniques.length > 0 ? (
+            <p className="mt-1.5 text-xs text-ink-600">
+              <span className="font-bold">تقنيات مرافقة:</span> {content.strategyProfile.techniques.join("، ")}
+            </p>
+          ) : null}
+        </Section>
+      ) : null}
+
       <Section title="سير الحصة">
         <div className="space-y-3">
           {content.phases.map((phase, i) => (

@@ -134,6 +134,36 @@ export function lessonPlanToTex(plan: LessonPlanContent): string {
       ? `\\sectiontitle{طرائق التدريس}\n${itemize(plan.teachingMethods)}`
       : "",
 
+    plan.strategyProfile && plan.strategyProfile.name
+      ? `\\sectiontitle{استراتيجية التعلم النشط: ${esc(plan.strategyProfile.name)}}\n${
+          plan.strategyProfile.rationale ? `${par(plan.strategyProfile.rationale)}\n` : ""
+        }${
+          plan.strategyProfile.grouping
+            ? `{\\small\\textbf{التنظيم الصفي:} ${esc(plan.strategyProfile.grouping)}}\\par\\vspace{4pt}\n`
+            : ""
+        }${
+          plan.strategyProfile.teacherRole.length
+            ? `{\\textbf{دور الأستاذ:}}\n${itemize(plan.strategyProfile.teacherRole)}\n`
+            : ""
+        }${
+          plan.strategyProfile.learnerRole.length
+            ? `{\\textbf{دور المتعلم:}}\n${itemize(plan.strategyProfile.learnerRole)}\n`
+            : ""
+        }${
+          plan.strategyProfile.implementationSteps.length
+            ? `{\\textbf{خطوات التنفيذ:}}\n${itemize(
+                plan.strategyProfile.implementationSteps.map(
+                  (s) => `${esc(s.title)}${s.description ? ` — ${esc(s.description)}` : ""}`,
+                ),
+              )}\n`
+            : ""
+        }${
+          plan.strategyProfile.techniques.length
+            ? `{\\small\\textbf{تقنيات مرافقة:} ${esc(plan.strategyProfile.techniques.join("، "))}}\n`
+            : ""
+        }`
+      : "",
+
     "\\sectiontitle{سير الحصة}",
     ...plan.phases.flatMap((phase) => [
       `\\vspace{4pt}\\noindent{\\color{brandlight}\\rule[-4pt]{\\linewidth}{22pt}}\\hspace{-\\linewidth}{\\textbf{${esc(phase.title)} — ${phase.durationMin} دقيقة}}\\vspace{6pt}`,

@@ -5,6 +5,8 @@
  * ═══════════════════════════════════════════════════════════
  */
 
+import { ACTIVE_LEARNING_GUIDANCE } from "@/lib/strategies/recommend";
+
 // ─── 1. المقاربة بالكفاءات ───
 export const PEDAGOGICAL_FRAMEWORK = `
 ## المقاربة بالكفاءات (الإطار المرجعي الجزائري)
@@ -131,6 +133,8 @@ export interface PedagogicalContext {
   segment: string;
   situation: string;
   situationType: "learning" | "integration";
+  /** نوع الوضعية داخل المقطع: معرفية / منهجية / قيمية / إدماج كلي */
+  situationKind?: "cognitive" | "methodological" | "affective" | "integration";
   comprehensiveCompetency: string;
   finalCompetency: string;
 }
@@ -138,6 +142,13 @@ export interface PedagogicalContext {
 export function buildPedagogicalPrompt(ctx: PedagogicalContext): string {
   const subjectIntel = SUBJECT_INTELLIGENCE[ctx.subject] || "";
   const isIntegration = ctx.situationType === "integration";
+  const kindLabels: Record<string, string> = {
+    cognitive: "وضعية معرفية (بناء مفاهيم ومعارف — «يتعرف على…»)",
+    methodological: "وضعية منهجية (إتقان أدوات المادة — «يحلل، يقارن، يستخلص…»)",
+    affective: "وضعية قيمية سلوكية (بناء مواقف وقيم — «يقدّر، يتبنى، يرفض…»)",
+    integration: "وضعية إدماج كلي (توظيف موارد المقطع كله)",
+  };
+  const kindLine = kindLabels[ctx.situationKind ?? (isIntegration ? "integration" : "")] ?? "";
 
   return `
 ## السياق البيداغوجي (إلزامي الالتزام به)
@@ -147,7 +158,7 @@ export function buildPedagogicalPrompt(ctx: PedagogicalContext): string {
 - **المستوى:** ${ctx.level}
 - **المقطع:** ${ctx.segment}
 - **الوضعية:** ${ctx.situation}
-- **النوع:** ${isIntegration ? "وضعية إدماج كلي ★" : "وضعية تعليمية"}
+- **النوع:** ${isIntegration ? "وضعية إدماج كلي ★" : "وضعية تعليمية"}${kindLine ? `\n- **طبيعة الوضعية:** ${kindLine}` : ""}
 
 ### الكفاءة المرجعية:
 - **الكفاءة الختامية للمقطع:** ${ctx.finalCompetency}
@@ -159,6 +170,8 @@ ${PEDAGOGICAL_FRAMEWORK}
 
 ${ASSESSMENT_CRITERIA}
 
+${ACTIVE_LEARNING_GUIDANCE}
+
 ## قواعد التوليد (صارمة):
 1. كل سؤال أو نشاط **يجب** أن يكون مرتبطًا بالكفاءة الختامية نصًّا أو ضمنًا
 2. كل سند **يجب** أن يكون من نوع مناسب للمادة (وثيقة تاريخية / خريطة / نص قانوني)
@@ -166,6 +179,7 @@ ${ASSESSMENT_CRITERIA}
 4. الوضعية الإدماجية **يجب** أن توظف موارد المقطع كله (وليس الدرس فقط)
 5. التقويم **يجب** أن يستعمل المعايير الأربعة (الوجاهة، الاستعمال، الانسجام، الإتقان)
 6. المحتوى **يجب** أن يكون مخصصًا للمستوى الدراسي (لغة وأدوات مناسبة)
+7. الحصة **يجب** أن تُبنى على استراتيجية تعلم نشط محددة، مع دور واضح للأستاذ ودور فاعل للمتعلم في كل مرحلة
 `;
 }
 

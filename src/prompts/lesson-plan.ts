@@ -1,8 +1,9 @@
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
 import { buildPedagogicalPrompt } from "@/data/pedagogy";
+import { strategyPromptText } from "@/lib/strategies/recommend";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 
-const VERSION = "lesson-plan-v1";
+const VERSION = "lesson-plan-v2";
 
 export function buildLessonPlanPrompt(input: {
   meta: LessonMeta;
@@ -26,9 +27,13 @@ export function buildLessonPlanPrompt(input: {
     segment: meta.unit,
     situation: meta.sequence || meta.title,
     situationType: meta.situationType === "integration" ? "integration" : "learning",
+    situationKind: meta.situationKind,
     comprehensiveCompetency: "", // يُملأ من المعالج
     finalCompetency: meta.domain || "",
   });
+
+  // ملف استراتيجية التعلم النشط المعتمدة — الأدوار والخطوات
+  const strategyText = strategyPromptText(strategy);
 
   return {
     system: PEDAGOGUE_SYSTEM,
@@ -45,7 +50,8 @@ ${lessonContextText(meta)}${social}
 الأهداف:
 ${objText || "استنتجها من الدرس"}
 
-استراتيجية التدريس المعتمدة: ${strategy}
+استراتيجية التعلم النشط المعتمدة: ${strategy}
+${strategyText}
 
 أعد JSON وفق البنية (أسماء الحقول حرفيًا):
 {
@@ -54,7 +60,16 @@ ${objText || "استنتجها من الدرس"}
   "competency": { "target":"...", "finals":["..."], "components":["..."], "knowledgeResources":["..."], "methodologicalResources":["..."] },
   "prerequisites": ["المكتسبات القبلية..."],
   "materials": ["الوسائل..."],
-  "teachingMethods": ["..."],
+  "teachingMethods": [${JSON.stringify(strategy)}],
+  "strategyProfile": {
+    "name": "اسم الاستراتيجية بالعربية",
+    "rationale": "تعليل اختيارها لهذه الوضعية بالذات",
+    "grouping": "التنظيم الصفي المعتمد",
+    "teacherRole": ["أدوار الأستاذ في هذه الاستراتيجية — من ملف الاستراتيجية أعلاه مع تكييفها للوضعية"],
+    "learnerRole": ["أدوار المتعلم — من ملف الاستراتيجية أعلاه مع تكييفها للوضعية"],
+    "implementationSteps": [{"title": "خطوة", "description": "..."}],
+    "techniques": ["التقنيات المرافقة"]
+  },
   "phases": [
     { "title": "وضعية الانطلاق", "durationMin": 10, "teacherRole": "...", "learnerRole": "...", "activity": "...", "tools": ["..."], "assessment": "..." },
     { "title": "بناء التعلمات", "durationMin": 25, "teacherRole": "...", "learnerRole": "...", "activity": "...", "tools": ["..."], "assessment": "..." }
@@ -68,7 +83,8 @@ ${objText || "استنتجها من الدرس"}
 - اجعل مجموع "durationMin" في phases يساوي ${meta.durationMin} بالضبط.
 - كل مرحلة تحمل الحقول (title, durationMin, teacherRole, learnerRole, activity, tools, assessment) كاملة دون استثناء.
 - رتّب المراحل تربويًا (وضعية الانطلاق، بناء التعلمات، الاستثمار، التقويم، الخلاصة...) بما يناسب النظام التعليمي المذكور.
-- اجعل أنشطة كل مرحلة مرتبطة صراحة بأهداف الدرس واستراتيجية ${strategy}.
+- اجعل أنشطة كل مرحلة مرتبطة صراحة بأهداف الدرس وتُنفَّذ بـ«${strategy}»، واجعل حقلي teacherRole وlearnerRole في كل مرحلة يجسّدان دوري الأستاذ والمتعلم في هذه الاستراتيجية تحديدًا (لا أدوار عامة).
+- strategyProfile إلزامي: انقل أدوار الملف أعلاه وكيّفها لهذه الوضعية بالذات، وخطوات implementationSteps تتبع خطوات الاستراتيجية بأزمنة موزعة على مدة الحصة.
 - keyTerms: من 4 إلى 8 مصطلحات.`,
   };
 }

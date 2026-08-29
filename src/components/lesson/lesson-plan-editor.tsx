@@ -13,7 +13,9 @@ import {
   ListChecks,
   Plus,
   Save,
+  Sparkles,
   Trash2,
+  Users,
   Wrench,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -379,6 +381,66 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
           </div>
         </CardContent>
       </Card>
+
+      {/* ملف استراتيجية التعلم النشط — دور الأستاذ ودور المتعلم */}
+      {content.strategyProfile && content.strategyProfile.name ? (
+        <Card className="border-brand-200 bg-brand-50/40">
+          <CardContent className="p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+                <Users className="size-5 text-brand-700" aria-hidden />
+                استراتيجية التعلم النشط: {content.strategyProfile.name}
+              </h2>
+              {content.strategyProfile.grouping ? (
+                <Badge tone="blue">{content.strategyProfile.grouping}</Badge>
+              ) : null}
+            </div>
+            {content.strategyProfile.rationale ? (
+              <p className="mb-4 text-sm leading-relaxed text-ink-700">
+                <Sparkles className="me-1 inline size-3.5 text-brand-700" aria-hidden />
+                {content.strategyProfile.rationale}
+              </p>
+            ) : null}
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="rounded-xl border border-brand-200 bg-white p-3.5">
+                <p className="text-sm font-bold text-brand-900">🎓 دور الأستاذ</p>
+                <ul className="mt-1.5 space-y-1 text-sm leading-relaxed text-ink-700">
+                  {content.strategyProfile.teacherRole.map((role, i) => (
+                    <li key={i}>• {role}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-white p-3.5">
+                <p className="text-sm font-bold text-emerald-900">🎒 دور المتعلم</p>
+                <ul className="mt-1.5 space-y-1 text-sm leading-relaxed text-ink-700">
+                  {content.strategyProfile.learnerRole.map((role, i) => (
+                    <li key={i}>• {role}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            {content.strategyProfile.implementationSteps.length > 0 ? (
+              <div className="mt-3 rounded-xl border border-sand-200 bg-white p-3.5">
+                <p className="text-sm font-bold text-ink-900">خطوات التنفيذ</p>
+                <ol className="mt-1.5 space-y-1 text-sm leading-relaxed text-ink-700">
+                  {content.strategyProfile.implementationSteps.map((step, i) => (
+                    <li key={i}>
+                      {i + 1}. <span className="font-bold">{step.title}</span>
+                      {step.description ? ` — ${step.description}` : ""}
+                    </li>
+                  ))}
+                </ol>
+                {content.strategyProfile.techniques.length > 0 ? (
+                  <p className="mt-2 text-xs text-ink-600">
+                    <span className="font-bold">تقنيات مرافقة:</span>{" "}
+                    {content.strategyProfile.techniques.join("، ")}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       {/* سير الحصة */}
       <Card>

@@ -18,6 +18,10 @@ import type { AssessmentContent, AssessmentInput, Question } from "@/schemas/ass
 import type { RubricContent, RubricInput } from "@/schemas/rubric";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
 import { isSocialStudies } from "@/data/subject-families";
+import {
+  topStrategyForMeta,
+  buildStrategyProfileContent,
+} from "@/lib/strategies/recommend";
 
 export const DEMO_NOTE =
   "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفّي.";
@@ -62,26 +66,17 @@ function isPrimary(level: string): boolean {
   return level.includes("ابتدائي");
 }
 
-function subjectFamily(subject: string): "languages" | "sciences" | "social" | "islamic" | "other" {
-  if (/عربية|فرنسية|إنجليزية|آداب/.test(subject)) return "languages";
-  if (/رياضيات|علوم|فيزياء|تكنولوج|إعلام|هندسة/.test(subject)) return "sciences";
-  if (/تاريخ|جغراف|مدنية|فلسفة/.test(subject)) return "social";
-  if (/إسلام/.test(subject)) return "islamic";
-  return "other";
-}
-
-/** اختيار استراتيجية أنسب حسب طبيعة المادة (في الوضع التجريبي) */
-export function pickStrategy(meta: { subject: string }): TeachingStrategy {
-  switch (subjectFamily(meta.subject)) {
-    case "sciences":
-      return "inquiry_based";
-    case "languages":
-      return "think_pair_share";
-    case "social":
-      return "case_study";
-    default:
-      return "cooperative_learning";
-  }
+/** اختيار استراتيجية أنسب حسب المادة ونوع الوضعية وعنوانها (في الوضع التجريبي) */
+export function pickStrategy(meta: {
+  subject: string;
+  level?: string;
+  title?: string;
+  sequence?: string;
+  unit?: string;
+  situationType?: "learning" | "integration";
+  situationKind?: "cognitive" | "methodological" | "affective" | "integration";
+}): TeachingStrategy {
+  return topStrategyForMeta(meta).strategy;
 }
 
 /* ============================================================
@@ -90,7 +85,8 @@ export function pickStrategy(meta: { subject: string }): TeachingStrategy {
 
 function suggestDemo(input: QuickSuggestInput): QuickSuggestion {
   const duration = isPrimary(input.level) ? 45 : input.cycle.includes("متوسط") ? 55 : 60;
-  const strategy = pickStrategy({ subject: input.subject });
+  const top = topStrategyForMeta({ subject: input.subject, level: input.level, title: input.title });
+  const strategy = top.strategy;
   const meta: LessonMeta = {
     country: input.country,
     systemId: undefined,
@@ -112,7 +108,9 @@ function suggestDemo(input: QuickSuggestInput): QuickSuggestion {
     objectives: objectivesDemo(meta),
     competency: competencyDemo(meta),
     strategy,
-    rationale: `اقتراح تلقائي مناسب لمادة «${input.subject}» في ${input.level}. يمكنك تعديل كل التفاصيل قبل التوليد.`,
+    rationale:
+      top.rationale ||
+      `اقتراح تلقائي مناسب لمادة «${input.subject}» في ${input.level}. يمكنك تعديل كل التفاصيل قبل التوليد.`,
   };
 }
 
@@ -238,7 +236,14 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
       objectives,
       prerequisites: [`المكتسبات السابقة المرتبطة بـ${segLabel} في ${meta.subject}`],
       materials: ["الوثائق والسندات المرافقة للوضعية", "الكتاب المدرسي", "السبورة", "أدوات الرسم والخرائط"],
-      teachingMethods: ["التعلم بالوضعيات المشكلات", "استثمار الوثائق والسندات", "الحوار والمناقشة"],
+      teachingMethods: [stratLabel, "التعلم بالوضعيات المشكلات", "استثمار الوثائق والسندات", "الحوار والمناقشة"],
+      strategyProfile: buildStrategyProfileContent(strategy, {
+        subject: meta.subject,
+        level: meta.level,
+        title: meta.title,
+        sequence: meta.sequence,
+        unit: meta.unit,
+      }),
       phases,
       assessment: "تقويم مرحلي بكل وضعية + تقويم بخطة معايير عند الإدماج، مع معالجة فورية للأخطاء.",
       summary: `تناولت الوضعية «${t}» ضمن ${segLabel} في مادة ${meta.subject} انطلاقًا من ${support}، وبُنيت التعلمات باستثمار السندات ثم رُكبت في خلاصة قبل التقويم.`,
@@ -329,6 +334,13 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
     ],
     materials: ["الكتاب المدرسي", "السبورة", "أوراق العمل", "وسائل بصرية مرتبطة بالدرس"],
     teachingMethods: [stratLabel, "الحوار والمناقشة", "العمل بالوضعيات المشكلة", "التعلم بالأنشطة"],
+    strategyProfile: buildStrategyProfileContent(strategy, {
+      subject: meta.subject,
+      level: meta.level,
+      title: meta.title,
+      sequence: meta.sequence,
+      unit: meta.unit,
+    }),
     phases,
     assessment: "تقويم تشخيصي في الانطلاق + تقويم تكويني مرحلي + تقويم كتابي ختامي، مع معالجة فورية للأخطاء الشائعة.",
     summary: `تناول الدرس مفهوم «${t}» ضمن وحدة «${meta.unit || t}» في مادة ${meta.subject} لـ${meta.level}. انطلق من وضعية من محيط المتعلمين، وبُنيت التعلمات عبر ${stratLabel}، ثم استُثمرت في وضعيات تطبيقية وإدماجية قبل التقويم والمعالجة.`,
@@ -514,6 +526,34 @@ const strategyCards: Record<string, StrategyCardTemplate> = {
     questions: ["ما الذي فهمته من المصدر؟ وما الذي غامض؟", "كيف نطبق ذلك في هذه الوضعية؟", "ما الذي تحتاج مساعدة فيه الآن؟"],
     outcomes: ["وقت صفّي أطول للتطبيق", "مسؤولية ذاتية أكبر في التعلم"],
     assessment: "نتائج تقويم الفهم + جودة المهام المنجزة.",
+  },
+  storytelling: {
+    grouping: "سرد جماعي، ثم استثمار في ثنائيات/مجموعات صغيرة.",
+    teacherRole: ["يحضّر حكاية دقيقة البنية التاريخية/الواقعية بعقدة وحل.", "يحكي بحيوية ويوقف السرد عند نقاط التشويق لسؤال القسم.", "يقود استثمار الحكاية بأسئلة متدرجة نحو المفهوم."],
+    learnerRole: ["يستمع بانتباه ويتخيل المشاهد ويسأل.", "يعيد سرد مفاصل الحكاية بكلماته.", "يستخرج المعطيات والقيم المدفونة في القصة."],
+    steps: [
+      { title: "التهيئة والتشويق", description: "مدخل مثير يثير التساؤل قبل الحكاية.", durationMin: 3 },
+      { title: "الحكاية", description: "سرد محبوك بتفاصيل حسية وعقدة وحل.", durationMin: 10 },
+      { title: "إعادة السرد", description: "المتعلمون يعيدون بناء مفاصل الحكاية.", durationMin: 5 },
+      { title: "الاستثمار والاستخلاص", description: "استخراج المعطيات والمفاهيم والقيم من القصة.", durationMin: 8 },
+    ],
+    questions: ["ما أجمل موقف في الحكاية؟ لماذا؟", "ماذا تخبرنا الحكاية عن تلك الفترة؟", "ما القيمة التي نتعلمها منها اليوم؟"],
+    outcomes: ["معارف مثبتة في ذاكرة سياقية حية", "تعلق وجداني بالمادة والهوية"],
+    assessment: "إعادة السرد + استخراج المعطيات والقيم من الحكاية.",
+  },
+  debate: {
+    grouping: "فريقان (4-5 لكل فريق) + لجنة تقييم من القسم.",
+    teacherRole: ["يختار قضية جدلية متوازنة الأطراف ويشرح قواعد المناظرة.", "يتوسط دون ميل لفريق ويدير دورة الكلام والأزمنة.", "يقود تقييم الحجج وبناء الخلاصة المركبة."],
+    learnerRole: ["يحضّر حجج فريقه ويسندها بمعطيات من السندات.", "يتحدث في دوره بجمل معللة دون مقاطعة.", "يستمع لخصمه ويبني ردًّا على حجته نفسها."],
+    steps: [
+      { title: "طرح القضية", description: "إعلان القضية وتوزيع المواقف والأدوار.", durationMin: 6 },
+      { title: "تحضير الحجج", description: "جمع الحجج والمعطيات وصياغة العرض الافتتاحي.", durationMin: 8 },
+      { title: "المناظرة", description: "عروض افتتاحية ← ردود ← خلاصات بأدوار وأزمنة متساوية.", durationMin: 15 },
+      { title: "التقييم والتركيب", description: "تقييم الحجج وبناء الموقف المركب من القضية.", durationMin: 8 },
+    ],
+    questions: ["ما أقوى حجة سمعتها اليوم؟ ولماذا؟", "هل غيّرت المناظرة رأيك؟ في أي نقطة؟", "ما الفرق بين الحجة والرأي؟"],
+    outcomes: ["طلاقة في التعليل والتعبير", "احترام الرأي المخالف — قيمة مدنية عليا"],
+    assessment: "شبكة تقييم الحجج (دقة المعلومة، قوة التعليل، احترام الخصم، الالتزام بالزمن).",
   },
 };
 
@@ -1031,10 +1071,20 @@ export function generateDemoData(task: AITask, input: unknown): unknown {
       return objectivesDemo((input as { meta: LessonMeta }).meta);
     case "strategy": {
       const { meta } = input as { meta: LessonMeta };
-      const strategy = pickStrategy(meta);
+      const top = topStrategyForMeta({
+        subject: meta.subject,
+        level: meta.level,
+        title: meta.title,
+        sequence: meta.sequence,
+        unit: meta.unit,
+        situationType: meta.situationType,
+        situationKind: meta.situationKind,
+      });
       return {
-        strategy,
-        rationale: `اقتراح تلقائي مناسب لطبيعة مادة «${meta.subject}» ومستوى «${meta.level}».`,
+        strategy: top.strategy,
+        rationale:
+          top.rationale ||
+          `اقتراح تلقائي مناسب لطبيعة مادة «${meta.subject}» ومستوى «${meta.level}».`,
       };
     }
     case "lesson_plan": {

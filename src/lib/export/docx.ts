@@ -164,6 +164,30 @@ export function lessonPlanToDocx(plan: LessonPlanContent): Document {
     ...plan.materials.map(bullet),
     heading("طرائق التدريس"),
     ...plan.teachingMethods.map(bullet),
+    ...(plan.strategyProfile && plan.strategyProfile.name
+      ? [
+          heading(`استراتيجية التعلم النشط: ${plan.strategyProfile.name}`),
+          ...(plan.strategyProfile.rationale ? [rtl(plan.strategyProfile.rationale)] : []),
+          ...(plan.strategyProfile.grouping
+            ? [rtl(`التنظيم الصفي: ${plan.strategyProfile.grouping}`)]
+            : []),
+          rtl("دور الأستاذ:", { bold: true }),
+          ...plan.strategyProfile.teacherRole.map(bullet),
+          rtl("دور المتعلم:", { bold: true }),
+          ...plan.strategyProfile.learnerRole.map(bullet),
+          ...(plan.strategyProfile.implementationSteps.length > 0
+            ? [
+                rtl("خطوات التنفيذ:", { bold: true }),
+                ...plan.strategyProfile.implementationSteps.map((s, i) =>
+                  bullet(`${i + 1}. ${s.title}${s.description ? ` — ${s.description}` : ""}`),
+                ),
+              ]
+            : []),
+          ...(plan.strategyProfile.techniques.length > 0
+            ? [rtl(`تقنيات مرافقة: ${plan.strategyProfile.techniques.join("، ")}`)]
+            : []),
+        ]
+      : []),
     heading("سير الحصة"),
   ];
 

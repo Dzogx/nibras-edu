@@ -128,6 +128,43 @@ export default function HelpPage() {
           ))}
         </div>
 
+        {/* استراتيجيات التعلم النشط */}
+        <section>
+          <h2 className="mb-4 flex items-center gap-2 text-xl font-black text-ink-900">
+            <Lightbulb className="size-6 text-brand-700" aria-hidden />
+            استراتيجيات التعلم النشط
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Card>
+              <CardContent className="p-5">
+                <p className="text-sm font-black text-ink-900">🎯 ترشيح تلقائي لكل وضعية</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-500">
+                  عند اختيار الوضعية (من المخطط الرسمي) يكتشف المحرك نوعها (معرفية، منهجية، قيمية، إدماج كلي)
+                  ويرشّح أفضل 3 استراتيجيات مرتبة بدرجة ملاءمة مئوية — مع تعليل تربوي لكل ترشيح.
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-5">
+                <p className="text-sm font-black text-ink-900">🎓 الأدوار في المذكرة</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-500">
+                  الاستراتيجية المختارة تُدمج كاملة في مذكرة الدرس: دور الأستاذ، دور المتعلم، خطوات التنفيذ
+                  والتقنيات — ويُجسَّد الدوران في كل مرحلة من مراحل سير الحصة، وفي الطباعة وملفات Word.
+                </p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="p-5">
+                <p className="text-sm font-black text-ink-900">📚 مرجع كامل (13 استراتيجية)</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink-500">
+                  من القائمة الجانبية افتح «استراتيجيات النشط»: مرجع قابل للتصفح حسب المادة ونوع الوضعية،
+                  بأمثلة تطبيقية من المخطط السنوي، وأداة «ما الاستراتيجية المناسبة لوضعيتي؟».
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+
         {/* الموارد السبعة */}
         <section>
           <h2 className="mb-4 flex items-center gap-2 text-xl font-black text-ink-900">

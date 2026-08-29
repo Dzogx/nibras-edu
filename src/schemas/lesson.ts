@@ -13,6 +13,8 @@ export const lessonMetaSchema = z.object({
   country: z.string().min(1, "الدولة مطلوبة"),
   /** وضعيات الاجتماعيات: تعليمية تعلمية أو إدماج كلي */
   situationType: z.enum(["learning", "integration"]).optional(),
+  /** نوع الوضعية داخل المقطع: معرفية / منهجية / قيمية / إدماج */
+  situationKind: z.enum(["cognitive", "methodological", "affective", "integration"]).optional(),
   systemId: z.string().optional(),
   cycle: z.string().min(1, "الطور مطلوب"),
   level: z.string().min(1, "المستوى مطلوب"),
@@ -73,6 +75,23 @@ export const lessonPhaseSchema = z.object({
 export type LessonPhase = z.infer<typeof lessonPhaseSchema>;
 
 /* ============================================================
+ * ملف استراتيجية التعلم النشط — يُدمج في مذكرة الدرس
+ * ============================================================ */
+
+export const strategyProfileSchema = z.object({
+  name: z.string().default(""),
+  rationale: z.string().default(""),
+  grouping: z.string().default(""),
+  teacherRole: z.array(z.string()).default([]),
+  learnerRole: z.array(z.string()).default([]),
+  implementationSteps: z
+    .array(z.object({ title: z.string().default(""), description: z.string().default("") }))
+    .default([]),
+  techniques: z.array(z.string()).default([]),
+});
+export type StrategyProfileContent = z.infer<typeof strategyProfileSchema>;
+
+/* ============================================================
  * المذكرة الكاملة
  * ============================================================ */
 
@@ -83,6 +102,7 @@ export const lessonPlanContentSchema = z.object({
   prerequisites: z.array(z.string()).default([]),
   materials: z.array(z.string()).default([]),
   teachingMethods: z.array(z.string()).default([]),
+  strategyProfile: strategyProfileSchema.optional(),
   phases: z.array(lessonPhaseSchema).min(1, "يجب أن تحتوي المذكرة على مرحلة واحدة على الأقل"),
   assessment: z.string().default(""),
   summary: z.string().default(""),
