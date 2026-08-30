@@ -1,9 +1,10 @@
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
 import { buildPedagogicalPrompt } from "@/data/pedagogy";
-import { strategyPromptText } from "@/lib/strategies/recommend";
+import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
+import { referenceSituationExamples } from "@/data/reference-situations";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 
-const VERSION = "lesson-plan-v2";
+const VERSION = "lesson-plan-v3";
 
 export function buildLessonPlanPrompt(input: {
   meta: LessonMeta;
@@ -35,11 +36,24 @@ export function buildLessonPlanPrompt(input: {
   // ملف استراتيجية التعلم النشط المعتمدة — الأدوار والخطوات
   const strategyText = strategyPromptText(strategy);
 
+  // وضعيات-مشكلات حقيقية من مذكرات الأساتذة — المرجع الأسلوبي
+  const styleExamples = referenceSituationExamples({
+    subject: meta.subject,
+    level: levelShortFromName(meta.level),
+    count: 2,
+  });
+  const styleText =
+    styleExamples.length > 0
+      ? `\n## وضعيات-مشكلات حقيقية من مذكرات أساتذة (اقتدِ بأسلوبها فقط — لا تنسخها):\n${styleExamples
+          .map((s, i) => `مثال ${i + 1}: «${s}»`)
+          .join("\n")}\n`
+      : "";
+
   return {
     system: PEDAGOGUE_SYSTEM,
     version: VERSION,
     user: `${pedagogical}
-
+${styleText}
 أنشئ مذكرة درس كاملة.
 
 سياق الدرس:
@@ -60,7 +74,8 @@ ${strategyText}
 - prerequisites[], materials[]
 - teachingMethods: أدرج فيها "${strategy}"
 - strategyProfile: { name, rationale, grouping, teacherRole[], learnerRole[], implementationSteps: [{title, description}], techniques[] } — من ملف الاستراتيجية أعلاه مكيفًا لهذه الوضعية
-- phases[]: كل مرحلة { title, durationMin, teacherRole, learnerRole, activity, tools[], assessment }
+- dailyMemo (المذكرة اليومية الرسمية — إلزامي): { competencyComponent: مركب الكفاءة المستهدف، product: المنتوج المتوقع (الأثر الكتابي)، entrySituation: نص الوضعية المشكلة الانطلاقية كاملًا بأسلوب المثالين أعلاه (موقف حياتي جزائري ينتهي بطلب مساعدة أو حل مشكل)، partialSituations: [وضعيات مشكلة جزئية]، instructions: [{ text: التعليمة بفعل إجرائي، sources: السندات ومراجع صفحات الكتاب (مثل: صور ص 10-11-12)، knowledge: المضامين المعرفية، concepts: [المفاهيم الأساسية]، indicators: مؤشر الكفاءة }] من 3 إلى 4 تعليمات متدرجة، integrationSituation: وضعية الإدماج الجزئي }
+- phases[]: كل مرحلة { title, durationMin, teacherRole, learnerRole, activity, tools[], assessment } — رتّبها: مرحلة الانطلاق (تقديم الوضعية المشكلة ومحاولة الحل) ← مرحلة بناء التعلمات (معالجة التعليمات والسندات بمراجعها) ← مرحلة التركيب/الخلاصة ← مرحلة التقويم
 - assessment (خطة التقويم)، summary (فقرة)، keyTerms: [{term, definition}]
 
 ملاحظات:
@@ -69,6 +84,9 @@ ${strategyText}
 - رتّب المراحل تربويًا (وضعية الانطلاق، بناء التعلمات، الاستثمار، التقويم، الخلاصة...) بما يناسب النظام التعليمي المذكور.
 - اجعل أنشطة كل مرحلة مرتبطة صراحة بأهداف الدرس وتُنفَّذ بـ«${strategy}»، واجعل حقلي teacherRole وlearnerRole في كل مرحلة يجسّدان دوري الأستاذ والمتعلم في هذه الاستراتيجية تحديدًا (لا أدوار عامة).
 - strategyProfile إلزامي: انقل أدوار الملف أعلاه وكيّفها لهذه الوضعية بالذات، وخطوات implementationSteps تتبع خطوات الاستراتيجية بأزمنة موزعة على مدة الحصة.
-- keyTerms: من 4 إلى 8 مصطلحات.`,
+- keyTerms: من 4 إلى 8 مصطلحات.
+- entrySituation بأسلوب المذكرات الحقيقية: زيارة متحف، شريط وثائقي، رسالة صديق، نقاش في القسم… ينتهي بطلب مساعدة أو حل مشكل — وبنفس لهجة المثالين المعطيين.
+- كل تعليمة في instructions تبدأ بفعل إجرائي (استنادًا إلى… صنّف… استنتج…) وسندها بأرقام صفحات كتاب المستوى.
+- أدخل نص الوضعية الانطلاقية نفسها في نشاط مرحلة الانطلاق، واربط التعليمات بمرحلة بناء التعلمات.`,
   };
 }

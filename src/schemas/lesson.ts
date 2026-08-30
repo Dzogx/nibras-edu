@@ -92,6 +92,42 @@ export const strategyProfileSchema = z.object({
 export type StrategyProfileContent = z.infer<typeof strategyProfileSchema>;
 
 /* ============================================================
+ * المذكرة اليومية الرسمية — النسق الجزائري الرسمي
+ * (بنية مذكرات الأساتذة: مرحلة انطلاق ← بناء تعلمات بجدول
+ * التعليمات/المضامين/المفاهيم/المؤشرات ← إدماج جزئي)
+ * ============================================================ */
+
+export const memoInstructionSchema = z.object({
+  /** التعليمة كما تُكتب في الجدول */
+  text: z.string().default(""),
+  /** السندات ومراجع صفحات الكتاب المدرسي */
+  sources: z.string().default(""),
+  /** المضامين المعرفية (ما يُبنى عبر التعليمة) */
+  knowledge: z.string().default(""),
+  /** المفاهيم الأساسية المتПКة */
+  concepts: z.array(z.string()).default([]),
+  /** مؤشرات الكفاءة */
+  indicators: z.string().default(""),
+});
+export type MemoInstruction = z.infer<typeof memoInstructionSchema>;
+
+export const dailyMemoSchema = z.object({
+  /** مركب الكفاءة المستهدف */
+  competencyComponent: z.string().default(""),
+  /** المنتوج المتوقع (الأثر الكتابي) */
+  product: z.string().default(""),
+  /** الوضعية المشكلة الانطلاقية (نص كامل) */
+  entrySituation: z.string().default(""),
+  /** الوضعيات المشكلة الجزئية */
+  partialSituations: z.array(z.string()).default([]),
+  /** تعليمات مرحلة بناء التعلمات */
+  instructions: z.array(memoInstructionSchema).default([]),
+  /** وضعية الإدماج الجزئي */
+  integrationSituation: z.string().default(""),
+});
+export type DailyMemoContent = z.infer<typeof dailyMemoSchema>;
+
+/* ============================================================
  * المذكرة الكاملة
  * ============================================================ */
 
@@ -103,6 +139,7 @@ export const lessonPlanContentSchema = z.object({
   materials: z.array(z.string()).default([]),
   teachingMethods: z.array(z.string()).default([]),
   strategyProfile: strategyProfileSchema.optional(),
+  dailyMemo: dailyMemoSchema.optional(),
   phases: z.array(lessonPhaseSchema).min(1, "يجب أن تحتوي المذكرة على مرحلة واحدة على الأقل"),
   assessment: z.string().default(""),
   summary: z.string().default(""),

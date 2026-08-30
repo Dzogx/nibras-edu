@@ -442,6 +442,99 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
         </Card>
       ) : null}
 
+      {/* المذكرة اليومية الرسمية — النسق الجزائري (وضعيات مشكلة + جدول التعليمات) */}
+      {content.dailyMemo && (content.dailyMemo.entrySituation || content.dailyMemo.instructions.length > 0) ? (
+        <Card className="border-emerald-300">
+          <CardContent className="p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-ink-900">
+              <ClipboardCheck className="size-5 text-emerald-700" aria-hidden />
+              المذكرة اليومية الرسمية
+            </h2>
+
+            {content.dailyMemo.competencyComponent ? (
+              <div className="mb-3 grid gap-2 sm:grid-cols-2">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                  <p className="text-[11px] font-bold text-emerald-900">مركب الكفاءة</p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.competencyComponent}</p>
+                </div>
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                  <p className="text-[11px] font-bold text-emerald-900">المنتوج المتوقع (الأثر الكتابي)</p>
+                  <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.product || "—"}</p>
+                </div>
+              </div>
+            ) : null}
+
+            {content.dailyMemo.entrySituation ? (
+              <div className="mb-4 rounded-xl border-2 border-amber-300 bg-amber-50 p-3.5">
+                <p className="text-xs font-black text-amber-900">🎯 الوضعية المشكلة الانطلاقية</p>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-800">{content.dailyMemo.entrySituation}</p>
+              </div>
+            ) : null}
+
+            {content.dailyMemo.instructions.length > 0 ? (
+              <div className="overflow-x-auto">
+                <p className="mb-2 text-xs font-black text-ink-900">مرحلة بناء التعلمات — جدول التعليمات</p>
+                <table className="w-full min-w-[560px] border-collapse text-[11.5px]">
+                  <thead>
+                    <tr>
+                      <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">السندات والتعليمات</th>
+                      <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">المضامين المعرفية</th>
+                      <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">المفاهيم الأساسية</th>
+                      <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">مؤشرات الكفاءة</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {content.dailyMemo.instructions.map((inst, i) => (
+                      <tr key={i} className="align-top">
+                        <td className="border border-emerald-200 bg-white p-2 leading-relaxed">
+                          <p className="font-bold text-ink-900">{inst.text || "—"}</p>
+                          {inst.sources ? (
+                            <p className="mt-1 text-[10.5px] text-emerald-800">📄 {inst.sources}</p>
+                          ) : null}
+                        </td>
+                        <td className="border border-emerald-200 bg-white p-2 leading-relaxed">{inst.knowledge || "—"}</td>
+                        <td className="border border-emerald-200 bg-white p-2">
+                          {(inst.concepts ?? []).length > 0 ? (
+                            <div className="flex flex-wrap gap-1">
+                              {(inst.concepts ?? []).map((c, j) => (
+                                <span key={j} className="rounded-md bg-sand-100 px-1.5 py-0.5 text-[10px] font-bold text-ink-700">
+                                  {c}
+                                </span>
+                              ))}
+                            </div>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td className="border border-emerald-200 bg-white p-2 leading-relaxed">{inst.indicators || "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+
+            {(content.dailyMemo.partialSituations ?? []).length > 0 ? (
+              <div className="mt-3 rounded-xl border border-sand-300 bg-white p-3">
+                <p className="text-xs font-black text-ink-900">الوضعيات المشكلة الجزئية</p>
+                <ul className="mt-1.5 space-y-1.5 text-xs leading-relaxed text-ink-700">
+                  {(content.dailyMemo.partialSituations ?? []).map((s, i) => (
+                    <li key={i} className="rounded-lg bg-sand-50 p-2">• {s}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {content.dailyMemo.integrationSituation ? (
+              <div className="mt-3 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 p-3">
+                <p className="text-xs font-black text-emerald-900">🔗 وضعية الإدماج الجزئي</p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.integrationSituation}</p>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
       {/* سير الحصة */}
       <Card>
         <CardContent className="p-5">

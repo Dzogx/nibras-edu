@@ -176,6 +176,11 @@ export async function generateLessonPackage(
           unit: parsed.meta.unit,
         });
       }
+      // أضمن المذكرة اليومية الرسمية (وضعيات مشكلة + جدول التعليمات) عند إغفالها
+      if (!plan.dailyMemo || (!plan.dailyMemo.entrySituation && plan.dailyMemo.instructions.length === 0)) {
+        const { dailyMemoFallback } = await import("@/lib/ai/demo-engine");
+        plan.dailyMemo = dailyMemoFallback(parsed.meta, strategy);
+      }
       plan.pedagogicalScore = validateLessonPlan(plan);
       await repo.createResource(userId, {
         id: randomUUID(),

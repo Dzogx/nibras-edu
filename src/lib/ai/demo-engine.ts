@@ -9,6 +9,7 @@ import type {
   ObjectivesSet,
   Competency,
   LessonPlanContent,
+  DailyMemoContent,
 } from "@/schemas/lesson";
 import type { QuickSuggestInput, QuickSuggestion } from "@/schemas/lesson";
 import type { ActiveCardContent } from "@/schemas/active-learning";
@@ -22,6 +23,8 @@ import {
   topStrategyForMeta,
   buildStrategyProfileContent,
 } from "@/lib/strategies/recommend";
+import { referenceSituationExamples } from "@/data/reference-situations";
+import { levelShortFromName } from "@/lib/strategies/recommend";
 
 export const DEMO_NOTE =
   "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفّي.";
@@ -177,6 +180,49 @@ interface LessonPlanDemoInput {
   strategy: string;
 }
 
+
+/** مذكرة يومية رسمية للوضع التجريبي — بوضعيات حقيقية من مذكرات الأساتذة */
+export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoContent {
+  const [example, partial] = referenceSituationExamples({
+    subject: meta.subject,
+    level: levelShortFromName(meta.level),
+    count: 2,
+  });
+  const t = meta.title;
+  return {
+    competencyComponent: `يتمرس على أدوات مادة ${meta.subject} من خلال وضعية «${t}» وفق استراتيجية ${strategy}.`,
+    product: "أثر كتابي: إجابة منظمة عن التعليمات في الدفتر (تعريفات، تصنيف في جدول، استنتاج).",
+    entrySituation:
+      example ||
+      `في نقاش حول «${t}» مع زملائك ظهر اختلاف في الآراء حول أهم جوانبه، فطلب منكم الأستاذ دراسة الموضوع من خلال سندات الكتاب لإيجاد تفسير مقنع.`,
+    partialSituations: partial ? [partial] : [],
+    instructions: [
+      {
+        text: `استنادًا إلى سندات الكتاب المدرسي الخاصة بـ«${t}»، استخرج المعلومات الأساسية.`,
+        sources: "سندات الكتاب المدرسي للوضعية (راجع صفحاتها في الكتاب)",
+        knowledge: `المعطيات الأساسية حول ${t}.`,
+        concepts: [t],
+        indicators: "يستخرج المعطيات من السند",
+      },
+      {
+        text: "حلّل المعطيات المستخرجة ونظّمها في جدول أو خطاطة.",
+        sources: "الوثائق والخرائط المرافقة للوضعية",
+        knowledge: "التنظيم والمقارنة والربط بين المعطيات.",
+        concepts: ["التحليل", "التركيب"],
+        indicators: "ينظّم المعطيات ويربط بينها",
+      },
+      {
+        text: "استنتج الخلاصة العامة وقدمها كتابيًا.",
+        sources: "مجموع السندات المدروسة",
+        knowledge: "الاستخلاص والصياغة السليمة.",
+        concepts: ["الاستنتاج"],
+        indicators: "يصوغ استنتاجًا سليمًا",
+      },
+    ],
+    integrationSituation: `وضعية إدماج جزئي: وظّف ما تعلمته في «${t}» لحل وضعية بسيطة من محيطك الجزائري.`,
+  };
+}
+
 export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
   const { meta, objectives, competency, strategy } = input;
   const stratLabel = strategyLabels[(strategy as TeachingStrategy) in strategyLabels ? (strategy as TeachingStrategy) : "cooperative_learning"];
@@ -244,6 +290,7 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
         sequence: meta.sequence,
         unit: meta.unit,
       }),
+      dailyMemo: dailyMemoDemo(meta, stratLabel),
       phases,
       assessment: "تقويم مرحلي بكل وضعية + تقويم بخطة معايير عند الإدماج، مع معالجة فورية للأخطاء.",
       summary: `تناولت الوضعية «${t}» ضمن ${segLabel} في مادة ${meta.subject} انطلاقًا من ${support}، وبُنيت التعلمات باستثمار السندات ثم رُكبت في خلاصة قبل التقويم.`,
@@ -341,6 +388,7 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
       sequence: meta.sequence,
       unit: meta.unit,
     }),
+    dailyMemo: dailyMemoDemo(meta, stratLabel),
     phases,
     assessment: "تقويم تشخيصي في الانطلاق + تقويم تكويني مرحلي + تقويم كتابي ختامي، مع معالجة فورية للأخطاء الشائعة.",
     summary: `تناول الدرس مفهوم «${t}» ضمن وحدة «${meta.unit || t}» في مادة ${meta.subject} لـ${meta.level}. انطلق من وضعية من محيط المتعلمين، وبُنيت التعلمات عبر ${stratLabel}، ثم استُثمرت في وضعيات تطبيقية وإدماجية قبل التقويم والمعالجة.`,
@@ -1125,3 +1173,6 @@ export function generateDemoData(task: AITask, input: unknown): unknown {
       throw new Error(`مهمة غير مدعومة في المحرك التجريبي: ${task}`);
   }
 }
+
+/** اسم بديل للاستعمال في خدمة التوليد */
+export const dailyMemoFallback = dailyMemoDemo;

@@ -161,6 +161,72 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
         </Section>
       ) : null}
 
+      {content.dailyMemo && (content.dailyMemo.entrySituation || content.dailyMemo.instructions.length > 0) ? (
+        <Section title="المذكرة اليومية الرسمية">
+          {content.dailyMemo.competencyComponent ? (
+            <table className="w-full text-sm">
+              <tbody>
+                <tr className="border-b border-sand-200">
+                  <th className="w-28 p-2 text-start font-bold">مركب الكفاءة</th>
+                  <td className="p-2">{content.dailyMemo.competencyComponent}</td>
+                </tr>
+                <tr className="border-b border-sand-200">
+                  <th className="p-2 text-start font-bold">المنتوج المتوقع</th>
+                  <td className="p-2">{content.dailyMemo.product || "—"}</td>
+                </tr>
+              </tbody>
+            </table>
+          ) : null}
+          {content.dailyMemo.entrySituation ? (
+            <div className="mt-2 rounded-lg border-2 border-amber-300 bg-amber-50 p-2.5">
+              <p className="text-sm font-black text-amber-900">الوضعية المشكلة الانطلاقية</p>
+              <p className="mt-1 text-sm leading-relaxed">{content.dailyMemo.entrySituation}</p>
+            </div>
+          ) : null}
+          {content.dailyMemo.instructions.length > 0 ? (
+            <table className="mt-2 w-full text-[12px]">
+              <thead>
+                <tr>
+                  <th className="border border-sand-400 bg-sand-100 p-1.5 text-start">السندات والتعليمات</th>
+                  <th className="border border-sand-400 bg-sand-100 p-1.5 text-start">المضامين المعرفية</th>
+                  <th className="border border-sand-400 bg-sand-100 p-1.5 text-start">المفاهيم الأساسية</th>
+                  <th className="border border-sand-400 bg-sand-100 p-1.5 text-start">مؤشرات الكفاءة</th>
+                </tr>
+              </thead>
+              <tbody>
+                {content.dailyMemo.instructions.map((inst, i) => (
+                  <tr key={i} className="align-top">
+                    <td className="border border-sand-300 p-1.5">
+                      {inst.text || "—"}
+                      {inst.sources ? <p className="mt-0.5 text-[10px] text-emerald-800">📄 {inst.sources}</p> : null}
+                    </td>
+                    <td className="border border-sand-300 p-1.5">{inst.knowledge || "—"}</td>
+                    <td className="border border-sand-300 p-1.5">{(inst.concepts ?? []).join("، ") || "—"}</td>
+                    <td className="border border-sand-300 p-1.5">{inst.indicators || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+          {(content.dailyMemo.partialSituations ?? []).length > 0 ? (
+            <div className="mt-2">
+              <p className="text-sm font-black">الوضعيات المشكلة الجزئية</p>
+              <ul className="mt-1 space-y-1 text-sm">
+                {(content.dailyMemo.partialSituations ?? []).map((s, i) => (
+                  <li key={i}>• {s}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {content.dailyMemo.integrationSituation ? (
+            <div className="mt-2 rounded-lg border border-dashed border-emerald-500 p-2.5">
+              <p className="text-sm font-black">وضعية الإدماج الجزئي</p>
+              <p className="mt-1 text-sm leading-relaxed">{content.dailyMemo.integrationSituation}</p>
+            </div>
+          ) : null}
+        </Section>
+      ) : null}
+
       <Section title="سير الحصة">
         <div className="space-y-3">
           {content.phases.map((phase, i) => (

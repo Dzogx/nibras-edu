@@ -188,6 +188,62 @@ export function lessonPlanToDocx(plan: LessonPlanContent): Document {
             : []),
         ]
       : []),
+    ...(plan.dailyMemo && (plan.dailyMemo.entrySituation || plan.dailyMemo.instructions.length > 0)
+      ? [
+          heading("المذكرة اليومية الرسمية"),
+          ...(plan.dailyMemo.competencyComponent
+            ? [
+                table(
+                  [
+                    ["مركب الكفاءة", plan.dailyMemo.competencyComponent],
+                    ["المنتوج المتوقع", plan.dailyMemo.product || "—"],
+                  ],
+                  [25, 75],
+                ),
+              ]
+            : []),
+          ...(plan.dailyMemo.entrySituation
+            ? [
+                rtl("الوضعية المشكلة الانطلاقية:", { bold: true, color: BRAND }),
+                rtl(plan.dailyMemo.entrySituation),
+              ]
+            : []),
+          ...(plan.dailyMemo.instructions.length > 0
+            ? [
+                rtl("مرحلة بناء التعلمات — جدول التعليمات:", { bold: true }),
+                table(
+                  [
+                    [
+                      "السندات والتعليمات",
+                      "المضامين المعرفية",
+                      "المفاهيم الأساسية",
+                      "مؤشرات الكفاءة",
+                    ],
+                    ...plan.dailyMemo.instructions.map((inst) => [
+                      `${inst.text || "—"}${inst.sources ? `\n📄 ${inst.sources}` : ""}`,
+                      inst.knowledge || "—",
+                      (inst.concepts ?? []).join("، ") || "—",
+                      inst.indicators || "—",
+                    ]),
+                  ],
+                  [34, 26, 18, 22],
+                ),
+              ]
+            : []),
+          ...(plan.dailyMemo.partialSituations?.length
+            ? [
+                rtl("الوضعيات المشكلة الجزئية:", { bold: true }),
+                ...plan.dailyMemo.partialSituations.map((s) => bullet(s)),
+              ]
+            : []),
+          ...(plan.dailyMemo.integrationSituation
+            ? [
+                rtl("وضعية الإدماج الجزئي:", { bold: true }),
+                rtl(plan.dailyMemo.integrationSituation),
+              ]
+            : []),
+        ]
+      : []),
     heading("سير الحصة"),
   ];
 
