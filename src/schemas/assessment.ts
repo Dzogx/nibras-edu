@@ -52,6 +52,8 @@ export const questionSchema = z.object({
   points: z.coerce.number().min(0.5).max(20).default(2),
   bloom: bloomLevelSchema.default("understand"),
   difficulty: difficultySchema.default("medium"),
+  /** الجزء في الاختبار الرسمي: 1 = وضعيات بسيطة، 2 = الوضعية الإدماجية */
+  part: z.coerce.number().int().min(1).max(2).optional(),
 });
 export type Question = z.infer<typeof questionSchema>;
 

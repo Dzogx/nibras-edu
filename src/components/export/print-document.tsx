@@ -400,7 +400,11 @@ function AssessmentPrint({ content }: { content: AssessmentContent }) {
         <p className="mt-3 rounded-lg bg-sand-100 p-3 text-sm">{content.instructions}</p>
       ) : null}
       <div className="mt-5 space-y-4">
-        {content.questions.map((question, i) => (
+        {(() => {
+          const hasParts = content.questions.some((q) => q.part === 2);
+          const part1 = hasParts ? content.questions.filter((q) => q.part !== 2) : content.questions;
+          const part2 = hasParts ? content.questions.filter((q) => q.part === 2) : [];
+          const renderQ = (question: (typeof content.questions)[number], i: number) => (
           <section key={question.id} className="avoid-break">
             <p className="text-sm font-black text-ink-900">
               السؤال {i + 1}: <span className="text-xs font-semibold text-ink-500">({questionTypeLabels[question.type]} — {question.points} ن)</span>
@@ -438,7 +442,32 @@ function AssessmentPrint({ content }: { content: AssessmentContent }) {
               <div className="mt-2 h-10 rounded-lg border-b border-dashed border-sand-300" aria-label="مساحة الإجابة" />
             ) : null}
           </section>
-        ))}
+          );
+          const q1 = part1.map((question, i) => renderQ(question, i));
+          const q2 = part2.map((question, i) => renderQ(question, part1.length + i));
+          return (
+            <>
+              {hasParts ? (
+                <div className="avoid-break rounded-lg border-2 border-brand-700 bg-brand-50 p-3">
+                  <p className="text-base font-black text-brand-800">
+                    الجزء الأول: وضعيات بسيطة ({part1.reduce((a, q) => a + q.points, 0)} نقاط)
+                  </p>
+                  <p className="text-xs text-ink-500">أجب عن جميع الوضعيات — متدرجة من الأسهل إلى الأصعب</p>
+                </div>
+              ) : null}
+              {q1}
+              {hasParts && part2.length > 0 ? (
+                <div className="avoid-break rounded-lg border-2 border-amber-500 bg-amber-50 p-3">
+                  <p className="text-base font-black text-amber-800">
+                    الجزء الثاني: الوضعية الإدماجية ({part2.reduce((a, q) => a + q.points, 0)} نقاط)
+                  </p>
+                  <p className="text-xs text-ink-500">وظّف موارد المقطع كلها في حل الوضعية وفق الشكل المطلوب</p>
+                </div>
+              ) : null}
+              {q2}
+            </>
+          );
+        })()}
       </div>
 
       {isExam && content.questions.some((q) => q.answer) ? (

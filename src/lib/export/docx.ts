@@ -27,7 +27,8 @@ import { assessmentKindLabels, questionTypeLabels } from "@/schemas/assessment";
  * تصدير DOCX — عربي RTL بالكامل، جاهز للطباعة A4
  * ============================================================ */
 
-const BRAND = "0d9488";
+const BRAND = "0d9488"
+const AMBER = "B45309";
 
 function rtlText(text: string, opts: { bold?: boolean; size?: number; color?: string } = {}) {
   return new TextRun({
@@ -407,8 +408,15 @@ export function assessmentToDocx(content: AssessmentContent): Document {
     rtl(content.instructions || "", { size: 22 }),
   ];
   let pointsSoFar = 0;
+  let part2Started = false;
   for (const [i, q] of content.questions.entries()) {
     pointsSoFar += q.points;
+    if (q.part === 2 && !part2Started) {
+      part2Started = true;
+      children.push(
+        rtl("الجزء الثاني: الوضعية الإدماجية", { bold: true, size: 28, color: AMBER }),
+      );
+    }
     children.push(
       rtl(`السؤال ${i + 1}: (${questionTypeLabels[q.type]} — ${q.points} نقطة)`, {
         bold: true,

@@ -910,6 +910,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput, count: number
             points: per,
             bloom: "analyze" as const,
             difficulty: "medium" as const,
+            part: 1,
           },
           {
             id: rid(),
@@ -921,6 +922,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput, count: number
             points: per + 2,
             bloom: "synthesize" as const,
             difficulty: "hard" as const,
+            part: 2,
           },
         ]
       : []),
@@ -939,6 +941,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput, count: number
       points: per,
       bloom: "remember",
       difficulty: "easy",
+      part: 1,
     },
     {
       id: rid(),

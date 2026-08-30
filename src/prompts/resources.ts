@@ -1,6 +1,7 @@
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
 import { ASSESSMENT_CRITERIA } from "@/data/pedagogy";
 import type { LessonMeta } from "@/schemas/lesson";
+import { buildOfficialExamSpec } from "@/data/assessment-rules";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
 import type { RubricInput } from "@/schemas/rubric";
@@ -108,10 +109,38 @@ export function buildAssessmentPrompt(input: {
 }): PromptSpec {
   const { options } = input;
   const social = socialStudiesGuidance(input.meta.subject) + "\n" + ASSESSMENT_CRITERIA;
+
+  // التقويم التحصيلي (نهاية المقطع) — البنية الرسمية من دليل 2018
+  if (options.kind === "exam") {
+    const officialSpec = buildOfficialExamSpec({
+      level: input.meta.level,
+      subject: input.meta.subject,
+      segment: input.meta.unit,
+      situations: input.meta.sequence,
+    });
+    return {
+      system: PEDAGOGUE_SYSTEM,
+      version: "assessment-v2-official",
+      user: `أنشئ تقويمًا تحصيليًا رسميًا (اختبار نهاية المقطع) في مادة ${input.meta.subject}.
+
+الدرس:
+${lessonContextText(input.meta)}
+
+${officialSpec}
+
+أعد JSON:
+{ "kind": "exam", "title": "التقويم التحصيلي — ${input.meta.unit || input.meta.title}", "instructions": "تعليمات عامة موجزة للتلميذ", "durationMin": ${options.durationMin}, "totalPoints": ${options.totalPoints}, "questions": [
+  ... وضعيات بسيطة: { "type": "short|mcq|true_false|matching|fill_blank", "text": "...", "part": 1, "points": ..., "bloom": "...", "answer": "الإجابة النموذجية" },
+  ... الوضعية الإدماجية الأخيرة: { "type": "integration", "part": 2, "text": "التعليمة الكاملة (السياق والطلب)", "document": "نص السند كاملًا وفق الصيغة الرسمية", "points": ..., "bloom": "synthesize", "answer": "الإجابة النموذجية + شبكة التقويم الرسمية (الملاءمة، أدوات المادة، المنهجية، الإتقان والتمييز) بتوزيع النقاط" }
+] }
+اجعل مجموع points يساوي ${options.totalPoints} بالضبط، واجعل الوضعية الإدماجية آخر سؤال ومعها السند.${social}`,
+    };
+  }
+
   return {
     system: PEDAGOGUE_SYSTEM,
     version: "assessment-v1",
-    user: `أنشئ ${options.kind === "exam" ? "اختبارًا" : "تقويمًا تكوينيًا"} في الدرس.
+    user: `أنشئ تقويمًا تكوينيًا في الدرس.
 
 الدرس:
 ${lessonContextText(input.meta)}

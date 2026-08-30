@@ -1,0 +1,156 @@
+/**
+ * ═══════════════════════════════════════════════════════════
+ * محرك القواعد الوطنية للتقويم التحصيلي (منقول من Nibras_dz)
+ *
+ * المصادر الرسمية:
+ * - دليل بناء اختبارات مادة التاريخ والجغرافيا في امتحان شهادة
+ *   التعليم المتوسط (ديسمبر 2018): بنية الاختبار، تدرج بلوم،
+ *   الإجابة النموذجية وشبكة التقويم.
+ * - المخططات السنوية لبناء التعلمات (المرجع المنهاجي).
+ *
+ * التوزيع الرسمي:
+ * - 1AM/2AM/3AM: تاريخ 10 + جغرافيا 10 (اختبار واحد ساعة ونصف)
+ * - 4AM/BEM: تاريخ 13 + جغرافيا 7
+ * - التربية المدنية: اختبار مستقل 20 نقطة، ساعة واحدة
+ * ═══════════════════════════════════════════════════════════
+ */
+
+export interface QuestionBlueprint {
+  part1Points: number;
+  part1MinQuestions: number;
+  part1MaxQuestions: number;
+  part2Points: number;
+  part2IntegrationQuestion: 1;
+}
+
+export interface AssessmentRule {
+  totalPoints: number;
+  durationMin: number;
+  durationLabel: string;
+  subjectPoints: number;
+  blueprint: QuestionBlueprint;
+  description: string;
+}
+
+/** القواعد الرسمية حسب المستوى والمادة (المادة الواحدة داخل الاختبار) */
+const RULES: Record<string, AssessmentRule> = {
+  "1AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك" },
+  "2AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك" },
+  "3AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك" },
+  "4AM:التاريخ": { totalPoints: 20, subjectPoints: 13, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 9, part1MinQuestions: 3, part1MaxQuestions: 4, part2Points: 4, part2IntegrationQuestion: 1 }, description: "التاريخ 13 نقطة (نمط BEM)" },
+  "1AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك" },
+  "2AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك" },
+  "3AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك" },
+  "4AM:الجغرافيا": { totalPoints: 20, subjectPoints: 7, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 4, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 3, part2IntegrationQuestion: 1 }, description: "الجغرافيا 7 نقاط (نمط BEM)" },
+};
+
+const CIVICS_RULE: AssessmentRule = {
+  totalPoints: 20,
+  subjectPoints: 20,
+  durationMin: 60,
+  durationLabel: "ساعة واحدة",
+  blueprint: { part1Points: 12, part1MinQuestions: 3, part1MaxQuestions: 5, part2Points: 8, part2IntegrationQuestion: 1 },
+  description: "اختبار مستقل 20 نقطة، ساعة واحدة",
+};
+
+export function levelShort(level: string | undefined | null): string {
+  if (!level) return "";
+  if (/الأولى|الاولى/.test(level)) return "1AM";
+  if (/الثانية/.test(level)) return "2AM";
+  if (/الثالثة/.test(level)) return "3AM";
+  if (/الرابعة/.test(level)) return "4AM";
+  return "";
+}
+
+/** جلب القاعدة الرسمية لمستوى + مادة */
+export function getAssessmentRule(level: string, subject: string): AssessmentRule {
+  if (/مدني/.test(subject)) return CIVICS_RULE;
+  const key = `${levelShort(level)}:${/جغراف/.test(subject) ? "الجغرافيا" : "التاريخ"}`;
+  return RULES[key] ?? CIVICS_RULE;
+}
+
+/** أنماط الوضعيات البسيطة الرسمية (متكررة في موضوعات BEM — أنماط بنيوية فقط) */
+export const SIMPLE_QUESTION_PATTERNS: Record<string, { name: string; description: string; bloom: string }[]> = {
+  التاريخ: [
+    { name: "تحديد تواريخ", description: "تسمية أحداث بتواريخها (سنة أو تاريخ دقيق)", bloom: "remember" },
+    { name: "تعريف مصطلحات", description: "تعريف مصطلحات تاريخية مباشرة بلا سياق", bloom: "remember" },
+    { name: "دراسة وثيقة تاريخية", description: "وثيقة تُحلَّل وفق جدول رباعي: طبيعتها، صاحبها، إطارها الزماني والمكاني، مضمونها", bloom: "understand" },
+    { name: "تعليل أو موقف", description: "سؤال تعليلي قصير أو إبراز موقف من قضية", bloom: "analyze" },
+  ],
+  الجغرافيا: [
+    { name: "تعريف أو شرح مصطلحات", description: "شرح مصطلحين جغرافيين أو التفريق بينهما", bloom: "understand" },
+    { name: "إعداد أو تصنيف", description: "إعداد عناصر أو تصنيفها في فئات", bloom: "apply" },
+    { name: "تعليل سببي", description: "إبراز أسباب ظاهرة جغرافية", bloom: "analyze" },
+  ],
+  "التربية المدنية": [
+    { name: "تعريف مصطلحات", description: "تعريف مصطلحات مدنية مباشرة", bloom: "remember" },
+    { name: "تصنيف أو مطابقة", description: "وضع عناصر في الخانة المناسبة ضمن جدول", bloom: "understand" },
+    { name: "تطبيق قصير بتعليل", description: "وضعية تطبيقية موجزة مع تعليلين", bloom: "apply" },
+  ],
+};
+
+/** مواصفات صياغة السند الرسمي في الوضعية الإدماجية (دليل 2018) */
+export const DOCUMENT_SPECS: Record<string, { type: string; format: string }[]> = {
+  التاريخ: [
+    { type: "وثيقة تاريخية مكتوبة", format: "نص بأسلوب وثيقة أصلية (رسالة، معاهدة، بلاغ، مذكرات) مع إشارة مصادرية موجزة (الكاتب، التاريخ، المصدر)، 60-120 كلمة" },
+    { type: "مقتطف من الكتاب المدرسي", format: "فقرة قصيرة بأسلوب الكتب المدرسية الرسمية مع الإشارة إلى الكتاب" },
+    { type: "تواريخ وأحداث معلمية", format: "قائمة تواريخ بأحداث صحيحة من المنهاج مع ما يُطلب إكماله أو ترتيبه" },
+  ],
+  الجغرافيا: [
+    { type: "جدول إحصائي", format: "جدول بأعمدة مرقمة وقيم صحيحة متناسقة من الواقع الجزائري، مع عنوان" },
+    { type: "معطيات خريطة", format: "وصف نصي دقيق لمعطيات الخريطة (المفتاح، المناطق) بصيغة «انطلق من الخريطة...»" },
+    { type: "نص قانوني", format: "مقتطف بصيغة تشريعية رسمية (اسم القانون، المادة، التاريخ) يعكس مضمونًا جغرافيًا" },
+  ],
+  "التربية المدنية": [
+    { type: "مادة من الدستور", format: "نص بصيغة دستورية رسمية (المادة + مضمونها) بأمانة المضمون دون نسخ حرفي" },
+    { type: "نص قانوني", format: "مقتطف من قانون رسمي (الانتخابات، البلدية...) مع رقم القانون وسنته" },
+    { type: "تصريح أو موقف", format: "اقتباس قصير منسوب لشخصية وطنية أو هيأة حول موضوع مدني" },
+  ],
+};
+
+/** شبكة التقويم الرسمية لوضعية الإدماج (كما في مفاتيح BEM) */
+export const INTEGRATION_RUBRIC: { name: string; indicators: string }[] = [
+  { name: "الملاءمة مع الوضعية", indicators: "فهم التعليمة واحترام مضمونها، الكتابة في حدود عدد الأسطر المطلوب" },
+  { name: "استعمال أدوات المادة ومفاهيمها", indicators: "توظيف المصطلحات والمفاهيم المحددة" },
+  { name: "المنهجية", indicators: "مقدمة، عرض، خاتمة؛ تسلسل وتراتب الأفكار" },
+  { name: "الإتقان والتمييز", indicators: "نظافة الورقة، سلامة اللغة، مقروئية الخط، تجنب التشطيب" },
+];
+
+/** بناء مواصفة الاختبار التحصيلي الرسمي كنص للمطالبة */
+export function buildOfficialExamSpec(input: {
+  level: string;
+  subject: string;
+  segment?: string;
+  situations?: string;
+}): string {
+  const subjectKey = /جغراف/.test(input.subject) ? "الجغرافيا" : /مدني/.test(input.subject) ? "التربية المدنية" : "التاريخ";
+  const rule = getAssessmentRule(input.level, input.subject);
+  const bp = rule.blueprint;
+  const patterns = SIMPLE_QUESTION_PATTERNS[subjectKey] ?? [];
+  const docs = DOCUMENT_SPECS[subjectKey] ?? [];
+
+  return `## مواصفة التقويم التحصيلي الرسمي (دليل 2018) — ${subjectKey}
+
+### البنية الإلزامية:
+- **الجزء الأول (${bp.part1Points} نقاط):** من ${bp.part1MinQuestions} إلى ${bp.part1MaxQuestions} وضعيات بسيطة مستقلة بلا سياق سردي، متدرجة من الأسهل إلى الأصعب، مجموع نقاطها ${bp.part1Points} بالضبط.
+- **الجزء الثاني — الوضعية الإدماجية (${bp.part2Points} نقاط):** وضعية إدماج واحدة تتضمن: السياق + السند + التعليمة + الشكل (عدد الأسطر).
+- مجموع نقاط المادة: ${rule.subjectPoints} — المدة الرسمية للاختبار كاملًا: ${rule.durationLabel}.
+${input.segment ? `- المقطع المستهدف: ${input.segment}` : ""}
+${input.situations ? `- الوضعيات المنجزة التي يقيسها الاختبار: ${input.situations}` : ""}
+
+### أنماط الوضعيات البسيطة المعتمدة (من موضوعات BEM الرسمية):
+${patterns.map((p) => `- **${p.name}**: ${p.description} (بلوم: ${p.bloom})`).join("\n")}
+
+### صياغة السند في الوضعية الإدماجية (اختر نوعًا واحدًا):
+${docs.map((d) => `- **${d.type}**: ${d.format}`).join("\n")}
+
+### شبكة تقويم الوضعية الإدماجية (تُدرج في مفتاح التصحيح):
+${INTEGRATION_RUBRIC.map((r) => `- **${r.name}**: ${r.indicators}`).join("\n")}
+
+### قواعد صارمة:
+1. الوضعيات البسيطة مستقلة تمامًا — لا تجمعها في نص واحد ولا تربطها ببعضها.
+2. تدرج الصعوبة إلزامي: ابدأ بالتذكر/الفهم وانتهِ بالتحليل.
+3. الوضعية الإدماجية توظف موارد المقطع كله (لا الدرس الأخير فقط).
+4. لكل سؤال ضع الحقل "part": 1 للجزء الأول و2 للجزء الثاني.
+5. لا تخرج عن محتوى المقطع/الوضعيات المحددة أعلاه.`;
+}
