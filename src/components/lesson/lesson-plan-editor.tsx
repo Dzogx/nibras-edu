@@ -442,6 +442,41 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
         </Card>
       ) : null}
 
+      {/* سندات حقيقية مقترحة من بنك الزملاء */}
+      {(content.bankResources ?? []).length > 0 ? (
+        <Card className="border-amber-300 bg-amber-50/40">
+          <CardContent className="p-5">
+            <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
+              🗂️ سندات حقيقية لهذه الوضعية — من بنك الزملاء
+            </h2>
+            <p className="mb-3 text-xs text-ink-500">
+              4,533+ ملف وسند جمعها أساتذة ومفتشون — افتحها لتحضير السندات قبل الحصة
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(content.bankResources ?? []).map((r, i) => (
+                <a
+                  key={i}
+                  href={r.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group rounded-xl border border-amber-300 bg-white p-3 transition-colors hover:border-brand-400 hover:bg-brand-50/50"
+                >
+                  <p className="text-xs font-bold text-ink-900 group-hover:text-brand-800">
+                    {r.title}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-ink-500">{r.description}</p>
+                  {r.category ? (
+                    <span className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                      {r.category}
+                    </span>
+                  ) : null}
+                </a>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {/* المذكرة اليومية الرسمية — النسق الجزائري (وضعيات مشكلة + جدول التعليمات) */}
       {content.dailyMemo && (content.dailyMemo.entrySituation || content.dailyMemo.instructions.length > 0) ? (
         <Card className="border-emerald-300">

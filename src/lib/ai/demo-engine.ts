@@ -24,6 +24,7 @@ import {
   buildStrategyProfileContent,
 } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
+import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 
 export const DEMO_NOTE =
@@ -181,6 +182,21 @@ interface LessonPlanDemoInput {
 }
 
 
+/** سندات حقيقية مقترحة من بنك الزملاء (تُرفق بالمذكرة حتميًا) */
+function bankResourcesDemo(meta: LessonMeta): LessonPlanContent["bankResources"] {
+  return suggestedBankResources({
+    level: meta.level,
+    subject: meta.subject,
+    title: meta.sequence || meta.title,
+    count: 5,
+  }).map((r) => ({
+    title: r.title,
+    url: r.url,
+    description: r.description,
+    category: bankCategoryLabels[r.category]?.label ?? "",
+  }));
+}
+
 /** مذكرة يومية رسمية للوضع التجريبي — بوضعيات حقيقية من مذكرات الأساتذة */
 export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoContent {
   const [example, partial] = referenceSituationExamples({
@@ -291,6 +307,7 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
         unit: meta.unit,
       }),
       dailyMemo: dailyMemoDemo(meta, stratLabel),
+      bankResources: bankResourcesDemo(meta),
       phases,
       assessment: "تقويم مرحلي بكل وضعية + تقويم بخطة معايير عند الإدماج، مع معالجة فورية للأخطاء.",
       summary: `تناولت الوضعية «${t}» ضمن ${segLabel} في مادة ${meta.subject} انطلاقًا من ${support}، وبُنيت التعلمات باستثمار السندات ثم رُكبت في خلاصة قبل التقويم.`,
@@ -389,6 +406,7 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
       unit: meta.unit,
     }),
     dailyMemo: dailyMemoDemo(meta, stratLabel),
+    bankResources: bankResourcesDemo(meta),
     phases,
     assessment: "تقويم تشخيصي في الانطلاق + تقويم تكويني مرحلي + تقويم كتابي ختامي، مع معالجة فورية للأخطاء الشائعة.",
     summary: `تناول الدرس مفهوم «${t}» ضمن وحدة «${meta.unit || t}» في مادة ${meta.subject} لـ${meta.level}. انطلق من وضعية من محيط المتعلمين، وبُنيت التعلمات عبر ${stratLabel}، ثم استُثمرت في وضعيات تطبيقية وإدماجية قبل التقويم والمعالجة.`,

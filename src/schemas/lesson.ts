@@ -156,6 +156,17 @@ export const lessonPlanContentSchema = z.object({
   teachingMethods: z.array(z.string()).default([]),
   strategyProfile: strategyProfileSchema.optional(),
   dailyMemo: dailyMemoSchema.optional(),
+  /** سندات حقيقية مقترحة من بنك الزملاء (تُرفق آليًا — لا يولدها الذكاء الاصطناعي) */
+  bankResources: z
+    .array(
+      z.object({
+        title: z.string().default(""),
+        url: z.string().default(""),
+        description: z.string().default(""),
+        category: z.string().default(""),
+      }),
+    )
+    .default([]),
   phases: z.array(lessonPhaseSchema).min(1, "يجب أن تحتوي المذكرة على مرحلة واحدة على الأقل"),
   assessment: flexibleText,
   summary: flexibleText,

@@ -2,6 +2,7 @@ import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type Prompt
 import { buildPedagogicalPrompt } from "@/data/pedagogy";
 import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
+import { suggestedBankResources } from "@/data/resource-bank";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 
 const VERSION = "lesson-plan-v3";
@@ -42,6 +43,18 @@ export function buildLessonPlanPrompt(input: {
     level: levelShortFromName(meta.level),
     count: 2,
   });
+  // سندات حقيقية متاحة في بنك الزملاء (أسماء فقط — الروابط تُرفقها المنصة)
+  const bankList = suggestedBankResources({
+    level: levelShortFromName(meta.level),
+    subject: meta.subject,
+    title: meta.sequence || meta.title,
+    count: 4,
+  });
+  const bankText =
+    bankList.length > 0
+      ? `\n## سندات حقيقية متاحة لهذه الوضعية في بنك السندات (يمكنك الإشارة إليها بالاسم في السندات والوسائل):\n${bankList.map((b) => `- ${b.title}`).join("\n")}\n`
+      : "";
+
   const styleText =
     styleExamples.length > 0
       ? `\n## وضعيات-مشكلات حقيقية من مذكرات أساتذة (اقتدِ بأسلوبها فقط — لا تنسخها):\n${styleExamples
@@ -54,6 +67,7 @@ export function buildLessonPlanPrompt(input: {
     version: VERSION,
     user: `${pedagogical}
 ${styleText}
+${bankText}
 أنشئ مذكرة درس كاملة.
 
 سياق الدرس:

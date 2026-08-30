@@ -161,6 +161,20 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
         </Section>
       ) : null}
 
+      {(content.bankResources ?? []).length > 0 ? (
+        <Section title="سندات حقيقية مقترحة — بنك الزملاء">
+          <ul className="space-y-1.5 text-sm">
+            {(content.bankResources ?? []).map((r, i) => (
+              <li key={i} className="rounded-lg border border-amber-300 bg-amber-50 p-2">
+                <p className="font-bold">{r.title}</p>
+                <p className="mt-0.5 text-xs text-ink-500">{r.description}</p>
+                <p className="mt-0.5 text-[10px] text-ink-400" dir="ltr">{r.url}</p>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
       {content.dailyMemo && (content.dailyMemo.entrySituation || content.dailyMemo.instructions.length > 0) ? (
         <Section title="المذكرة اليومية الرسمية">
           {content.dailyMemo.competencyComponent ? (

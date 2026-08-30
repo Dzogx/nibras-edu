@@ -244,6 +244,12 @@ export function lessonPlanToDocx(plan: LessonPlanContent): Document {
             : []),
         ]
       : []),
+    ...(plan.bankResources && plan.bankResources.length > 0
+      ? [
+          heading("سندات حقيقية مقترحة — بنك الزملاء"),
+          ...plan.bankResources.map((r) => bullet(`${r.title} — ${r.description} (${r.url})`)),
+        ]
+      : []),
     heading("سير الحصة"),
   ];
 

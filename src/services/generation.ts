@@ -40,6 +40,7 @@ import { rubricContentSchema, rubricInputSchema, type RubricContent } from "@/sc
 import { validateLessonPlan } from "@/lib/validation/pedagogical";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
 import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
+import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
 import type { GenerationStage } from "@/schemas/api";
 
@@ -181,6 +182,18 @@ export async function generateLessonPackage(
         const { dailyMemoFallback } = await import("@/lib/ai/demo-engine");
         plan.dailyMemo = dailyMemoFallback(parsed.meta, strategy);
       }
+      // إرفاق السندات الحقيقية المقترحة من بنك الزملاء (حتمي — لا يولدها النموذج)
+      plan.bankResources = suggestedBankResources({
+        level: parsed.meta.level,
+        subject: parsed.meta.subject,
+        title: parsed.meta.sequence || parsed.meta.title,
+        count: 5,
+      }).map((r) => ({
+        title: r.title,
+        url: r.url,
+        description: r.description,
+        category: bankCategoryLabels[r.category]?.label ?? "",
+      }));
       plan.pedagogicalScore = validateLessonPlan(plan);
       await repo.createResource(userId, {
         id: randomUUID(),
