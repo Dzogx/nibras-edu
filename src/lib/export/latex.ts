@@ -194,61 +194,164 @@ export function lessonPlanToTex(plan: LessonPlanContent): string {
   return `${PREAMBLE}\n${body}\n${FOOTER}`;
 }
 
+
+/* ============================================================
+ * الرئة الرسمية للاختبارات — منقولة من قالب Nibras_dz
+ * (ترويسة إدارية، خانات التلميذ، أجزاء بالشارات، تذييل رسمي)
+ * ============================================================ */
+
+const OFFICIAL_PREAMBLE = `\\documentclass[12pt,a4paper]{article}
+\\usepackage[a4paper,margin=1.28cm,headheight=14pt]{geometry}
+\\usepackage{fontspec}
+\\usepackage{xcolor}
+\\usepackage{array,longtable,booktabs,enumitem,fancyhdr,lastpage,colortbl}
+\\usepackage{polyglossia}
+\\usepackage{bidi}
+\\definecolor{NibrasInk}{HTML}{000000}
+\\definecolor{NibrasLight}{HTML}{F1F1F1}
+\\definecolor{NibrasAccent}{HTML}{6C6C6C}
+\\definecolor{NibrasLine}{HTML}{8A8A8A}
+\\definecolor{brand}{HTML}{1E3A5F}
+\\definecolor{brandlight}{HTML}{F5F0E6}
+\\definecolor{inkgray}{HTML}{57534E}
+\\setmainlanguage{arabic}
+\\setotherlanguage{english}
+\\newfontfamily\\arabicfont[Script=Arabic,Scale=1.04]{Amiri}
+\\newfontfamily\\englishfont{Latin Modern Roman}
+\\setlength{\\parindent}{0pt}
+\\setlength{\\parskip}{0.32em}
+\\renewcommand{\\arraystretch}{1.26}
+\\arrayrulecolor{NibrasInk}
+\\newcommand{\\AssessmentTitle}[1]{\\begin{center}\\vspace{-0.10em}{\\Large\\bfseries\\underline{#1}}\\end{center}}
+\\newcommand{\\OfficialHeader}[5]{\\begin{center}\\renewcommand{\\arraystretch}{1.42}\\begin{tabular}{|>{\\centering\\arraybackslash}p{0.30\\linewidth}|>{\\centering\\arraybackslash}p{0.34\\linewidth}|>{\\centering\\arraybackslash}p{0.26\\linewidth}|}\\hline\\small\\textbf{مديرية التربية لولاية:} & \\small\\textbf{المؤسسة: #1} & \\small\\textbf{المستوى: #2} \\\\\\ \\hline\\small\\textbf{التاريخ: #3} & \\small\\textbf{#4} & \\small\\textbf{المدة: #5} \\\\\\ \\hline\\end{tabular}\\end{center}}
+\\newcommand{\\StudentField}[1]{\\scriptsize\\textbf{#1}\\par\\vspace{0.45em}\\rule{0.90\\linewidth}{0.45pt}}
+\\newcommand{\\StudentInfoBlock}{\\begin{center}\\renewcommand{\\arraystretch}{1.55}\\begin{tabular}{|>{\\centering\\arraybackslash}p{0.48\\linewidth}|>{\\centering\\arraybackslash}p{0.20\\linewidth}|>{\\centering\\arraybackslash}p{0.20\\linewidth}|}\\hline\\StudentField{اللقب والاسم} & \\StudentField{القسم} & \\StudentField{العلامة} \\\\\\ \\hline\\end{tabular}\\end{center}}
+\\newcommand{\\InstructionPanel}[1]{\\vspace{0.10em}\\noindent\\hrule height 0.45pt\\vspace{0.18em}{\\small\\textbf{تعليمات:} #1}\\vspace{0.18em}\\noindent\\hrule height 0.45pt\\vspace{0.18em}}
+\\newcommand{\\PointBadge}[1]{\\hfill\\textbf{\\underline{#1}}\\par\\vspace{-0.10em}}
+\\newcommand{\\FormalPartHeading}[2]{\\vspace{0.46em}\\noindent\\colorbox{NibrasLight}{\\parbox{0.975\\linewidth}{\\vspace{0.18em}\\hspace{0.45em}\\textbf{#1}\\hfill\\colorbox{NibrasAccent}{\\textcolor{white}{\\small\\bfseries #2}}\\hspace{0.45em}\\vspace{0.18em}}}\\par\\vspace{0.12em}}
+\\newcommand{\\QuestionItem}[2]{\\vspace{0.16em}\\noindent\\textbf{#1.}\\hspace{0.35em}#2\\par}
+\\newcommand{\\AnswerLines}{\\vspace{0.08em}\\noindent\\textcolor{NibrasLine}{\\rule{0.98\\linewidth}{0.36pt}}\\par\\vspace{0.28em}\\noindent\\textcolor{NibrasLine}{\\rule{0.98\\linewidth}{0.36pt}}\\par\\vspace{0.16em}}
+\\newcommand{\\AnswerLinesBig}{\\vspace{0.08em}\\noindent\\textcolor{NibrasLine}{\\rule{0.98\\linewidth}{0.36pt}}\\par\\vspace{0.34em}\\noindent\\textcolor{NibrasLine}{\\rule{0.98\\linewidth}{0.36pt}}\\par\\vspace{0.34em}\\noindent\\textcolor{NibrasLine}{\\rule{0.98\\linewidth}{0.36pt}}\\par\\vspace{0.34em}\\noindent\\textcolor{NibrasLine}{\\rule{0.98\\linewidth}{0.36pt}}\\par\\vspace{0.34em}\\noindent\\textcolor{NibrasLine}{\\rule{0.98\\linewidth}{0.36pt}}\\par\\vspace{0.16em}}
+\\newcommand{\\AssessmentFooter}[1]{\\vfill\\begin{center}\\renewcommand{\\arraystretch}{1.20}\\begin{tabular}{|>{\\centering\\arraybackslash}p{0.31\\linewidth}|>{\\centering\\arraybackslash}p{0.26\\linewidth}|>{\\centering\\arraybackslash}p{0.33\\linewidth}|}\\hline\\small\\textbf{بالتوفيق والنجاح} & \\small\\textbf{صفحة \\thepage\\ من \\pageref{LastPage}} & \\small\\textbf{علامة التقويم: #1} \\\\\\ \\hline\\end{tabular}\\end{center}}
+\\pagestyle{fancy}
+\\fancyhf{}
+\\renewcommand{\\headrulewidth}{0pt}
+\\renewcommand{\\footrulewidth}{0pt}
+\\begin{document}`;
+
 /* ============================================================
  * الاختبار / التقويم (مع السندات)
  * ============================================================ */
 
-export function assessmentToTex(assessment: AssessmentContent): string {
-  const docBox = (doc: string) =>
-    `\\noindent\\fcolorbox{brand}{brandlight}{\\parbox{0.96\\linewidth}{\\small\\textbf{السند / الوثيقة:}\\par\\vspace{2pt}${par(doc)}}}\\vspace{4pt}`;
+/**
+ * وثيقة اختبار رسمية موحّدة (منقولة من قالب Nibras_dz):
+ * ترويسة إدارية، خانات التلميذ، أجزاء بالشارات، أسطر إجابة، تذييل رسمي.
+ * التاريخ والجغرافيا في ورقة واحدة (الاختبار المشترك).
+ */
+export function assessmentToTex(assessment: AssessmentContent, meta?: {
+  level?: string;
+  subject?: string;
+  school?: string;
+  date?: string;
+}): string {
+  const level = meta?.level ?? "";
+  const school = meta?.school ?? "........................................";
+  const date = meta?.date ?? "....../....../..........";
+  const isCombined = assessment.questions.some((q) => q.subject === "الجغرافيا");
+  const subjectLabel = isCombined
+    ? "التاريخ والجغرافيا"
+    : /مدني/.test(meta?.subject ?? "")
+      ? "التربية المدنية"
+      : meta?.subject ?? "التاريخ والجغرافيا";
+  const isLowerLevel = /الأولى|الثانية/.test(level);
+  const isStudentPaper = true;
 
-  const questions = assessment.questions.map((q, i) => {
-    const parts = [
-      `\\noindent{\\textbf{السؤال ${i + 1}:} \\textcolor{inkgray}{\\small(${questionTypeLabels[q.type]} — ${q.points} ن)}}\\vspace{2pt}`,
-      q.document ? docBox(q.document) : "",
-      par(q.text),
-      q.type === "mcq" && q.options.length
-        ? itemize(q.options.map((o, j) => `${["أ", "ب", "ج", "د", "هـ"][j] ?? j + 1}) ${o.text}`))
-        : "",
-      q.type === "matching" && q.pairs.length
-          ? `\\begin{longtable}{p{0.42\\linewidth}p{0.42\\linewidth}}\n${q.pairs
-              .map((p) => `${esc(p.left)} & ${esc(p.right)} \\\\`)
-              .join("\n")}\\end{longtable}`
-          : "",
-      q.type === "ordering" && q.orderItems.length
-        ? `العناصر: ${esc(q.orderItems.join(" / "))}`
-        : "",
-      "",
-    ];
+  const bySubjectPart = (subject: string, part: number) =>
+    assessment.questions.filter((q) => (q.subject ?? (isCombined ? subjectLabel : "")) === subject && (q.part ?? 1) === part);
+  const groupQuestions = () => {
+    if (!isCombined) {
+      const p1 = assessment.questions.filter((q) => (q.part ?? 1) === 1);
+      const p2 = assessment.questions.filter((q) => (q.part ?? 1) === 2);
+      return [
+        { title: "الجزء الأول: وضعيات بسيطة", questions: p1 },
+        { title: "الجزء الثاني: الوضعية الإدماجية", questions: p2 },
+      ].filter((g) => g.questions.length > 0);
+    }
+    const h1 = bySubjectPart("التاريخ", 1);
+    const h2 = bySubjectPart("التاريخ", 2);
+    const g1 = bySubjectPart("الجغرافيا", 1);
+    const g2 = bySubjectPart("الجغرافيا", 2);
+    return [
+      { title: `الجزء الأول: التاريخ (${(h1.length + h2.length) > 0 ? (h1.reduce((a, q) => a + q.points, 0) + h2.reduce((a, q) => a + q.points, 0)) : assessment.totalPoints} ن)`, questions: [...h1, ...h2] },
+      { title: `الجزء الثاني: الجغرافيا (${g1.reduce((a, q) => a + q.points, 0) + g2.reduce((a, q) => a + q.points, 0)} ن)`, questions: [...g1, ...g2] },
+    ].filter((g) => g.questions.length > 0);
+  };
+
+  const renderQuestion = (q: AssessmentContent["questions"][number], n: number): string => {
+    const parts: string[] = [];
+    parts.push(`\\QuestionItem{${n}}{\\textcolor{inkgray}{\\small(${questionTypeLabels[q.type]})}} \\textbf{${esc(q.text)}}\\PointBadge{${q.points} ن}}`);
+    if (q.document) {
+      parts.push(
+        `\\vspace{2pt}\\noindent\\fcolorbox{brand}{brandlight}{\\parbox{0.96\\linewidth}{\\small\\textbf{السند / الوثيقة:}\\par\\vspace{2pt}${par(q.document)}}}\\vspace{3pt}`,
+      );
+    }
+    if (q.type === "mcq" && q.options.length) {
+      parts.push(itemize(q.options.map((o, j) => `${["أ", "ب", "ج", "د", "هـ"][j] ?? j + 1}) ${esc(o.text)}`)));
+    }
+    if (q.type === "matching" && q.pairs.length) {
+      parts.push(
+        `\\begin{longtable}{p{0.42\\linewidth}p{0.42\\linewidth}}\n${q.pairs.map((p) => `${esc(p.left)} & ${esc(p.right)} \\\\`).join("\n")}\\end{longtable}`,
+      );
+    }
+    if (q.type === "ordering" && q.orderItems.length) {
+      parts.push(`\\noindent\\small العناصر: ${esc(q.orderItems.join(" / "))}`);
+    }
+    if (isStudentPaper && isLowerLevel && q.type !== "integration") {
+      parts.push("\\AnswerLines");
+    }
+    if (q.type === "integration") {
+      parts.push(`\\vspace{4pt}\\noindent{\\small\\textbf{الشكل:}} ${q.text.includes("أسطر") ? "" : "اكتب إجابتك في الفقرة أسفله (الشكل المطلوب في التعليمة)."}\\par\\vspace{2pt}\\AnswerLinesBig`);
+    }
     return parts.filter(Boolean).join("\n");
-  });
+  };
 
+  const groups = groupQuestions();
+  let counter = 0;
+  const bodyParts: string[] = [];
+  for (const g of groups) {
+    const pts = g.questions.reduce((a, q) => a + q.points, 0);
+    bodyParts.push(`\\FormalPartHeading{${esc(g.title)}}{${pts} ن}`);
+    for (const q of g.questions) {
+      counter += 1;
+      bodyParts.push(renderQuestion(q, counter));
+    }
+  }
+
+  // مفتاح التصحيح في صفحة مستقلة
   const hasKey = assessment.questions.some((q) => q.answer);
+  const answerKey = hasKey
+    ? [
+        "\\newpage",
+        "\\section*{نموذج الإجابة وسلم التنقيط — للأستاذ}",
+        ...assessment.questions.map((q, i) =>
+          [
+            `\\noindent\\textbf{${i + 1}.} ${esc(q.answer ?? "—")}\\par\\vspace{2pt}`,
+          ].join("\n"),
+        ),
+      ].join("\n")
+    : "";
 
   const body = [
-    officialHeader({
-      main: assessment.title || "اختبار",
-      sub: `المدة: ${assessment.durationMin} دقيقة — مجموع النقاط: ${assessment.totalPoints}`,
-    }),
-    assessment.instructions
-      ? `\\noindent\\fcolorbox{inkgray}{brandlight}{\\parbox{0.96\\linewidth}{${par(assessment.instructions)}}}\\vspace{6pt}`
-      : "",
-    ...questions,
-    ...(hasKey
-      ? [
-          "\\newpage",
-          "\\sectiontitle{مفتاح التصحيح — لا يُوزَّع مع الورقة}",
-          ...assessment.questions.map(
-            (q, i) => `\\noindent{\\textbf{${i + 1}.}} ${par(q.answer || "—")}\\vspace{4pt}`,
-          ),
-        ]
-      : []),
-    "\\docfooter",
-  ]
-    .filter(Boolean)
-    .join("\n");
+    `\\OfficialHeader{${esc(school)}}{${esc(level)}}{${esc(date)}}{اختبار في مادة ${esc(subjectLabel)}}{${assessment.durationMin} دقيقة}`,
+    `\\AssessmentTitle{${esc(assessment.title || "اختبار")}}`,
+    "\\StudentInfoBlock",
+    `\\InstructionPanel{${esc(assessment.instructions || "اقرأ التعليمات جيدًا، ونظّم إجابتك، واستعمل المصطلحات المناسبة.")}}`,
+    ...bodyParts,
+    answerKey,
+    `\\AssessmentFooter{${assessment.totalPoints} نقطة}`,
+  ].join("\n");
 
-  return `${PREAMBLE}\n${body}\n${FOOTER}`;
+  return `${OFFICIAL_PREAMBLE}\n${body}\n${FOOTER}`;
 }
 
 /* ============================================================

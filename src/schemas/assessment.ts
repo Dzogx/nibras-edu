@@ -54,6 +54,8 @@ export const questionSchema = z.object({
   difficulty: difficultySchema.default("medium"),
   /** الجزء في الاختبار الرسمي: 1 = وضعيات بسيطة، 2 = الوضعية الإدماجية */
   part: z.coerce.number().int().min(1).max(2).optional(),
+  /** المادة في الاختبار المشترك: التاريخ / الجغرافيا */
+  subject: z.string().optional(),
 });
 export type Question = z.infer<typeof questionSchema>;
 

@@ -42,6 +42,8 @@ export async function GET(
     const repo = await getRepository();
     const resource = await repo.getResource(user.id, parsedType.data, id);
     if (!resource) return fail("المورد غير موجود.", "NOT_FOUND", 404);
+    const lesson = resource.lessonId ? await repo.getLesson(user.id, resource.lessonId) : null;
+    const lessonMeta = (lesson?.meta ?? {}) as { level?: string; subject?: string };
 
     let tex: string;
     switch (parsedType.data) {
@@ -62,7 +64,7 @@ export async function GET(
       }
       case "assessment": {
         const assessment = assessmentContentSchema.parse(resource.content) as AssessmentContent;
-        tex = assessmentToTex(assessment);
+        tex = assessmentToTex(assessment, { level: lessonMeta.level, subject: lessonMeta.subject });
         break;
       }
       case "rubric": {

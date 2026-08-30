@@ -29,20 +29,30 @@ describe("القواعد الرسمية", () => {
     expect(rc.durationMin).toBe(60);
   });
 
-  it("مواصفة الاختبار الرسمي تضم البنية والأنماط والشبكة", () => {
+  it("مواصفة الاختبار المشترك: التاريخ والجغرافيا في ورقة واحدة", () => {
     const spec = buildOfficialExamSpec({
       level: "السنة الرابعة متوسط",
       subject: "التاريخ",
       segment: "التاريخ الوطني",
       situations: "الوضعيات 1-2-3",
     });
-    expect(spec).toContain("الجزء الأول");
-    expect(spec).toContain("الجزء الثاني");
-    expect(spec).toContain("9 نقاط");
-    expect(spec).toContain("4 نقاط");
-    expect(spec).toContain("دراسة وثيقة تاريخية");
+    // اختبار مشترك: التاريخ 13 + الجغرافيا 7
+    expect(spec).toContain("التاريخ والجغرافيا في ورقة واحدة");
+    expect(spec).toContain("التاريخ (13 نقاط)");
+    expect(spec).toContain("الجغرافيا (7 نقاط)");
+    expect(spec).toContain("ساعة ونصف");
+    expect(spec).toContain("subject");
     expect(spec).toContain("الملاءمة مع الوضعية");
-    expect(spec).toContain("part");
+  });
+
+  it("مواصفة اختبار المدنية: مستقل 20 نقطة", () => {
+    const spec = buildOfficialExamSpec({
+      level: "السنة الثانية متوسط",
+      subject: "التربية المدنية",
+    });
+    expect(spec).toContain("التربية المدنية");
+    expect(spec).toContain("20");
+    expect(spec).toContain("ساعة واحدة");
   });
 
   it("أنماط الوضعيات البسيطة موجودة لكل المواد", () => {

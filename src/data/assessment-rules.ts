@@ -116,6 +116,40 @@ export const INTEGRATION_RUBRIC: { name: string; indicators: string }[] = [
   { name: "الإتقان والتمييز", indicators: "نظافة الورقة، سلامة اللغة، مقروئية الخط، تجنب التشطيب" },
 ];
 
+/** بنية الاختبار المشترك (التاريخ والجغرافيا في ورقة واحدة) */
+export interface CombinedExamStructure {
+  isCombined: boolean;
+  subjects: { name: string; rule: AssessmentRule }[];
+  totalPoints: number;
+  durationMin: number;
+  durationLabel: string;
+}
+
+/** اختبار التاريخ والجغرافيا مشترك دائمًا (إلا المدنية فمستقلة) */
+export function getCombinedExamStructure(level: string, subject: string): CombinedExamStructure {
+  if (/مدني/.test(subject)) {
+    return {
+      isCombined: false,
+      subjects: [{ name: "التربية المدنية", rule: CIVICS_RULE }],
+      totalPoints: 20,
+      durationMin: 60,
+      durationLabel: "ساعة واحدة",
+    };
+  }
+  const hist = getAssessmentRule(level, "التاريخ");
+  const geo = getAssessmentRule(level, "الجغرافيا");
+  return {
+    isCombined: true,
+    subjects: [
+      { name: "التاريخ", rule: hist },
+      { name: "الجغرافيا", rule: geo },
+    ],
+    totalPoints: hist.subjectPoints + geo.subjectPoints,
+    durationMin: hist.durationMin,
+    durationLabel: hist.durationLabel,
+  };
+}
+
 /** بناء مواصفة الاختبار التحصيلي الرسمي كنص للمطالبة */
 export function buildOfficialExamSpec(input: {
   level: string;
@@ -128,6 +162,47 @@ export function buildOfficialExamSpec(input: {
   const bp = rule.blueprint;
   const patterns = SIMPLE_QUESTION_PATTERNS[subjectKey] ?? [];
   const docs = DOCUMENT_SPECS[subjectKey] ?? [];
+
+  const combined = getCombinedExamStructure(input.level, input.subject);
+
+  if (combined.isCombined) {
+    const hist = combined.subjects[0]!;
+    const geo = combined.subjects[1]!;
+    const histBp = hist.rule.blueprint;
+    const geoBp = geo.rule.blueprint;
+    return `## مواصفة الاختبار الرسمي المشترك (دليل 2018) — التاريخ والجغرافيا في ورقة واحدة
+
+### البنية الإلزامية (اختبار واحد يجمع المادتين — المدة: ${combined.durationLabel} — المجموع: ${combined.totalPoints} نقطة):
+
+**الجزء الأول — التاريخ (${hist.rule.subjectPoints} نقاط):**
+- وضعيات بسيطة مستقلة (${histBp.part1Points} ن): من ${histBp.part1MinQuestions} إلى ${histBp.part1MaxQuestions} وضعيات متدرجة من الأسهل إلى الأصعب.
+- وضعية الإدماج (${histBp.part2Points} ن): وضعية واحدة بسياق + سند + تعليمة + شكل.
+
+**الجزء الثاني — الجغرافيا (${geo.rule.subjectPoints} نقاط):**
+- وضعيات بسيطة مستقلة (${geoBp.part1Points} ن): من ${geoBp.part1MinQuestions} إلى ${geoBp.part1MaxQuestions} وضعيات.
+- وضعية الإدماج (${geoBp.part2Points} ن): وضعية واحدة بسند.
+
+${input.segment ? `المقطع المستهدف: ${input.segment}` : ""}
+${input.situations ? `الوضعيات المنجزة: ${input.situations}` : ""}
+
+### أنماط الوضعيات البسيطة لكل مادة (من موضوعات BEM):
+**التاريخ:** ${SIMPLE_QUESTION_PATTERNS["التاريخ"]!.map((p) => p.name).join("، ")}
+**الجغرافيا:** ${SIMPLE_QUESTION_PATTERNS["الجغرافيا"]!.map((p) => p.name).join("، ")}
+
+### صياغة السند في الوضعية الإدماجية:
+**التاريخ:** ${DOCUMENT_SPECS["التاريخ"]!.map((d) => d.type).join("، ")}
+**الجغرافيا:** ${DOCUMENT_SPECS["الجغرافيا"]!.map((d) => d.type).join("، ")}
+
+### شبكة تقويم الوضعية الإدماجية (لكل مادة في مفتاح التصحيح):
+${INTEGRATION_RUBRIC.map((r) => `- **${r.name}**: ${r.indicators}`).join("\n")}
+
+### قواعد صارمة:
+1. الورقة واحدة تجمع المادتين: أسئلة التاريخ أولًا ثم أسئلة الجغرافيا.
+2. لكل سؤال ضع "subject": "التاريخ" أو "الجغرافيا"، و"part": 1 للوضعيات البسيطة و2 لوضعية الإدماج (داخل كل مادة).
+3. الوضعيات البسيطة مستقلة تمامًا ومتدرجة الصعوبة.
+4. كل وضعية إدماج توظف موارد مقطعها كله بسند رسمي.
+5. مجموع نقاط التاريخ ${hist.rule.subjectPoints} بالضبط ومجموع الجغرافيا ${geo.rule.subjectPoints} بالضبط.`;
+  }
 
   return `## مواصفة التقويم التحصيلي الرسمي (دليل 2018) — ${subjectKey}
 

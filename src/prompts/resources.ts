@@ -1,7 +1,7 @@
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
 import { ASSESSMENT_CRITERIA } from "@/data/pedagogy";
 import type { LessonMeta } from "@/schemas/lesson";
-import { buildOfficialExamSpec } from "@/data/assessment-rules";
+import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessment-rules";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
 import type { RubricInput } from "@/schemas/rubric";
@@ -118,10 +118,14 @@ export function buildAssessmentPrompt(input: {
       segment: input.meta.unit,
       situations: input.meta.sequence,
     });
+    const combined = getCombinedExamStructure(input.meta.level, input.meta.subject);
+    const examTitle = combined.isCombined
+      ? `اختبار الفصل في مادة التاريخ والجغرافيا — ${input.meta.unit || input.meta.title}`
+      : `التقويم التحصيلي في مادة التربية المدنية — ${input.meta.unit || input.meta.title}`;
     return {
       system: PEDAGOGUE_SYSTEM,
-      version: "assessment-v2-official",
-      user: `أنشئ تقويمًا تحصيليًا رسميًا (اختبار نهاية المقطع) في مادة ${input.meta.subject}.
+      version: "assessment-v3-official-combined",
+      user: `أنشئ اختبارًا رسميًا (وثيقة تُقدَّم للإدارة والتلاميذ).
 
 الدرس:
 ${lessonContextText(input.meta)}
@@ -129,11 +133,16 @@ ${lessonContextText(input.meta)}
 ${officialSpec}
 
 أعد JSON:
-{ "kind": "exam", "title": "التقويم التحصيلي — ${input.meta.unit || input.meta.title}", "instructions": "تعليمات عامة موجزة للتلميذ", "durationMin": ${options.durationMin}, "totalPoints": ${options.totalPoints}, "questions": [
-  ... وضعيات بسيطة: { "type": "short|mcq|true_false|matching|fill_blank", "text": "...", "part": 1, "points": ..., "bloom": "...", "answer": "الإجابة النموذجية" },
-  ... الوضعية الإدماجية الأخيرة: { "type": "integration", "part": 2, "text": "التعليمة الكاملة (السياق والطلب)", "document": "نص السند كاملًا وفق الصيغة الرسمية", "points": ..., "bloom": "synthesize", "answer": "الإجابة النموذجية + شبكة التقويم الرسمية (الملاءمة، أدوات المادة، المنهجية، الإتقان والتمييز) بتوزيع النقاط" }
+{ "kind": "exam", "title": "${examTitle}", "instructions": "تعليمات عامة موجزة للتلميذ", "durationMin": ${combined.durationMin}, "totalPoints": ${combined.totalPoints}, "questions": [
+  ... أسئلة التاريخ: وضعيات بسيطة { "subject": "التاريخ", "part": 1, "type": "short|mcq|true_false|fill_blank", "text": "...", "points": ..., "bloom": "...", "answer": "الإجابة النموذجية" },
+  ... وضعية إدماج التاريخ: { "subject": "التاريخ", "part": 2, "type": "integration", "text": "التعليمة", "document": "نص السند كاملًا", "points": ..., "answer": "الإجابة النموذجية + الشبكة" },
+  ... أسئلة الجغرافيا: { "subject": "الجغرافيا", "part": 1, ... },
+  ... وضعية إدماج الجغرافيا: { "subject": "الجغرافيا", "part": 2, ... }
 ] }
-اجعل مجموع points يساوي ${options.totalPoints} بالضبط، واجعل الوضعية الإدماجية آخر سؤال ومعها السند.${social}`,
+${combined.isCombined
+  ? `الورقة واحدة تجمع المادتين: التاريخ أولًا (${combined.subjects[0]!.rule.subjectPoints} نقطة) ثم الجغرافيا (${combined.subjects[1]!.rule.subjectPoints} نقطة).`
+  : `اختبار مدنية مستقل 20 نقطة.`}
+اجعل مجموع points يساوي ${combined.totalPoints} بالضبط.${social}`,
     };
   }
 
