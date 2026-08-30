@@ -41,6 +41,7 @@ import { validateLessonPlan } from "@/lib/validation/pedagogical";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
 import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
+import { getAssessmentRule } from "@/data/assessment-rules";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
 import type { GenerationStage } from "@/schemas/api";
 
@@ -355,14 +356,17 @@ export async function generateLessonPackage(
         created.push("assessment");
       }
       if (parsed.resources.exam) {
+        // التوزيع الرسمي للتقويم التحصيلي (دليل 2018): نقاط المادة داخل الاختبار
+        const examRule = getAssessmentRule(parsed.meta.level, parsed.meta.subject);
+        const examOptions = {
+          kind: "exam" as const,
+          questionCount: examRule.blueprint.part1MaxQuestions + 1,
+          totalPoints: examRule.subjectPoints,
+          durationMin: examRule.durationMin,
+        };
         const examPrompt = buildAssessmentPrompt({
           meta: parsed.meta,
-          options: assessmentInputSchema.parse({
-            kind: "exam",
-            questionCount: 8,
-            totalPoints: 20,
-            durationMin: 60,
-          }),
+          options: assessmentInputSchema.parse(examOptions),
         });
         if (reference) examPrompt.user += reference;
         const examResult = await generateStructured({
@@ -372,7 +376,7 @@ export async function generateLessonPackage(
           input: {
             meta: parsed.meta,
             objectives,
-            options: { kind: "exam", questionCount: 8, totalPoints: 20, durationMin: 60 },
+            options: examOptions,
           },
           userId,
         });
