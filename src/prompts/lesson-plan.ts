@@ -76,7 +76,7 @@ ${strategyText}
 - strategyProfile: { name, rationale, grouping, teacherRole[], learnerRole[], implementationSteps: [{title, description}], techniques[] } — من ملف الاستراتيجية أعلاه مكيفًا لهذه الوضعية
 - dailyMemo (المذكرة اليومية الرسمية — إلزامي): { competencyComponent: مركب الكفاءة المستهدف، product: المنتوج المتوقع (الأثر الكتابي)، entrySituation: نص الوضعية المشكلة الانطلاقية كاملًا بأسلوب المثالين أعلاه (موقف حياتي جزائري ينتهي بطلب مساعدة أو حل مشكل)، partialSituations: [وضعيات مشكلة جزئية]، instructions: [{ text: التعليمة بفعل إجرائي، sources: السندات ومراجع صفحات الكتاب (مثل: صور ص 10-11-12)، knowledge: المضامين المعرفية، concepts: [المفاهيم الأساسية]، indicators: مؤشر الكفاءة }] من 3 إلى 4 تعليمات متدرجة، integrationSituation: وضعية الإدماج الجزئي }
 - phases[]: كل مرحلة { title, durationMin, teacherRole, learnerRole, activity, tools[], assessment } — رتّبها: مرحلة الانطلاق (تقديم الوضعية المشكلة ومحاولة الحل) ← مرحلة بناء التعلمات (معالجة التعليمات والسندات بمراجعها) ← مرحلة التركيب/الخلاصة ← مرحلة التقويم
-- assessment (خطة التقويم)، summary (فقرة)، keyTerms: [{term, definition}]
+- assessment: خطة التقويم نصًّا (سلسلة نصية فقط — ليس كائنًا)، summary: فقرة نصية، keyTerms: [{term, definition}]
 
 ملاحظات:
 - اجعل مجموع "durationMin" في phases يساوي ${meta.durationMin} بالضبط.

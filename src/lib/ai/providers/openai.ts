@@ -96,7 +96,8 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions)
                   "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل.",
                   "AI_RATE_LIMIT",
                   undefined,
-                  retryAfterSec > 0 ? retryAfterSec * 1000 : undefined,
+                  // عند غياب الترويسة ننتظر 20 ثانية (نافذة الدقيقة تتجدد غالبًا)
+                  retryAfterSec > 0 ? retryAfterSec * 1000 : 20_000,
                 );
               }
               if (response.status === 404) {

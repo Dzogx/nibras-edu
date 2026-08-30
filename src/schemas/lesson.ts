@@ -131,6 +131,22 @@ export type DailyMemoContent = z.infer<typeof dailyMemoSchema>;
  * المذكرة الكاملة
  * ============================================================ */
 
+/** تسطيح قيمة نصية قد يعيدها النموذج ككائن/مصفوفة */
+function asText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value == null) return "";
+  if (Array.isArray(value)) return value.map((v) => asText(v)).filter(Boolean).join(" — ");
+  if (typeof value === "object") {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([k, v]) => (typeof v === "string" && v ? `${k}: ${v}` : asText(v)))
+      .filter(Boolean)
+      .join(" — ");
+  }
+  return String(value);
+}
+
+const flexibleText = z.preprocess(asText, z.string().default(""));
+
 export const lessonPlanContentSchema = z.object({
   meta: lessonMetaSchema,
   competency: competencySchema,
@@ -141,8 +157,8 @@ export const lessonPlanContentSchema = z.object({
   strategyProfile: strategyProfileSchema.optional(),
   dailyMemo: dailyMemoSchema.optional(),
   phases: z.array(lessonPhaseSchema).min(1, "يجب أن تحتوي المذكرة على مرحلة واحدة على الأقل"),
-  assessment: z.string().default(""),
-  summary: z.string().default(""),
+  assessment: flexibleText,
+  summary: flexibleText,
   keyTerms: z.array(z.object({ term: z.string(), definition: z.string() })).default([]),
   meta_info: generationMetaSchema,
   pedagogicalScore: pedagogicalScoreSchema,
