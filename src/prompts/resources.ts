@@ -2,6 +2,7 @@ import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type Prompt
 import { ASSESSMENT_CRITERIA } from "@/data/pedagogy";
 import type { LessonMeta } from "@/schemas/lesson";
 import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessment-rules";
+import { bemExamplesFor, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
 import type { RubricInput } from "@/schemas/rubric";
@@ -119,6 +120,18 @@ export function buildAssessmentPrompt(input: {
       situations: input.meta.sequence,
     });
     const combined = getCombinedExamStructure(input.meta.level, input.meta.subject);
+    // وضع BEM: للسنة الرابعة نحقن وضعيات الشهادة الحقيقية والبنية الرسمية
+    const isBemLevel = /الرابعة|4/.test(input.meta.level ?? "");
+    const bemExamples = isBemLevel ? bemExamplesFor(input.meta.subject, 2) : [];
+    const bemText =
+      bemExamples.length > 0
+        ? `\n${BEM_STRUCTURE_GUIDE}\n\n## وضعيات إدماجية حقيقية من امتحانات BEM (اقتدِ بأسلوبها وبنيتها — لا تنسخها):\n${bemExamples
+            .map(
+              (b) =>
+                `دورة ${b.year} (${b.subject}): «${b.context}» — السندات: ${b.sources.slice(0, 160)}… — التعليمة: ${b.instruction.slice(0, 120)}`,
+            )
+            .join("\n")}\n`
+        : "";
     const examTitle = combined.isCombined
       ? `اختبار الفصل في مادة التاريخ والجغرافيا — ${input.meta.unit || input.meta.title}`
       : `التقويم التحصيلي في مادة التربية المدنية — ${input.meta.unit || input.meta.title}`;
@@ -142,7 +155,7 @@ ${officialSpec}
 ${combined.isCombined
   ? `الورقة واحدة تجمع المادتين: التاريخ أولًا (${combined.subjects[0]!.rule.subjectPoints} نقطة) ثم الجغرافيا (${combined.subjects[1]!.rule.subjectPoints} نقطة).`
   : `اختبار مدنية مستقل 20 نقطة.`}
-اجعل مجموع points يساوي ${combined.totalPoints} بالضبط.${social}`,
+اجعل مجموع points يساوي ${combined.totalPoints} بالضبط.${bemText}${social}`,
     };
   }
 
