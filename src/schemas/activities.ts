@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { difficultySchema, generationMetaSchema } from "./common";
+import { difficultySchema, generationMetaSchema, approvalSchema } from "./common";
 
 /** أنواع النشاط المدعومة */
 export const activityTypes = [
@@ -54,6 +54,7 @@ export type Activity = z.infer<typeof activitySchema>;
 
 export const activitiesContentSchema = z.object({
   items: z.array(activitySchema).min(1),
+  approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
 });
 export type ActivitiesContent = z.infer<typeof activitiesContentSchema>;

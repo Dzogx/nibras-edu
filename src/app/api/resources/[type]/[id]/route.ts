@@ -10,6 +10,8 @@ const patchSchema = z.object({
   isFavorite: z.boolean().optional(),
   tags: z.array(z.string()).optional(),
   kind: z.string().nullable().optional(),
+  /** اعتماد المورد تربويًا أو إرجاعه مسودة */
+  approve: z.boolean().optional(),
 });
 
 export async function GET(
@@ -46,6 +48,22 @@ export async function PATCH(
     // تعديل المحتوى = نسخة جديدة في تاريخ النسخ + رفع الإصدار
     if (patch.content !== undefined) {
       await repo.addVersion(user.id, parsedType.data, id, existing.content);
+      // أي تعديل بعد الاعتماد يعيد المورد مسودة (مراجعة جديدة)
+      const content = existing.content as { approval?: { status?: string } };
+      if (content.approval?.status === "approved") {
+        patch.content = { ...patch.content, approval: { status: "draft" } };
+      }
+    }
+    // اعتماد المورد أو إرجاعه مسودة
+    if (patch.approve !== undefined) {
+      const base = (patch.content ?? existing.content) as Record<string, unknown>;
+      patch.content = {
+        ...base,
+        approval: patch.approve
+          ? { status: "approved", approvedAt: new Date().toISOString() }
+          : { status: "draft" },
+      };
+      delete patch.approve;
     }
     const resource = await repo.updateResource(user.id, parsedType.data, id, patch);
     return ok({ resource });

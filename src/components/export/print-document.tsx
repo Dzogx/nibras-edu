@@ -35,6 +35,34 @@ function Footer() {
   );
 }
 
+/** ختم الحالة التربوية: مسودة (تظليل تحذيري) أو معتمد (ختم رسمي) */
+function ApprovalStamp({ content }: { content: unknown }) {
+  const approval = (content as { approval?: { status?: string; approvedAt?: string } })?.approval;
+  if (!approval) return null;
+  if (approval.status === "approved") {
+    return (
+      <div className="mt-2 flex justify-center">
+        <div className="rounded-xl border-2 border-emerald-600 px-6 py-1.5 text-center">
+          <p className="text-sm font-black text-emerald-700">✓ معتمد تربويًا</p>
+          {approval.approvedAt ? (
+            <p className="text-[10px] text-emerald-800">
+              بتوقيع الأستاذ — {new Date(approval.approvedAt).toLocaleDateString("ar-DZ")}
+            </p>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 flex justify-center">
+      <div className="rounded-xl border-2 border-dashed border-amber-500 bg-amber-50 px-6 py-1.5 text-center">
+        <p className="text-sm font-black text-amber-700">⚠ مسودة — بانتظار مراجعة الأستاذ واعتماده</p>
+        <p className="text-[10px] text-amber-800">لا تُوزَّع على المتعلمين قبل الاعتماد</p>
+      </div>
+    </div>
+  );
+}
+
 export function PrintDocument({
   type,
   title,
@@ -283,6 +311,7 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
         </Section>
       ) : null}
 
+      <ApprovalStamp content={content} />
       <Footer />
     </article>
   );
@@ -325,6 +354,7 @@ function ActiveCardPrint({ content }: { content: ActiveCardContent }) {
       <Section title="التقويم">
         <p className="text-sm leading-relaxed">{content.assessment || "—"}</p>
       </Section>
+      <ApprovalStamp content={content} />
       <Footer />
     </article>
   );
@@ -353,6 +383,7 @@ function MindMapPrint({ content }: { content: MindMapContent }) {
         <FileText className="me-1 inline size-3" aria-hidden />
         للخريطة التفاعلية الكاملة عد إلى الدرس وصدّرها PNG من المحرر.
       </p>
+      <ApprovalStamp content={content} />
       <Footer />
     </article>
   );
@@ -379,6 +410,7 @@ function ActivitiesPrint({ content }: { content: ActivitiesContent }) {
           ) : null}
         </section>
       ))}
+      <ApprovalStamp content={content} />
       <Footer />
     </article>
   );
@@ -484,6 +516,7 @@ function AssessmentPrint({ content }: { content: AssessmentContent }) {
           </ol>
         </div>
       ) : null}
+      <ApprovalStamp content={content} />
       <Footer />
     </article>
   );
@@ -527,6 +560,7 @@ function RubricPrint({ content }: { content: RubricContent }) {
           </tbody>
         </table>
       </div>
+      <ApprovalStamp content={content} />
       <Footer />
     </article>
   );

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bloomLevelSchema, difficultySchema, generationMetaSchema } from "./common";
+import { bloomLevelSchema, difficultySchema, generationMetaSchema, approvalSchema } from "./common";
 
 /** أنواع الأسئلة المدعومة في التقويم والاختبارات */
 export const questionTypes = [
@@ -70,6 +70,7 @@ export const assessmentContentSchema = z.object({
   questions: z.array(questionSchema).min(1, "يجب أن يحتوي التقويم على سؤال واحد على الأقل"),
     totalPoints: z.coerce.number().min(0.5).default(20),
   durationMin: z.coerce.number().int().min(5).max(240).default(20),
+  approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
 });
 export type AssessmentContent = z.infer<typeof assessmentContentSchema>;

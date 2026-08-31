@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generationMetaSchema } from "./common";
+import { generationMetaSchema, approvalSchema } from "./common";
 
 /** عقدة خريطة الذهن بعد التحويل (لأغراض العرض والحفظ) */
 export const mapNodeSchema = z.object({
@@ -36,6 +36,7 @@ export const mindMapContentSchema = z.object({
     .min(1, "الخريطة تحتاج فرعًا واحدًا على الأقل"),
   /** مواضع العقد كما حفظها المحرر (اختياري — يعاد التخطيط تلقائيًا عند غيابه) */
   layout: z.array(mapNodeSchema).optional(),
+  approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
 });
 export type MindMapContent = z.infer<typeof mindMapContentSchema>;

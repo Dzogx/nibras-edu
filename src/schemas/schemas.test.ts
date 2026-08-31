@@ -150,3 +150,20 @@ describe("ActivitiesSchema", () => {
     expect(activitiesContentSchema.safeParse({ items: [] }).success).toBe(false);
   });
 });
+
+describe("مخطط الاعتماد التربوي", () => {
+  it("الحقل اختياري ويقبل القيمتين", () => {
+    const plan = lessonPlanContentSchema.safeParse({
+      meta: { country: "الجزائر", cycle: "متوسط", level: "1", subject: "التاريخ", unit: "u", title: "عنوان تجريبي للاختبار", durationMin: 55 },
+      competency: { target: "", finals: [], components: [], knowledgeResources: [], methodologicalResources: [] },
+      objectives: { cognitive: [], skill: [], affective: [] },
+      prerequisites: [], materials: [], teachingMethods: [],
+      phases: [{ id: "p", title: "مرحلة", durationMin: 55, teacherRole: "", learnerRole: "", activity: "", tools: [], assessment: "" }],
+      assessment: "", summary: "", keyTerms: [],
+      meta_info: { provider: "demo", model: "t", generatedAt: "2026-01-01T00:00:00Z" },
+      pedagogicalScore: { score: 0, strengths: [], weaknesses: [], suggestions: [] },
+      approval: { status: "approved", approvedAt: "2026-01-02T00:00:00Z" },
+    });
+    expect(plan.success).toBe(true);
+  });
+});

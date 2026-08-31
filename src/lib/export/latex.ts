@@ -341,6 +341,13 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
       ].join("\n")
     : "";
 
+  const approval = (assessment as { approval?: { status?: string; approvedAt?: string } }).approval;
+  const approvalStamp = approval
+    ? approval.status === "approved"
+      ? `\\vspace{2pt}\\begin{center}\\fbox{\\parbox{0.5\\linewidth}{\\centering \\textbf{\\color[HTML]{047857}{✓ معتمد تربويًا}} \\\\ \\small بتوقيع الأستاذ${approval.approvedAt ? ` — ${new Date(approval.approvedAt).toLocaleDateString("ar-DZ")}` : ""}}}\\end{center}}`
+      : `\\vspace{2pt}\\begin{center}\\fbox{\\parbox{0.6\\linewidth}{\\centering \\textbf{\\color[HTML]{B45309}{⚠ مسودة — بانتظار مراجعة الأستاذ}} \\\\ \\small لا تُوزَّع قبل الاعتماد}}\\end{center}`
+    : "";
+
   const body = [
     `\\OfficialHeader{${esc(school)}}{${esc(level)}}{${esc(date)}}{اختبار في مادة ${esc(subjectLabel)}}{${assessment.durationMin} دقيقة}`,
     `\\AssessmentTitle{${esc(assessment.title || "اختبار")}}`,
@@ -349,7 +356,8 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
     ...bodyParts,
     answerKey,
     `\\AssessmentFooter{${assessment.totalPoints} نقطة}`,
-  ].join("\n");
+    approvalStamp,
+  ].filter(Boolean).join("\n");
 
   return `${OFFICIAL_PREAMBLE}\n${body}\n${FOOTER}`;
 }

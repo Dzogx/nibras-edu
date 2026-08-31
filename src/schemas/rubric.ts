@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generationMetaSchema } from "./common";
+import { generationMetaSchema, approvalSchema } from "./common";
 
 /** شبكة التقييم (Rubric) */
 export const rubricLevels = ["excellent", "very_good", "good", "needs_improvement"] as const;
@@ -31,6 +31,7 @@ export const rubricContentSchema = z.object({
   level: z.string().default(""),
   competency: z.string().default(""),
   criteria: z.array(rubricCriterionSchema).min(1, "يجب أن تحتوي الشبكة على معيار واحد على الأقل"),
+  approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
 });
 export type RubricContent = z.infer<typeof rubricContentSchema>;

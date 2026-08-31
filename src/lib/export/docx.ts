@@ -119,9 +119,49 @@ function footerNote(): Paragraph {
   });
 }
 
-function document(children: (Paragraph | Table)[]) {
+/** سطر الحالة التربوية في Word: مسودة تحذيرية أو ختم اعتماد */
+function approvalParagraph(content: unknown): Paragraph {
+  const approval = (content as { approval?: { status?: string; approvedAt?: string } })?.approval;
+  if (!approval) return new Paragraph({ text: "" });
+  if (approval.status === "approved") {
+    const date = approval.approvedAt
+      ? new Date(approval.approvedAt).toLocaleDateString("ar-DZ")
+      : "";
+    return new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 240 },
+      children: [
+        rtlText(`✓ معتمد تربويًا — بتوقيع الأستاذ${date ? ` (${date})` : ""}`, {
+          bold: true,
+          size: 22,
+          color: "047857",
+        }),
+      ],
+    });
+  }
+  return new Paragraph({
+    bidirectional: true,
+    alignment: AlignmentType.CENTER,
+    spacing: { before: 240 },
+    children: [
+      rtlText("⚠ مسودة — بانتظار مراجعة الأستاذ واعتماده (لا تُوزَّع قبل الاعتماد)", {
+        bold: true,
+        size: 22,
+        color: "B45309",
+      }),
+    ],
+  });
+}
+
+function document(children: (Paragraph | Table)[], approvalContent?: unknown) {
   return new Document({
-    sections: [{ properties: { ...pageProps }, children: [...children, footerNote()] }],
+    sections: [
+      {
+        properties: { ...pageProps },
+        children: [...children, approvalParagraph(approvalContent), footerNote()],
+      },
+    ],
   });
 }
 
@@ -286,7 +326,7 @@ export function lessonPlanToDocx(plan: LessonPlanContent): Document {
   if (plan.summary) {
     children.push(heading("ملخص الدرس"), rtl(plan.summary));
   }
-  return document(children);
+  return document(children, plan);
 }
 
 /* ---------- بطاقة التعلم النشط ---------- */
@@ -329,7 +369,7 @@ export function activeCardToDocx(card: ActiveCardContent): Document {
     heading("طريقة التقويم"),
     rtl(card.assessment || "—"),
   ];
-  return document(children);
+  return document(children, card);
 }
 
 /* ---------- الخريطة الذهنية (نص هرمي) ---------- */
@@ -350,7 +390,7 @@ export function mindMapToDocx(map: MindMapContent): Document {
       children.push(rtl(`• ${child}`, { spacing: 40 }));
     }
   }
-  return document(children);
+  return document(children, map);
 }
 
 /* ---------- الأنشطة ---------- */
@@ -457,7 +497,7 @@ export function assessmentToDocx(content: AssessmentContent): Document {
   for (const [i, q] of content.questions.entries()) {
     children.push(rtl(`السؤال ${i + 1}: ${q.answer || "—"}`));
   }
-  return document(children);
+  return document(children, content);
 }
 
 /* ---------- شبكة التقييم ---------- */
@@ -490,7 +530,7 @@ export function rubricToDocx(content: RubricContent): Document {
       ]),
     ]),
   ];
-  return document(children);
+  return document(children, content);
 }
 
 /* ---------- التحويل إلى ملف ---------- */

@@ -4,11 +4,13 @@ import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
+  BadgeCheck,
   Download,
   FileText,
   History,
   Info,
   Printer,
+  ShieldQuestion,
   Star,
   Trash2,
 } from "lucide-react";
@@ -33,6 +35,32 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
   const [confirmDelete, setConfirmDelete] = React.useState(false);
 
   const demoNote = (resource.content as { meta_info?: { note?: string } })?.meta_info?.note;
+  const approval = (resource.content as { approval?: { status?: string; approvedAt?: string } })?.approval;
+  const isApproved = approval?.status === "approved";
+  const [approving, setApproving] = React.useState(false);
+
+  async function toggleApproval() {
+    setApproving(true);
+    try {
+      await api(`/api/resources/${resource.type}/${resource.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ approve: !isApproved }),
+      });
+      push({
+        tone: isApproved ? "info" : "success",
+        title: isApproved ? "أُرجع المورد مسودة" : "تم اعتماد المورد تربويًا ✓",
+        description: isApproved
+          ? "يمكنك تعديله ثم إعادة الاعتماد"
+          : "أصبح جاهزًا للاستعمال الصفي والتقديم للإدارة — بتاريخ ووقت الاعتماد",
+      });
+      await queryClient.invalidateQueries();
+      router.refresh();
+    } catch {
+      push({ tone: "error", title: "تعذّر تحديث حالة الاعتماد" });
+    } finally {
+      setApproving(false);
+    }
+  }
 
   async function toggleFavorite() {
     try {
@@ -61,6 +89,41 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
   return (
     <>
       {demoNote ? <DemoBanner note={demoNote} /> : null}
+      <div
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 ${
+          isApproved
+            ? "border-emerald-400 bg-emerald-50"
+            : "border-amber-400 bg-amber-50"
+        }`}
+      >
+        <div className="flex items-center gap-2.5">
+          {isApproved ? (
+            <BadgeCheck className="size-6 text-emerald-700" aria-hidden />
+          ) : (
+            <ShieldQuestion className="size-6 text-amber-700" aria-hidden />
+          )}
+          <div>
+            <p className={`text-sm font-black ${isApproved ? "text-emerald-900" : "text-amber-900"}`}>
+              {isApproved ? "معتمد تربويًا ✓" : "مسودة — بانتظار مراجعة الأستاذ"}
+            </p>
+            <p className="text-xs text-ink-600">
+              {isApproved && approval?.approvedAt
+                ? `اعتمده الأستاذ بتاريخ ${formatDateAr(approval.approvedAt)} — جاهز للاستعمال الصفي والتقديم للإدارة`
+                : "راجع المحتوى بدقة ثم اضغط «اعتماد» — أي تعديل لاحق يعيده مسودة تلقائيًا"}
+            </p>
+          </div>
+        </div>
+        <Button
+          variant={isApproved ? "outline" : "default"}
+          size="sm"
+          loading={approving}
+          onClick={toggleApproval}
+          aria-label={isApproved ? "إرجاع مسودة" : "اعتماد المورد"}
+        >
+          <BadgeCheck className="size-4" aria-hidden />
+          {isApproved ? "إرجاع مسودة" : "اعتماد ✓"}
+        </Button>
+      </div>
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-soft">
         <div className="flex min-w-0 items-center gap-2">
           <FavoriteButton active={resource.isFavorite} onClick={toggleFavorite} />

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   bloomLevelSchema,
-  generationMetaSchema,
+  generationMetaSchema, approvalSchema,
   pedagogicalScoreSchema,
 } from "./common";
 
@@ -171,6 +171,7 @@ export const lessonPlanContentSchema = z.object({
   assessment: flexibleText,
   summary: flexibleText,
   keyTerms: z.array(z.object({ term: z.string(), definition: z.string() })).default([]),
+  approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
   pedagogicalScore: pedagogicalScoreSchema,
 });

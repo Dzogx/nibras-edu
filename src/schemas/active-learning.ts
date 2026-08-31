@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { generationMetaSchema } from "./common";
+import { generationMetaSchema, approvalSchema } from "./common";
 
 /** بطاقة التعلم النشط — وثيقة مستقلة قابلة للطباعة */
 export const activeCardContentSchema = z.object({
@@ -23,6 +23,7 @@ export const activeCardContentSchema = z.object({
   promptingQuestions: z.array(z.string()).default([]),
   outcomes: z.array(z.string()).default([]),
   assessment: z.string().default(""),
+  approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
 });
 export type ActiveCardContent = z.infer<typeof activeCardContentSchema>;

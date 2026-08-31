@@ -49,6 +49,11 @@ import type { GenerationStage } from "@/schemas/api";
  * منظّم التوليد — يبني الحزمة التعليمية الكاملة مرحلة بمرحلة
  * ============================================================ */
 
+/** كل مخرج توليد يبدأ «مسودة» حتى يعتمده الأستاذ */
+function asDraft<T extends Record<string, unknown>>(content: T): T {
+  return { ...content, approval: { status: "draft" } };
+}
+
 export type StageReporter = (stage: GenerationStage, status: "running" | "done" | "skipped") => Promise<void> | void;
 
 /** حل الاستراتيجية الفعلية عندما يختار المستخدم اقتراح الذكاء الاصطناعي */
@@ -203,7 +208,7 @@ export async function generateLessonPackage(
         type: "lesson_plan",
         kind: null,
         title: `مذكرة: ${plan.meta.title}`,
-        content: plan,
+        content: asDraft(plan),
         isFavorite: false,
         tags: [],
       });
@@ -236,7 +241,7 @@ export async function generateLessonPackage(
         type: "activities",
         kind: null,
         title: `أنشطة: ${parsed.meta.title}`,
-        content: activitiesResult.data,
+        content: asDraft(activitiesResult.data),
         isFavorite: false,
         tags: [],
       });
@@ -272,7 +277,7 @@ export async function generateLessonPackage(
         type: "active_card",
         kind: null,
         title: `بطاقة تعلم نشط: ${parsed.meta.title}`,
-        content: cardResult.data,
+        content: asDraft(cardResult.data),
         isFavorite: false,
         tags: [],
       });
@@ -348,7 +353,7 @@ export async function generateLessonPackage(
           type: "assessment",
           kind: "formative",
           title: `تقويم تكويني: ${parsed.meta.title}`,
-          content: formativeResult.data,
+          content: asDraft(formativeResult.data),
           isFavorite: false,
           tags: [],
         });
@@ -387,7 +392,7 @@ export async function generateLessonPackage(
           type: "assessment",
           kind: "exam",
           title: `اختبار: ${parsed.meta.title}`,
-          content: examResult.data,
+          content: asDraft(examResult.data),
           isFavorite: false,
           tags: [],
         });
@@ -428,7 +433,7 @@ export async function generateLessonPackage(
         type: "rubric",
         kind: null,
         title: `شبكة تقييم: ${parsed.meta.title}`,
-        content: rubricResult.data,
+        content: asDraft(rubricResult.data),
         isFavorite: false,
         tags: [],
       });

@@ -82,3 +82,14 @@ export const pedagogicalScoreSchema = z
   .default({ score: 0, strengths: [], weaknesses: [], suggestions: [] });
 
 export type PedagogicalScore = z.infer<typeof pedagogicalScoreSchema>;
+
+
+/* ============================================================
+ * الاعتماد التربوي — المسودة لا تُستعمل صفيًا حتى يعتمدها الأستاذ
+ * ============================================================ */
+
+export const approvalSchema = z.object({
+  status: z.enum(["draft", "approved"]),
+  approvedAt: z.string().optional(),
+});
+export type Approval = z.infer<typeof approvalSchema>;
