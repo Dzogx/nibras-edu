@@ -173,9 +173,9 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
                   📝 تصحيح بالمعايير
                 </Button>
               </a>
-              <a href={`/gradebook/${lessonId}`} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" size="sm" title="سجل علامات القسم — يتغذى من التصحيح">
-                  📊 كشف التنقيط
+              <a href={`/gradebook`} target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" size="sm" title="سجل نقاط الفروض والتقويم المستمر لكل قسم">
+                  📊 دفتر التنقيط
                 </Button>
               </a>
             </>

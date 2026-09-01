@@ -1,0 +1,293 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  Database,
+  Loader2,
+  NotebookPen,
+  Plus,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { api, ApiClientError } from "@/lib/api-client";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, CardContent } from "@/components/ui/card";
+import { Input, Label, Select } from "@/components/ui/form-controls";
+import { useToast } from "@/components/ui/toast";
+import { GRADEBOOKS_MIGRATION_SQL } from "@/data/gradebooks-migration";
+import {
+  gradebookLevels,
+  LEVEL_LABELS,
+  SEMESTER_LABELS,
+  studentAverages,
+  type GradebookContent,
+} from "@/schemas/gradebook";
+
+/* ============================================================
+ * دفتر التنقيط — نقاط الفروض والتقويم المستمر لكل قسم
+ * (قائمة الأقسام + إنشاء دفتر جديد)
+ * ============================================================ */
+
+interface GradebookItem {
+  id: string;
+  className: string;
+  level: string;
+  semester: number;
+  content: GradebookContent;
+  updatedAt: string;
+}
+
+export default function GradebookListPage() {
+  const router = useRouter();
+  const { push } = useToast();
+
+  const [gradebooks, setGradebooks] = React.useState<GradebookItem[] | null>(null);
+  const [tableMissing, setTableMissing] = React.useState(false);
+  const [className, setClassName] = React.useState("");
+  const [level, setLevel] = React.useState("4AM");
+  const [semester, setSemester] = React.useState("1");
+  const [creating, setCreating] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    try {
+      const d = await api<{ gradebooks: GradebookItem[] }>("/api/gradebooks");
+      setGradebooks(d.gradebooks ?? []);
+      setTableMissing(false);
+    } catch (e) {
+      if (e instanceof ApiClientError && e.code === "GRADEBOOK_TABLE_MISSING") {
+        setTableMissing(true);
+        setGradebooks([]);
+      } else {
+        setGradebooks([]);
+      }
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function createGradebook() {
+    if (!className.trim()) {
+      push({ tone: "warning", title: "اكتب اسم القسم", description: "مثال: 4/1 أو 1/2" });
+      return;
+    }
+    setCreating(true);
+    try {
+      const d = await api<{ gradebook: GradebookItem }>("/api/gradebooks", {
+        method: "POST",
+        body: JSON.stringify({ className: className.trim(), level, semester: Number(semester) }),
+      });
+      push({ tone: "success", title: "أُنشئ دفتر القسم ✓" });
+      setClassName("");
+      router.push(`/gradebook/${d.gradebook.id}`);
+    } catch (e) {
+      push({
+        tone: "error",
+        title: "تعذّر الإنشاء",
+        description: e instanceof Error ? e.message : undefined,
+      });
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function removeGradebook(gb: GradebookItem) {
+    if (!window.confirm(`حذف دفتر «${gb.className}» (${SEMESTER_LABELS[gb.semester]}) نهائيًا؟`)) {
+      return;
+    }
+    try {
+      await api(`/api/gradebooks/${gb.id}`, { method: "DELETE" });
+      push({ tone: "success", title: "حُذف الدفتر" });
+      await load();
+    } catch {
+      push({ tone: "error", title: "تعذّر الحذف" });
+    }
+  }
+
+  async function copySql() {
+    try {
+      await navigator.clipboard.writeText(GRADEBOOKS_MIGRATION_SQL);
+      setCopied(true);
+      push({ tone: "success", title: "نُسخ السكربت ✓", description: "الصقه في Supabase ← SQL Editor ← Run" });
+      setTimeout(() => setCopied(false), 4000);
+    } catch {
+      push({
+        tone: "warning",
+        title: "انسخ يدويًا",
+        description: "حدّد النص في الصندوق وانسخه (Ctrl+C)",
+      });
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
+        <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+          <NotebookPen className="size-6 text-brand-700" aria-hidden />
+          دفتر التنقيط
+        </h1>
+        <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-600">
+          دفترك الورقي في نسخة رقمية بسيطة: لكل قسم وفصل أعمدة <b>التقويم المستمر</b> وأعمدة
+          <b> الفروض</b>، ويُحسب <b>المعدل الفصلي = (معدل الفروض + معدل التقويم المستمر) ÷ 2</b>.
+          سجّل النقاط يدويًا أو تلقائيًا من «مساعد التصحيح»، ثم اطبع الورقة الرسمية.
+        </p>
+      </div>
+
+      {/* جدول Supabase غير مُنشأ — إرشاد مرة واحدة */}
+      {tableMissing ? (
+        <Card className="border-amber-300 bg-amber-50">
+          <CardContent className="p-5">
+            <h2 className="flex items-center gap-2 text-base font-black text-amber-900">
+              <Database className="size-5" aria-hidden />
+              خطوة واحدة فقط لتفعيل الدفتر
+            </h2>
+            <ol className="mt-2 space-y-1 text-sm leading-relaxed text-amber-900">
+              <li>1. افتح موقع supabase.com وسجّل الدخول</li>
+              <li>2. افتح مشروعك ← ثم «SQL Editor» من القائمة الجانبية</li>
+              <li>3. اضغط «New query» والصق السكربت أدناه ثم «Run»</li>
+              <li>4. ارجع هنا وحدّث الصفحة — الدفتر جاهز ✓</li>
+            </ol>
+            <div className="mt-3 flex items-center gap-2">
+              <Button size="sm" onClick={copySql}>
+                {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                {copied ? "نُسخ" : "نسخ السكربت"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => void load()}>
+                تحقّقت — حدّث
+              </Button>
+            </div>
+            <textarea
+              readOnly
+              dir="ltr"
+              rows={10}
+              value={GRADEBOOKS_MIGRATION_SQL}
+              className="mt-3 w-full rounded-xl border border-amber-300 bg-white p-3 font-mono text-[10px] leading-relaxed"
+              onFocus={(e) => e.currentTarget.select()}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* إنشاء قسم جديد */}
+      <Card>
+        <CardContent className="p-5">
+          <h2 className="mb-3 text-base font-black text-ink-900">دفتر قسم جديد</h2>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <div>
+              <Label>القسم</Label>
+              <Input
+                value={className}
+                onChange={(e) => setClassName(e.target.value)}
+                placeholder="مثال: 4/1"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void createGradebook();
+                }}
+              />
+            </div>
+            <div>
+              <Label>المستوى</Label>
+              <Select value={level} onChange={(e) => setLevel(e.target.value)}>
+                {gradebookLevels.map((l) => (
+                  <option key={l} value={l}>
+                    {LEVEL_LABELS[l]}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label>الفصل</Label>
+              <Select value={semester} onChange={(e) => setSemester(e.target.value)}>
+                <option value="1">الفصل الأول</option>
+                <option value="2">الفصل الثاني</option>
+                <option value="3">الفصل الثالث</option>
+              </Select>
+            </div>
+            <div className="flex items-end">
+              <Button className="w-full" onClick={createGradebook} loading={creating} disabled={creating}>
+                <Plus className="size-4" aria-hidden />
+                إنشاء الدفتر
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* الأقسام */}
+      {gradebooks === null ? (
+        <Card>
+          <CardContent className="flex items-center justify-center gap-3 p-10 text-brand-800">
+            <Loader2 className="size-6 animate-spin" aria-hidden />
+            جارٍ تحميل الأقسام…
+          </CardContent>
+        </Card>
+      ) : gradebooks.length === 0 && !tableMissing ? (
+        <Card>
+          <CardContent className="p-10 text-center text-sm text-ink-500">
+            لا أقسام بعد — أنشئ دفتر قسمك الأول من الأعلى (مثال: 4/1 — الفصل الأول)
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {gradebooks.map((gb) => {
+            const withMarks = gb.content.students.filter((s) =>
+              Object.keys(s.marks ?? {}).length > 0,
+            );
+            const overall = gb.content.students
+              .map((s) => studentAverages(s, gb.content.columns ?? []).overall)
+              .filter((v): v is number => v !== null);
+            const classAvg =
+              overall.length > 0
+                ? Math.round((overall.reduce((a, b) => a + b, 0) / overall.length) * 100) / 100
+                : null;
+            return (
+              <Card key={gb.id} className="transition-shadow hover:shadow-soft">
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <Link href={`/gradebook/${gb.id}`} className="min-w-0 flex-1">
+                      <p className="flex items-center gap-2 text-lg font-black text-ink-900">
+                        <Users className="size-5 shrink-0 text-brand-700" aria-hidden />
+                        {gb.className || "قسم"}
+                      </p>
+                      <p className="mt-1 text-xs font-bold text-ink-600">
+                        {LEVEL_LABELS[gb.level] ?? gb.level} — {SEMESTER_LABELS[gb.semester]}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        <Badge tone="sand">{gb.content.students?.length ?? 0} تلميذ</Badge>
+                        <Badge tone="sand">{gb.content.columns?.length ?? 0} عمود</Badge>
+                        {withMarks.length > 0 ? (
+                          <Badge tone="default">
+                            {withMarks.length} لهم نقاط
+                          </Badge>
+                        ) : null}
+                        {classAvg !== null ? <Badge tone="amber">معدل القسم {classAvg}</Badge> : null}
+                      </div>
+                      <p className="mt-2 flex items-center gap-1 text-[11px] text-brand-700">
+                        افتح الدفتر
+                        <ArrowLeft className="size-3.5" aria-hidden />
+                      </p>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void removeGradebook(gb)}
+                      className="rounded-lg p-1.5 text-ink-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                      title="حذف الدفتر"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

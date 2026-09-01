@@ -11,6 +11,7 @@ import type {
 } from "../types";
 import type { LessonMeta } from "@/schemas/lesson";
 import type { ResourceType } from "@/schemas/common";
+import type { GradebookContent } from "@/schemas/gradebook";
 import { seedSystems, seedSubjects, seedUnits } from "@/data/curriculum";
 
 /* ============================================================
@@ -42,6 +43,30 @@ interface ResourceRow {
   version: number;
   created_at: string;
   updated_at: string;
+}
+
+interface GradebookRow {
+  id: string;
+  user_id: string;
+  class_name: string;
+  level: string;
+  semester: number;
+  content: unknown;
+  created_at: string;
+  updated_at: string;
+}
+
+function toGradebook(row: GradebookRow): import("../types").GradebookRecord {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    className: row.class_name ?? "",
+    level: row.level ?? "4AM",
+    semester: (row.semester === 2 || row.semester === 3 ? row.semester : 1) as 1 | 2 | 3,
+    content: (row.content ?? { columns: [], students: [] }) as GradebookContent,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }
 
 function rowToResource(row: ResourceRow, type: ResourceType): ResourceRecord {
@@ -556,6 +581,71 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         pages: d.pages,
         createdAt: d.created_at,
       }));
+    },
+
+    /* --- دفتر التنقيط --- */
+    async createGradebook(userId, input) {
+      const { data, error } = await client
+        .from("gradebooks")
+        .insert({
+          user_id: userId,
+          class_name: input.className,
+          level: input.level,
+          semester: input.semester,
+          content: input.content ?? { columns: [], students: [] },
+        })
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      return toGradebook(data);
+    },
+
+    async listGradebooks(userId) {
+      const { data, error } = await client
+        .from("gradebooks")
+        .select("*")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map(toGradebook);
+    },
+
+    async getGradebook(userId, gradebookId) {
+      const { data, error } = await client
+        .from("gradebooks")
+        .select("*")
+        .eq("id", gradebookId)
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data ? toGradebook(data) : null;
+    },
+
+    async updateGradebook(userId, gradebookId, patch) {
+      const update: Record<string, unknown> = { updated_at: now() };
+      if (patch.className !== undefined) update.class_name = patch.className;
+      if (patch.level !== undefined) update.level = patch.level;
+      if (patch.semester !== undefined) update.semester = patch.semester;
+      if (patch.content !== undefined) update.content = patch.content;
+      const { data, error } = await client
+        .from("gradebooks")
+        .update(update)
+        .eq("id", gradebookId)
+        .eq("user_id", userId)
+        .select()
+        .maybeSingle();
+      if (error) throw new Error(error.message);
+      return data ? toGradebook(data) : null;
+    },
+
+    async deleteGradebook(userId, gradebookId) {
+      const { error } = await client
+        .from("gradebooks")
+        .delete()
+        .eq("id", gradebookId)
+        .eq("user_id", userId);
+      if (error) throw new Error(error.message);
+      return true;
     },
 
     /* --- النسخ --- */

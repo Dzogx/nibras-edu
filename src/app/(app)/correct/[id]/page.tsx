@@ -20,6 +20,7 @@ import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import type { CorrectionRecord } from "@/prompts/correction";
+import { toScale20, type MarkKind } from "@/schemas/gradebook";
 
 /* ============================================================
  * مساعد التصحيح + ذاكرة القسم
@@ -46,7 +47,7 @@ export default function CorrectPage() {
 
   const [lesson, setLesson] = React.useState<LessonResponse | null>(null);
   const [assessments, setAssessments] = React.useState<
-    { id: string; title: string; variant?: string; points: number }[]
+    { id: string; title: string; variant?: string; points: number; kind?: string | null }[]
   >([]);
   const [assessmentId, setAssessmentId] = React.useState("");
   const [studentName, setStudentName] = React.useState("");
@@ -56,6 +57,25 @@ export default function CorrectPage() {
   const [loading, setLoading] = React.useState(false);
   const [result, setResult] = React.useState<CorrectionRecord | null>(null);
   const [corrections, setCorrections] = React.useState<CorrectionRecord[]>([]);
+
+  /* دفتر التنقيط — لتسجيل النقطة مباشرة بعد التصحيح */
+  const [gradebooks, setGradebooks] = React.useState<
+    { id: string; className: string; level: string; semester: number }[]
+  >([]);
+  const [gbId, setGbId] = React.useState("");
+  const [markKindOverride, setMarkKindOverride] = React.useState<MarkKind | null>(null);
+  const [savingMark, setSavingMark] = React.useState(false);
+
+  React.useEffect(() => {
+    api<{ gradebooks: { id: string; className: string; level: string; semester: number }[] }>(
+      "/api/gradebooks",
+    )
+      .then((d) => {
+        setGradebooks(d.gradebooks ?? []);
+        if (d.gradebooks?.[0]) setGbId(d.gradebooks[0]!.id);
+      })
+      .catch(() => undefined);
+  }, []);
 
   React.useEffect(() => {
     api<LessonResponse>(`/api/lessons/${params.id}`)
@@ -73,6 +93,7 @@ export default function CorrectPage() {
               title: r.title,
               variant: c.differentiation?.variant,
               points: c.totalPoints ?? 20,
+              kind: r.kind,
             };
           });
         setAssessments(list);
@@ -134,6 +155,36 @@ export default function CorrectPage() {
       });
     } finally {
       setLoading(false);
+    }
+  }
+
+  /* ═══ تسجيل النقطة في دفتر التنقيط ═══ */
+  const selectedAssessment = assessments.find((a) => a.id === assessmentId);
+  const effectiveMarkKind: MarkKind =
+    markKindOverride ?? (selectedAssessment?.kind === "exam" ? "devoir" : "continu");
+
+  async function recordToGradebook() {
+    if (!result || !gbId) return;
+    setSavingMark(true);
+    try {
+      const score = toScale20((result.result.totalScore as number) ?? 0, result.maxPoints || 20);
+      const res = await api<{ columnLabel: string }>(`/api/gradebooks/${gbId}`, {
+        method: "POST",
+        body: JSON.stringify({ studentName: result.studentName, kind: effectiveMarkKind, score }),
+      });
+      push({
+        tone: "success",
+        title: `سُجّلت ${score}/20 في دفتر التنقيط ✓`,
+        description: `${result.studentName} — عمود «${res.columnLabel}»`,
+      });
+    } catch (e) {
+      push({
+        tone: "error",
+        title: "تعذّر التسجيل في الدفتر",
+        description: e instanceof Error ? e.message : undefined,
+      });
+    } finally {
+      setSavingMark(false);
     }
   }
 
@@ -300,6 +351,61 @@ export default function CorrectPage() {
                 <b>🔒 خاص بك (لا يُعرض للتلميذ):</b> {result.result.teacherPrivateNote}
               </div>
             ) : null}
+
+            {/* تسجيل النقطة في دفتر التنقيط */}
+            <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
+              <p className="text-xs font-black text-brand-900">📊 سجّل النقطة في دفتر التنقيط</p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {gradebooks.length > 0 ? (
+                  <>
+                    <Select
+                      value={gbId}
+                      onChange={(e) => setGbId(e.target.value)}
+                      className="!w-44"
+                      title="القسم"
+                    >
+                      {gradebooks.map((g) => (
+                        <option key={g.id} value={g.id}>
+                          {g.className || "قسم"} — {g.semester === 1 ? "ف1" : g.semester === 2 ? "ف2" : "ف3"}
+                        </option>
+                      ))}
+                    </Select>
+                    <Select
+                      value={effectiveMarkKind}
+                      onChange={(e) => setMarkKindOverride(e.target.value as MarkKind)}
+                      className="!w-36"
+                      title="نوع النقطة"
+                    >
+                      <option value="devoir">نقطة فرض</option>
+                      <option value="continu">تقويم مستمر</option>
+                    </Select>
+                    <Button
+                      size="sm"
+                      onClick={() => void recordToGradebook()}
+                      loading={savingMark}
+                      disabled={savingMark}
+                    >
+                      تسجيل (
+                      {toScale20((result.result.totalScore as number) ?? 0, result.maxPoints || 20)}
+                      /20)
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-[11px] leading-relaxed text-ink-600">
+                    لا أقسام بعد —{" "}
+                    <a
+                      href="/gradebook"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-black text-brand-700 underline"
+                    >
+                      أنشئ دفتر قسمك
+                    </a>{" "}
+                    ثم سجّل نقاط التصحيح بنقرة واحدة.
+                  </p>
+                )}
+              </div>
+            </div>
 
             <p className="mt-3 text-center text-[11px] text-ink-500">
               هذا اقتراح — اضبط العلامات بما تراه، فأنت صاحب الحكم النهائي

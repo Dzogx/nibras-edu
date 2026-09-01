@@ -24,6 +24,15 @@ export class BadRequestError extends Error {
   }
 }
 
+/** خطأ «الجدول غير موجود» من Postgres/PostgREST (جدول لم تُهيّأ بعد) */
+export function isMissingTableError(error: unknown, table: string): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return (
+    message.toLowerCase().includes(table.toLowerCase()) &&
+    /does not exist|schema cache|pgrst205|42p01/i.test(message)
+  );
+}
+
 /** تغليف معالج المسار بمعالجة أخطاء موحدة */
 export async function handleRoute<T>(fn: () => Promise<NextResponse<T>>): Promise<NextResponse> {
   try {

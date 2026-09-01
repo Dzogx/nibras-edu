@@ -406,6 +406,64 @@ export const localRepository: DataRepository = {
       .then((items) => items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
 
+  /* --- دفتر التنقيط --- */
+  async createGradebook(userId, input) {
+    const store = getStore();
+    return store.mutate((data) => {
+      const record: import("../types").GradebookRecord = {
+        id: randomUUID(),
+        userId,
+        className: input.className,
+        level: input.level,
+        semester: input.semester,
+        content: input.content ?? { columns: [], students: [] },
+        createdAt: now(),
+        updatedAt: now(),
+      };
+      data.gradebooks.push(record);
+      return record;
+    });
+  },
+
+  async listGradebooks(userId) {
+    const store = getStore();
+    return store
+      .read((data) => (data.gradebooks ?? []).filter((g) => g.userId === userId))
+      .then((items) => items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+  },
+
+  async getGradebook(userId, gradebookId) {
+    const store = getStore();
+    return store.read(
+      (data) => (data.gradebooks ?? []).find((g) => g.userId === userId && g.id === gradebookId) ?? null,
+    );
+  },
+
+  async updateGradebook(userId, gradebookId, patch) {
+    const store = getStore();
+    return store.mutate((data) => {
+      const record = (data.gradebooks ?? []).find((g) => g.userId === userId && g.id === gradebookId);
+      if (!record) return null;
+      if (patch.className !== undefined) record.className = patch.className;
+      if (patch.level !== undefined) record.level = patch.level;
+      if (patch.semester !== undefined) record.semester = patch.semester;
+      if (patch.content !== undefined) record.content = patch.content;
+      record.updatedAt = now();
+      return { ...record };
+    });
+  },
+
+  async deleteGradebook(userId, gradebookId) {
+    const store = getStore();
+    return store.mutate((data) => {
+      const before = data.gradebooks?.length ?? 0;
+      data.gradebooks = (data.gradebooks ?? []).filter(
+        (g) => !(g.userId === userId && g.id === gradebookId),
+      );
+      return data.gradebooks.length < before;
+    });
+  },
+
   /* --- النسخ --- */
   async addVersion(userId, type, resourceId, snapshot) {
     const store = getStore();

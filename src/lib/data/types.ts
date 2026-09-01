@@ -1,5 +1,6 @@
 import type { ResourceType } from "@/schemas/common";
 import type { LessonMeta, ObjectivesSet } from "@/schemas/lesson";
+import type { GradebookContent } from "@/schemas/gradebook";
 
 /* ============================================================
  * عقد طبقة البيانات (Repository Contract)
@@ -139,6 +140,18 @@ export interface LessonDocument {
   createdAt: string;
 }
 
+/** دفتر تنقيط لقسم وفصل — نقاط الفروض والتقويم المستمر */
+export interface GradebookRecord {
+  id: string;
+  userId: string;
+  className: string;
+  level: string;
+  semester: 1 | 2 | 3;
+  content: GradebookContent;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface CurriculumImportResult {
   systemCreated: boolean;
   levelsCreated: number;
@@ -177,6 +190,13 @@ export interface DataRepository {
   /* --- وثائق الدرس المرجعية --- */
   addLessonDocument(userId: string, lessonId: string, doc: { fileName: string; text: string; pages?: number | null }): Promise<LessonDocument>;
   listLessonDocuments(userId: string, lessonId: string): Promise<LessonDocument[]>;
+
+  /* --- دفتر التنقيط --- */
+  createGradebook(userId: string, data: { className: string; level: string; semester: 1 | 2 | 3; content?: GradebookContent }): Promise<GradebookRecord>;
+  listGradebooks(userId: string): Promise<GradebookRecord[]>;
+  getGradebook(userId: string, gradebookId: string): Promise<GradebookRecord | null>;
+  updateGradebook(userId: string, gradebookId: string, patch: Partial<Pick<GradebookRecord, "className" | "level" | "semester" | "content">>): Promise<GradebookRecord | null>;
+  deleteGradebook(userId: string, gradebookId: string): Promise<boolean>;
 
   /* --- تاريخ النسخ --- */
   addVersion(userId: string, type: ResourceType, resourceId: string, snapshot: unknown): Promise<VersionRecord>;

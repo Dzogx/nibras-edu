@@ -167,3 +167,98 @@ describe("مخطط الاعتماد التربوي", () => {
     expect(plan.success).toBe(true);
   });
 });
+
+/* ═══ دفتر التنقيط ═══ */
+import {
+  gradebookContentSchema,
+  studentAverages,
+  nextColumnLabel,
+  defaultColumns,
+  toScale20,
+  parseRoster,
+} from "./gradebook";
+
+describe("GradebookSchema", () => {
+  it("يقبل دفترًا فارغًا ويملأ الافتراضات", () => {
+    const gb = gradebookContentSchema.parse({});
+    expect(gb.columns).toEqual([]);
+    expect(gb.students).toEqual([]);
+  });
+
+  it("يتحقق من النقاط (0-20) ويرفض التجاوز", () => {
+    const gb = gradebookContentSchema.safeParse({
+      columns: [{ id: "c1", kind: "devoir", label: "الفرض الأول" }],
+      students: [{ id: "s1", name: "محمد", marks: { c1: 18.5 } }],
+    });
+    expect(gb.success).toBe(true);
+    expect(gb.success && gb.data.students[0]!.marks.c1).toBe(18.5);
+
+    const bad = gradebookContentSchema.safeParse({
+      columns: [{ id: "c1", kind: "devoir", label: "فرض" }],
+      students: [{ id: "s1", name: "محمد", marks: { c1: 25 } }],
+    });
+    expect(bad.success).toBe(false);
+  });
+
+  it("أعمدة البداية: تقويم مستمر + فرضان", () => {
+    const cols = defaultColumns();
+    expect(cols).toHaveLength(3);
+    expect(cols.filter((c) => c.kind === "continu")).toHaveLength(1);
+    expect(cols.filter((c) => c.kind === "devoir")).toHaveLength(2);
+  });
+
+  it("عناوين الأعمدة الجديدة بالترتيب الصحيح", () => {
+    expect(nextColumnLabel("devoir", 0)).toBe("الفرض الأول");
+    expect(nextColumnLabel("devoir", 1)).toBe("الفرض الثاني");
+    expect(nextColumnLabel("devoir", 2)).toBe("الفرض الثالث");
+    expect(nextColumnLabel("continu", 0)).toBe("التقويم المستمر");
+    expect(nextColumnLabel("continu", 1)).toBe("التقويم المستمر 2");
+  });
+});
+
+describe("حساب المعدلات", () => {
+  const columns = [
+    { id: "tc", kind: "continu" as const, label: "التقويم المستمر" },
+    { id: "d1", kind: "devoir" as const, label: "الفرض الأول" },
+    { id: "d2", kind: "devoir" as const, label: "الفرض الثاني" },
+  ];
+
+  it("المعدل الفصلي = (معدل الفروض + معدل التقويم) ÷ 2", () => {
+    const avg = studentAverages(
+      { id: "s1", name: "أمينة", marks: { tc: 16, d1: 12, d2: 14 } },
+      columns,
+    );
+    expect(avg.continuAvg).toBe(16);
+    expect(avg.devoirAvg).toBe(13);
+    expect(avg.overall).toBe(14.5);
+  });
+
+  it("تلميذ بنقاط تقويم فقط — معدله معدل التقويم", () => {
+    const avg = studentAverages({ id: "s2", name: "سمير", marks: { tc: 9 } }, columns);
+    expect(avg.devoirAvg).toBeNull();
+    expect(avg.overall).toBe(9);
+  });
+
+  it("لا نقاط — كل المعدلات فارغة، والنقطة 0 محسوبة لا مفقودة", () => {
+    const empty = studentAverages({ id: "s3", name: "سارة", marks: {} }, columns);
+    expect(empty.overall).toBeNull();
+    const zero = studentAverages({ id: "s4", name: "ليلى", marks: { tc: 0, d1: 0, d2: 0 } }, columns);
+    expect(zero.overall).toBe(0);
+    expect(zero.continuAvg).toBe(0);
+  });
+});
+
+describe("تحويل السلم وتنظيف القائمة", () => {
+  it("يحوّل علامة من أي سلم إلى /20 بربع نقطة", () => {
+    expect(toScale20(10, 20)).toBe(10);
+    expect(toScale20(7.5, 10)).toBe(15);
+    expect(toScale20(5, 8)).toBe(12.5);
+    expect(toScale20(0, 20)).toBe(0);
+    expect(toScale20(3, 0)).toBe(0);
+  });
+
+  it("يحلل قائمة الأسماء الملصوقة ويزيل الترقيم", () => {
+    const names = parseRoster("1. بن عيسى محمد\n2- قاسمي أمينة\nبلحاج سمير\n\n  \n3) مرابط ياسين");
+    expect(names).toEqual(["بن عيسى محمد", "قاسمي أمينة", "بلحاج سمير", "مرابط ياسين"]);
+  });
+});

@@ -36,6 +36,7 @@ export interface StoreData {
   resetTokens: StoreResetToken[];
   lessons: import("./types").LessonRecord[];
   lessonDocuments: import("./types").LessonDocument[];
+  gradebooks: import("./types").GradebookRecord[];
   resources: import("./types").ResourceRecord[];
   versions: import("./types").VersionRecord[];
   aiGenerations: import("./types").AIGenerationRecord[];
@@ -52,6 +53,7 @@ function initialData(): StoreData {
     resetTokens: [],
     lessons: [],
     lessonDocuments: [],
+    gradebooks: [],
     resources: [],
     versions: [],
     aiGenerations: [],
