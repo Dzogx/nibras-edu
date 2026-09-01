@@ -9,13 +9,15 @@ import {
   markKindSchema,
   nextColumnLabel,
   newMarkId,
+  normalizeGradebookContent,
+  MARK_KIND_MAX,
   type GradebookContent,
 } from "@/schemas/gradebook";
 
 /**
- * دفتر تنقيط واحد (قسم + فصل):
- * GET: جلب الدفتر. PATCH: حفظ الشبكة (أعمدة/تلاميذ/نقاط).
- * POST: تسجيل نقطة (من مساعد التصحيح أو الإدخال السريع).
+ * دفتر تنقيط واحد (قسم + فصل) — وفق الوثيقة الوزارية:
+ * انضباط/10 + أنشطة/10 = تقويم مستمر /20 (محسوبة) + فرض /20 + اختبار فصلي /20.
+ * GET: جلب. PATCH: حفظ الشبكة. POST: تسجيل نقطة (من مساعد التصحيح).
  * DELETE: حذف الدفتر.
  */
 export const dynamic = "force-dynamic";
@@ -36,10 +38,7 @@ async function loadGradebook(userId: string, id: string) {
   const repo = await getRepository();
   const record = await repo.getGradebook(userId, id);
   if (!record) return null;
-  const parsed = gradebookContentSchema.safeParse(record.content ?? {});
-  const content: GradebookContent = parsed.success
-    ? parsed.data
-    : { columns: [], students: [] };
+  const content: GradebookContent = normalizeGradebookContent(record.content ?? {});
   return { repo, record: { ...record, content } };
 }
 
@@ -101,13 +100,21 @@ export async function PATCH(request: Request, { params }: RouteParams) {
   });
 }
 
-const markSchema = z.object({
-  studentName: z.string().min(1, "اسم التلميذ مطلوب").max(80),
-  kind: markKindSchema,
-  score: z.coerce.number().min(0).max(20),
-});
+const markSchema = z
+  .object({
+    studentName: z.string().min(1, "اسم التلميذ مطلوب").max(80),
+    kind: markKindSchema,
+    score: z.coerce.number().min(0).max(20),
+  })
+  .refine((b) => b.score <= MARK_KIND_MAX[b.kind], {
+    message: "نقطة الانضباط/الأنشطة تكون من 10 والباقي من 20",
+  });
 
-/** POST: تسجيل نقطة — أول عمود فارغ من نفس الصنف، وإلا عمود جديد */
+/**
+ * POST: تسجيل نقطة.
+ * - الفروض: أول عمود فرض فارغ للتلميذ، وإلا عمود فرض جديد.
+ * - الانضباط/الأنشطة/الاختبار: عمودها الرسمي (تُحدَّث قيمته).
+ */
 export async function POST(request: Request, { params }: RouteParams) {
   return handleRoute(async () => {
     const user = await requireUser(request);
@@ -126,21 +133,36 @@ export async function POST(request: Request, { params }: RouteParams) {
         content.students.push(student);
       }
 
-      const kindColumns = content.columns.filter((c) => c.kind === body.kind);
-      let column = kindColumns.find((c) => student!.marks[c.id] === undefined);
-      if (!column) {
-        column = {
-          id: newMarkId(),
-          kind: body.kind,
-          label: nextColumnLabel(body.kind, kindColumns.length),
-        };
-        content.columns.push(column);
+      let column;
+      if (body.kind === "devoir") {
+        const devoirs = content.columns.filter((c) => c.kind === "devoir");
+        column =
+          devoirs.find((c) => student!.marks[c.id] === undefined) ??
+          (() => {
+            const col = {
+              id: newMarkId(),
+              kind: "devoir" as const,
+              label: nextColumnLabel("devoir", devoirs.length),
+            };
+            content.columns.push(col);
+            return col;
+          })();
+      } else {
+        column = content.columns.find((c) => c.kind === body.kind);
+        if (!column) {
+          column = {
+            id: newMarkId(),
+            kind: body.kind,
+            label: nextColumnLabel(body.kind, 0),
+          };
+          content.columns.push(column);
+        }
       }
       student.marks[column.id] = body.score;
 
       const updated = await repo.updateGradebook(user.id, id, { content });
       if (!updated) return fail("دفتر التنقيط غير موجود.", "NOT_FOUND", 404);
-      return ok({ gradebook: updated, columnLabel: column.label, isNewStudent: true });
+      return ok({ gradebook: updated, columnLabel: column.label });
     } catch (error) {
       if (missingTable(error)) return tableMissingResponse();
       throw error;

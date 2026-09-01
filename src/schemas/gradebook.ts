@@ -1,23 +1,39 @@
 import { z } from "zod";
 
 /* ============================================================
- * دفتر التنقيط — نقاط الفروض والتقويم المستمر لكل قسم/فصل
- * بنية ورقية بسيطة: تلاميذ (صفوف) × أعمدة (تقويم مستمر/فروض)
+ * دفتر التنقيط — وفق الوثيقة الوزارية 2025-2026 (نفس بنية Nibras_dz)
+ * الانضباط والمواظبة /10 + إنجاز الأنشطة /10 = التقويم المستمر /20
+ * (محسوبة تلقائيًا) + الفرض الكتابي /20 + التقويم التحصيلي
+ * (الاختبار الفصلي) /20 + ملاحظات نوعية لدفتر المراسلة.
+ * المعدلات الفصلية والسنوية تُحسب في الرقمنة الرسمية — الدفتر حيادي.
  * ============================================================ */
 
 /** نوع العمود في الدفتر */
-export const markKindSchema = z.enum(["continu", "devoir"]);
+export const markKindSchema = z.enum(["attendance", "activity", "devoir", "assessment"]);
 export type MarkKind = z.infer<typeof markKindSchema>;
 
 export const MARK_KIND_LABELS: Record<MarkKind, string> = {
-  continu: "التقويم المستمر",
+  attendance: "الانضباط والمواظبة",
+  activity: "إنجاز الأنشطة",
   devoir: "الفرض",
+  assessment: "الاختبار الفصلي",
 };
+
+/** سلم التنقيط لكل صنف: انضباط/أنشطة من 10 والباقي من 20 */
+export const MARK_KIND_MAX: Record<MarkKind, number> = {
+  attendance: 10,
+  activity: 10,
+  devoir: 20,
+  assessment: 20,
+};
+
+/** الأصناف القابلة للتكرار (الباقي عمود واحد رسمي لكل فصل) */
+export const REPEATABLE_KINDS: MarkKind[] = ["devoir"];
 
 export const markColumnSchema = z.object({
   id: z.string().min(1),
   kind: markKindSchema,
-  /** عنوان العمود: «الفرض الأول»، «التقويم المستمر 2»… */
+  /** عنوان العمود: «الفرض الكتابي»، «فرض 2»… */
   label: z.string().min(1),
   /** تاريخ العمود (اختياري — يظهر في الطباعة) */
   date: z.string().optional(),
@@ -27,8 +43,10 @@ export type MarkColumn = z.infer<typeof markColumnSchema>;
 export const studentRowSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
-  /** معرّف العمود ← العلامة من 20 (غياب المفتاح = لا نقطة بعد) */
+  /** معرّف العمود ← العلامة (غياب المفتاح = لا نقطة بعد) */
   marks: z.record(z.string(), z.coerce.number().min(0).max(20)).default({}),
+  /** ملاحظة نوعية (دفتر المراسلة) */
+  note: z.string().max(300).optional(),
 });
 export type StudentRow = z.infer<typeof studentRowSchema>;
 
@@ -69,41 +87,26 @@ export function schoolYear(date = new Date()): string {
 
 /* --- أدوات مساعدة --- */
 
-const ORDINALS = [
-  "الأول",
-  "الثاني",
-  "الثالث",
-  "الرابع",
-  "الخامس",
-  "السادس",
-  "السابع",
-  "الثامن",
-  "التاسع",
-  "العاشر",
-];
-
-function ordinal(n: number): string {
-  return ORDINALS[n - 1] ?? String(n);
-}
-
 /** معرّف قصير للأعمدة والصفوف */
 export function newMarkId(): string {
   return `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
-/** عنوان عمود جديد حسب صنفه وعدد أعمدة نفس الصنف قبله */
+/** عنوان عمود فرض جديد حسب عدد الفروض قبله */
 export function nextColumnLabel(kind: MarkKind, countOfKind: number): string {
-  const n = countOfKind + 1;
-  if (kind === "devoir") return `الفرض ${ordinal(n)}`;
-  return n === 1 ? "التقويم المستمر" : `التقويم المستمر ${n}`;
+  if (kind === "devoir") return countOfKind === 0 ? "الفرض الكتابي" : `فرض ${countOfKind + 1}`;
+  if (kind === "assessment") return "الاختبار الفصلي";
+  if (kind === "attendance") return "الانضباط والمواظبة";
+  return countOfKind === 0 ? "إنجاز الأنشطة" : `إنجاز الأنشطة ${countOfKind + 1}`;
 }
 
-/** أعمدة البداية عند إنشاء قسم جديد: تقويم مستمر + فرضان */
+/** الأعمدة الرسمية عند إنشاء قسم جديد (فرض واحد في الفصل — وفق الوثيقة) */
 export function defaultColumns(): MarkColumn[] {
   return [
-    { id: newMarkId(), kind: "continu", label: "التقويم المستمر" },
-    { id: newMarkId(), kind: "devoir", label: "الفرض الأول" },
-    { id: newMarkId(), kind: "devoir", label: "الفرض الثاني" },
+    { id: newMarkId(), kind: "attendance", label: "الانضباط والمواظبة" },
+    { id: newMarkId(), kind: "activity", label: "إنجاز الأنشطة" },
+    { id: newMarkId(), kind: "devoir", label: "الفرض الكتابي" },
+    { id: newMarkId(), kind: "assessment", label: "الاختبار الفصلي" },
   ];
 }
 
@@ -111,38 +114,28 @@ export function round2(x: number): number {
   return Math.round(x * 100) / 100;
 }
 
-export interface StudentAverages {
-  /** معدل نقاط التقويم المستمر (أو null إن لا نقطة) */
-  continuAvg: number | null;
-  /** معدل نقاط الفروض (أو null) */
-  devoirAvg: number | null;
-  /** المعدل الفصلي = (معدل الفروض + معدل التقويم المستمر) ÷ 2 */
-  overall: number | null;
-}
+const quarter = (x: number) => Math.round(x * 4) / 4;
 
-/** حساب معدلات تلميذ من نقاطه — الفروض والتقويم المستمر فقط */
-export function studentAverages(student: StudentRow, columns: MarkColumn[]): StudentAverages {
-  const avg = (kind: MarkKind): number | null => {
+/** التقويم المستمر /20 = الانضباط والمواظبة /10 + إنجاز الأنشطة /10 */
+export function continuousScore(student: StudentRow, columns: MarkColumn[]): number | null {
+  const sum = (kind: MarkKind): number | null => {
     const vals = columns
       .filter((c) => c.kind === kind)
       .map((c) => student.marks[c.id])
       .filter((v): v is number => typeof v === "number" && !Number.isNaN(v));
     if (vals.length === 0) return null;
-    return round2(vals.reduce((a, b) => a + b, 0) / vals.length);
+    return Math.min(MARK_KIND_MAX[kind], vals.reduce((a, b) => a + b, 0));
   };
-  const continuAvg = avg("continu");
-  const devoirAvg = avg("devoir");
-  const overall =
-    continuAvg !== null && devoirAvg !== null
-      ? round2((continuAvg + devoirAvg) / 2)
-      : continuAvg ?? devoirAvg;
-  return { continuAvg, devoirAvg, overall };
+  const attendance = sum("attendance");
+  const activity = sum("activity");
+  if (attendance === null && activity === null) return null;
+  return round2(Math.min(20, (attendance ?? 0) + (activity ?? 0)));
 }
 
-/** تحويل علامة من أي سلم إلى /20 (لتغذية الدفتر من مساعد التصحيح) */
-export function toScale20(score: number, maxPoints: number): number {
+/** تحويل علامة من أي سلم إلى السلم المطلوب (لتغذية الدفتر من مساعد التصحيح) */
+export function toScale(score: number, maxPoints: number, targetMax = 20): number {
   if (!Number.isFinite(score) || !Number.isFinite(maxPoints) || maxPoints <= 0) return 0;
-  return Math.round((Math.max(0, score) / maxPoints) * 20 * 4) / 4;
+  return quarter(Math.min(targetMax, (Math.max(0, score) / maxPoints) * targetMax));
 }
 
 /** تنظيف قائمة أسماء ملصوقة: سطر لكل تلميذ مع إزالة الترقيم */
@@ -151,4 +144,98 @@ export function parseRoster(text: string): string[] {
     .split(/\r?\n/)
     .map((line) => line.trim().replace(/^\d+\s*[\.\-\)]\s*/, "").trim())
     .filter((line) => line.length > 0);
+}
+
+/* --- توحيد محتوى قديم (نسخة «continu» الأولى) --- */
+
+const lenientColumnSchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  label: z.string().default(""),
+  date: z.string().optional(),
+});
+
+const lenientContentSchema = z.object({
+  columns: z.array(lenientColumnSchema).default([]),
+  students: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        marks: z.record(z.string(), z.coerce.number()).default({}),
+        note: z.string().optional(),
+      }),
+    )
+    .default([]),
+});
+
+/**
+ * توحيد أي محتوى مخزّن إلى البنية الرسمية:
+ * - عمود «continu» قديم /20 يُقسم نصفين: انضباط/10 + أنشطة/10 (المجموع محفوظ)
+ * - أي صنف آخر غير معروف يُعامل فرضًا كتابيًا
+ * - تُستكمل الأعمدة الرسمية الناقصة
+ */
+export function normalizeGradebookContent(raw: unknown): GradebookContent {
+  const parsed = lenientContentSchema.safeParse(raw ?? {});
+  if (!parsed.success) return { columns: defaultColumns(), students: [] };
+  const data = parsed.data;
+
+  const columns: MarkColumn[] = [];
+  /** oldId → عمود الأنشطة المقابل (لتقسيم نقاط continu القديمة) */
+  const splitMap = new Map<string, string>();
+
+  for (const col of data.columns) {
+    if (col.kind === "continu") {
+      const activityId = newMarkId();
+      splitMap.set(col.id, activityId);
+      columns.push({
+        id: col.id,
+        kind: "attendance",
+        label: "الانضباط والمواظبة",
+        date: col.date,
+      });
+      columns.push({ id: activityId, kind: "activity", label: "إنجاز الأنشطة" });
+    } else if (["attendance", "activity", "devoir", "assessment"].includes(col.kind)) {
+      columns.push({
+        id: col.id,
+        kind: col.kind as MarkKind,
+        label: col.label || MARK_KIND_LABELS[col.kind as MarkKind],
+        date: col.date,
+      });
+    } else {
+      // «exam»/«integration» وأي صنف قديم آخر ← فرض
+      columns.push({ id: col.id, kind: "devoir", label: col.label || "الفرض الكتابي", date: col.date });
+    }
+  }
+
+  /* استكمال الأعمدة الرسمية الناقصة بالترتيب الرسمي */
+  const has = (kind: MarkKind) => columns.some((c) => c.kind === kind);
+  if (!has("attendance")) {
+    columns.unshift({ id: newMarkId(), kind: "attendance", label: "الانضباط والمواظبة" });
+  }
+  if (!has("activity")) {
+    const idx = columns.findIndex((c) => c.kind === "attendance");
+    columns.splice(idx + 1, 0, { id: newMarkId(), kind: "activity", label: "إنجاز الأنشطة" });
+  }
+  if (!has("devoir")) {
+    columns.push({ id: newMarkId(), kind: "devoir", label: "الفرض الكتابي" });
+  }
+  if (!has("assessment")) {
+    columns.push({ id: newMarkId(), kind: "assessment", label: "الاختبار الفصلي" });
+  }
+
+  const students: StudentRow[] = data.students.map((s) => {
+    const marks = { ...s.marks };
+    for (const [oldId, activityId] of splitMap) {
+      const m = marks[oldId];
+      if (typeof m === "number") {
+        const attendance = Math.min(10, quarter(m / 2));
+        marks[oldId] = attendance;
+        marks[activityId] = Math.min(10, quarter(m - attendance));
+      }
+    }
+    return { id: s.id, name: s.name, marks, note: s.note };
+  });
+
+  return { columns, students };
 }

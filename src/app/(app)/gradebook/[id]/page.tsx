@@ -29,19 +29,21 @@ import {
   gradebookLevels,
   LEVEL_LABELS,
   SEMESTER_LABELS,
+  MARK_KIND_MAX,
   newMarkId,
   nextColumnLabel,
   parseRoster,
   round2,
-  studentAverages,
+  continuousScore,
   type GradebookContent,
-  type MarkKind,
+  type MarkColumn,
 } from "@/schemas/gradebook";
 
 /* ============================================================
- * دفتر التنقيط — شبكة النقاط لقسم واحد
- * أعمدة التقويم المستمر + أعمدة الفروض + المعدلات
- * حفظ تلقائي مؤجّل + طباعة ورقة رسمية
+ * دفتر التنقيط — شبكة القسم وفق الوثيقة الوزارية 2025-2026:
+ * انضباط/10 + أنشطة/10 = التقويم المستمر /20 (محسوبة تلقائيًا)
+ * + الفروض /20 + الاختبار الفصلي /20 + ملاحظات نوعية.
+ * حفظ تلقائي مؤجّل + طباعة ورقة رسمية حيادية.
  * ============================================================ */
 
 interface GradebookDto {
@@ -59,23 +61,26 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 /* ── خانة نقطة: مسودة نصية أثناء الكتابة، تثبيت عند الخروج ── */
 function MarkCell({
   value,
+  max,
   tone,
   onCommit,
 }: {
   value: number | undefined;
-  tone: "continu" | "devoir";
+  max: number;
+  tone: "continuous" | "devoir" | "exam";
   onCommit: (v: number | null) => void;
 }) {
   const [draft, setDraft] = React.useState<string | null>(null);
   const shown = draft !== null ? draft : value === undefined ? "" : String(value);
+  const step = max === 10 ? 0.25 : 0.25;
   return (
     <input
       type="number"
       inputMode="decimal"
       min={0}
-      max={20}
-      step={0.25}
-      title="نقطة من 20"
+      max={max}
+      step={step}
+      title={`نقطة من ${max}`}
       value={shown}
       onChange={(e) => setDraft(e.target.value)}
       onFocus={(e) => e.currentTarget.select()}
@@ -86,7 +91,7 @@ function MarkCell({
           onCommit(null);
         } else {
           const n = Number(t);
-          if (!Number.isNaN(n)) onCommit(Math.min(20, Math.max(0, Math.round(n * 4) / 4)));
+          if (!Number.isNaN(n)) onCommit(Math.min(max, Math.max(0, Math.round(n * 4) / 4)));
         }
         setDraft(null);
       }}
@@ -96,9 +101,11 @@ function MarkCell({
       className={`h-9 w-14 rounded-lg border text-center text-sm font-bold outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-200 ${
         value === undefined
           ? "border-transparent bg-transparent text-ink-300 hover:border-sand-300 hover:bg-sand-50"
-          : tone === "continu"
+          : tone === "continuous"
             ? "border-sand-300 bg-white text-ink-900"
-            : "border-amber-200 bg-amber-50/60 text-ink-900"
+            : tone === "devoir"
+              ? "border-amber-200 bg-amber-50/60 text-ink-900"
+              : "border-violet-200 bg-violet-50/60 text-ink-900"
       }`}
     />
   );
@@ -209,6 +216,13 @@ export default function GradebookPage() {
     }));
   }
 
+  function setNote(studentId: string, note: string) {
+    updateContent((c) => ({
+      ...c,
+      students: c.students.map((s) => (s.id === studentId ? { ...s, note: note.slice(0, 300) } : s)),
+    }));
+  }
+
   function addStudent(name: string): boolean {
     const clean = name.trim().replace(/\s+/g, " ");
     if (!clean) return false;
@@ -260,13 +274,14 @@ export default function GradebookPage() {
     }));
   }
 
-  function addColumn(kind: MarkKind) {
+  /** الفروض وحدها قابلة للتكرار — الأعمدة الرسمية الأخرى عمود واحد */
+  function addDevoirColumn() {
     updateContent((c) => {
-      const count = c.columns.filter((col) => col.kind === kind).length;
+      const count = c.columns.filter((col) => col.kind === "devoir").length;
       if (count >= 12) return c;
       return {
         ...c,
-        columns: [...c.columns, { id: newMarkId(), kind, label: nextColumnLabel(kind, count) }],
+        columns: [...c.columns, { id: newMarkId(), kind: "devoir", label: nextColumnLabel("devoir", count) }],
       };
     });
   }
@@ -308,28 +323,23 @@ export default function GradebookPage() {
   }
 
   /* ── الحسابات ── */
-  const continu = content.columns.filter((c) => c.kind === "continu");
-  const devoirs = content.columns.filter((c) => c.kind === "devoir");
-  const rows = content.students.map((s) => ({ student: s, avg: studentAverages(s, content.columns) }));
+  const attendanceCols = content.columns.filter((c) => c.kind === "attendance");
+  const activityCols = content.columns.filter((c) => c.kind === "activity");
+  const devoirCols = content.columns.filter((c) => c.kind === "devoir");
+  const examCols = content.columns.filter((c) => c.kind === "assessment");
   const colAvg = (colId: string) => {
     const vals = content.students
       .map((s) => s.marks[colId])
       .filter((v): v is number => typeof v === "number");
     return vals.length > 0 ? round2(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
   };
-  const classAvg = (pick: (r: (typeof rows)[number]) => number | null) => {
-    const vals = rows.map(pick).filter((v): v is number => v !== null);
+  const continuousAvg = () => {
+    const vals = content.students
+      .map((s) => continuousScore(s, content.columns))
+      .filter((v): v is number => v !== null);
     return vals.length > 0 ? round2(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
   };
   const fmt = (v: number | null) => (v === null ? "—" : String(v));
-  const markColor = (v: number | null) =>
-    v === null
-      ? "text-ink-400"
-      : v >= 15
-        ? "text-emerald-700"
-        : v >= 10
-          ? "text-ink-900"
-          : "text-red-600";
 
   /* ═══ العرض ═══ */
   if (status === "loading") {
@@ -388,8 +398,6 @@ export default function GradebookPage() {
     );
   }
 
-  const totalCols = 2 + continu.length + devoirs.length + 3;
-
   return (
     <div className="space-y-4">
       {/* الترويسة + أدوات */}
@@ -433,7 +441,7 @@ export default function GradebookPage() {
             </span>
             <Button variant="outline" size="sm" onClick={printSheet}>
               <Printer className="size-3.5" aria-hidden />
-              طباعة الورقة الرسمية
+              طباعة الدفتر
             </Button>
             <button
               type="button"
@@ -445,6 +453,12 @@ export default function GradebookPage() {
             </button>
           </div>
         </div>
+
+        <p className="mt-3 max-w-4xl text-xs leading-relaxed text-ink-600">
+          علامة التقويم المستمر <b>/20 = الانضباط والمواظبة /10 + إنجاز الأنشطة /10</b> وتُحسب
+          تلقائيًا، مع <b>الفرض الكتابي /20</b> و<b>التقويم التحصيلي (الاختبار الفصلي) /20</b> —
+          المعدلات الفصلية والسنوية تُحسب في الرقمنة الرسمية.
+        </p>
 
         {/* بيانات القسم */}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -522,17 +536,11 @@ export default function GradebookPage() {
               </div>
             </div>
             <div>
-              <Label>أعمدة الدفتر</Label>
-              <div className="flex gap-2">
-                <Button size="sm" variant="outline" onClick={() => addColumn("continu")}>
-                  <Plus className="size-3.5" aria-hidden />
-                  تقويم مستمر
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => addColumn("devoir")}>
-                  <Plus className="size-3.5" aria-hidden />
-                  فرض
-                </Button>
-              </div>
+              <Label>أعمدة الفروض</Label>
+              <Button size="sm" variant="outline" onClick={addDevoirColumn}>
+                <Plus className="size-3.5" aria-hidden />
+                فرض إضافي
+              </Button>
             </div>
           </div>
 
@@ -567,151 +575,180 @@ export default function GradebookPage() {
               {meta.className || "القسم"} — {content.students.length} تلميذ
             </h2>
             <p className="text-[11px] font-bold text-ink-500">
-              المعدل الفصلي = (معدل الفروض + معدل التقويم المستمر) ÷ 2
+              التقويم المستمر /20 = الانضباط والمواظبة /10 + إنجاز الأنشطة /10
             </p>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-sm">
+            <table className="w-full min-w-[760px] border-collapse text-sm">
               <thead>
                 <tr className="border-b-2 border-gray-300 text-[10px]">
                   <th rowSpan={2} className="w-10 p-2 text-center font-black text-ink-500">الرقم</th>
-                  <th rowSpan={2} className="min-w-40 p-2 text-start font-black">اللقب والاسم</th>
+                  <th rowSpan={2} className="min-w-40 p-2 text-start font-black">الاسم واللقب</th>
                   <th
-                    colSpan={Math.max(1, continu.length)}
+                    colSpan={Math.max(1, attendanceCols.length)}
                     className="border-b border-brand-200 p-2 text-center font-black text-brand-800"
                   >
-                    التقويم المستمر
+                    الانضباط والمواظبة /10
                   </th>
                   <th
-                    colSpan={Math.max(1, devoirs.length)}
+                    colSpan={Math.max(1, activityCols.length)}
+                    className="border-b border-brand-200 p-2 text-center font-black text-brand-800"
+                  >
+                    إنجاز الأنشطة /10
+                  </th>
+                  <th rowSpan={2} className="bg-brand-50 p-2 text-center font-black text-brand-900">
+                    التقويم المستمر /20
+                  </th>
+                  <th
+                    colSpan={Math.max(1, devoirCols.length)}
                     className="border-b border-amber-300 p-2 text-center font-black text-amber-800"
                   >
-                    الفروض
+                    الفروض /20
                   </th>
-                  <th rowSpan={2} className="p-2 text-center font-black text-ink-600">م. التقويم</th>
-                  <th rowSpan={2} className="p-2 text-center font-black text-ink-600">م. الفروض</th>
-                  <th rowSpan={2} className="bg-amber-50 p-2 text-center font-black text-ink-900">المعدل</th>
+                  <th
+                    colSpan={Math.max(1, examCols.length)}
+                    className="border-b border-violet-300 p-2 text-center font-black text-violet-800"
+                  >
+                    التقويم التحصيلي /20
+                  </th>
+                  <th rowSpan={2} className="min-w-28 p-2 text-center font-black text-ink-600">
+                    ملاحظات نوعية
+                  </th>
                 </tr>
                 <tr className="border-b-2 border-gray-300 text-[10px]">
-                  {(continu.length > 0 ? continu : [null]).map((c, i) => (
-                    <ColumnHead
-                      key={c?.id ?? `c-empty-${i}`}
-                      label={c?.label ?? "—"}
-                      onRename={c ? (l) => renameColumn(c.id, l) : undefined}
-                      onRemove={c ? () => removeColumn(c.id, c.label) : undefined}
-                      tone="continu"
-                    />
-                  ))}
-                  {(devoirs.length > 0 ? devoirs : [null]).map((c, i) => (
-                    <ColumnHead
-                      key={c?.id ?? `d-empty-${i}`}
-                      label={c?.label ?? "—"}
-                      onRename={c ? (l) => renameColumn(c.id, l) : undefined}
-                      onRemove={c ? () => removeColumn(c.id, c.label) : undefined}
-                      tone="devoir"
-                    />
-                  ))}
+                  {renderColumnHeads(attendanceCols, "continuous")}
+                  {renderColumnHeads(activityCols, "continuous")}
+                  {renderColumnHeads(devoirCols, "devoir")}
+                  {renderColumnHeads(examCols, "exam")}
                 </tr>
               </thead>
               <tbody>
                 {content.students.length === 0 ? (
                   <tr>
-                    <td colSpan={totalCols} className="p-8 text-center text-sm text-ink-400">
+                    <td colSpan={4 + content.columns.length} className="p-8 text-center text-sm text-ink-400">
                       لا تلاميذ بعد — أضفهم فرادى أو الصق القائمة كاملة من الأعلى
                     </td>
                   </tr>
                 ) : (
-                  rows.map(({ student, avg }, i) => (
-                    <tr key={student.id} className="border-b border-gray-100 hover:bg-sand-50/60">
-                      <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
-                      <td className="p-1">
-                        <div className="flex items-center gap-1">
-                          <input
-                            value={student.name}
-                            onChange={(e) => renameStudent(student.id, e.target.value)}
-                            className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm font-bold text-ink-900 outline-none hover:border-sand-300 focus:border-brand-500 focus:bg-white"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => removeStudent(student.id, student.name)}
-                            className="rounded-md p-1 text-ink-300 hover:bg-red-50 hover:text-red-500"
-                            title="حذف التلميذ"
+                  content.students.map((student, i) => {
+                    const continuous = continuousScore(student, content.columns);
+                    return (
+                      <tr key={student.id} className="border-b border-gray-100 hover:bg-sand-50/60">
+                        <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
+                        <td className="p-1">
+                          <div className="flex items-center gap-1">
+                            <input
+                              value={student.name}
+                              onChange={(e) => renameStudent(student.id, e.target.value)}
+                              className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm font-bold text-ink-900 outline-none hover:border-sand-300 focus:border-brand-500 focus:bg-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeStudent(student.id, student.name)}
+                              className="rounded-md p-1 text-ink-300 hover:bg-red-50 hover:text-red-500"
+                              title="حذف التلميذ"
+                            >
+                              <X className="size-3.5" aria-hidden />
+                            </button>
+                          </div>
+                        </td>
+                        {renderMarkCells(student, attendanceCols, "continuous")}
+                        {renderMarkCells(student, activityCols, "continuous")}
+                        {/* التقويم المستمر — محسوبة */}
+                        <td className="p-1 text-center">
+                          <span
+                            className={`inline-flex h-9 min-w-14 items-center justify-center rounded-lg px-2 text-sm font-black ${
+                              continuous === null
+                                ? "bg-sand-50 text-ink-300"
+                                : "bg-brand-700 text-white"
+                            }`}
                           >
-                            <X className="size-3.5" aria-hidden />
-                          </button>
-                        </div>
-                      </td>
-                      {(continu.length > 0 ? continu : [null]).map((c, j) => (
-                        <td key={c?.id ?? `c-${j}`} className="p-1 text-center">
-                          {c ? (
-                            <MarkCell
-                              value={student.marks[c.id]}
-                              tone="continu"
-                              onCommit={(v) => setMark(student.id, c.id, v)}
-                            />
-                          ) : (
-                            <span className="text-xs text-ink-300">—</span>
-                          )}
+                            {continuous === null ? "—" : continuous}
+                          </span>
                         </td>
-                      ))}
-                      {(devoirs.length > 0 ? devoirs : [null]).map((c, j) => (
-                        <td key={c?.id ?? `d-${j}`} className="p-1 text-center">
-                          {c ? (
-                            <MarkCell
-                              value={student.marks[c.id]}
-                              tone="devoir"
-                              onCommit={(v) => setMark(student.id, c.id, v)}
-                            />
-                          ) : (
-                            <span className="text-xs text-ink-300">—</span>
-                          )}
+                        {renderMarkCells(student, devoirCols, "devoir")}
+                        {renderMarkCells(student, examCols, "exam")}
+                        <td className="p-1">
+                          <input
+                            value={student.note ?? ""}
+                            onChange={(e) => setNote(student.id, e.target.value)}
+                            placeholder="ملاحظة…"
+                            title="ملاحظة نوعية (دفتر المراسلة)"
+                            className="w-28 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-xs text-ink-700 outline-none placeholder:text-ink-300 hover:border-sand-300 focus:border-brand-500 focus:bg-white"
+                          />
                         </td>
-                      ))}
-                      <td className="p-1 text-center text-sm font-black text-ink-600">{fmt(avg.continuAvg)}</td>
-                      <td className="p-1 text-center text-sm font-black text-ink-600">{fmt(avg.devoirAvg)}</td>
-                      <td className="p-1 text-center">
-                        <span className={`inline-block min-w-12 rounded-lg bg-amber-50 px-2 py-1 text-sm font-black ${markColor(avg.overall)}`}>
-                          {fmt(avg.overall)}
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                      </tr>
+                    );
+                  })
                 )}
               </tbody>
               {content.students.length > 0 ? (
                 <tfoot>
                   <tr className="border-t-2 border-gray-300 bg-sand-50 text-xs font-black text-ink-800">
                     <td colSpan={2} className="p-2 text-start">معدل القسم</td>
-                    {(continu.length > 0 ? continu : [null]).map((c, i) => (
-                      <td key={`fc-${i}`} className="p-2 text-center">{c ? fmt(colAvg(c.id)) : "—"}</td>
+                    {attendanceCols.map((c) => (
+                      <td key={`fa-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
                     ))}
-                    {(devoirs.length > 0 ? devoirs : [null]).map((c, i) => (
-                      <td key={`fd-${i}`} className="p-2 text-center">{c ? fmt(colAvg(c.id)) : "—"}</td>
+                    {activityCols.map((c) => (
+                      <td key={`fac-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
                     ))}
-                    <td className="p-2 text-center">{fmt(classAvg((r) => r.avg.continuAvg))}</td>
-                    <td className="p-2 text-center">{fmt(classAvg((r) => r.avg.devoirAvg))}</td>
-                    <td className="bg-amber-100/70 p-2 text-center">{fmt(classAvg((r) => r.avg.overall))}</td>
+                    <td className="bg-brand-100/60 p-2 text-center text-brand-900">
+                      {fmt(continuousAvg())}
+                    </td>
+                    {devoirCols.map((c) => (
+                      <td key={`fd-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
+                    ))}
+                    {examCols.map((c) => (
+                      <td key={`fe-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
+                    ))}
+                    <td className="p-2" />
                   </tr>
                 </tfoot>
               ) : null}
             </table>
           </div>
 
-          {content.columns.length === 0 ? (
-            <p className="mt-3 text-xs text-ink-500">
-              لا أعمدة — أضف «تقويم مستمر» أو «فرض» من الأزرار أعلاه
-            </p>
-          ) : (
-            <p className="mt-3 text-[11px] leading-relaxed text-ink-500">
-              💡 اكتب النقطة داخل الخانة ثم اضغط Enter أو انقر خارجها — تُحفظ تلقائيًا.
-              يمكنك تعديل عنوان أي عمود بالنقر عليه، وحذفه بعلامة ×.
-            </p>
-          )}
+          <p className="mt-3 text-[11px] leading-relaxed text-ink-500">
+            💡 اكتب النقطة داخل الخانة ثم اضغط Enter أو انقر خارجها — تُحفظ تلقائيًا،
+            وعمود التقويم المستمر يُحسب فورًا. يمكنك تعديل عنوان عمود الفرض بالنقر عليه،
+            وحذفه بعلامة ×. الملاحظات النوعية تظهر في الطباعة لدفتر المراسلة.
+          </p>
         </CardContent>
       </Card>
     </div>
   );
+
+  /* ── رؤوس الأعمدة (عنوان قابل للتعديل + حذف للأعمدة الإضافية فقط) ── */
+  function renderColumnHeads(cols: MarkColumn[], tone: "continuous" | "devoir" | "exam") {
+    return cols.map((c) => (
+      <ColumnHead
+        key={c.id}
+        label={c.label}
+        tone={tone}
+        onRename={(l) => renameColumn(c.id, l)}
+        onRemove={c.kind === "devoir" ? () => removeColumn(c.id, c.label) : undefined}
+      />
+    ));
+  }
+
+  /* ── خانات النقاط ── */
+  function renderMarkCells(
+    student: GradebookContent["students"][number],
+    cols: MarkColumn[],
+    tone: "continuous" | "devoir" | "exam",
+  ) {
+    return cols.map((c) => (
+      <td key={c.id} className="p-1 text-center">
+        <MarkCell
+          value={student.marks[c.id]}
+          max={MARK_KIND_MAX[c.kind]}
+          tone={tone}
+          onCommit={(v) => setMark(student.id, c.id, v)}
+        />
+      </td>
+    ));
+  }
 }
 
 /* ── رأس عمود: عنوان قابل للتعديل + حذف ── */
@@ -722,7 +759,7 @@ function ColumnHead({
   onRemove,
 }: {
   label: string;
-  tone: "continu" | "devoir";
+  tone: "continuous" | "devoir" | "exam";
   onRename?: (label: string) => void;
   onRemove?: () => void;
 }) {
@@ -743,7 +780,7 @@ function ColumnHead({
             if (e.key === "Enter") e.currentTarget.blur();
           }}
           className={`min-w-16 max-w-32 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-center text-[10px] font-black outline-none hover:border-sand-300 focus:border-brand-500 focus:bg-white ${
-            tone === "continu" ? "text-brand-800" : "text-amber-800"
+            tone === "continuous" ? "text-brand-800" : tone === "devoir" ? "text-amber-800" : "text-violet-800"
           } ${onRename ? "" : "cursor-default"}`}
           title={onRename ? "عدّل عنوان العمود" : undefined}
         />

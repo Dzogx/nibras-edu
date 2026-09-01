@@ -3,7 +3,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { PrintTrigger } from "@/components/export/print-trigger";
 import { GradebookPrintSheet } from "@/components/export/gradebook-print-sheet";
-import { gradebookContentSchema } from "@/schemas/gradebook";
+import { normalizeGradebookContent } from "@/schemas/gradebook";
 
 import { Amiri } from "next/font/google";
 
@@ -30,8 +30,8 @@ export default async function PrintGradebookPage({
   const record = await repo.getGradebook(user.id, id).catch(() => null);
   if (!record) notFound();
 
-  const parsed = gradebookContentSchema.safeParse(record.content ?? {});
-  const content = parsed.success ? parsed.data : { columns: [], students: [] };
+  const parsed = normalizeGradebookContent(record.content ?? {});
+  const content = parsed;
 
   return (
     <div

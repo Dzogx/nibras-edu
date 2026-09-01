@@ -20,7 +20,7 @@ import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import type { CorrectionRecord } from "@/prompts/correction";
-import { toScale20, type MarkKind } from "@/schemas/gradebook";
+import { toScale, MARK_KIND_MAX, type MarkKind } from "@/schemas/gradebook";
 
 /* ============================================================
  * مساعد التصحيح + ذاكرة القسم
@@ -161,20 +161,25 @@ export default function CorrectPage() {
   /* ═══ تسجيل النقطة في دفتر التنقيط ═══ */
   const selectedAssessment = assessments.find((a) => a.id === assessmentId);
   const effectiveMarkKind: MarkKind =
-    markKindOverride ?? (selectedAssessment?.kind === "exam" ? "devoir" : "continu");
+    markKindOverride ?? (selectedAssessment?.kind === "exam" ? "devoir" : "activity");
+  const markTargetMax = MARK_KIND_MAX[effectiveMarkKind];
 
   async function recordToGradebook() {
     if (!result || !gbId) return;
     setSavingMark(true);
     try {
-      const score = toScale20((result.result.totalScore as number) ?? 0, result.maxPoints || 20);
+      const score = toScale(
+        (result.result.totalScore as number) ?? 0,
+        result.maxPoints || 20,
+        markTargetMax,
+      );
       const res = await api<{ columnLabel: string }>(`/api/gradebooks/${gbId}`, {
         method: "POST",
         body: JSON.stringify({ studentName: result.studentName, kind: effectiveMarkKind, score }),
       });
       push({
         tone: "success",
-        title: `سُجّلت ${score}/20 في دفتر التنقيط ✓`,
+        title: `سُجّلت ${score}/${markTargetMax} في دفتر التنقيط ✓`,
         description: `${result.studentName} — عمود «${res.columnLabel}»`,
       });
     } catch (e) {
@@ -373,11 +378,12 @@ export default function CorrectPage() {
                     <Select
                       value={effectiveMarkKind}
                       onChange={(e) => setMarkKindOverride(e.target.value as MarkKind)}
-                      className="!w-36"
+                      className="!w-40"
                       title="نوع النقطة"
                     >
-                      <option value="devoir">نقطة فرض</option>
-                      <option value="continu">تقويم مستمر</option>
+                      <option value="devoir">نقطة فرض /20</option>
+                      <option value="assessment">الاختبار الفصلي /20</option>
+                      <option value="activity">إنجاز الأنشطة /10</option>
                     </Select>
                     <Button
                       size="sm"
@@ -386,8 +392,12 @@ export default function CorrectPage() {
                       disabled={savingMark}
                     >
                       تسجيل (
-                      {toScale20((result.result.totalScore as number) ?? 0, result.maxPoints || 20)}
-                      /20)
+                      {toScale(
+                        (result.result.totalScore as number) ?? 0,
+                        result.maxPoints || 20,
+                        markTargetMax,
+                      )}
+                      /{markTargetMax})
                     </Button>
                   </>
                 ) : (

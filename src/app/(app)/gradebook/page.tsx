@@ -24,7 +24,6 @@ import {
   gradebookLevels,
   LEVEL_LABELS,
   SEMESTER_LABELS,
-  studentAverages,
   type GradebookContent,
 } from "@/schemas/gradebook";
 
@@ -134,9 +133,10 @@ export default function GradebookListPage() {
           دفتر التنقيط
         </h1>
         <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-600">
-          دفترك الورقي في نسخة رقمية بسيطة: لكل قسم وفصل أعمدة <b>التقويم المستمر</b> وأعمدة
-          <b> الفروض</b>، ويُحسب <b>المعدل الفصلي = (معدل الفروض + معدل التقويم المستمر) ÷ 2</b>.
-          سجّل النقاط يدويًا أو تلقائيًا من «مساعد التصحيح»، ثم اطبع الورقة الرسمية.
+          دفترك الورقي في نسخة رقمية وفق <b>الوثيقة الوزارية 2025-2026</b>: لكل قسم وفصل —
+          <b> الانضباط والمواظبة /10</b> + <b>إنجاز الأنشطة /10</b> = <b>التقويم المستمر /20</b>
+          (محسوبة تلقائيًا)، مع <b>الفرض الكتابي /20</b> و<b>التقويم التحصيلي (الاختبار الفصلي)
+          /20</b> وملاحظات نوعية. سجّل النقاط يدويًا أو من «مساعد التصحيح»، ثم اطبع الورقة الرسمية.
         </p>
       </div>
 
@@ -239,13 +239,6 @@ export default function GradebookListPage() {
             const withMarks = gb.content.students.filter((s) =>
               Object.keys(s.marks ?? {}).length > 0,
             );
-            const overall = gb.content.students
-              .map((s) => studentAverages(s, gb.content.columns ?? []).overall)
-              .filter((v): v is number => v !== null);
-            const classAvg =
-              overall.length > 0
-                ? Math.round((overall.reduce((a, b) => a + b, 0) / overall.length) * 100) / 100
-                : null;
             return (
               <Card key={gb.id} className="transition-shadow hover:shadow-soft">
                 <CardContent className="p-4">
@@ -260,13 +253,9 @@ export default function GradebookListPage() {
                       </p>
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         <Badge tone="sand">{gb.content.students?.length ?? 0} تلميذ</Badge>
-                        <Badge tone="sand">{gb.content.columns?.length ?? 0} عمود</Badge>
                         {withMarks.length > 0 ? (
-                          <Badge tone="default">
-                            {withMarks.length} لهم نقاط
-                          </Badge>
+                          <Badge tone="default">{withMarks.length} لهم نقاط</Badge>
                         ) : null}
-                        {classAvg !== null ? <Badge tone="amber">معدل القسم {classAvg}</Badge> : null}
                       </div>
                       <p className="mt-2 flex items-center gap-1 text-[11px] text-brand-700">
                         افتح الدفتر

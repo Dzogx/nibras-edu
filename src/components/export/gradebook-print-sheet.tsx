@@ -2,15 +2,17 @@ import {
   LEVEL_LABELS,
   SEMESTER_LABELS,
   schoolYear,
-  studentAverages,
-  round2,
+  continuousScore,
   type MarkColumn,
   type StudentRow,
 } from "@/schemas/gradebook";
 
 /* ============================================================
- * ورقة طباعة دفتر التنقيط — A4 أفقي، خط أميري، إطار رسمي بسيط
- * نقاط الفروض والتقويم المستمر + المعدلات + توقيعان
+ * ورقة طباعة دفتر التنقيط — A4 أفقي، خط أميري، وثيقة حيادية.
+ * البنية وفق الوثيقة الوزارية 2025-2026 (نفس مخارج Nibras_dz):
+ * انضباط/10 + أنشطة/10 = تقويم مستمر /20 (محسوبة تلقائيًا)
+ * + الفروض /20 + الاختبار الفصلي /20 + ملاحظات نوعية.
+ * لا معدلات فصلية هنا — الرقمنة الرسمية مسؤولة عنها.
  * ============================================================ */
 
 interface Props {
@@ -22,121 +24,124 @@ interface Props {
 }
 
 export function GradebookPrintSheet({ className, level, semester, columns, students }: Props) {
-  const continu = columns.filter((c) => c.kind === "continu");
+  const attendance = columns.filter((c) => c.kind === "attendance");
+  const activities = columns.filter((c) => c.kind === "activity");
   const devoirs = columns.filter((c) => c.kind === "devoir");
+  const exams = columns.filter((c) => c.kind === "assessment");
+  const markCols = [...attendance, ...activities, ...devoirs, ...exams];
   const year = schoolYear();
-
-  const rows = students.map((s) => ({ student: s, avg: studentAverages(s, columns) }));
-  const classAvg = (pick: (r: (typeof rows)[number]) => number | null) => {
-    const vals = rows.map(pick).filter((v): v is number => v !== null);
-    return vals.length > 0 ? round2(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-  };
-  const colAvg = (colId: string) => {
-    const vals = students
-      .map((s) => s.marks[colId])
-      .filter((v): v is number => typeof v === "number");
-    return vals.length > 0 ? round2(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
-  };
-  const fmt = (v: number | null | undefined) => (v === null || v === undefined ? "—" : String(v));
+  const SUBJECT = "التاريخ والجغرافيا والتربية المدنية";
 
   const cell = "border border-black/70 px-1 py-[3px] text-center";
   const head = `${cell} bg-black/[0.04] font-bold`;
+  const fmtMark = (v: number | undefined) => (v === undefined ? "" : String(v));
+  const emptyColSpan = 3 + markCols.length; // رقم + اسم + تقويم مستمر + ملاحظات + الأعمدة
 
   return (
     <div className="text-[11px] leading-snug text-black">
-      {/* الترويسة الإدارية */}
-      <div className="mb-3 text-center">
-        <p className="text-[13px] font-bold">الجمهورية الجزائرية الديمقراطية الشعبية</p>
-        <p className="text-[12px] font-bold">وزارة التربية الوطنية</p>
-        <p className="mt-1 text-[11px]">متوسطة: ..........................................</p>
-      </div>
-
-      <div className="mb-2 flex items-end justify-between gap-4 border-b-2 border-black/70 pb-2">
-        <p className="text-[13px] font-bold">دفتر التنقيط</p>
-        <p className="text-[11px] font-bold">المادة: التاريخ والجغرافيا والتربية المدنية</p>
-      </div>
-
-      <div className="mb-3 grid grid-cols-4 gap-2 text-center text-[10.5px] font-bold">
-        <p>المستوى: {LEVEL_LABELS[level] ?? level}</p>
-        <p>القسم: {className || "....."}</p>
-        <p>{SEMESTER_LABELS[semester] ?? `الفصل ${semester}`}</p>
-        <p>السنة الدراسية: {year}</p>
-      </div>
+      {/* الترويسة الإدارية — ثلاث خانات كالوثيقة الرسمية */}
+      <table className="mb-4 w-full border-b-2 border-black/70">
+        <tbody>
+          <tr className="align-top">
+            <td className="w-1/3 pb-2 text-center text-[11px] font-bold">
+              الجمهورية الجزائرية الديمقراطية الشعبية
+              <br />
+              وزارة التربية الوطنية
+            </td>
+            <td className="w-1/3 pb-2 text-center">
+              <p className="text-[13px] font-bold">دفتر التنقيط</p>
+              <p className="text-[10.5px]">
+                {className || "....."} — {SUBJECT}
+              </p>
+              <p className="text-[10.5px]">
+                {LEVEL_LABELS[level] ?? level} — {SEMESTER_LABELS[semester] ?? `الفصل ${semester}`} —{" "}
+                {year}
+              </p>
+            </td>
+            <td className="w-1/3 pb-2 text-center text-[10.5px]">
+              عدد التلاميذ: {students.length}
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       {/* جدول النقاط */}
       <table className="w-full border-collapse">
         <thead>
           <tr>
             <th rowSpan={2} className={`${head} w-8`}>الرقم</th>
-            <th rowSpan={2} className={`${head} min-w-32 text-right`}>اللقب والاسم</th>
-            <th colSpan={Math.max(1, continu.length)} className={head}>التقويم المستمر</th>
-            <th colSpan={Math.max(1, devoirs.length)} className={head}>الفروض</th>
-            <th rowSpan={2} className={head}>م. التقويم</th>
-            <th rowSpan={2} className={head}>م. الفروض</th>
-            <th rowSpan={2} className={`${head} bg-black/[0.08]`}>المعدل</th>
+            <th rowSpan={2} className={`${head} min-w-32 text-right`}>الاسم واللقب</th>
+            {attendance.length === 1 ? (
+              <th rowSpan={2} className={head}>الانضباط والمواظبة /10</th>
+            ) : attendance.length > 1 ? (
+              <th colSpan={attendance.length} className={head}>الانضباط والمواظبة /10</th>
+            ) : null}
+            {activities.length === 1 ? (
+              <th rowSpan={2} className={head}>إنجاز الأنشطة /10</th>
+            ) : activities.length > 1 ? (
+              <th colSpan={activities.length} className={head}>إنجاز الأنشطة /10</th>
+            ) : null}
+            <th rowSpan={2} className={`${head} bg-black/[0.08]`}>التقويم المستمر /20</th>
+            {devoirs.length === 1 ? (
+              <th rowSpan={2} className={head}>{devoirs[0]!.label} /20</th>
+            ) : devoirs.length > 1 ? (
+              <th colSpan={devoirs.length} className={head}>الفروض /20</th>
+            ) : null}
+            {exams.length === 1 ? (
+              <th rowSpan={2} className={head}>التقويم التحصيلي (الاختبار الفصلي) /20</th>
+            ) : exams.length > 1 ? (
+              <th colSpan={exams.length} className={head}>التقويم التحصيلي (الاختبار الفصلي) /20</th>
+            ) : null}
+            <th rowSpan={2} className={`${head} min-w-24`}>ملاحظات نوعية</th>
           </tr>
           <tr>
-            {(continu.length > 0 ? continu : [null]).map((c, i) => (
-              <th key={`c${i}`} className={head}>{c?.label ?? "—"}</th>
-            ))}
-            {(devoirs.length > 0 ? devoirs : [null]).map((c, i) => (
-              <th key={`d${i}`} className={head}>{c?.label ?? "—"}</th>
-            ))}
+            {attendance.length > 1 ? attendance.map((c) => <th key={c.id} className={head}>{c.label}</th>) : null}
+            {activities.length > 1 ? activities.map((c) => <th key={c.id} className={head}>{c.label}</th>) : null}
+            {devoirs.length > 1 ? devoirs.map((c) => <th key={c.id} className={head}>{c.label}</th>) : null}
+            {exams.length > 1 ? exams.map((c) => <th key={c.id} className={head}>{c.label}</th>) : null}
           </tr>
         </thead>
         <tbody>
-          {rows.length === 0 ? (
+          {students.length === 0 ? (
             <tr>
-              <td colSpan={5 + continu.length + devoirs.length} className={`${cell} py-6`}>
+              <td colSpan={emptyColSpan} className={`${cell} py-6`}>
                 لا تلاميذ بعد
               </td>
             </tr>
           ) : (
-            rows.map(({ student, avg }, i) => (
-              <tr key={student.id}>
-                <td className={cell}>{i + 1}</td>
-                <td className={`${cell} text-right font-semibold`}>{student.name}</td>
-                {(continu.length > 0 ? continu : [null]).map((c, j) => (
-                  <td key={`c${j}`} className={cell}>
-                    {c ? (student.marks[c.id] ?? "—") : "—"}
+            students.map((student, i) => {
+              const continuous = continuousScore(student, columns);
+              return (
+                <tr key={student.id}>
+                  <td className={cell}>{i + 1}</td>
+                  <td className={`${cell} text-right font-semibold`}>{student.name}</td>
+                  {attendance.map((c) => (
+                    <td key={c.id} className={cell}>{fmtMark(student.marks[c.id])}</td>
+                  ))}
+                  {activities.map((c) => (
+                    <td key={c.id} className={cell}>{fmtMark(student.marks[c.id])}</td>
+                  ))}
+                  <td className={`${cell} font-bold`}>
+                    {continuous === null ? "" : String(continuous)}
                   </td>
-                ))}
-                {(devoirs.length > 0 ? devoirs : [null]).map((c, j) => (
-                  <td key={`d${j}`} className={cell}>
-                    {c ? (student.marks[c.id] ?? "—") : "—"}
-                  </td>
-                ))}
-                <td className={cell}>{fmt(avg.continuAvg)}</td>
-                <td className={cell}>{fmt(avg.devoirAvg)}</td>
-                <td className={`${cell} font-bold`}>{fmt(avg.overall)}</td>
-              </tr>
-            ))
+                  {devoirs.map((c) => (
+                    <td key={c.id} className={cell}>{fmtMark(student.marks[c.id])}</td>
+                  ))}
+                  {exams.map((c) => (
+                    <td key={c.id} className={cell}>{fmtMark(student.marks[c.id])}</td>
+                  ))}
+                  <td className={`${cell} text-right text-[10px]`}>{student.note ?? ""}</td>
+                </tr>
+              );
+            })
           )}
         </tbody>
-        <tfoot>
-          <tr className="border-t-2 border-black/70">
-            <td colSpan={2} className={`${head} text-right`}>معدل القسم</td>
-            {(continu.length > 0 ? continu : [null]).map((c, i) => (
-              <td key={`c${i}`} className={head}>{c ? fmt(colAvg(c.id)) : "—"}</td>
-            ))}
-            {(devoirs.length > 0 ? devoirs : [null]).map((c, i) => (
-              <td key={`d${i}`} className={head}>{c ? fmt(colAvg(c.id)) : "—"}</td>
-            ))}
-            <td className={head}>{fmt(classAvg((r) => r.avg.continuAvg))}</td>
-            <td className={head}>{fmt(classAvg((r) => r.avg.devoirAvg))}</td>
-            <td className={`${head} bg-black/[0.08]`}>{fmt(classAvg((r) => r.avg.overall))}</td>
-          </tr>
-        </tfoot>
       </table>
 
-      <p className="mt-2 text-[9.5px] text-black/70">
-        المعدل الفصلي = (معدل الفروض + معدل التقويم المستمر) ÷ 2 — النقاط من 20
-      </p>
-
       {/* التوقيعات */}
-      <div className="mt-10 flex justify-between text-[11px] font-bold">
-        <p>توقيع الأستاذ(ة)</p>
-        <p>تأشير المفتش(ة)</p>
+      <div className="mt-12 flex justify-between text-[11px] font-bold">
+        <p>إمضاء الأستاذ(ة)</p>
+        <p>إمضاء مدير(ة) المؤسسة</p>
       </div>
     </div>
   );
