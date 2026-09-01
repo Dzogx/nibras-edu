@@ -167,11 +167,18 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
             </Button>
           </a>
           {resource.type === "assessment" ? (
-            <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
-              <Button variant="default" size="sm" title="صوّر إجابات التلاميذ وقيّمها بالمعايير الأربعة">
-                📝 تصحيح بالمعايير
-              </Button>
-            </a>
+            <>
+              <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
+                <Button variant="default" size="sm" title="صوّر إجابات التلاميذ وقيّمها بالمعايير الأربعة">
+                  📝 تصحيح بالمعايير
+                </Button>
+              </a>
+              <a href={`/gradebook/${lessonId}`} target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" size="sm" title="سجل علامات القسم — يتغذى من التصحيح">
+                  📊 كشف التنقيط
+                </Button>
+              </a>
+            </>
           ) : null}
           {resource.type === "lesson_plan" ? (
             <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">

@@ -17,6 +17,7 @@ import {
   Menu,
   Settings,
   Sparkles,
+  Users,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -38,6 +39,7 @@ const navItems = [
   { href: "/bem", label: "مختبر BEM", icon: GraduationCap },
   { href: "/schedule", label: "التوزيع السنوي", icon: LayoutDashboard },
   { href: "/exam-builder", label: "اختبار الفصل", icon: ClipboardList },
+  { href: "/gradebook", label: "كشف التنقيط", icon: Users },
   { href: "/curriculum", label: "المناهج", icon: GraduationCap },
   { href: "/settings", label: "الإعدادات", icon: Settings },
 ];
