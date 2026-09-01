@@ -13,7 +13,6 @@ import { SITUATIONS } from "@/data/situations";
 /** ترتيب المقطع حسب اسمه (0=الأول، 1=الثاني، 2=الثالث) */
 function segmentOrder(unit: string, subject: string): number {
   const subjId = /جغراف/.test(subject) ? "sub-geo" : /مدني/.test(subject) ? "sub-civ" : "sub-hist";
-  const levelShort = /الأولى|الاولى/.test("") ? "" : ""; // نستعمل الكل
   for (const levelData of Object.values(SITUATIONS)) {
     const bySegment = levelData[subjId];
     if (!bySegment) continue;
