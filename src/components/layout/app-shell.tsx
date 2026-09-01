@@ -7,6 +7,7 @@ import {
   BookOpen,
   CircleHelp,
   Database,
+  Globe2,
   GraduationCap,
   LayoutDashboard,
   Library,
@@ -15,6 +16,7 @@ import {
   Menu,
   Settings,
   Sparkles,
+  TrendingUp,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,9 +26,11 @@ import { useToast } from "@/components/ui/toast";
 import { siteConfig } from "@/config/site";
 
 const navItems = [
-  { href: "/dashboard", label: "لوحة التحكم", icon: LayoutDashboard },
+  { href: "/today", label: "يوم الأستاذ", icon: LayoutDashboard },
+  { href: "/dashboard", label: "الإحصائيات", icon: TrendingUp },
   { href: "/generate", label: "إنشاء مورد", icon: Sparkles },
   { href: "/library", label: "مكتبتي", icon: Library },
+  { href: "/community", label: "مكتبة المشاركة", icon: Globe2 },
   { href: "/lessons", label: "دروسي", icon: BookOpen },
   { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
   { href: "/bank", label: "بنك السندات", icon: Database },
