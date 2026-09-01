@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Database,
   Globe2,
+  ClipboardList,
   GraduationCap,
   LayoutDashboard,
   Library,
@@ -36,6 +37,7 @@ const navItems = [
   { href: "/bank", label: "بنك السندات", icon: Database },
   { href: "/bem", label: "مختبر BEM", icon: GraduationCap },
   { href: "/schedule", label: "التوزيع السنوي", icon: LayoutDashboard },
+  { href: "/exam-builder", label: "اختبار الفصل", icon: ClipboardList },
   { href: "/curriculum", label: "المناهج", icon: GraduationCap },
   { href: "/settings", label: "الإعدادات", icon: Settings },
 ];

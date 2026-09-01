@@ -229,3 +229,15 @@ ${INTEGRATION_RUBRIC.map((r) => `- **${r.name}**: ${r.indicators}`).join("\n")}
 4. لكل سؤال ضع الحقل "part": 1 للجزء الأول و2 للجزء الثاني.
 5. لا تخرج عن محتوى المقطع/الوضعيات المحددة أعلاه.`;
 }
+
+/** الفصل ← المقطع (كل فصل يقابله مقطع واحد) */
+export function semesterToSegment(semester: 1 | 2 | 3): number {
+  return semester;
+}
+
+/** تسميات الفصول */
+export const semesterLabels: Record<1 | 2 | 3, string> = {
+  1: "الفصل الأول",
+  2: "الفصل الثاني",
+  3: "الفصل الثالث",
+};
