@@ -31,6 +31,7 @@ const navItems = [
   { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
   { href: "/bank", label: "بنك السندات", icon: Database },
   { href: "/bem", label: "مختبر BEM", icon: GraduationCap },
+  { href: "/schedule", label: "التوزيع السنوي", icon: LayoutDashboard },
   { href: "/curriculum", label: "المناهج", icon: GraduationCap },
   { href: "/settings", label: "الإعدادات", icon: Settings },
 ];

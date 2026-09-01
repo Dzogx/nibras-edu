@@ -166,6 +166,20 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
               PDF / طباعة
             </Button>
           </a>
+          {resource.type === "assessment" ? (
+            <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
+              <Button variant="default" size="sm" title="صوّر إجابات التلاميذ وقيّمها بالمعايير الأربعة">
+                📝 تصحيح بالمعايير
+              </Button>
+            </a>
+          ) : null}
+          {resource.type === "lesson_plan" ? (
+            <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
+              <Button variant="default" size="sm" title="عرض الوضعية والمراحل بمؤقت — للقسم">
+                ▶ تشغيل الحصة
+              </Button>
+            </a>
+          ) : null}
           {canDifferentiate ? (
             <>
               <Button

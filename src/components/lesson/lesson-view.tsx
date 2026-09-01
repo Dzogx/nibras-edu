@@ -84,13 +84,20 @@ export function LessonView({
   const plan = resources.find((r) => r.type === "lesson_plan") ?? null;
   const card = resources.find((r) => r.type === "active_card") ?? null;
   const map = resources.find((r) => r.type === "mind_map") ?? null;
-  const activities = resources.find((r) => r.type === "activities") ?? null;
-  const formative = resources.find((r) => r.type === "assessment" && r.kind === "formative") ?? null;
-  const exam = resources.find((r) => r.type === "assessment" && r.kind === "exam") ?? null;
-  const rubric = resources.find((r) => r.type === "rubric") ?? null;
-  // الفروق الفردية: نسخ الدعم والإثراء (على التقويمات والأنشطة)
-  const support = resources.find((r) => r.kind === "support") ?? null;
-  const enrichment = resources.find((r) => r.kind === "enrichment") ?? null;
+  // الفروق الفردية: الوسم داخل المحتوى (compatibility مع قيود قاعدة البيانات)
+  const diffVariant = (r: (typeof resources)[number]) =>
+    (r.content as { differentiation?: { variant?: string } })?.differentiation?.variant;
+  const isPlain = (r: (typeof resources)[number]) => !diffVariant(r);
+  const formative =
+    resources.find((r) => r.type === "assessment" && r.kind === "formative" && isPlain(r)) ?? null;
+  const exam =
+    resources.find((r) => r.type === "assessment" && r.kind === "exam" && isPlain(r)) ?? null;
+  const rubric = resources.find((r) => r.type === "rubric" && isPlain(r)) ?? null;
+  const plainActivities = resources.find((r) => r.type === "activities" && isPlain(r)) ?? null;
+  const activities = plainActivities;
+  // نسخ الدعم والإثراء (على التقويمات والأنشطة)
+  const support = resources.find((r) => diffVariant(r) === "support") ?? null;
+  const enrichment = resources.find((r) => diffVariant(r) === "enrichment") ?? null;
 
   const tabs = [
     { value: "lesson_plan", label: "المذكرة", icon: <FileText className="size-4" aria-hidden />, badge: plan ? "" : "!" },

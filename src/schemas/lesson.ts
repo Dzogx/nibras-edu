@@ -19,6 +19,8 @@ export const lessonMetaSchema = z.object({
   region: z.string().optional(),
   /** خصوصيات محيط المؤسسة كما يحددها الأستاذ (أولوية قصوى للتوليد) */
   regionNotes: z.string().max(300).optional(),
+  /** ذاكرة القسم: تصحيحات مساعد التصحيح (تخزين مرن — لا يولّده AI) */
+  corrections: z.array(z.record(z.string(), z.unknown())).optional(),
   systemId: z.string().optional(),
   cycle: z.string().min(1, "الطور مطلوب"),
   level: z.string().min(1, "المستوى مطلوب"),

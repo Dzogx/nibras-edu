@@ -30,6 +30,8 @@ export interface AIRequest<T> {
   input?: unknown;
   temperature?: number;
   maxOutputTokens?: number;
+  /** صور مرفقة (data URLs) — للمزودات متعددة الوسائط (الرؤية) */
+  images?: string[];
 }
 
 export interface AIUsage {

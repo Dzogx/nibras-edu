@@ -39,10 +39,12 @@ export async function POST(
     const lesson = await repo.getLesson(user.id, base.lessonId);
     if (!lesson) return fail("الدرس غير موجود.", "NOT_FOUND", 404);
 
-    // لا تكرر: إن وُجدت نسخة من نفس النوع والصنف نستبدلها
+    // لا تكرر: إن وُجدت نسخة من نفس الصنف لنفس الأصل نستبدلها
     const lessonResources = await repo.listResources(user.id, { lessonId: base.lessonId });
+    const diffOf = (r: { content: unknown }) =>
+      (r.content as { differentiation?: { variant?: string; baseId?: string } })?.differentiation;
     const existing = lessonResources.find(
-      (r) => r.type === base.type && r.kind === variant && r.title.includes(base.title.slice(0, 20)),
+      (r) => r.type === base.type && diffOf(r)?.baseId === base.id && diffOf(r)?.variant === variant,
     );
 
     let content: unknown;
@@ -79,14 +81,18 @@ export async function POST(
     }
 
     // اعتماد الوثيقة: النسخ المشتقة تبدأ مسودة مثل الأصل
-    const contentWithMeta = { ...(content as Record<string, unknown>), approval: { status: "draft" } };
+    // الوسم داخل المحتوى (عمود kind مقيد في قاعدة البيانات بـ formative/exam)
+    const contentWithMeta = {
+      ...(content as Record<string, unknown>),
+      approval: { status: "draft" },
+      differentiation: { variant, baseId: base.id },
+    };
 
     const label = variant === "support" ? "نسخة الدعم" : "نسخة الإثراء";
     if (existing) {
       const updated = await repo.updateResource(user.id, base.type, existing.id, {
         title: `${label}: ${base.title.replace(/^(نسخة الدعم|نسخة الإثراء):\s*/, "")}`,
         content: contentWithMeta,
-        kind: variant,
       });
       return ok({ resource: updated, replaced: true });
     }
@@ -96,7 +102,7 @@ export async function POST(
       lessonId: base.lessonId,
       userId: user.id,
       type: base.type,
-      kind: variant,
+      kind: null,
       title: `${label}: ${base.title}`,
       content: contentWithMeta,
       isFavorite: false,

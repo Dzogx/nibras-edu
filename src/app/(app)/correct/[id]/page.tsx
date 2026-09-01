@@ -1,0 +1,440 @@
+"use client";
+
+import * as React from "react";
+import { useParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  Camera,
+  ClipboardCheck,
+  Gauge,
+  GraduationCap,
+  Lightbulb,
+  Loader2,
+  Sparkles,
+  TrendingDown,
+  Users,
+} from "lucide-react";
+import { api } from "@/lib/api-client";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, CardContent } from "@/components/ui/card";
+import { Input, Label, Select } from "@/components/ui/form-controls";
+import { useToast } from "@/components/ui/toast";
+import type { CorrectionRecord } from "@/prompts/correction";
+
+/* ============================================================
+ * مساعد التصحيح + ذاكرة القسم
+ * المحطة 3: تصوير/كتابة إجابة التلميذ ← علامة مقترحة بالمعايير
+ * المحطة 4: لوحة القسم — المتوسطات، المعيار الأضعف، المتعثرون
+ * ============================================================ */
+
+interface LessonResponse {
+  lesson: { id: string; title: string };
+  resources: { id: string; type: string; kind: string | null; title: string; content: unknown }[];
+}
+
+const CRITERIA: { key: keyof CorrectionRecord["result"]; label: string }[] = [
+  { key: "relevanceScore", label: "الوجاهة (فهم التعليمة)" },
+  { key: "toolsScore", label: "الاستعمال السليم لأدوات المادة" },
+  { key: "coherenceScore", label: "الانسجام (التسلسل واللغة)" },
+  { key: "masteryScore", label: "الإتقان (الاكتمال والشكل)" },
+];
+
+export default function CorrectPage() {
+  const params = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
+  const { push } = useToast();
+
+  const [lesson, setLesson] = React.useState<LessonResponse | null>(null);
+  const [assessments, setAssessments] = React.useState<
+    { id: string; title: string; variant?: string; points: number }[]
+  >([]);
+  const [assessmentId, setAssessmentId] = React.useState("");
+  const [studentName, setStudentName] = React.useState("");
+  const [answerText, setAnswerText] = React.useState("");
+  const [photoName, setPhotoName] = React.useState("");
+  const [photoData, setPhotoData] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [result, setResult] = React.useState<CorrectionRecord | null>(null);
+  const [corrections, setCorrections] = React.useState<CorrectionRecord[]>([]);
+
+  React.useEffect(() => {
+    api<LessonResponse>(`/api/lessons/${params.id}`)
+      .then((d) => {
+        setLesson(d);
+        const list = d.resources
+          .filter((r) => r.type === "assessment")
+          .map((r) => {
+            const c = r.content as {
+              totalPoints?: number;
+              differentiation?: { variant?: string };
+            };
+            return {
+              id: r.id,
+              title: r.title,
+              variant: c.differentiation?.variant,
+              points: c.totalPoints ?? 20,
+            };
+          });
+        setAssessments(list);
+        if (list[0]) setAssessmentId(list[0]!.id);
+      })
+      .catch(() => push({ tone: "error", title: "تعذر تحميل الدرس" }));
+    api<{ corrections: CorrectionRecord[] }>(`/api/correct?lessonId=${params.id}`)
+      .then((d) => setCorrections(d.corrections ?? []))
+      .catch(() => undefined);
+  }, [params.id, push]);
+
+  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 4_000_000) {
+      push({ tone: "warning", title: "الصورة كبيرة", description: "الحد 4 ميغابايت — صوّر بدقة أقل" });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setPhotoData(String(reader.result));
+      setPhotoName(file.name);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function evaluate() {
+    if (!assessmentId || !studentName.trim() || (!answerText.trim() && !photoData)) {
+      push({
+        tone: "warning",
+        title: "أكمل البيانات",
+        description: "اختر التقويم، اكتب اسم التلميذ، واكتب/صوّر الإجابة",
+      });
+      return;
+    }
+    setLoading(true);
+    setResult(null);
+    try {
+      const res = await api<{ correction: CorrectionRecord }>("/api/correct", {
+        method: "POST",
+        body: JSON.stringify({
+          lessonId: params.id,
+          assessmentId,
+          studentName: studentName.trim(),
+          answerText: answerText.trim() || undefined,
+          photoDataUrl: photoData || undefined,
+        }),
+      });
+      setResult(res.correction);
+      push({ tone: "success", title: "التقدير جاهز — راجعه وعدّل ما تشاء" });
+      const list = await api<{ corrections: CorrectionRecord[] }>(`/api/correct?lessonId=${params.id}`);
+      setCorrections(list.corrections ?? []);
+      void queryClient;
+    } catch (e) {
+      push({
+        tone: "error",
+        title: "تعذر التقييم",
+        description: e instanceof Error ? e.message : "أعد المحاولة",
+      });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  /* ═══ لوحة القسم (المحطة 4) ═══ */
+  const classStats = React.useMemo(() => {
+    if (corrections.length === 0) return null;
+    const n = corrections.length;
+    const avg = (pick: (c: CorrectionRecord) => number) =>
+      Math.round((corrections.reduce((a, c) => a + pick(c), 0) / n) * 10) / 10;
+    const criteriaAvgs = CRITERIA.map((c) => ({
+      ...c,
+      avg: avg((x) => (x.result[c.key] as number) ?? 0),
+      max: avg((x) => x.maxPoints) / 4,
+    }));
+    const weakest = [...criteriaAvgs].sort((a, b) => a.avg / (a.max || 1) - b.avg / (b.max || 1))[0];
+    const weakStudents = corrections
+      .filter((c) => ((c.result.totalScore as number) ?? 0) / (c.maxPoints || 1) < 0.5)
+      .map((c) => c.studentName);
+    return {
+      count: n,
+      totalAvg: avg((c) => (c.result.totalScore as number) ?? 0),
+      maxAvg: avg((c) => c.maxPoints),
+      criteriaAvgs,
+      weakest,
+      weakStudents,
+    };
+  }, [corrections]);
+
+  return (
+    <div className="space-y-6">
+      <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
+        <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+          <ClipboardCheck className="size-6 text-brand-700" aria-hidden />
+          مساعد التصحيح بالمعايير
+        </h1>
+        <p className="mt-1.5 text-sm leading-relaxed text-ink-600">
+          {lesson?.lesson.title ?? "…"} — صوّر ورقة التلميذ أو اكتب إجابته، فيقترح المحرك علامة بكل
+          معيار (الوجاهة، الاستعمال السليم، الانسجام، الإتقان) وملاحظة تربوية.{" "}
+          <b>الحكم النهائي لك دائمًا</b> — هذا مساعد لا مصحح.
+        </p>
+      </div>
+
+      {/* نموذج التصحيح */}
+      <Card>
+        <CardContent className="space-y-4 p-5">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label>التقويم المستهدف</Label>
+              <Select value={assessmentId} onChange={(e) => setAssessmentId(e.target.value)}>
+                {assessments.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.variant === "support" ? "🧡 " : a.variant === "enrichment" ? "💜 " : ""}
+                    {a.title} ({a.points} ن)
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label>اسم التلميذ</Label>
+              <Input
+                value={studentName}
+                onChange={(e) => setStudentName(e.target.value)}
+                placeholder="مثال: محمد بن عيسى"
+              />
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="answer">إجابة التلميذ (اكتبها أو الصقها)</Label>
+            <textarea
+              id="answer"
+              rows={5}
+              className="w-full rounded-xl border border-sand-300 bg-white px-3 py-2 text-sm leading-relaxed"
+              placeholder="مثال: أرى أن استقلال الجزائر انتُزع بالدم لأن مليون ونصف شهيد…"
+              value={answerText}
+              onChange={(e) => setAnswerText(e.target.value)}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-brand-400 bg-brand-50/50 px-4 py-2.5 text-sm font-bold text-brand-800">
+              <Camera className="size-4" aria-hidden />
+              {photoName ? `📎 ${photoName}` : "صوّر ورقة التلميذ (اختياري)"}
+              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhoto} />
+            </label>
+            {photoData ? (
+              <img src={photoData} alt="معاينة الورقة" className="h-16 rounded-lg border border-sand-300" /* eslint-disable-line @next/next/no-img-element */ />
+            ) : null}
+            <Button onClick={evaluate} loading={loading} disabled={loading}>
+              {loading ? "جارٍ التقييم بالمعايير…" : "قيّم بالمعايير الأربعة"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* النتيجة */}
+      {loading ? (
+        <Card>
+          <CardContent className="flex items-center justify-center gap-3 p-10 text-brand-800">
+            <Loader2 className="size-6 animate-spin" aria-hidden />
+            يقرأ المحرك الإجابة ويقارنها بالإجابة النموذجية وشبكة التقويم…
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {result ? (
+        <Card className="border-brand-300">
+          <CardContent className="p-5">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-black text-ink-900">
+                <GraduationCap className="me-1 inline size-5 text-brand-700" aria-hidden />
+                {result.studentName}
+              </h2>
+              <div className="flex items-center gap-2">
+                <Badge tone="amber">{result.assessmentTitle.slice(0, 35)}</Badge>
+                <span className="rounded-xl bg-brand-700 px-4 py-1.5 text-lg font-black text-white">
+                  {(result.result.totalScore as number) ?? 0} / {result.maxPoints}
+                </span>
+              </div>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              {CRITERIA.map((c) => {
+                const score = (result.result[c.key] as number) ?? 0;
+                const max = result.maxPoints / 4;
+                const note = result.result[`${c.key.replace("Score", "")}Note` as keyof typeof result.result] as string;
+                return (
+                  <div key={c.key} className="rounded-xl border border-sand-300 bg-white p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-black text-ink-800">{c.label}</p>
+                      <span className="rounded-lg bg-sand-100 px-2 py-0.5 text-sm font-black text-ink-800">
+                        {score} / {Math.round(max * 2) / 2}
+                      </span>
+                    </div>
+                    {note ? <p className="mt-1 text-[11px] leading-relaxed text-ink-600">{note}</p> : null}
+                  </div>
+                );
+              })}
+            </div>
+
+            {result.result.feedback ? (
+              <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm leading-relaxed text-ink-800">
+                <b className="text-emerald-900">💬 ملاحظة للتلميذ:</b> {result.result.feedback}
+              </div>
+            ) : null}
+
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="rounded-xl bg-teal-50 border border-teal-200 p-3">
+                <p className="text-xs font-bold text-teal-900">✓ نقاط القوة</p>
+                <ul className="mt-1 space-y-0.5 text-[11.5px] text-ink-700">
+                  {(result.result.strengths ?? []).map((s, i) => <li key={i}>• {s}</li>)}
+                </ul>
+              </div>
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3">
+                <p className="text-xs font-bold text-amber-900">↑ للتحسين</p>
+                <ul className="mt-1 space-y-0.5 text-[11.5px] text-ink-700">
+                  {(result.result.improvements ?? []).map((s, i) => <li key={i}>• {s}</li>)}
+                </ul>
+              </div>
+            </div>
+
+            {result.result.teacherPrivateNote ? (
+              <div className="mt-3 rounded-xl border border-dashed border-gray-400 bg-gray-50 p-3 text-xs leading-relaxed text-gray-700">
+                <b>🔒 خاص بك (لا يُعرض للتلميذ):</b> {result.result.teacherPrivateNote}
+              </div>
+            ) : null}
+
+            <p className="mt-3 text-center text-[11px] text-ink-500">
+              هذا اقتراح — اضبط العلامات بما تراه، فأنت صاحب الحكم النهائي
+            </p>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* ═══ لوحة القسم — ذاكرة القسم (المحطة 4) ═══ */}
+      {classStats ? (
+        <Card className="border-violet-300">
+          <CardContent className="p-5">
+            <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
+              <Users className="size-5 text-violet-700" aria-hidden />
+              لوحة القسم — ذاكرة التصحيحات
+            </h2>
+            <p className="mb-4 text-xs text-ink-500">
+              {classStats.count} تصحيحًا محفوظًا في هذا الدرس — تُبنى منها المعالجة تلقائيًا
+            </p>
+
+            <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl bg-violet-50 border border-violet-200 p-3 text-center">
+                <p className="text-2xl font-black text-violet-800">{classStats.count}</p>
+                <p className="text-[10px] font-bold text-violet-600">أوراق مصححة</p>
+              </div>
+              <div className="rounded-xl bg-brand-50 border border-brand-200 p-3 text-center">
+                <p className="text-2xl font-black text-brand-800">
+                  {classStats.totalAvg}/{Math.round(classStats.maxAvg)}
+                </p>
+                <p className="text-[10px] font-bold text-brand-600">متوسط القسم</p>
+              </div>
+              <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-center">
+                <p className="text-2xl font-black text-amber-800">{classStats.weakest?.label.split(" ")[0]}</p>
+                <p className="text-[10px] font-bold text-amber-600">أضعف معيار</p>
+              </div>
+              <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-center">
+                <p className="text-2xl font-black text-red-700">{classStats.weakStudents.length}</p>
+                <p className="text-[10px] font-bold text-red-500">يحتاجون دعمًا</p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              {classStats.criteriaAvgs.map((c) => {
+                const ratio = c.max ? c.avg / c.max : 0;
+                return (
+                  <div key={c.key} className="flex items-center gap-3">
+                    <p className="w-44 shrink-0 text-xs font-bold text-ink-700">{c.label}</p>
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-sand-100">
+                      <div
+                        className={`h-full rounded-full ${ratio < 0.5 ? "bg-red-400" : ratio < 0.7 ? "bg-amber-400" : "bg-teal-600"}`}
+                        style={{ width: `${Math.max(5, ratio * 100)}%` }}
+                      />
+                    </div>
+                    <span className="w-14 text-left text-xs font-black text-ink-700">
+                      {c.avg}/{Math.round(c.max * 2) / 2}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {classStats.weakStudents.length > 0 ? (
+              <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5">
+                <p className="flex items-center gap-1.5 text-sm font-black text-amber-900">
+                  <TrendingDown className="size-4" aria-hidden />
+                  يحتاجون دعمًا (أقل من نصف العلامة):
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {classStats.weakStudents.map((n, i) => (
+                    <span key={i} className="rounded-lg bg-white border border-amber-300 px-2.5 py-1 text-xs font-bold text-ink-800">
+                      {n}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-2.5 flex items-start gap-1.5 text-xs leading-relaxed text-ink-700">
+                  <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-amber-600" aria-hidden />
+                  اقتراح المعالجة: أضعف معيار هو «{classStats.weakest?.label}» — ولّد «نسخة الدعم 🧡»
+                  للتقويم من صفحة الدرس وركّزها على هذا المعيار تحديدًا في حصة المعالجة القادمة.
+                </p>
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* سجل التصحيحات */}
+      {corrections.length > 0 ? (
+        <Card>
+          <CardContent className="p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-ink-900">
+              <Gauge className="size-5 text-brand-700" aria-hidden />
+              سجل التصحيحات ({corrections.length})
+            </h2>
+            <div className="space-y-2">
+              {corrections
+                .slice()
+                .reverse()
+                .map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sand-200 bg-white p-3"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="rounded-lg bg-sand-100 px-2.5 py-1 text-sm font-black text-ink-800">
+                        {c.studentName}
+                      </span>
+                      <span className="text-xs text-ink-500">{c.assessmentTitle.slice(0, 30)}</span>
+                      {c.variant === "support" ? <Badge tone="amber">دعم</Badge> : null}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-black text-brand-800">
+                        {(c.result.totalScore as number) ?? 0}/{c.maxPoints}
+                      </span>
+                      <span className="text-[10px] text-ink-400">
+                        {new Date(c.createdAt).toLocaleDateString("ar-DZ")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStudentName(c.studentName);
+                          setAssessmentId(c.assessmentId);
+                          setResult(c);
+                        }}
+                        className="rounded-lg bg-sand-100 px-2 py-1 text-[11px] font-bold text-ink-700 hover:bg-sand-200"
+                        aria-label="فتح"
+                      >
+                        <Sparkles className="inline size-3" aria-hidden /> فتح
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+    </div>
+  );
+}
