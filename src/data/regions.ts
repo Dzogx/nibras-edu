@@ -81,13 +81,22 @@ export function getRegion(name: string | undefined | null): RegionInfo | undefin
   return REGIONS.find((r) => r.name === clean);
 }
 
-/** نص السياق المحلي للمطالبات — واقع متعلمي الولاية */
-export function regionPromptText(regionName: string | undefined | null): string {
+/** نص السياق المحلي للمطالبات — واقع متعلمي الولاية + خصوصيات الأستاذ (أولوية قصوى) */
+export function regionPromptText(
+  regionName: string | undefined | null,
+  regionNotes?: string | undefined | null,
+): string {
   const region = getRegion(regionName);
-  if (!region) return "";
+  const notes = (regionNotes ?? "").trim();
+  if (!region && !notes) return "";
+  if (!region) {
+    return `\n## خصوصيات محيط المؤسسة (حددها الأستاذ — أولوية قصوى للوضعيات):\n${notes}\nاجعل الوضعية دالة من هذا المحيط المحدد: موقف من حياة التلاميذ فيه ينتهي بطلب يستدعي موارد الدرس، بإبداع معاصر (بيئة، تكنولوجيا، مواطنة).`;
+  }
+  const notesLine = notes ? `\n### خصوصيات حددها الأستاذ (أولوية قصوى — قدمها على المرتكزات العامة):\n${notes}` : "";
   return `
 ## واقع المتعلمين — ولاية ${region.name} (مرتكز إلزامي للوضعيات):
 كل وضعية-مشكلة تنطلق من محيط المتعلمين في ولاية ${region.name} — استعمل مرتكزاتها الحقيقية:
 ${region.context}
+${notesLine}
 اجعل الوضعية دالة حقيقية: موقف من حياة التلميذ المحلية (زيارة ميدانية، ملاحظة في الحي أو السوق، معلم من الولاية، إحصائيات محلية، نشاط اقتصادي للعائلة…) ينتهي بطلب أو مشكل يستدعي موارد الدرس. وكن مبدعًا معاصرًا: اربط بالبيئة والتكنولوجيا والمواطنة الفاعلة.`;
 }

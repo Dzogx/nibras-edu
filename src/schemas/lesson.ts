@@ -17,6 +17,8 @@ export const lessonMetaSchema = z.object({
   situationKind: z.enum(["cognitive", "methodological", "affective", "integration"]).optional(),
   /** ولاية المؤسسة — لترسيخ الوضعيات في واقع المتعلمين المحلي */
   region: z.string().optional(),
+  /** خصوصيات محيط المؤسسة كما يحددها الأستاذ (أولوية قصوى للتوليد) */
+  regionNotes: z.string().max(300).optional(),
   systemId: z.string().optional(),
   cycle: z.string().min(1, "الطور مطلوب"),
   level: z.string().min(1, "المستوى مطلوب"),

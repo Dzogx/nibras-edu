@@ -30,5 +30,13 @@ describe("حقن الولاية في مطالبة المذكرة", () => {
       strategy: "case_study",
     });
     expect(spec2.user).not.toContain("واقع المتعلمين — ولاية");
+    // الخصوصيات تتصدر
+    const spec3 = buildLessonPlanPrompt({
+      meta: { ...meta, regionNotes: "أحياء شعبية قرب الميناء" },
+      objectives: objectivesDemo(meta), competency: competencyDemo(meta),
+      strategy: "case_study",
+    });
+    expect(spec3.user).toContain("أحياء شعبية قرب الميناء");
+    expect(spec3.user).toContain("أولوية قصوى");
   });
 });

@@ -57,7 +57,7 @@ export function buildLessonPlanPrompt(input: {
       : "";
 
   // واقع المتعلمين المحلي — المصدر الأول لمحتوى الوضعيات
-  const regionText = regionPromptText(meta.region);
+  const regionText = regionPromptText(meta.region, meta.regionNotes);
 
   // البنية المرجعية فقط (لا المحتوى): سياق قصير + طلب مساعدة
   const styleText =

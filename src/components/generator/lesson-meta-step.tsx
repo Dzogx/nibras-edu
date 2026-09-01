@@ -389,6 +389,21 @@ export function LessonMetaStep() {
           </p>
         </div>
 
+        <div className="sm:col-span-2">
+          <Label htmlFor="regionNotes">خصوصيات محيط مؤسستك (اختياري — يتصدر التوليد)</Label>
+          <textarea
+            id="regionNotes"
+            rows={2}
+            className="w-full rounded-xl border border-sand-300 bg-white px-3 py-2 text-sm"
+            placeholder="مثال: مدينة ساحلية، أحياء شعبية قرب الميناء، تلاميذ من عائلات صيادين وفلاحين، مؤسسة ريفية…"
+            value={input.meta?.regionNotes ?? ""}
+            onChange={(e) => setMeta({ regionNotes: e.target.value || undefined })}
+          />
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
+            أنت أدرى بمحيط تلاميذك: كل ما تكتبه هنا يتصدر اهتمام المحرك عند صياغة الوضعيات — أمثلة من حياتهم اليومية الحقيقية
+          </p>
+        </div>
+
         <div>
           <Label htmlFor="duration" required>مدة الحصة (دقيقة)</Label>
           <Input

@@ -29,4 +29,17 @@ describe("قاعدة الولايات", () => {
     expect(text).toContain("واقع المتعلمين");
     expect(regionPromptText(null)).toBe("");
   });
+
+  it("خصوصيات الأستاذ تتصدر المرتكزات العامة", () => {
+    const text = regionPromptText("وهران", "مدينة ساحلية، تلاميذ من عائلات صيادين قرب الميناء");
+    expect(text).toContain("أولوية قصوى");
+    expect(text).toContain("عائلات صيادين");
+    expect(text).toContain("مرجاجو"); // المرتكزات العامة تبقى موجودة
+    // خصوصيات بلا ولاية تعمل أيضًا
+    const text2 = regionPromptText(null, "قرية ريفية زراعية");
+    expect(text2).toContain("قرية ريفية");
+    expect(text2).toContain("أولوية قصوى");
+    // لا شيء = نص فارغ
+    expect(regionPromptText(null, "  ")).toBe("");
+  });
 });
