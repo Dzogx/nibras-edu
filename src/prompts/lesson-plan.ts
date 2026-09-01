@@ -2,6 +2,7 @@ import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type Prompt
 import { buildPedagogicalPrompt } from "@/data/pedagogy";
 import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
+import { regionPromptText } from "@/data/regions";
 import { suggestedBankResources } from "@/data/resource-bank";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 
@@ -55,17 +56,22 @@ export function buildLessonPlanPrompt(input: {
       ? `\n## سندات حقيقية متاحة لهذه الوضعية في بنك السندات (يمكنك الإشارة إليها بالاسم في السندات والوسائل):\n${bankList.map((b) => `- ${b.title}`).join("\n")}\n`
       : "";
 
+  // واقع المتعلمين المحلي — المصدر الأول لمحتوى الوضعيات
+  const regionText = regionPromptText(meta.region);
+
+  // البنية المرجعية فقط (لا المحتوى): سياق قصير + طلب مساعدة
   const styleText =
     styleExamples.length > 0
-      ? `\n## وضعيات-مشكلات حقيقية من مذكرات أساتذة (اقتدِ بأسلوبها فقط — لا تنسخها):\n${styleExamples
-          .map((s, i) => `مثال ${i + 1}: «${s}»`)
-          .join("\n")}\n`
+      ? `\n## البنية الرسمية للوضعية المشكلة (من مذكرات مرجعية — خذ البنية فقط لا المحتوى):\n${styleExamples
+          .map((s, i) => `بنية ${i + 1}: «${s.slice(0, 150)}…»`)
+          .join("\n")}\nلا تنسخ محتواها — ولّد وضعية جديدة كليًا من واقع متعلمي الولاية المذكورة أعلاه (أو من المحيط الجزائري إن لم تذكر).\n`
       : "";
 
   return {
     system: PEDAGOGUE_SYSTEM,
     version: VERSION,
     user: `${pedagogical}
+${regionText}
 ${styleText}
 ${bankText}
 أنشئ مذكرة درس كاملة.

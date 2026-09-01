@@ -25,6 +25,7 @@ import {
 } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
+import { getRegion } from "@/data/regions";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 
 export const DEMO_NOTE =
@@ -209,8 +210,10 @@ export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoCont
     competencyComponent: `يتمرس على أدوات مادة ${meta.subject} من خلال وضعية «${t}» وفق استراتيجية ${strategy}.`,
     product: "أثر كتابي: إجابة منظمة عن التعليمات في الدفتر (تعريفات، تصنيف في جدول، استنتاج).",
     entrySituation:
-      example ||
-      `في نقاش حول «${t}» مع زملائك ظهر اختلاف في الآراء حول أهم جوانبه، فطلب منكم الأستاذ دراسة الموضوع من خلال سندات الكتاب لإيجاد تفسير مقنع.`,
+      meta.region
+        ? `بمناسبة دراسة «${t}»، لاحظتم في محيطكم بولاية ${meta.region} (${getRegion(meta.region)?.context.slice(0, 90) ?? ""}…) ظاهرةً لها صلة بالموضوع، فطلب منكم الأستاذ دراستها من واقع ولايتكم للتوصل إلى تفسير علمي مقنع.`
+        : (example ||
+          `في نقاش حول «${t}» مع زملائك ظهر اختلاف في الآراء حول أهم جوانبه، فطلب منكم الأستاذ دراسة الموضوع من خلال سندات الكتاب لإيجاد تفسير مقنع.`),
     partialSituations: partial ? [partial] : [],
     instructions: [
       {

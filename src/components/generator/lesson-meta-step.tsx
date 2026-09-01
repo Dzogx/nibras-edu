@@ -18,6 +18,7 @@ import {
 } from "@/data/subject-families";
 import { situationKindFromIndex } from "@/lib/strategies/recommend";
 import { situationKindShortLabels } from "@/data/strategies";
+import { REGIONS } from "@/data/regions";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
 import { getSituations, SITUATIONS } from "@/data/situations";
 import { getCompetencyData } from "@/data/competencies";
@@ -370,6 +371,23 @@ export function LessonMetaStep() {
             </p>
           </div>
         ) : null}
+
+        <div>
+          <Label htmlFor="region">ولاية المؤسسة (لوضعيات من واقع تلاميذك)</Label>
+          <Select
+            id="region"
+            value={input.meta?.region ?? ""}
+            onChange={(e) => setMeta({ region: e.target.value || undefined })}
+          >
+            <option value="">— اختر الولاية (اختياري) —</option>
+            {REGIONS.map((r) => (
+              <option key={r.code} value={r.name}>{r.code} — {r.name}</option>
+            ))}
+          </Select>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
+            عند اختيارها، تنطلق الوضعيات المشكلة من معالم ولايتك واقتصادها وتاريخها — لا من قوالب عامة
+          </p>
+        </div>
 
         <div>
           <Label htmlFor="duration" required>مدة الحصة (دقيقة)</Label>

@@ -15,6 +15,8 @@ export const lessonMetaSchema = z.object({
   situationType: z.enum(["learning", "integration"]).optional(),
   /** نوع الوضعية داخل المقطع: معرفية / منهجية / قيمية / إدماج */
   situationKind: z.enum(["cognitive", "methodological", "affective", "integration"]).optional(),
+  /** ولاية المؤسسة — لترسيخ الوضعيات في واقع المتعلمين المحلي */
+  region: z.string().optional(),
   systemId: z.string().optional(),
   cycle: z.string().min(1, "الطور مطلوب"),
   level: z.string().min(1, "المستوى مطلوب"),
