@@ -33,6 +33,35 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
   const { push } = useToast();
   const [versionsOpen, setVersionsOpen] = React.useState(false);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [diffLoading, setDiffLoading] = React.useState<"support" | "enrichment" | null>(null);
+
+  const canDifferentiate = resource.type === "assessment" || resource.type === "activities";
+
+  async function differentiate(variant: "support" | "enrichment") {
+    setDiffLoading(variant);
+    try {
+      await api(`/api/resources/${resource.type}/${resource.id}/differentiate`, {
+        method: "POST",
+        body: JSON.stringify({ variant }),
+      });
+      push({
+        tone: "success",
+        title: variant === "support" ? "جاهزة نسخة الدعم 🧡" : "جاهزة نسخة الإثراء 💜",
+        description: "أُضيفت كتبويب جديد في الدرس — راجعها واعتمدها",
+      });
+      await queryClient.invalidateQueries();
+      router.refresh();
+      window.location.reload();
+    } catch (err) {
+      push({
+        tone: "error",
+        title: "تعذّر توليد النسخة",
+        description: err instanceof Error ? err.message : "أعد المحاولة.",
+      });
+    } finally {
+      setDiffLoading(null);
+    }
+  }
 
   const demoNote = (resource.content as { meta_info?: { note?: string } })?.meta_info?.note;
   const approval = (resource.content as { approval?: { status?: string; approvedAt?: string } })?.approval;
@@ -137,6 +166,30 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
               PDF / طباعة
             </Button>
           </a>
+          {canDifferentiate ? (
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                loading={diffLoading === "support"}
+                disabled={diffLoading !== null}
+                onClick={() => differentiate("support")}
+                title="للمتعثرين: لغة مبسطة، عدد أقل، دعامات خطوة بخطوة"
+              >
+                🧡 نسخة الدعم
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                loading={diffLoading === "enrichment"}
+                disabled={diffLoading !== null}
+                onClick={() => differentiate("enrichment")}
+                title="للمتفوقين: أسئلة أعمق، مهام بحث، تحديات"
+              >
+                💜 نسخة الإثراء
+              </Button>
+            </>
+          ) : null}
           <a href={`/api/export/docx/${resource.type}/${resource.id}`}>
             <Button variant="outline" size="sm">
               <Download className="size-3.5" aria-hidden />

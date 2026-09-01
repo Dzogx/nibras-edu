@@ -183,6 +183,90 @@ interface LessonPlanDemoInput {
 }
 
 
+/** الفروق الفردية — تكييف محلي بلا مزود (الوضع التجريبي) */
+export function differentiateDemo(
+  resourceType: "assessment" | "activities",
+  baseContent: unknown,
+  variant: "support" | "enrichment",
+): unknown {
+  const label = variant === "support" ? "نسخة الدعم" : "نسخة الإثراء";
+  const base = baseContent as {
+    kind?: string;
+    title?: string;
+    instructions?: string;
+    durationMin?: number;
+    totalPoints?: number;
+    questions?: Record<string, unknown>[];
+    items?: Record<string, unknown>[];
+  };
+
+  if (resourceType === "assessment" && base.questions) {
+    const questions =
+      variant === "support"
+        ? base.questions.slice(0, Math.max(2, Math.ceil(base.questions.length / 2))).map((q) => ({
+            ...q,
+            text: `📌 تذكّر أولًا ما درسته، ثم أجب: ${String(q.text ?? "").slice(0, 160)}`,
+            points: Math.max(1, Math.round((q.points as number ?? 2) / 2)),
+          }))
+        : [
+            ...base.questions,
+            {
+              id: rid(),
+              type: "analytical",
+              text: `تحدٍّ إضافي: حلّل الموضوع من زاوية معاصرة (بيئية أو اقتصادية) واقترح حلًّا مبتكرًا معللًا.`,
+              answer: "تحليل نقدي معلل + اقتراح حل مبتكر + توظيف موارد الدرس ومكتسبات سابقة.",
+              points: 3,
+              bloom: "evaluate",
+              difficulty: "hard",
+              part: 1,
+            },
+          ];
+    const total = questions.reduce((a, q) => a + ((q.points as number) ?? 0), 0);
+    return {
+      kind: base.kind ?? "formative",
+      title: `${label}: ${base.title ?? "تقويم"}`,
+      instructions:
+        variant === "support"
+          ? "خذ وقتك: اقرأ كل سؤال مرتين، واستعن بالتذكير قبل الإجابة — المهم أن تفهم وتحاول."
+          : "أسئلة التحدي تنتظرك: حلل، علل، واقترح — توظيف الموارد والمكتسبات معًا.",
+      durationMin: base.durationMin ?? 20,
+      totalPoints: total,
+      questions,
+      meta_info: { provider: "demo", model: "template-engine-v1", note: DEMO_NOTE, generatedAt: new Date().toISOString() },
+    };
+  }
+
+  if (base.items) {
+    const items =
+      variant === "support"
+        ? base.items.slice(0, Math.max(2, Math.ceil(base.items.length / 2))).map((a) => ({
+            ...a,
+            difficulty: "easy",
+            instructions: ["📌 تذكّر المفهوم أولًا", ...(Array.isArray(a.instructions) ? a.instructions.slice(0, 2) : [])],
+          }))
+        : [
+            ...base.items,
+            {
+              id: rid(),
+              title: "مهمة بحث المتحدين",
+              type: "research",
+              durationMin: 15,
+              difficulty: "hard",
+              description: "ابحث في الكتاب أو مصدر موثوق عن معطى إضافي حول الموضوع واستعمله في مهمة إبداعية من تصميمك.",
+              instructions: ["حدد المصدر", "استخرج ثلاث معطيات", "وظفها في منتج من اختيارك (فقرة، خطاطة، عرض)"],
+              materials: ["الكتاب المدرسي", "مصدر موثوق"],
+            },
+          ];
+    return {
+      objective: (base as { objective?: string }).objective ?? "",
+      items,
+      meta_info: { provider: "demo", model: "template-engine-v1", note: DEMO_NOTE, generatedAt: new Date().toISOString() },
+    };
+  }
+
+  return baseContent;
+}
+
 /** سندات حقيقية مقترحة من بنك الزملاء (تُرفق بالمذكرة حتميًا) */
 function bankResourcesDemo(meta: LessonMeta): LessonPlanContent["bankResources"] {
   return suggestedBankResources({

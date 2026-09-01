@@ -12,6 +12,8 @@ import {
   ListChecks,
   Plus,
   Table2,
+  Heart,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
@@ -86,6 +88,9 @@ export function LessonView({
   const formative = resources.find((r) => r.type === "assessment" && r.kind === "formative") ?? null;
   const exam = resources.find((r) => r.type === "assessment" && r.kind === "exam") ?? null;
   const rubric = resources.find((r) => r.type === "rubric") ?? null;
+  // الفروق الفردية: نسخ الدعم والإثراء (على التقويمات والأنشطة)
+  const support = resources.find((r) => r.kind === "support") ?? null;
+  const enrichment = resources.find((r) => r.kind === "enrichment") ?? null;
 
   const tabs = [
     { value: "lesson_plan", label: "المذكرة", icon: <FileText className="size-4" aria-hidden />, badge: plan ? "" : "!" },
@@ -95,6 +100,12 @@ export function LessonView({
     { value: "formative", label: "التقويم التكويني", icon: <ClipboardList className="size-4" aria-hidden />, badge: formative ? "" : "!" },
     { value: "exam", label: "الاختبار", icon: <ListChecks className="size-4" aria-hidden />, badge: exam ? "" : "!" },
     { value: "rubric", label: "شبكة التقييم", icon: <Table2 className="size-4" aria-hidden />, badge: rubric ? "" : "!" },
+    ...(support
+      ? [{ value: "support", label: `🧡 ${support.type === "assessment" ? "نسخة الدعم" : "دعم الأنشطة"}`, icon: <Heart className="size-4" aria-hidden />, badge: "" }]
+      : []),
+    ...(enrichment
+      ? [{ value: "enrichment", label: `💜 ${enrichment.type === "assessment" ? "نسخة الإثراء" : "إثراء الأنشطة"}`, icon: <Sparkles className="size-4" aria-hidden />, badge: "" }]
+      : []),
   ];
 
   async function generateMissing(type: string) {
@@ -213,6 +224,12 @@ export function LessonView({
         ) : null}
         {tab === "rubric" ? (
           rubric ? <RubricEditor resource={rubric} /> : <MissingResource type="rubric" onGenerate={() => generateMissing("rubric")} />
+        ) : null}
+        {tab === "support" && support ? (
+          support.type === "assessment" ? <AssessmentEditor resource={support} /> : <ActivitiesEditor resource={support} />
+        ) : null}
+        {tab === "enrichment" && enrichment ? (
+          enrichment.type === "assessment" ? <AssessmentEditor resource={enrichment} /> : <ActivitiesEditor resource={enrichment} />
         ) : null}
       </div>
 
