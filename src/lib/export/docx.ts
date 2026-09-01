@@ -154,6 +154,17 @@ function approvalParagraph(content: unknown): Paragraph {
   });
 }
 
+/** سطر التوقيع والتأشير — وثيقة إدارية */
+function signatureTable(): Table {
+  return table(
+    [
+      ["توقيع الأستاذ(ة)", "تأشير المفتش(ة)"],
+      ["\n\n", "\n\n"],
+    ],
+    [50, 50],
+  );
+}
+
 function document(children: (Paragraph | Table)[], approvalContent?: unknown) {
   return new Document({
     sections: [
@@ -285,6 +296,7 @@ export function lessonPlanToDocx(plan: LessonPlanContent): Document {
             : []),
         ]
       : []),
+    signatureTable(),
     ...(plan.bankResources && plan.bankResources.length > 0
       ? [
           heading("سندات حقيقية مقترحة — بنك الزملاء"),

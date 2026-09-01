@@ -35,6 +35,48 @@ function Footer() {
   );
 }
 
+/** عنوان قسم بشرطة جانبية — الإبداع الهادئ */
+function SecH({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mb-2 flex items-center gap-2">
+      <span className="inline-block h-4 w-1 rounded bg-teal-700" aria-hidden />
+      <h2 className="text-sm font-extrabold text-gray-900">{children}</h2>
+    </div>
+  );
+}
+
+/** سطر التوقيع والتأشير — وثيقة إدارية حقيقية */
+function SignatureLine() {
+  return (
+    <div className="mt-8 grid grid-cols-2 border-t border-dashed border-gray-300 pt-5 text-center text-xs font-bold text-gray-600">
+      <div>
+        <p>توقيع الأستاذ(ة)</p>
+        <p className="mt-10 border-t border-gray-400 pt-1 mx-8" aria-hidden />
+      </div>
+      <div>
+        <p>تأشير المفتش(ة)</p>
+        <p className="mt-10 border-t border-gray-400 pt-1 mx-8" aria-hidden />
+      </div>
+    </div>
+  );
+}
+
+/** بطاقة الخروج — تقويم ختامي في دقيقة */
+function ExitTicket() {
+  return (
+    <section className="avoid-break mt-6">
+      <SecH>بطاقة الخروج (دقيقة واحدة)</SecH>
+      <div className="rounded-lg border border-gray-300 bg-gray-50 p-3 text-[13px]">
+        <p className="font-bold text-gray-700">قبل مغادرة القسم، أجب في دفترك:</p>
+        <ol className="mt-1.5 space-y-1 list-decimal ms-6 text-gray-700">
+          <li>أهم فكرة استخلصتها اليوم من الوضعية: ..............................</li>
+          <li>ما الذي ما زال غامضًا وتريد توضيحه في الحصة القادمة: ..............................</li>
+        </ol>
+      </div>
+    </section>
+  );
+}
+
 /** ختم الحالة التربوية: مسودة (تظليل تحذيري) أو معتمد (ختم رسمي) */
 function ApprovalStamp({ content }: { content: unknown }) {
   const approval = (content as { approval?: { status?: string; approvedAt?: string } })?.approval;
@@ -102,32 +144,37 @@ export function PrintDocument({
 
 function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
   const m = content.meta;
+  const strategyName = content.strategyProfile?.name || content.teachingMethods[0] || "";
   return (
     <article>
-      <header className="text-center">
-        <p className="text-sm font-bold text-ink-700">{m.country}</p>
-        <p className="text-sm text-ink-700">{m.cycle} — {m.subject}</p>
-        <h1 className="mt-2 text-2xl font-black text-brand-800">مذكرة درس: {m.title}</h1>
+      {/* ترويسة هادئة: عنوان مركزي بحد سفلي + شريط معلومات */}
+      <header className="border-b-2 border-gray-800 pb-2.5 text-center">
+        <p className="text-[11px] font-bold tracking-wide text-gray-500">
+          مذكرة درس — {m.situationType === "integration" ? "وضعية إدماج كلي" : "وضعية تعليمية تعلمية"}
+        </p>
+        <h1 className="mt-0.5 text-xl font-extrabold text-gray-900">{m.title}</h1>
+        <p className="mt-1 text-[11.5px] text-gray-600">
+          {m.subject} • {m.level} • {m.unit ? `المقطع: ${m.unit}` : ""} {m.sequence && m.sequence !== m.title ? `• الوضعية: ${m.sequence}` : ""}
+        </p>
       </header>
-
-      <Section title="المعلومات العامة">
-        <table className="w-full text-sm">
-          <tbody>
-            <tr className="border-b border-sand-200">
-              <th className="p-2 text-start font-bold">المستوى</th><td className="p-2">{m.level}</td>
-              <th className="p-2 text-start font-bold">الوحدة</th><td className="p-2">{m.unit || "—"}</td>
-            </tr>
-            <tr className="border-b border-sand-200">
-              <th className="p-2 text-start font-bold">المقطع</th><td className="p-2">{m.sequence || "—"}</td>
-              <th className="p-2 text-start font-bold">المجال</th><td className="p-2">{m.domain || "—"}</td>
-            </tr>
-            <tr className="border-b border-sand-200">
-              <th className="p-2 text-start font-bold">المدة</th><td className="p-2">{m.durationMin} دقيقة</td>
-              <th className="p-2 text-start font-bold">عدد المتعلمين</th><td className="p-2">{m.learnerCount ?? "—"}</td>
-            </tr>
-          </tbody>
-        </table>
-      </Section>
+      <div className="grid grid-cols-4 border-b border-gray-300 text-center">
+        <div className="border-l border-gray-200 py-1.5">
+          <span className="block text-[9.5px] text-gray-500">المدة</span>
+          <span className="text-xs font-bold text-gray-900">{m.durationMin} دقيقة</span>
+        </div>
+        <div className="border-l border-gray-200 py-1.5">
+          <span className="block text-[9.5px] text-gray-500">عدد المتعلمين</span>
+          <span className="text-xs font-bold text-gray-900">{m.learnerCount ?? "—"}</span>
+        </div>
+        <div className="border-l border-gray-200 py-1.5">
+          <span className="block text-[9.5px] text-gray-500">الاستراتيجية</span>
+          <span className="text-xs font-bold text-gray-900">{strategyName || "—"}</span>
+        </div>
+        <div className="py-1.5">
+          <span className="block text-[9.5px] text-gray-500">التقويم</span>
+          <span className="text-xs font-bold text-gray-900">معياري رباعي</span>
+        </div>
+      </div>
 
       <Section title="الكفاءة المستهدفة">
         <p className="text-sm leading-relaxed">{content.competency.target || "—"}</p>
@@ -138,19 +185,25 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
         ) : null}
       </Section>
 
-      <Section title="الأهداف التعليمية">
-        <ul className="space-y-1 text-sm">
-          {content.objectives.cognitive.map((o, i) => (
-            <li key={`c${i}`}>• <span className="font-semibold">معرفي</span> ({bloomLevelLabels[o.bloom]}): {o.text}</li>
-          ))}
-          {content.objectives.skill.map((o, i) => (
-            <li key={`s${i}`}>• <span className="font-semibold">مهاري</span> ({bloomLevelLabels[o.bloom]}): {o.text}</li>
-          ))}
-          {content.objectives.affective.map((o, i) => (
-            <li key={`a${i}`}>• <span className="font-semibold">وجداني</span> ({bloomLevelLabels[o.bloom]}): {o.text}</li>
-          ))}
-        </ul>
-      </Section>
+      <section className="avoid-break mt-5">
+        <SecH>الأهداف التعليمية</SecH>
+        <div className="overflow-hidden rounded-lg border border-gray-200">
+          {[
+            { label: "معرفي", items: content.objectives.cognitive },
+            { label: "مهاري", items: content.objectives.skill },
+            { label: "وجداني", items: content.objectives.affective },
+          ].map((grp) =>
+            grp.items.map((o, i) => (
+              <div key={`${grp.label}${i}`} className="flex items-baseline gap-2.5 border-b border-gray-100 px-3 py-1.5 last:border-b-0">
+                <span className="w-12 shrink-0 text-center text-[9.5px] font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded px-0.5">
+                  {bloomLevelLabels[o.bloom]}
+                </span>
+                <p className="text-[13px] text-gray-800">{o.text}</p>
+              </div>
+            )),
+          )}
+        </div>
+      </section>
 
       {content.strategyProfile && content.strategyProfile.name ? (
         <Section title={`استراتيجية التعلم النشط: ${content.strategyProfile.name}`}>
@@ -306,12 +359,17 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
       ) : null}
 
       {content.summary ? (
-        <Section title="ملخص الدرس">
-          <p className="text-sm leading-relaxed">{content.summary}</p>
-        </Section>
+        <section className="avoid-break mt-5">
+          <SecH>خلاصة الدرس</SecH>
+          <div className="rounded-lg border border-gray-300 bg-gray-50 p-3 text-[13px] leading-relaxed">
+            {content.summary}
+          </div>
+        </section>
       ) : null}
 
+      <ExitTicket />
       <ApprovalStamp content={content} />
+      <SignatureLine />
       <Footer />
     </article>
   );
