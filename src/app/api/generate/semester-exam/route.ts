@@ -8,6 +8,21 @@ import { buildSemesterExamPrompt, type TaughtSituation } from "@/prompts/semeste
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { semesterLabels } from "@/data/assessment-rules";
 import { logger } from "@/lib/logger";
+import { SITUATIONS } from "@/data/situations";
+
+/** ترتيب المقطع حسب اسمه (0=الأول، 1=الثاني، 2=الثالث) */
+function segmentOrder(unit: string, subject: string): number {
+  const subjId = /جغراف/.test(subject) ? "sub-geo" : /مدني/.test(subject) ? "sub-civ" : "sub-hist";
+  const levelShort = /الأولى|الاولى/.test("") ? "" : ""; // نستعمل الكل
+  for (const levelData of Object.values(SITUATIONS)) {
+    const bySegment = levelData[subjId];
+    if (!bySegment) continue;
+    const names = Object.keys(bySegment);
+    const idx = names.findIndex((n) => unit.includes(n) || n.includes(unit));
+    if (idx >= 0) return idx;
+  }
+  return -1;
+}
 
 /**
  * مولّد اختبار الفصل التلقائي:
@@ -52,15 +67,11 @@ export async function POST(request: Request) {
     const correctionsInsight: { subject: string; weakest?: string }[] = [];
 
     for (const lesson of matching) {
-      // هل المقطع يطابق الفصل المطلوب؟
       const unit = lesson.meta?.unit ?? "";
       const seq = lesson.meta?.sequence ?? lesson.meta?.title ?? "";
-      const isRightSegment =
-        (segmentIndex === 0 && /الأول|الأول|1/.test(unit)) ||
-        (segmentIndex === 1 && /الثاني|الثاني|2/.test(unit)) ||
-        (segmentIndex === 2 && /الثالث|الثالث|3/.test(unit)) ||
-        // fallback: إن لم يحدد المقطع ندرج الوضعية (تقدير أفضل من فقدانها)
-        !unit;
+      // ترتيب المقطع من اسمه (مقارنة بالمقاطع الرسمية للمادة)
+      const order = segmentOrder(unit, body.subject);
+      const isRightSegment = order === segmentIndex || (order === -1 && !unit);
 
       if (!isRightSegment) continue;
 
@@ -206,11 +217,11 @@ export async function GET(request: Request) {
 
       const item = { title: seq || lesson.title, segment: unit || "غير محدد", hasCorrections };
 
-      if (/الأول|1/.test(unit)) bySemester["1"]!.push(item);
-      else if (/الثاني|2/.test(unit)) bySemester["2"]!.push(item);
-      else if (/الثالث|3/.test(unit)) bySemester["3"]!.push(item);
+      const order = segmentOrder(unit, subject);
+      if (order === 0) bySemester["1"]!.push(item);
+      else if (order === 1) bySemester["2"]!.push(item);
+      else if (order === 2) bySemester["3"]!.push(item);
       else {
-        // لا مقطع محدد — نضيفه للثلاثة (تقدير)
         bySemester["1"]!.push(item);
         bySemester["2"]!.push(item);
         bySemester["3"]!.push(item);
