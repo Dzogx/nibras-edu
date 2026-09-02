@@ -152,6 +152,8 @@ export async function POST(request: Request) {
 
       const content = {
         ...(result.data as Record<string, unknown>),
+        // النماذج قد تُغفل kind رغم الهيكل — الاختبار هنا رسمي دائمًا
+        kind: "exam",
         approval: { status: "draft" },
       };
 

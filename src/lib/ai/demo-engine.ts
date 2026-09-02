@@ -1270,11 +1270,22 @@ export function generateDemoData(task: AITask, input: unknown): unknown {
       return activitiesDemo({ meta, objectives, options });
     }
     case "assessment": {
-      const { meta, objectives, options } = input as {
+      const { meta, objectives } = input as {
         meta: LessonMeta;
         objectives?: ObjectivesSet;
-        options: AssessmentInput;
+        options?: AssessmentInput;
       };
+      /* مولّد اختبار الفصل يرسل {meta, situations} بلا options — نشتقها */
+      const options: AssessmentInput =
+        (input as { options?: AssessmentInput }).options ?? {
+          kind: /اختبار|exam/.test(meta.title ?? "") ? "exam" : "formative",
+          questionCount: 6,
+          totalPoints: 20,
+          difficulty: "medium",
+          durationMin: 90,
+          bloom: "understand",
+          types: [],
+        };
       return assessmentDemo({ meta, objectives, options });
     }
     case "rubric":

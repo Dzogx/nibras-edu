@@ -353,7 +353,7 @@ export async function generateLessonPackage(
           type: "assessment",
           kind: "formative",
           title: `تقويم تكويني: ${parsed.meta.title}`,
-          content: asDraft(formativeResult.data),
+          content: asDraft({ ...formativeResult.data, kind: "formative" }),
           isFavorite: false,
           tags: [],
         });
@@ -392,7 +392,7 @@ export async function generateLessonPackage(
           type: "assessment",
           kind: "exam",
           title: `اختبار: ${parsed.meta.title}`,
-          content: asDraft(examResult.data),
+          content: asDraft({ ...examResult.data, kind: "exam" }),
           isFavorite: false,
           tags: [],
         });

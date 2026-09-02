@@ -26,16 +26,23 @@ export const questionTypeLabels: Record<QuestionType, string> = {
   integration: "وضعية إدماجية",
 };
 
-export const mcqOptionSchema = z.object({
-  text: z.string().min(1),
-  isCorrect: z.boolean().default(false),
-});
+export const mcqOptionSchema = z.union([
+  z.object({ text: z.string().min(1), isCorrect: z.boolean().default(false) }),
+  /** النماذج ترسل أحيانًا الخيارات نصوصًا مجردة — نتحمّلها ونحوّلها */
+  z
+    .string()
+    .min(1)
+    .transform((s) => ({ text: s, isCorrect: false })),
+]);
 export type McqOption = z.infer<typeof mcqOptionSchema>;
 
-export const matchingPairSchema = z.object({
-  left: z.string(),
-  right: z.string(),
-});
+export const matchingPairSchema = z.union([
+  z.object({ left: z.string(), right: z.string() }),
+  /** وأحيانًا الأزواج كثنائيات [يسار، يمين] */
+  z
+    .tuple([z.string(), z.string()])
+    .transform(([left, right]) => ({ left, right })),
+]);
 export type MatchingPair = z.infer<typeof matchingPairSchema>;
 
 export const questionSchema = z.object({
@@ -56,7 +63,22 @@ export const questionSchema = z.object({
   part: z.coerce.number().int().min(1).max(2).optional(),
   /** المادة في الاختبار المشترك: التاريخ / الجغرافيا */
   subject: z.string().optional(),
-});
+})
+  /** استرجاع الخيار الصحيح: إن أرسل النموذج خيارات بلا isCorrect نستدله من الجواب */
+  .transform((q) => {
+    if (q.type === "mcq" && q.options.length > 0 && !q.options.some((o) => o.isCorrect)) {
+      const answer = (q.answer ?? "").trim();
+      if (answer) {
+        const idx = q.options.findIndex(
+          (o) => answer.includes(o.text.trim()) || o.text.trim().includes(answer),
+        );
+        if (idx >= 0) {
+          q.options = q.options.map((o, i) => ({ ...o, isCorrect: i === idx }));
+        }
+      }
+    }
+    return q;
+  });
 export type Question = z.infer<typeof questionSchema>;
 
 export const assessmentKinds = ["formative", "exam"] as const;

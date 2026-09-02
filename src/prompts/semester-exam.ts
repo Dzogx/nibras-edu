@@ -62,9 +62,18 @@ ${list
 أضعف معيار عام عند القسم هو: **${input.overallWeakest}** — وزّع أسئلة الاختبار بحيث تُتاح للتلميذ فرصة إثبات تقدمه في هذا المعيار تحديدًا (دون تخفييف بقية المعايير).`
     : "";
 
+  /* هيكل JSON كامل — النماذج تلتزم البنية حين تُعرض عليها صريحة */
+  const skeleton = `## صيغة JSON المطلوبة (أعد هذه البنية بالضبط — بلا أي نص خارج JSON):
+{ "kind": "exam", "title": "اختبار ${semLabel} في مادة ${combined.isCombined ? "التاريخ والجغرافيا" : subject}", "instructions": "تعليمات عامة موجزة للتلميذ", "durationMin": ${combined.durationMin}, "totalPoints": ${combined.totalPoints}, "questions": [
+  { "subject": "${combined.isCombined ? "التاريخ" : subject}", "part": 1, "type": "short", "text": "وضعية بسيطة مستقلة", "document": "السند إن لزم", "points": 2, "bloom": "remember", "difficulty": "easy", "answer": "الإجابة النموذجية" },
+  { "subject": "${combined.isCombined ? "التاريخ" : subject}", "part": 1, "type": "mcq", "text": "سؤال اختيار من متعدد", "options": [ { "text": "خيار صحيح", "isCorrect": true }, { "text": "خيار", "isCorrect": false }, { "text": "خيار", "isCorrect": false } ], "points": 2, "bloom": "understand", "difficulty": "easy", "answer": "الخيار الصحيح مع تعليل قصير" },
+  { "subject": "${combined.isCombined ? "التاريخ" : subject}", "part": 2, "type": "integration", "text": "تعليمة الوضعية الإدماجية", "document": "نص السند كاملًا", "points": 6, "bloom": "analyze", "difficulty": "hard", "answer": "الإجابة النموذجية + شبكة التقويم بالمعايير الأربعة" }${combined.isCombined ? `,
+  { "subject": "الجغرافيا", "part": 1, "type": "fill_blank", "text": "وضعية جغرافية بسيطة", "points": 2, "bloom": "understand", "difficulty": "easy", "answer": "الكلمات الناقصة" },
+  { "subject": "الجغرافيا", "part": 2, "type": "integration", "text": "تعليمة الوضعية الإدماجية في الجغرافيا", "document": "السند الجغرافي", "points": 6, "bloom": "analyze", "difficulty": "hard", "answer": "الإجابة النموذجية + الشبكة" }` : ""} ] }`;
+
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "semester-exam-v1",
+    version: "semester-exam-v2",
     user: `أنشئ **اختبار ${semLabel}** الرسمي الكامل — من وضعيات دُرست فعلاً في أقسام هذا الأستاذ.
 
 ## السياق:
@@ -78,12 +87,15 @@ ${officialSpec}
 ${situationsText}
 ${insights}
 
+${skeleton}
+
 ## قواعد صارمة إضافية:
 1. **كل سؤال يجب أن يقيس وضعية من القائمة أعلاه** — لا تخترع مواضيع لم تُدرس.
 2. في الجزء الأول: وزّع الأسئلة على الوضعيات المدروسة بالتساوي تقريبًا.
 3. الوضعية الإدماجية في كل مادة يجب أن تُركّب مفاهيم من وضعيات متعددة من المقطع.
-4. أدرج "part": 1 أو 2، و"subject": "التاريخ" أو "الجغرافيا" لكل سؤال.
-5. اجعل العنوان: «اختبار ${semLabel} في مادة ${combined.isCombined ? "التاريخ والجغرافيا" : subject}».
-6. المدة: ${combined.durationMin} دقيقة | المجموع: ${combined.totalPoints} نقطة.`,
+4. أدرج "part": 1 أو 2، و"subject": "${combined.isCombined ? "التاريخ أو الجغرافيا" : subject}" لكل سؤال.
+5. خيارات «الاختيار من متعدد» كائنات { "text", "isCorrect" } حصرًا — خيار صحيح واحد فقط.
+6. اجعل العنوان: «اختبار ${semLabel} في مادة ${combined.isCombined ? "التاريخ والجغرافيا" : subject}».
+7. المدة: ${combined.durationMin} دقيقة | المجموع: ${combined.totalPoints} نقطة.`, 
   };
 }

@@ -313,3 +313,60 @@ describe("تحويل السلم وتنظيف القائمة", () => {
     expect(names).toEqual(["بن عيسى محمد", "قاسمي أمينة", "بلحاج سمير", "مرابط ياسين"]);
   });
 });
+
+/* ═══ تسامح المخطط مع نواتج النماذج (خيارات نصية…) ═══ */
+import { questionSchema } from "./assessment";
+
+describe("تسامح أسئلة التقويم مع نواتج النماذج", () => {
+  it("يقبل خيارات mcq نصوصًا مجردة ويحوّلها كائنات", () => {
+    const q = questionSchema.parse({
+      type: "mcq",
+      text: "أي وثيقة تُعد مصدرًا أوليًا؟",
+      options: ["رسالة بولينياك", "كتاب المدرسة", "موسوعة حديثة"],
+      answer: "رسالة بولينياك",
+      points: 2,
+    });
+    expect(q.options).toHaveLength(3);
+    expect(q.options.every((o) => typeof o.text === "string" && typeof o.isCorrect === "boolean")).toBe(true);
+    // الخيار الصحيح يُستدل من الجواب
+    expect(q.options.find((o) => o.isCorrect)?.text).toBe("رسالة بولينياك");
+  });
+
+  it("يقبل أزواج المطابقة كثنائيات [يسار، يمين]", () => {
+    const q = questionSchema.parse({
+      type: "matching",
+      text: "طابق بين الوثيقة ونوعها",
+      pairs: [["رسالة بولينياك", "وثيقة أولية"], ["الكتاب المدرسي", "وثيقة ثانية"]],
+      answer: "…",
+      points: 4,
+    });
+    expect(q.pairs).toEqual([
+      { left: "رسالة بولينياك", right: "وثيقة أولية" },
+      { left: "الكتاب المدرسي", right: "وثيقة ثانية" },
+    ]);
+  });
+
+  it("الصيغة الرسمية الكاملة تبقى مقبولة كما هي", () => {
+    const q = questionSchema.parse({
+      type: "mcq",
+      text: "سؤال",
+      options: [
+        { text: "أ", isCorrect: true },
+        { text: "ب", isCorrect: false },
+      ],
+      answer: "أ",
+    });
+    expect(q.options[0]!.isCorrect).toBe(true);
+  });
+
+  it("لا يخمّن خيارًا صحيحًا إن تعذّر الاستدلال من الجواب", () => {
+    const q = questionSchema.parse({
+      type: "mcq",
+      text: "سؤال",
+      options: ["س", "ص"],
+      answer: "الخيار ب",
+      points: 1,
+    });
+    expect(q.options.some((o) => o.isCorrect)).toBe(false);
+  });
+});
