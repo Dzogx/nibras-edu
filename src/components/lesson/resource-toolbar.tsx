@@ -181,11 +181,23 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
             </>
           ) : null}
           {resource.type === "lesson_plan" ? (
-            <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
-              <Button variant="default" size="sm" title="عرض الوضعية والمراحل بمؤقت — للقسم">
-                ▶ تشغيل الحصة
-              </Button>
-            </a>
+            <>
+              <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
+                <Button variant="default" size="sm" title="عرض الوضعية والمراحل بمؤقت — للقسم">
+                  ▶ تشغيل الحصة
+                </Button>
+              </a>
+              <a href={`/api/lessons/${lessonId}/student-page`} target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" size="sm" title="صفحة HTML تفاعلية للتلاميذ: الوضعية + المفاهيم + الخريطة الذهنية + اختبار ذاتي مصحح فورًا">
+                  📲 صفحة التلميذ
+                </Button>
+              </a>
+              <a href={`/api/lessons/${lessonId}/student-page?download=1`}>
+                <Button variant="outline" size="sm" title="تنزيل ملف الصفحة لإرساله للتلاميذ (واتساب…)">
+                  ⬇ ملف للمشاركة
+                </Button>
+              </a>
+            </>
           ) : null}
           {canDifferentiate ? (
             <>
