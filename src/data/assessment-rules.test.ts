@@ -62,3 +62,22 @@ describe("القواعد الرسمية", () => {
     expect(INTEGRATION_RUBRIC.length).toBe(4);
   });
 });
+
+/* ═══ مواد الاختبار المشترك ═══ */
+import { combinedExamSubjects } from "./assessment-rules";
+
+describe("مواد اختبار الفصل المشترك", () => {
+  it("التاريخ أو الجغرافيا → ورقة واحدة تجمع المادتين", () => {
+    expect(combinedExamSubjects("التاريخ")).toEqual(["التاريخ", "الجغرافيا"]);
+    expect(combinedExamSubjects("الجغرافيا")).toEqual(["الجغرافيا", "التاريخ"]);
+  });
+
+  it("التربية المدنية → ورقة مستقلة", () => {
+    expect(combinedExamSubjects("التربية المدنية")).toEqual(["التربية المدنية"]);
+  });
+
+  it("أي صياغة أخرى للمادة تُعالج", () => {
+    expect(combinedExamSubjects("مادة التاريخ والجغرافيا")).toContain("التاريخ");
+    expect(combinedExamSubjects("المدنية")).toEqual(["التربية المدنية"]);
+  });
+});

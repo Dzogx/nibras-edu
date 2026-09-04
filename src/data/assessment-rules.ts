@@ -126,6 +126,17 @@ export interface CombinedExamStructure {
 }
 
 /** اختبار التاريخ والجغرافيا مشترك دائمًا (إلا المدنية فمستقلة) */
+/**
+ * مواد اختبار الفصل: التاريخ أو الجغرافيا → ورقة واحدة تجمع المادتين
+ * (مذكرات المادتين معًا مصدر الأسئلة)؛ التربية المدنية ورقة مستقلة.
+ */
+export function combinedExamSubjects(subject: string): string[] {
+  if (/مدني/.test(subject)) return ["التربية المدنية"];
+  if (/تاريخ/.test(subject)) return ["التاريخ", "الجغرافيا"];
+  if (/جغراف/.test(subject)) return ["الجغرافيا", "التاريخ"];
+  return [subject];
+}
+
 export function getCombinedExamStructure(level: string, subject: string): CombinedExamStructure {
   if (/مدني/.test(subject)) {
     return {

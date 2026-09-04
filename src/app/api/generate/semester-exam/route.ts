@@ -6,7 +6,7 @@ import { getRepository } from "@/lib/data";
 import { generateStructured } from "@/services/ai";
 import { buildSemesterExamPrompt, type TaughtSituation } from "@/prompts/semester-exam";
 import { assessmentContentSchema } from "@/schemas/assessment";
-import { semesterLabels } from "@/data/assessment-rules";
+import { semesterLabels, combinedExamSubjects } from "@/data/assessment-rules";
 import { logger } from "@/lib/logger";
 import { SITUATIONS } from "@/data/situations";
 
@@ -43,15 +43,17 @@ export async function POST(request: Request) {
     const body = await bodySchema.parseAsync(await request.json().catch(() => ({})));
     const repo = await getRepository();
 
-    // 1) جمع كل دروس الأستاذ في هذا المستوى
+    // 1) جمع كل دروس الأستاذ في هذا المستوى — الاختبار المشترك يقرأ المادتين معًا
+    const subjects = combinedExamSubjects(body.subject);
+    const isCombined = subjects.length > 1;
     const lessons = await repo.listLessons(user.id);
     const matching = lessons.filter(
-      (l) => l.meta?.level === body.level && l.meta?.subject === body.subject,
+      (l) => l.meta?.level === body.level && subjects.includes(l.meta?.subject ?? ""),
     );
 
     if (matching.length === 0) {
       return fail(
-        `لا مذكرات في ${body.subject} — ${body.level}. ولّد مذكرات الوضعيات أولًا ثم عُد لبناء الاختبار.`,
+        `لا مذكرات في ${isCombined ? "التاريخ والجغرافيا" : body.subject} — ${body.level}. ولّد مذكرات الوضعيات أولًا ثم عُد لبناء الاختبار.`,
         "BAD_REQUEST",
         400,
       );
@@ -68,8 +70,8 @@ export async function POST(request: Request) {
     for (const lesson of matching) {
       const unit = lesson.meta?.unit ?? "";
       const seq = lesson.meta?.sequence ?? lesson.meta?.title ?? "";
-      // ترتيب المقطع من اسمه (مقارنة بالمقاطع الرسمية للمادة)
-      const order = segmentOrder(unit, body.subject);
+      // ترتيب المقطع حسب موضوع الدرس نفسه (التاريخ في مقاطع التاريخ والجغرافيا في مقاطعها)
+      const order = segmentOrder(unit, lesson.meta?.subject ?? body.subject);
       const isRightSegment = order === segmentIndex || (order === -1 && !unit);
 
       if (!isRightSegment) continue;
@@ -110,15 +112,16 @@ export async function POST(request: Request) {
       ? correctionsInsight[0]?.weakest
       : undefined;
 
-    // 4) إنشاء درس حاوي
+    // 4) إنشاء درس حاوي — الورقة المشتركة تحمل المادتين
     const semLabel = semesterLabels[body.semester];
+    const examSubject = isCombined ? "التاريخ والجغرافيا" : body.subject;
     const lesson = await repo.createLesson(user.id, {
-      title: `اختبار ${semLabel} — ${body.subject} ${body.level}`,
+      title: `اختبار ${semLabel} — ${examSubject} ${body.level}`,
       meta: {
         country: "الجزائر",
         cycle: "التعليم المتوسط",
         level: body.level,
-        subject: body.subject,
+        subject: examSubject,
         unit: `مقطع ${segName}`,
         sequence: `اختبار ${semLabel}`,
         domain: "",
@@ -163,7 +166,7 @@ export async function POST(request: Request) {
         userId: user.id,
         type: "assessment",
         kind: "exam",
-        title: `اختبار ${semLabel}: ${body.subject} ${body.level}`,
+        title: `اختبار ${semLabel}: ${examSubject} ${body.level}`,
         content,
         isFavorite: false,
         tags: [],
@@ -171,11 +174,18 @@ export async function POST(request: Request) {
 
       await repo.updateLesson(user.id, lesson.id, { status: "complete" });
 
+      const bySubjCount = subjects
+        .map((subj) => {
+          const n = situations.filter((x) => x.subject === subj).length;
+          return n > 0 ? `${n} وضعية ${subj}` : null;
+        })
+        .filter(Boolean)
+        .join(" و");
       return ok({
         lessonId: lesson.id,
         situationsUsed: situations.map((s) => s.title),
         overallWeakest: overallWeakest ?? null,
-        message: `وُلّد اختبار ${semLabel} من ${situations.length} وضعية مدروسة${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""}`,
+        message: `وُلّد اختبار ${semLabel} — ورقة ${examSubject} من ${bySubjCount || `${situations.length} وضعية`}${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""}`,
       });
     } catch (error) {
       logger.error("semester exam generation failed", { error: String(error).slice(0, 200) });
@@ -202,23 +212,35 @@ export async function GET(request: Request) {
     if (!level || !subject) return fail("level وsubject مطلوبان.", "BAD_REQUEST", 400);
 
     const repo = await getRepository();
+    const subjects = combinedExamSubjects(subject);
     const lessons = await repo.listLessons(user.id);
     const matching = lessons.filter(
-      (l) => l.meta?.level === level && l.meta?.subject === subject,
+      (l) => l.meta?.level === level && subjects.includes(l.meta?.subject ?? ""),
     );
 
-    const bySemester: Record<string, { title: string; segment: string; hasCorrections: boolean }[]> = {
+    const bySemester: Record<
+      string,
+      { title: string; segment: string; hasCorrections: boolean; subject: string }[]
+    > = {
       "1": [], "2": [], "3": [],
     };
 
     for (const lesson of matching) {
       const unit = lesson.meta?.unit ?? "";
       const seq = lesson.meta?.sequence ?? lesson.meta?.title ?? "";
+      // دروس الاختبارات المولدة ليست وضعيات مدروسة — تُتجاهل في المعاينة
+      if (/^اختبار/.test(seq) || /^اختبار/.test(lesson.title)) continue;
+      const lessonSubject = lesson.meta?.subject ?? subject;
       const hasCorrections = Array.isArray((lesson.meta as { corrections?: unknown[] })?.corrections);
 
-      const item = { title: seq || lesson.title, segment: unit || "غير محدد", hasCorrections };
+      const item = {
+        title: seq || lesson.title,
+        segment: unit || "غير محدد",
+        hasCorrections,
+        subject: lessonSubject,
+      };
 
-      const order = segmentOrder(unit, subject);
+      const order = segmentOrder(unit, lessonSubject);
       if (order === 0) bySemester["1"]!.push(item);
       else if (order === 1) bySemester["2"]!.push(item);
       else if (order === 2) bySemester["3"]!.push(item);

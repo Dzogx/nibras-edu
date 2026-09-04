@@ -37,7 +37,10 @@ const SEMESTERS = [
 ];
 
 interface PreviewResponse {
-  bySemester: Record<string, { title: string; segment: string; hasCorrections: boolean }[]>;
+  bySemester: Record<
+    string,
+    { title: string; segment: string; hasCorrections: boolean; subject: string }[]
+  >;
   total: number;
 }
 
@@ -69,6 +72,9 @@ export default function ExamBuilderPage() {
 
   const situations = preview?.bySemester?.[String(semester)] ?? [];
   const hasCorrections = situations.some((s) => s.hasCorrections);
+  const isCombined = subject === "التاريخ" || subject === "الجغرافيا";
+  const histCount = situations.filter((s) => s.subject === "التاريخ").length;
+  const geoCount = situations.filter((s) => s.subject === "الجغرافيا").length;
 
   async function generate() {
     setGenerating(true);
@@ -146,7 +152,15 @@ export default function ExamBuilderPage() {
             الوضعيات المدروسة في {SEMESTERS.find((s) => s.value === semester)?.label}
           </h2>
           <p className="mb-3 text-xs text-ink-500">
-            من مذكراتك في {subject} — {level} — مصدر أسئلة الاختبار
+            {isCombined ? (
+              <>
+                ورقة واحدة رسمية تجمع <b>التاريخ والجغرافيا</b> — من مذكراتك في المادتين ({level})
+              </>
+            ) : (
+              <>
+                من مذكراتك في {subject} — {level} — مصدر أسئلة الاختبار
+              </>
+            )}
           </p>
 
           {situations.length === 0 ? (
@@ -165,7 +179,20 @@ export default function ExamBuilderPage() {
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-ink-900">{s.title}</p>
-                    <p className="text-[11px] text-ink-500">{s.segment}</p>
+                    <p className="mt-0.5 text-[11px] text-ink-500">
+                      {isCombined ? (
+                        <span
+                          className={`me-1 rounded-md px-1.5 py-0.5 text-[10px] font-black ${
+                            s.subject === "التاريخ"
+                              ? "bg-brand-50 text-brand-800"
+                              : "bg-amber-50 text-amber-800"
+                          }`}
+                        >
+                          {s.subject}
+                        </span>
+                      ) : null}
+                      {s.segment}
+                    </p>
                   </div>
                   {s.hasCorrections ? (
                     <Badge tone="default">
@@ -199,10 +226,13 @@ export default function ExamBuilderPage() {
             <Sparkles className="size-4" aria-hidden />
             {generating
               ? "يقرأ مذكراتك وتصحيحاتك ويولّد الاختبار…"
-              : `ولّد اختبار ${SEMESTERS.find((s) => s.value === semester)?.label} من ${situations.length} وضعية مدروسة`}
+              : isCombined
+                ? `ولّد الورقة المشتركة من ${histCount} وضعية تاريخ + ${geoCount} وضعية جغرافيا`
+                : `ولّد اختبار ${SEMESTERS.find((s) => s.value === semester)?.label} من ${situations.length} وضعية مدروسة`}
           </Button>
           <p className="mt-2 text-center text-[11px] text-ink-500">
-            البنية: وضعيات بسيطة + وضعية إدماجية لكل مادة • التوزيع الرسمي • قالب LaTeX جاهز
+            البنية: وضعيات بسيطة + وضعية إدماجية لكل مادة • التوزيع الرسمي (13+7 في 4AM،
+            10+10 في 1-3AM) • قالب LaTeX جاهز
           </p>
         </CardContent>
       </Card>
