@@ -370,3 +370,57 @@ describe("تسامح أسئلة التقويم مع نواتج النماذج", 
     expect(q.options.some((o) => o.isCorrect)).toBe(false);
   });
 });
+
+/* ═══ الاستيفائي الشهري ═══ */
+import {
+  monthlyEntrySchema,
+  monthKeyFor,
+  parseMonthKey,
+  monthlyContinuous,
+  normalizeGradebookContent,
+} from "./gradebook";
+
+describe("الاستيفائي الشهري", () => {
+  it("مدخل الشهر: انضباط/أنشطة من 10 ويرفض التجاوز", () => {
+    expect(monthlyEntrySchema.safeParse({ attendance: 8.5, activity: 7 }).success).toBe(true);
+    expect(monthlyEntrySchema.safeParse({ attendance: 11 }).success).toBe(false);
+    expect(monthlyEntrySchema.safeParse({ activity: -1 }).success).toBe(false);
+  });
+
+  it("أشهر الفصول ومفاتيحها بالسنة الصحيحة", () => {
+    // فصل 1: أكتوبر-ديسمبر من سنة البداية
+    expect(monthKeyFor(1, "10", 2026)).toBe("2026-10");
+    expect(monthKeyFor(1, "12", 2026)).toBe("2026-12");
+    // فصل 2 و3: جانفي-جوان من السنة المدنية الثانية
+    expect(monthKeyFor(2, "01", 2026)).toBe("2027-01");
+    expect(monthKeyFor(3, "06", 2026)).toBe("2027-06");
+  });
+
+  it("تفكيك مفتاح الشهر للتسمية والسنة الدراسية", () => {
+    const m = parseMonthKey("2026-11");
+    expect(m?.label).toBe("نوفمبر");
+    expect(m?.yearLabel).toBe("2026/2027");
+    const j = parseMonthKey("2027-02");
+    expect(j?.label).toBe("فيفري");
+    expect(j?.yearLabel).toBe("2026/2027");
+    expect(parseMonthKey("مفتاح فاسد")).toBeNull();
+    expect(parseMonthKey("2026-09")).toBeNull();
+  });
+
+  it("تقويم الشهر = انضباط + أنشطة (أحدهما غائب يكمل بصفر)", () => {
+    expect(monthlyContinuous({ attendance: 8, activity: 7 })).toBe(15);
+    expect(monthlyContinuous({ attendance: 6 })).toBe(6);
+    expect(monthlyContinuous({ note: "غائب" })).toBeNull();
+    expect(monthlyContinuous(undefined)).toBeNull();
+    expect(monthlyContinuous({ attendance: 10, activity: 12 })).toBe(20);
+  });
+
+  it("months تصمد في المخطط الصارم (لا تُسقط عند الحفظ) وفي التوحيد", () => {
+    const content = normalizeGradebookContent({
+      columns: [{ id: "a", kind: "attendance", label: "x" }],
+      students: [{ id: "s1", name: "محمد", marks: {} }],
+      months: { "2026-10": { entries: { s1: { attendance: 9, activity: 8 } }, updatedAt: "t" } },
+    });
+    expect(content.months?.["2026-10"]?.entries?.s1).toEqual({ attendance: 9, activity: 8 });
+  });
+});

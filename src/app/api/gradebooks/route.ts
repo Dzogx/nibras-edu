@@ -48,7 +48,7 @@ export async function POST(request: Request) {
         className: body.className.trim().replace(/\s+/g, " "),
         level: body.level,
         semester: body.semester,
-        content: { columns: defaultColumns(), students: [] },
+        content: { columns: defaultColumns(), students: [], months: {} },
       });
       return ok({ gradebook });
     } catch (error) {

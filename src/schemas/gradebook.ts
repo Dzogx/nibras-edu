@@ -50,9 +50,26 @@ export const studentRowSchema = z.object({
 });
 export type StudentRow = z.infer<typeof studentRowSchema>;
 
+/** مدخل الاستيفائي الشهري لتلميذ: انضباط/10 + أنشطة/10 + ملاحظة */
+export const monthlyEntrySchema = z.object({
+  attendance: z.coerce.number().min(0).max(10).optional(),
+  activity: z.coerce.number().min(0).max(10).optional(),
+  note: z.string().max(300).optional(),
+});
+export type MonthlyEntry = z.infer<typeof monthlyEntrySchema>;
+
+export const monthRecordSchema = z.object({
+  /** studentId ← مدخل الشهر */
+  entries: z.record(z.string(), monthlyEntrySchema).default({}),
+  updatedAt: z.string().optional(),
+});
+export type MonthRecord = z.infer<typeof monthRecordSchema>;
+
 export const gradebookContentSchema = z.object({
   columns: z.array(markColumnSchema).default([]),
   students: z.array(studentRowSchema).default([]),
+  /** الاستيفائي الشهري: monthKey («2026-10») ← سجل الشهر */
+  months: z.record(z.string(), monthRecordSchema).default({}),
 });
 export type GradebookContent = z.infer<typeof gradebookContentSchema>;
 
@@ -83,6 +100,58 @@ export function schoolYear(date = new Date()): string {
   const y = date.getFullYear();
   const start = date.getMonth() >= 8 ? y : y - 1; // الشهر 8 = سبتمبر
   return `${start}/${start + 1}`;
+}
+
+/* --- الاستيفائي الشهري --- */
+
+/** أشهر كل فصل (لا يُنقّط في سبتمبر — شهر الاستئناف) */
+export const SEMESTER_MONTHS: Record<number, { key: string; label: string }[]> = {
+  1: [
+    { key: "10", label: "أكتوبر" },
+    { key: "11", label: "نوفمبر" },
+    { key: "12", label: "ديسمبر" },
+  ],
+  2: [
+    { key: "01", label: "جانفي" },
+    { key: "02", label: "فيفري" },
+    { key: "03", label: "مارس" },
+  ],
+  3: [
+    { key: "04", label: "أفريل" },
+    { key: "05", label: "ماي" },
+    { key: "06", label: "جوان" },
+  ],
+};
+
+/** مفتاح شهر ضمن الفصل: «2026-10» (الشهور 01-06 تخص السنة المدنية الثانية) */
+export function monthKeyFor(_semester: number, monthKey: string, yearStart = Number(schoolYear().split("/")[0])): string {
+  const year = ["01", "02", "03", "04", "05", "06"].includes(monthKey) ? yearStart + 1 : yearStart;
+  return `${year}-${monthKey}`;
+}
+
+/** تفكيك مفتاح الشهر: التسمية + السنة الدراسية للعرض */
+export function parseMonthKey(key: string): { month: string; label: string; yearLabel: string } | null {
+  const m = /^(\d{4})-(\d{2})$/.exec(key ?? "");
+  if (!m) return null;
+  const year = m[1]!;
+  const month = m[2]!;
+  const labels: Record<string, string> = {
+    "10": "أكتوبر", "11": "نوفمبر", "12": "ديسمبر",
+    "01": "جانفي", "02": "فيفري", "03": "مارس",
+    "04": "أفريل", "05": "ماي", "06": "جوان",
+  };
+  if (!(month in labels)) return null;
+  const y = Number(month) >= 10 ? Number(year) : Number(year) - 1;
+  return { month, label: labels[month]!, yearLabel: `${y}/${y + 1}` };
+}
+
+/** تقويم الشهر /20 = انضباطه + أنشطته */
+export function monthlyContinuous(entry: MonthlyEntry | undefined): number | null {
+  if (!entry) return null;
+  const a = typeof entry.attendance === "number" ? entry.attendance : null;
+  const t = typeof entry.activity === "number" ? entry.activity : null;
+  if (a === null && t === null) return null;
+  return round2(Math.min(20, (a ?? 0) + (t ?? 0)));
 }
 
 /* --- أدوات مساعدة --- */
@@ -167,6 +236,8 @@ const lenientContentSchema = z.object({
       }),
     )
     .default([]),
+  /** الاستيفائي الشهري يُمرَّر كما هو (يتحقق منه المخطط عند الحفظ) */
+  months: z.record(z.string(), z.unknown()).default({}),
 });
 
 /**
@@ -177,7 +248,7 @@ const lenientContentSchema = z.object({
  */
 export function normalizeGradebookContent(raw: unknown): GradebookContent {
   const parsed = lenientContentSchema.safeParse(raw ?? {});
-  if (!parsed.success) return { columns: defaultColumns(), students: [] };
+  if (!parsed.success) return { columns: defaultColumns(), students: [], months: {} };
   const data = parsed.data;
 
   const columns: MarkColumn[] = [];
@@ -237,5 +308,5 @@ export function normalizeGradebookContent(raw: unknown): GradebookContent {
     return { id: s.id, name: s.name, marks, note: s.note };
   });
 
-  return { columns, students };
+  return { columns, students, months: data.months as GradebookContent["months"] };
 }

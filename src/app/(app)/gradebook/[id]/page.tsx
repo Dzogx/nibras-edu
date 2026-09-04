@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowRight,
+  CalendarCheck,
+  CalendarClock,
   Check,
   ClipboardList,
   Cloud,
@@ -30,6 +32,9 @@ import {
   LEVEL_LABELS,
   SEMESTER_LABELS,
   MARK_KIND_MAX,
+  SEMESTER_MONTHS,
+  monthKeyFor,
+  monthlyContinuous,
   newMarkId,
   nextColumnLabel,
   parseRoster,
@@ -37,6 +42,7 @@ import {
   continuousScore,
   type GradebookContent,
   type MarkColumn,
+  type MonthlyEntry,
 } from "@/schemas/gradebook";
 
 /* ============================================================
@@ -118,7 +124,12 @@ export default function GradebookPage() {
 
   const [status, setStatus] = React.useState<PageStatus>("loading");
   const [meta, setMeta] = React.useState({ className: "", level: "4AM", semester: 1 });
-  const [content, setContent] = React.useState<GradebookContent>({ columns: [], students: [] });
+  const [content, setContent] = React.useState<GradebookContent>({
+    columns: [],
+    students: [],
+    months: {},
+  });
+  const [monthNum, setMonthNum] = React.useState("10");
   const [saveState, setSaveState] = React.useState<SaveState>("idle");
   const [newStudent, setNewStudent] = React.useState("");
   const [rosterText, setRosterText] = React.useState("");
@@ -145,7 +156,9 @@ export default function GradebookPage() {
         setContent({
           columns: d.gradebook.content?.columns ?? [],
           students: d.gradebook.content?.students ?? [],
+          months: d.gradebook.content?.months ?? {},
         });
+        setMonthNum((SEMESTER_MONTHS[d.gradebook.semester ?? 1] ?? SEMESTER_MONTHS[1]!)![0]!.key);
         setStatus("ready");
       })
       .catch((e) => {
@@ -223,6 +236,75 @@ export default function GradebookPage() {
     }));
   }
 
+  /* ── الاستيفائي الشهري ── */
+  const monthKey = monthKeyFor(meta.semester, monthNum);
+
+  function setMonthlyField(studentId: string, field: "attendance" | "activity", value: number | null) {
+    updateContent((c) => {
+      const months = { ...c.months };
+      const record = months[monthKey] ?? { entries: {}, updatedAt: new Date().toISOString() };
+      const prev: MonthlyEntry = record.entries[studentId] ?? {};
+      const next: MonthlyEntry = { ...prev };
+      if (value === null) delete next[field];
+      else next[field] = value;
+      months[monthKey] = {
+        entries: { ...record.entries, [studentId]: next },
+        updatedAt: new Date().toISOString(),
+      };
+      return { ...c, months };
+    });
+  }
+
+  function setMonthlyNote(studentId: string, note: string) {
+    updateContent((c) => {
+      const months = { ...c.months };
+      const record = months[monthKey] ?? { entries: {}, updatedAt: new Date().toISOString() };
+      const prev: MonthlyEntry = record.entries[studentId] ?? {};
+      months[monthKey] = {
+        entries: { ...record.entries, [studentId]: { ...prev, note: note.slice(0, 300) } },
+        updatedAt: new Date().toISOString(),
+      };
+      return { ...c, months };
+    });
+  }
+
+  /** اعتماد علامات الشهر كعلامة الفصل الرسمية (الانضباط والأنشطة) */
+  function adoptMonthToSemester() {
+    const record = content.months?.[monthKey];
+    const entries = record?.entries ?? {};
+    const filled = Object.keys(entries).length;
+    if (filled === 0) {
+      push({ tone: "warning", title: "الشهر فارغ", description: "أدخل علاماته أولًا" });
+      return;
+    }
+    if (
+      !window.confirm(
+        `اعتماد علامات شهر ${SEMESTER_MONTHS[meta.semester]?.find((m) => m.key === monthNum)?.label} كعلامة الفصل الرسمية؟\nسيستبدل عمودا الانضباط والأنشطة في الجدول الرئيسي.`,
+      )
+    ) {
+      return;
+    }
+    updateContent((c) => {
+      const attCol = c.columns.find((col) => col.kind === "attendance");
+      const actCol = c.columns.find((col) => col.kind === "activity");
+      const months = { ...c.months };
+      const monthEntries = months[monthKey]?.entries ?? {};
+      return {
+        ...c,
+        months,
+        students: c.students.map((st) => {
+          const e = monthEntries[st.id];
+          if (!e) return st;
+          const marks = { ...st.marks };
+          if (attCol && typeof e.attendance === "number") marks[attCol.id] = e.attendance;
+          if (actCol && typeof e.activity === "number") marks[actCol.id] = e.activity;
+          return { ...st, marks };
+        }),
+      };
+    });
+    push({ tone: "success", title: "اعتمدت علامات الشهر في جدول الفصل ✓" });
+  }
+
   function addStudent(name: string): boolean {
     const clean = name.trim().replace(/\s+/g, " ");
     if (!clean) return false;
@@ -289,6 +371,7 @@ export default function GradebookPage() {
   function removeColumn(colId: string, label: string) {
     if (!window.confirm(`حذف عمود «${label}» وكل نقاطه؟`)) return;
     updateContent((c) => ({
+      ...c,
       columns: c.columns.filter((col) => col.id !== colId),
       students: c.students.map((s) => {
         const marks = { ...s.marks };
@@ -714,6 +797,131 @@ export default function GradebookPage() {
             وعمود التقويم المستمر يُحسب فورًا. يمكنك تعديل عنوان عمود الفرض بالنقر عليه،
             وحذفه بعلامة ×. الملاحظات النوعية تظهر في الطباعة لدفتر المراسلة.
           </p>
+        </CardContent>
+      </Card>
+
+      {/* ═══ الاستيفائي الشهري للتقويم المستمر ═══ */}
+      <Card className="border-violet-200">
+        <CardContent className="p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+              <CalendarClock className="size-5 text-violet-700" aria-hidden />
+              الاستيفائي الشهري للتقويم المستمر
+            </h2>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(SEMESTER_MONTHS[meta.semester] ?? SEMESTER_MONTHS[1]!).map((m) => {
+                const key = monthKeyFor(meta.semester, m.key);
+                const has = Object.keys(content.months?.[key]?.entries ?? {}).length > 0;
+                return (
+                  <button
+                    key={m.key}
+                    type="button"
+                    onClick={() => setMonthNum(m.key)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-black transition-colors ${
+                      monthNum === m.key
+                        ? "bg-violet-700 text-white"
+                        : has
+                          ? "bg-violet-100 text-violet-800 hover:bg-violet-200"
+                          : "bg-sand-100 text-ink-600 hover:bg-sand-200"
+                    }`}
+                    title={has ? "شهر مُعبّأ" : "شهر فارغ"}
+                  >
+                    {has ? "● " : ""}
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <p className="mb-3 text-[11px] leading-relaxed text-ink-500">
+            تقييم الشهر بالانضباط والمواظبة /10 وإنجاز الأنشطة /10 — تقويم الشهر /20 يُحسب
+            فورًا. عند نهاية الشهر اطبع الاستيفائي للتوقيع، وإن رغت اعتمد علامته كعلامة
+            الفصل الرسمية.
+          </p>
+
+          {content.students.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-sand-300 p-6 text-center text-sm text-ink-400">
+              أضف تلاميذ القسم أولًا من الأعلى
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[620px] border-collapse text-sm">
+                <thead>
+                  <tr className="border-b-2 border-gray-300 text-[10px]">
+                    <th className="w-10 p-2 text-center font-black text-ink-500">الرقم</th>
+                    <th className="min-w-40 p-2 text-start font-black">الاسم واللقب</th>
+                    <th className="p-2 text-center font-black text-violet-800">الانضباط والمواظبة /10</th>
+                    <th className="p-2 text-center font-black text-violet-800">إنجاز الأنشطة /10</th>
+                    <th className="bg-violet-50 p-2 text-center font-black text-violet-900">تقويم الشهر /20</th>
+                    <th className="min-w-28 p-2 text-center font-black text-ink-600">ملاحظة الشهر</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {content.students.map((student, i) => {
+                    const entry = content.months?.[monthKey]?.entries?.[student.id];
+                    const continuous = monthlyContinuous(entry);
+                    return (
+                      <tr key={student.id} className="border-b border-gray-100 hover:bg-sand-50/60">
+                        <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
+                        <td className="p-1 px-2 text-sm font-bold text-ink-900">{student.name}</td>
+                        <td className="p-1 text-center">
+                          <MarkCell
+                            value={entry?.attendance}
+                            max={10}
+                            tone="continuous"
+                            onCommit={(v) => setMonthlyField(student.id, "attendance", v)}
+                          />
+                        </td>
+                        <td className="p-1 text-center">
+                          <MarkCell
+                            value={entry?.activity}
+                            max={10}
+                            tone="continuous"
+                            onCommit={(v) => setMonthlyField(student.id, "activity", v)}
+                          />
+                        </td>
+                        <td className="p-1 text-center">
+                          <span
+                            className={`inline-flex h-9 min-w-14 items-center justify-center rounded-lg px-2 text-sm font-black ${
+                              continuous === null ? "bg-sand-50 text-ink-300" : "bg-violet-700 text-white"
+                            }`}
+                          >
+                            {continuous === null ? "—" : continuous}
+                          </span>
+                        </td>
+                        <td className="p-1">
+                          <input
+                            value={entry?.note ?? ""}
+                            onChange={(e) => setMonthlyNote(student.id, e.target.value)}
+                            placeholder="ملاحظة…"
+                            className="w-28 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-xs text-ink-700 outline-none placeholder:text-ink-300 hover:border-sand-300 focus:border-violet-400 focus:bg-white"
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {content.students.length > 0 ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.open(`/print/gradebook/${params.id}?month=${monthKey}`, "_blank")}
+              >
+                <Printer className="size-3.5" aria-hidden />
+                طباعة استيفائي الشهر
+              </Button>
+              <Button variant="secondary" size="sm" onClick={adoptMonthToSemester}>
+                <CalendarCheck className="size-3.5" aria-hidden />
+                اعتماد الشهر كعلامة الفصل
+              </Button>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
     </div>
