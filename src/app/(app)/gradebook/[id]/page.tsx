@@ -238,8 +238,13 @@ export default function GradebookPage() {
 
   /* ── الاستيفائي الشهري ── */
   const monthKey = monthKeyFor(meta.semester, monthNum);
+  type MonthlyEntryFields = "discipline" | "tools" | "participation" | "homework";
 
-  function setMonthlyField(studentId: string, field: "attendance" | "activity", value: number | null) {
+  function setMonthlyField(
+    studentId: string,
+    field: "discipline" | "tools" | "participation" | "homework",
+    value: number | null,
+  ) {
     updateContent((c) => {
       const months = { ...c.months };
       const record = months[monthKey] ?? { entries: {}, updatedAt: new Date().toISOString() };
@@ -285,10 +290,10 @@ export default function GradebookPage() {
       return;
     }
     updateContent((c) => {
-      const attCol = c.columns.find((col) => col.kind === "attendance");
-      const actCol = c.columns.find((col) => col.kind === "activity");
+      const colsByKind = new Map(c.columns.map((col) => [col.kind, col]));
       const months = { ...c.months };
       const monthEntries = months[monthKey]?.entries ?? {};
+      const kinds: MonthlyEntryFields[] = ["discipline", "tools", "participation", "homework"];
       return {
         ...c,
         months,
@@ -296,8 +301,11 @@ export default function GradebookPage() {
           const e = monthEntries[st.id];
           if (!e) return st;
           const marks = { ...st.marks };
-          if (attCol && typeof e.attendance === "number") marks[attCol.id] = e.attendance;
-          if (actCol && typeof e.activity === "number") marks[actCol.id] = e.activity;
+          for (const kind of kinds) {
+            const col = colsByKind.get(kind);
+            const v = e[kind];
+            if (col && typeof v === "number") marks[col.id] = v;
+          }
           return { ...st, marks };
         }),
       };
@@ -406,8 +414,10 @@ export default function GradebookPage() {
   }
 
   /* ── الحسابات ── */
-  const attendanceCols = content.columns.filter((c) => c.kind === "attendance");
-  const activityCols = content.columns.filter((c) => c.kind === "activity");
+  const disciplineCols = content.columns.filter((c) => c.kind === "discipline");
+  const toolsCols = content.columns.filter((c) => c.kind === "tools");
+  const participationCols = content.columns.filter((c) => c.kind === "participation");
+  const homeworkCols = content.columns.filter((c) => c.kind === "homework");
   const devoirCols = content.columns.filter((c) => c.kind === "devoir");
   const examCols = content.columns.filter((c) => c.kind === "assessment");
   const colAvg = (colId: string) => {
@@ -669,13 +679,13 @@ export default function GradebookPage() {
                   <th rowSpan={2} className="w-10 p-2 text-center font-black text-ink-500">الرقم</th>
                   <th rowSpan={2} className="min-w-40 p-2 text-start font-black">الاسم واللقب</th>
                   <th
-                    colSpan={Math.max(1, attendanceCols.length)}
+                    colSpan={Math.max(1, disciplineCols.length + toolsCols.length)}
                     className="border-b border-brand-200 p-2 text-center font-black text-brand-800"
                   >
                     الانضباط والمواظبة /10
                   </th>
                   <th
-                    colSpan={Math.max(1, activityCols.length)}
+                    colSpan={Math.max(1, participationCols.length + homeworkCols.length)}
                     className="border-b border-brand-200 p-2 text-center font-black text-brand-800"
                   >
                     إنجاز الأنشطة /10
@@ -700,8 +710,10 @@ export default function GradebookPage() {
                   </th>
                 </tr>
                 <tr className="border-b-2 border-gray-300 text-[10px]">
-                  {renderColumnHeads(attendanceCols, "continuous")}
-                  {renderColumnHeads(activityCols, "continuous")}
+                  {renderColumnHeads(disciplineCols, "continuous")}
+                  {renderColumnHeads(toolsCols, "continuous")}
+                  {renderColumnHeads(participationCols, "continuous")}
+                  {renderColumnHeads(homeworkCols, "continuous")}
                   {renderColumnHeads(devoirCols, "devoir")}
                   {renderColumnHeads(examCols, "exam")}
                 </tr>
@@ -736,8 +748,10 @@ export default function GradebookPage() {
                             </button>
                           </div>
                         </td>
-                        {renderMarkCells(student, attendanceCols, "continuous")}
-                        {renderMarkCells(student, activityCols, "continuous")}
+                        {renderMarkCells(student, disciplineCols, "continuous")}
+                        {renderMarkCells(student, toolsCols, "continuous")}
+                        {renderMarkCells(student, participationCols, "continuous")}
+                        {renderMarkCells(student, homeworkCols, "continuous")}
                         {/* التقويم المستمر — محسوبة */}
                         <td className="p-1 text-center">
                           <span
@@ -770,11 +784,8 @@ export default function GradebookPage() {
                 <tfoot>
                   <tr className="border-t-2 border-gray-300 bg-sand-50 text-xs font-black text-ink-800">
                     <td colSpan={2} className="p-2 text-start">معدل القسم</td>
-                    {attendanceCols.map((c) => (
-                      <td key={`fa-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
-                    ))}
-                    {activityCols.map((c) => (
-                      <td key={`fac-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
+                    {[...disciplineCols, ...toolsCols, ...participationCols, ...homeworkCols].map((c) => (
+                      <td key={`fc-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
                     ))}
                     <td className="bg-brand-100/60 p-2 text-center text-brand-900">
                       {fmt(continuousAvg())}
@@ -846,13 +857,15 @@ export default function GradebookPage() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[620px] border-collapse text-sm">
+              <table className="w-full min-w-[760px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b-2 border-gray-300 text-[10px]">
                     <th className="w-10 p-2 text-center font-black text-ink-500">الرقم</th>
                     <th className="min-w-40 p-2 text-start font-black">الاسم واللقب</th>
-                    <th className="p-2 text-center font-black text-violet-800">الانضباط والمواظبة /10</th>
-                    <th className="p-2 text-center font-black text-violet-800">إنجاز الأنشطة /10</th>
+                    <th className="p-2 text-center font-black text-violet-800">الانضباط /5</th>
+                    <th className="p-2 text-center font-black text-violet-800">الأدوات /5</th>
+                    <th className="p-2 text-center font-black text-violet-800">المشاركة /5</th>
+                    <th className="p-2 text-center font-black text-violet-800">الواجبات /5</th>
                     <th className="bg-violet-50 p-2 text-center font-black text-violet-900">تقويم الشهر /20</th>
                     <th className="min-w-28 p-2 text-center font-black text-ink-600">ملاحظة الشهر</th>
                   </tr>
@@ -861,26 +874,26 @@ export default function GradebookPage() {
                   {content.students.map((student, i) => {
                     const entry = content.months?.[monthKey]?.entries?.[student.id];
                     const continuous = monthlyContinuous(entry);
+                    const monthlyCells: [MonthlyEntryFields, number][] = [
+                      ["discipline", 5],
+                      ["tools", 5],
+                      ["participation", 5],
+                      ["homework", 5],
+                    ];
                     return (
                       <tr key={student.id} className="border-b border-gray-100 hover:bg-sand-50/60">
                         <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
                         <td className="p-1 px-2 text-sm font-bold text-ink-900">{student.name}</td>
-                        <td className="p-1 text-center">
-                          <MarkCell
-                            value={entry?.attendance}
-                            max={10}
-                            tone="continuous"
-                            onCommit={(v) => setMonthlyField(student.id, "attendance", v)}
-                          />
-                        </td>
-                        <td className="p-1 text-center">
-                          <MarkCell
-                            value={entry?.activity}
-                            max={10}
-                            tone="continuous"
-                            onCommit={(v) => setMonthlyField(student.id, "activity", v)}
-                          />
-                        </td>
+                        {monthlyCells.map(([field, max]) => (
+                          <td key={field} className="p-1 text-center">
+                            <MarkCell
+                              value={entry?.[field]}
+                              max={max}
+                              tone="continuous"
+                              onCommit={(v) => setMonthlyField(student.id, field, v)}
+                            />
+                          </td>
+                        ))}
                         <td className="p-1 text-center">
                           <span
                             className={`inline-flex h-9 min-w-14 items-center justify-center rounded-lg px-2 text-sm font-black ${

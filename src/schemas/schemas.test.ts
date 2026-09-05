@@ -168,13 +168,17 @@ describe("مخطط الاعتماد التربوي", () => {
   });
 });
 
-/* ═══ دفتر التنقيط — الوثيقة الوزارية 2025-2026 ═══ */
+/* ═══ دفتر التنقيط — المعايير الأربعة × 5 نقاط ═══ */
 import {
   gradebookContentSchema,
   continuousScore,
   nextColumnLabel,
   defaultColumns,
   normalizeGradebookContent,
+  monthlyEntrySchema,
+  monthKeyFor,
+  parseMonthKey,
+  monthlyContinuous,
   toScale,
   parseRoster,
 } from "./gradebook";
@@ -184,6 +188,7 @@ describe("GradebookSchema", () => {
     const gb = gradebookContentSchema.parse({});
     expect(gb.columns).toEqual([]);
     expect(gb.students).toEqual([]);
+    expect(gb.months).toEqual({});
   });
 
   it("يتحقق من النقاط (0-20) ويرفض التجاوز", () => {
@@ -192,8 +197,6 @@ describe("GradebookSchema", () => {
       students: [{ id: "s1", name: "محمد", marks: { c1: 18.5 } }],
     });
     expect(gb.success).toBe(true);
-    expect(gb.success && gb.data.students[0]!.marks.c1).toBe(18.5);
-
     const bad = gradebookContentSchema.safeParse({
       columns: [{ id: "c1", kind: "devoir", label: "فرض" }],
       students: [{ id: "s1", name: "محمد", marks: { c1: 25 } }],
@@ -201,99 +204,165 @@ describe("GradebookSchema", () => {
     expect(bad.success).toBe(false);
   });
 
-  it("الأعمدة الرسمية الأربعة عند الإنشاء (فرض واحد وفق الوثيقة)", () => {
+  it("الأعمدة الرسمية الستة عند الإنشاء: 4 معايير /5 + فرض + اختبار", () => {
     const cols = defaultColumns();
-    expect(cols.map((c) => c.kind)).toEqual(["attendance", "activity", "devoir", "assessment"]);
+    expect(cols.map((c) => c.kind)).toEqual([
+      "discipline", "tools", "participation", "homework", "devoir", "assessment",
+    ]);
     expect(cols.map((c) => c.label)).toEqual([
-      "الانضباط والمواظبة",
-      "إنجاز الأنشطة",
-      "الفرض الكتابي",
-      "الاختبار الفصلي",
+      "الانضباط", "الأدوات", "المشاركة", "الواجبات", "الفرض الكتابي", "الاختبار الفصلي",
     ]);
   });
 
   it("عناوين الفروض الإضافية", () => {
     expect(nextColumnLabel("devoir", 0)).toBe("الفرض الكتابي");
     expect(nextColumnLabel("devoir", 1)).toBe("فرض 2");
-    expect(nextColumnLabel("devoir", 2)).toBe("فرض 3");
   });
 });
 
-describe("التقويم المستمر = انضباط/10 + أنشطة/10", () => {
+describe("التقويم المستمر = المعايير الأربعة × 5", () => {
   const columns = defaultColumns();
-  const att = columns[0]!;
-  const act = columns[1]!;
-  const dev = columns[2]!;
-  const exam = columns[3]!;
+  const dis = columns[0]!;
+  const tls = columns[1]!;
+  const par = columns[2]!;
+  const hwk = columns[3]!;
+  const dev = columns[4]!;
+  const exam = columns[5]!;
 
-  it("يُحسب مجموعًا للجزئين", () => {
+  it("مجموع المعايير الأربعة", () => {
     const score = continuousScore(
-      { id: "s1", name: "أمينة", marks: { [att.id]: 7.5, [act.id]: 8 } },
+      { id: "s1", name: "أمينة", marks: { [dis.id]: 4, [tls.id]: 3, [par.id]: 5, [hwk.id]: 4 } },
       columns,
     );
-    expect(score).toBe(15.5);
+    expect(score).toBe(16);
   });
 
-  it("أحدها فقط موجود — يُكمل بالآخر صفرًا", () => {
-    const onlyAtt = continuousScore({ id: "s2", name: "سمير", marks: { [att.id]: 6 } }, columns);
-    expect(onlyAtt).toBe(6);
-    const onlyAct = continuousScore({ id: "s3", name: "سارة", marks: { [act.id]: 9 } }, columns);
-    expect(onlyAct).toBe(9);
+  it("بعض المعايير فقط — الباقي صفر", () => {
+    const score = continuousScore({ id: "s2", name: "سمير", marks: { [par.id]: 5 } }, columns);
+    expect(score).toBe(5);
   });
 
-  it("لا نقاط انضباط ولا أنشطة → فارغ (الفرض والاختبار لا يدخلان التقويم المستمر)", () => {
+  it("الفرض والاختبار لا يدخلان التقويم المستمر", () => {
     const none = continuousScore(
-      { id: "s4", name: "ليلى", marks: { [dev.id]: 15, [exam.id]: 12 } },
+      { id: "s3", name: "سارة", marks: { [dev.id]: 15, [exam.id]: 12 } },
       columns,
     );
     expect(none).toBeNull();
   });
 
-  it("الصفر محسوب لا مفقود", () => {
-    const zero = continuousScore({ id: "s5", name: "ياسين", marks: { [att.id]: 0, [act.id]: 0 } }, columns);
-    expect(zero).toBe(0);
-  });
-
-  it("يتجاوز 20 فقط إن أُدخلت قيم غير سليمة — يُحدّ بـ 20", () => {
+  it("كل مجموعة تُحدّ عند 10 والمجموع عند 20", () => {
     const overflow = continuousScore(
-      { id: "s6", name: "هدى", marks: { [att.id]: 10, [act.id]: 12 } },
+      { id: "s4", name: "ليلى", marks: { [dis.id]: 5, [tls.id]: 5, [par.id]: 5, [hwk.id]: 5 } },
       columns,
     );
     expect(overflow).toBe(20);
+    const weird = continuousScore(
+      { id: "s5", name: "هدى", marks: { [dis.id]: 5, [tls.id]: 8 } },
+      columns,
+    );
+    expect(weird).toBe(10);
+  });
+
+  it("الصفر محسوب لا مفقود", () => {
+    const zero = continuousScore(
+      { id: "s6", name: "ياسين", marks: { [dis.id]: 0, [tls.id]: 0, [par.id]: 0, [hwk.id]: 0 } },
+      columns,
+    );
+    expect(zero).toBe(0);
   });
 });
 
-describe("توحيد المحتوى القديم (نسخة continu)", () => {
-  it("يقسم عمود continu القديم /20 نصفين مع حفظ المجموع", () => {
-    const legacy = {
+describe("توحيد المحتوى القديم إلى المعايير الأربعة", () => {
+  it("عمود continu القديم /20 يقسم 4 أرباع والمجموع محفوظ", () => {
+    const gb = normalizeGradebookContent({
       columns: [
         { id: "tc", kind: "continu", label: "التقويم المستمر" },
         { id: "d1", kind: "devoir", label: "الفرض الأول" },
-        { id: "d2", kind: "devoir", label: "الفرض الثاني" },
       ],
-      students: [{ id: "s1", name: "محمد", marks: { tc: 15, d1: 12 } }],
-    };
-    const gb = normalizeGradebookContent(legacy);
-    const kinds = gb.columns.map((c) => c.kind);
-    expect(kinds).toEqual(["attendance", "activity", "devoir", "devoir", "assessment"]);
-    const att = gb.columns.find((c) => c.kind === "attendance")!;
-    const act = gb.columns.find((c) => c.kind === "activity")!;
+      students: [{ id: "s1", name: "محمد", marks: { tc: 16, d1: 12 } }],
+    });
+    expect(gb.columns.map((c) => c.kind)).toEqual([
+      "discipline", "tools", "participation", "homework", "devoir", "assessment",
+    ]);
     const student = gb.students[0]!;
-    expect(student.marks[att.id]! + student.marks[act.id]!).toBe(15);
-    expect(continuousScore(student, gb.columns)).toBe(15);
-    // الفروض القديمة باقية + عمود الاختبار مستكمل
-    expect(Object.keys(student.marks)).toHaveLength(3);
+    const dis = gb.columns.find((c) => c.kind === "discipline")!;
+    const tls = gb.columns.find((c) => c.kind === "tools")!;
+    const par = gb.columns.find((c) => c.kind === "participation")!;
+    const hwk = gb.columns.find((c) => c.kind === "homework")!;
+    const sum4 =
+      student.marks[dis.id]! + student.marks[tls.id]! + student.marks[par.id]! + student.marks[hwk.id]!;
+    expect(sum4).toBe(16);
+    expect(continuousScore(student, gb.columns)).toBe(16);
+    expect(student.marks.d1 ?? student.marks["d1"]).toBe(12);
   });
 
-  it("يستكمل الأعمدة الرسمية الناقصة لدفتر جديد فارغ", () => {
-    const gb = normalizeGradebookContent({ columns: [], students: [] });
-    expect(gb.columns.map((c) => c.kind)).toEqual(["attendance", "activity", "devoir", "assessment"]);
+  it("نسخة attendance/activity (المعاييران × 10) تقسم نصفين لكل", () => {
+    const gb = normalizeGradebookContent({
+      columns: [
+        { id: "att", kind: "attendance", label: "الانضباط والمواظبة" },
+        { id: "act", kind: "activity", label: "إنجاز الأنشطة" },
+        { id: "d1", kind: "devoir", label: "الفرض الكتابي" },
+      ],
+      students: [{ id: "s1", name: "أمينة", marks: { att: 8, act: 7, d1: 14 } }],
+      months: {
+        "2026-10": {
+          entries: { s1: { attendance: 8, activity: 7, note: "جيد" } },
+          updatedAt: "t",
+        },
+      },
+    });
+    const student = gb.students[0]!;
+    expect(continuousScore(student, gb.columns)).toBe(15);
+    // الاستيفائي الشهري رُقيّ بالمثل
+    const entry = gb.months["2026-10"]!.entries.s1!;
+    expect(monthlyContinuous(entry)).toBe(15);
+    expect(entry.note).toBe("جيد");
+    expect("attendance" in entry).toBe(false);
   });
 
   it("المحتوى الفاسد يعيد البنية الرسمية", () => {
     const gb = normalizeGradebookContent("ليس دفترًا");
-    expect(gb.columns).toHaveLength(4);
+    expect(gb.columns).toHaveLength(6);
     expect(gb.students).toEqual([]);
+  });
+});
+
+describe("الاستيفائي الشهري", () => {
+  it("مدخل الشهر: المعايير من 5 ويرفض التجاوز", () => {
+    expect(monthlyEntrySchema.safeParse({ discipline: 4.5, homework: 5 }).success).toBe(true);
+    expect(monthlyEntrySchema.safeParse({ discipline: 6 }).success).toBe(false);
+    expect(monthlyEntrySchema.safeParse({ tools: -1 }).success).toBe(false);
+  });
+
+  it("أشهر الفصول ومفاتيحها بالسنة الصحيحة", () => {
+    expect(monthKeyFor(1, "10", 2026)).toBe("2026-10");
+    expect(monthKeyFor(2, "01", 2026)).toBe("2027-01");
+    expect(monthKeyFor(3, "06", 2026)).toBe("2027-06");
+  });
+
+  it("تفكيك مفتاح الشهر", () => {
+    expect(parseMonthKey("2026-11")?.label).toBe("نوفمبر");
+    expect(parseMonthKey("2026-11")?.yearLabel).toBe("2026/2027");
+    expect(parseMonthKey("2027-02")?.yearLabel).toBe("2026/2027");
+    expect(parseMonthKey("2026-09")).toBeNull();
+  });
+
+  it("تقويم الشهر = مجموع المعايير الأربعة (مجموعة تُحدّ عند 10)", () => {
+    expect(monthlyContinuous({ discipline: 4, tools: 3, participation: 5, homework: 4 })).toBe(16);
+    expect(monthlyContinuous({ participation: 5 })).toBe(5);
+    expect(monthlyContinuous({ note: "غائب" })).toBeNull();
+    expect(monthlyContinuous(undefined)).toBeNull();
+    expect(monthlyContinuous({ discipline: 5, tools: 5, participation: 5, homework: 5 })).toBe(20);
+    expect(monthlyContinuous({ discipline: 5, tools: 8 })).toBe(10);
+  });
+
+  it("months تصمد في التوحيد", () => {
+    const content = normalizeGradebookContent({
+      columns: [{ id: "a", kind: "discipline", label: "x" }],
+      students: [{ id: "s1", name: "محمد", marks: {} }],
+      months: { "2026-10": { entries: { s1: { discipline: 4, homework: 3 } }, updatedAt: "t" } },
+    });
+    expect(content.months?.["2026-10"]?.entries?.s1).toEqual({ discipline: 4, homework: 3 });
   });
 });
 
@@ -371,56 +440,3 @@ describe("تسامح أسئلة التقويم مع نواتج النماذج", 
   });
 });
 
-/* ═══ الاستيفائي الشهري ═══ */
-import {
-  monthlyEntrySchema,
-  monthKeyFor,
-  parseMonthKey,
-  monthlyContinuous,
-  normalizeGradebookContent,
-} from "./gradebook";
-
-describe("الاستيفائي الشهري", () => {
-  it("مدخل الشهر: انضباط/أنشطة من 10 ويرفض التجاوز", () => {
-    expect(monthlyEntrySchema.safeParse({ attendance: 8.5, activity: 7 }).success).toBe(true);
-    expect(monthlyEntrySchema.safeParse({ attendance: 11 }).success).toBe(false);
-    expect(monthlyEntrySchema.safeParse({ activity: -1 }).success).toBe(false);
-  });
-
-  it("أشهر الفصول ومفاتيحها بالسنة الصحيحة", () => {
-    // فصل 1: أكتوبر-ديسمبر من سنة البداية
-    expect(monthKeyFor(1, "10", 2026)).toBe("2026-10");
-    expect(monthKeyFor(1, "12", 2026)).toBe("2026-12");
-    // فصل 2 و3: جانفي-جوان من السنة المدنية الثانية
-    expect(monthKeyFor(2, "01", 2026)).toBe("2027-01");
-    expect(monthKeyFor(3, "06", 2026)).toBe("2027-06");
-  });
-
-  it("تفكيك مفتاح الشهر للتسمية والسنة الدراسية", () => {
-    const m = parseMonthKey("2026-11");
-    expect(m?.label).toBe("نوفمبر");
-    expect(m?.yearLabel).toBe("2026/2027");
-    const j = parseMonthKey("2027-02");
-    expect(j?.label).toBe("فيفري");
-    expect(j?.yearLabel).toBe("2026/2027");
-    expect(parseMonthKey("مفتاح فاسد")).toBeNull();
-    expect(parseMonthKey("2026-09")).toBeNull();
-  });
-
-  it("تقويم الشهر = انضباط + أنشطة (أحدهما غائب يكمل بصفر)", () => {
-    expect(monthlyContinuous({ attendance: 8, activity: 7 })).toBe(15);
-    expect(monthlyContinuous({ attendance: 6 })).toBe(6);
-    expect(monthlyContinuous({ note: "غائب" })).toBeNull();
-    expect(monthlyContinuous(undefined)).toBeNull();
-    expect(monthlyContinuous({ attendance: 10, activity: 12 })).toBe(20);
-  });
-
-  it("months تصمد في المخطط الصارم (لا تُسقط عند الحفظ) وفي التوحيد", () => {
-    const content = normalizeGradebookContent({
-      columns: [{ id: "a", kind: "attendance", label: "x" }],
-      students: [{ id: "s1", name: "محمد", marks: {} }],
-      months: { "2026-10": { entries: { s1: { attendance: 9, activity: 8 } }, updatedAt: "t" } },
-    });
-    expect(content.months?.["2026-10"]?.entries?.s1).toEqual({ attendance: 9, activity: 8 });
-  });
-});

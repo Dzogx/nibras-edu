@@ -161,7 +161,7 @@ export default function CorrectPage() {
   /* ═══ تسجيل النقطة في دفتر التنقيط ═══ */
   const selectedAssessment = assessments.find((a) => a.id === assessmentId);
   const effectiveMarkKind: MarkKind =
-    markKindOverride ?? (selectedAssessment?.kind === "exam" ? "devoir" : "activity");
+    markKindOverride ?? (selectedAssessment?.kind === "exam" ? "devoir" : "homework");
   const markTargetMax = MARK_KIND_MAX[effectiveMarkKind];
 
   async function recordToGradebook() {
@@ -383,7 +383,7 @@ export default function CorrectPage() {
                     >
                       <option value="devoir">نقطة فرض /20</option>
                       <option value="assessment">الاختبار الفصلي /20</option>
-                      <option value="activity">إنجاز الأنشطة /10</option>
+                      <option value="homework">الواجبات /5</option>
                     </Select>
                     <Button
                       size="sm"

@@ -8,24 +8,41 @@ import { z } from "zod";
  * المعدلات الفصلية والسنوية تُحسب في الرقمنة الرسمية — الدفتر حيادي.
  * ============================================================ */
 
-/** نوع العمود في الدفتر */
-export const markKindSchema = z.enum(["attendance", "activity", "devoir", "assessment"]);
+/** نوع العمود في الدفتر — التقويم المستمر مقسم إلى 4 معايير × 5 نقاط */
+export const markKindSchema = z.enum([
+  "discipline", // الانضباط /5
+  "tools", // الأدوات /5
+  "participation", // المشاركة /5
+  "homework", // الواجبات /5
+  "devoir", // الفرض /20
+  "assessment", // الاختبار الفصلي /20
+]);
 export type MarkKind = z.infer<typeof markKindSchema>;
 
 export const MARK_KIND_LABELS: Record<MarkKind, string> = {
-  attendance: "الانضباط والمواظبة",
-  activity: "إنجاز الأنشطة",
+  discipline: "الانضباط",
+  tools: "الأدوات",
+  participation: "المشاركة",
+  homework: "الواجبات",
   devoir: "الفرض",
   assessment: "الاختبار الفصلي",
 };
 
-/** سلم التنقيط لكل صنف: انضباط/أنشطة من 10 والباقي من 20 */
+/** سلم التنقيط لكل صنف: معايير التقويم المستمر من 5 والباقي من 20 */
 export const MARK_KIND_MAX: Record<MarkKind, number> = {
-  attendance: 10,
-  activity: 10,
+  discipline: 5,
+  tools: 5,
+  participation: 5,
+  homework: 5,
   devoir: 20,
   assessment: 20,
 };
+
+/** المعايير الأربعة مجمّعة في مجموعتين وزاريتين */
+export const CONTINUOUS_GROUPS: { label: string; kinds: MarkKind[] }[] = [
+  { label: "الانضباط والمواظبة /10", kinds: ["discipline", "tools"] },
+  { label: "إنجاز الأنشطة /10", kinds: ["participation", "homework"] },
+];
 
 /** الأصناف القابلة للتكرار (الباقي عمود واحد رسمي لكل فصل) */
 export const REPEATABLE_KINDS: MarkKind[] = ["devoir"];
@@ -50,10 +67,12 @@ export const studentRowSchema = z.object({
 });
 export type StudentRow = z.infer<typeof studentRowSchema>;
 
-/** مدخل الاستيفائي الشهري لتلميذ: انضباط/10 + أنشطة/10 + ملاحظة */
+/** مدخل الاستيفائي الشهري لتلميذ: المعايير الأربعة × 5 + ملاحظة */
 export const monthlyEntrySchema = z.object({
-  attendance: z.coerce.number().min(0).max(10).optional(),
-  activity: z.coerce.number().min(0).max(10).optional(),
+  discipline: z.coerce.number().min(0).max(5).optional(),
+  tools: z.coerce.number().min(0).max(5).optional(),
+  participation: z.coerce.number().min(0).max(5).optional(),
+  homework: z.coerce.number().min(0).max(5).optional(),
   note: z.string().max(300).optional(),
 });
 export type MonthlyEntry = z.infer<typeof monthlyEntrySchema>;
@@ -145,13 +164,23 @@ export function parseMonthKey(key: string): { month: string; label: string; year
   return { month, label: labels[month]!, yearLabel: `${y}/${y + 1}` };
 }
 
-/** تقويم الشهر /20 = انضباطه + أنشطته */
+/** تقويم الشهر /20 = مجموع المعايير الأربعة (كل مجموعة تُحدّ عند 10) */
 export function monthlyContinuous(entry: MonthlyEntry | undefined): number | null {
   if (!entry) return null;
-  const a = typeof entry.attendance === "number" ? entry.attendance : null;
-  const t = typeof entry.activity === "number" ? entry.activity : null;
-  if (a === null && t === null) return null;
-  return round2(Math.min(20, (a ?? 0) + (t ?? 0)));
+  const groups: [keyof MonthlyEntry, keyof MonthlyEntry][] = [
+    ["discipline", "tools"],
+    ["participation", "homework"],
+  ];
+  let total: number | null = null;
+  for (const [a, b] of groups) {
+    const va = typeof entry[a] === "number" ? (entry[a] as number) : null;
+    const vb = typeof entry[b] === "number" ? (entry[b] as number) : null;
+    if (va !== null || vb !== null) {
+      total = (total ?? 0) + Math.min(10, (va ?? 0) + (vb ?? 0));
+    }
+  }
+  if (total === null) return null;
+  return round2(Math.min(20, total));
 }
 
 /* --- أدوات مساعدة --- */
@@ -164,16 +193,21 @@ export function newMarkId(): string {
 /** عنوان عمود فرض جديد حسب عدد الفروض قبله */
 export function nextColumnLabel(kind: MarkKind, countOfKind: number): string {
   if (kind === "devoir") return countOfKind === 0 ? "الفرض الكتابي" : `فرض ${countOfKind + 1}`;
-  if (kind === "assessment") return "الاختبار الفصلي";
-  if (kind === "attendance") return "الانضباط والمواظبة";
-  return countOfKind === 0 ? "إنجاز الأنشطة" : `إنجاز الأنشطة ${countOfKind + 1}`;
+  return MARK_KIND_LABELS[kind];
 }
 
-/** الأعمدة الرسمية عند إنشاء قسم جديد (فرض واحد في الفصل — وفق الوثيقة) */
+/**
+ * الأعمدة الرسمية عند إنشاء قسم جديد:
+ * الانضباط/5 + الأدوات/5 (مجموعة الانضباط والمواظبة /10)
+ * + المشاركة/5 + الواجبات/5 (مجموعة إنجاز الأنشطة /10)
+ * + الفرض الكتابي /20 (فرض واحد وفق الوثيقة) + الاختبار الفصلي /20.
+ */
 export function defaultColumns(): MarkColumn[] {
   return [
-    { id: newMarkId(), kind: "attendance", label: "الانضباط والمواظبة" },
-    { id: newMarkId(), kind: "activity", label: "إنجاز الأنشطة" },
+    { id: newMarkId(), kind: "discipline", label: "الانضباط" },
+    { id: newMarkId(), kind: "tools", label: "الأدوات" },
+    { id: newMarkId(), kind: "participation", label: "المشاركة" },
+    { id: newMarkId(), kind: "homework", label: "الواجبات" },
     { id: newMarkId(), kind: "devoir", label: "الفرض الكتابي" },
     { id: newMarkId(), kind: "assessment", label: "الاختبار الفصلي" },
   ];
@@ -185,20 +219,30 @@ export function round2(x: number): number {
 
 const quarter = (x: number) => Math.round(x * 4) / 4;
 
-/** التقويم المستمر /20 = الانضباط والمواظبة /10 + إنجاز الأنشطة /10 */
+/**
+ * التقويم المستمر /20 = (الانضباط /5 + الأدوات /5) + (المشاركة /5 + الواجبات /5)
+ * — مجموعتان وزاريتان، كل مجموعة تُحدّ عند 10 والمجموع عند 20.
+ */
 export function continuousScore(student: StudentRow, columns: MarkColumn[]): number | null {
-  const sum = (kind: MarkKind): number | null => {
-    const vals = columns
-      .filter((c) => c.kind === kind)
-      .map((c) => student.marks[c.id])
-      .filter((v): v is number => typeof v === "number" && !Number.isNaN(v));
-    if (vals.length === 0) return null;
-    return Math.min(MARK_KIND_MAX[kind], vals.reduce((a, b) => a + b, 0));
-  };
-  const attendance = sum("attendance");
-  const activity = sum("activity");
-  if (attendance === null && activity === null) return null;
-  return round2(Math.min(20, (attendance ?? 0) + (activity ?? 0)));
+  let total: number | null = null;
+  for (const group of CONTINUOUS_GROUPS) {
+    let groupSum: number | null = null;
+    for (const kind of group.kinds) {
+      const vals = columns
+        .filter((c) => c.kind === kind)
+        .map((c) => student.marks[c.id])
+        .filter((v): v is number => typeof v === "number" && !Number.isNaN(v));
+      if (vals.length > 0) {
+        const s2 = Math.min(MARK_KIND_MAX[kind], vals.reduce((a, b) => a + b, 0));
+        groupSum = (groupSum ?? 0) + s2;
+      }
+    }
+    if (groupSum !== null) {
+      total = (total ?? 0) + Math.min(10, groupSum);
+    }
+  }
+  if (total === null) return null;
+  return round2(Math.min(20, total));
 }
 
 /** تحويل علامة من أي سلم إلى السلم المطلوب (لتغذية الدفتر من مساعد التصحيح) */
@@ -246,67 +290,125 @@ const lenientContentSchema = z.object({
  * - أي صنف آخر غير معروف يُعامل فرضًا كتابيًا
  * - تُستكمل الأعمدة الرسمية الناقصة
  */
+/** تقسيم قيمة قديمة بالتساوي على معرفات جديدة (ربع نقطة) مع حدّ كل جزء */
+function splitMark(v: number, ids: string[], cap: number): Record<string, number> {
+  const out: Record<string, number> = {};
+  let remaining = v;
+  ids.forEach((id, i) => {
+    if (i === ids.length - 1) {
+      out[id] = Math.min(cap, quarter(remaining));
+    } else {
+      const part = Math.min(cap, quarter(v / ids.length));
+      out[id] = part;
+      remaining -= part;
+    }
+  });
+  return out;
+}
+
+/**
+ * توحيد أي محتوى مخزّن إلى بنية المعايير الأربعة:
+ * - «continu» القديم /20 → 4 معايير × 5 (المجموع محفوظ)
+ * - «attendance» /10 → انضباط/5 + أدوات/5، و«activity» /10 → مشاركة/5 + واجبات/5
+ * - أي صنف آخر غير معروف يُعامل فرضًا كتابيًا
+ * - تُستكمل الأعمدة الرسمية الناقصة، والاستيفائي الشهري يُرقّى بالمثل
+ */
 export function normalizeGradebookContent(raw: unknown): GradebookContent {
   const parsed = lenientContentSchema.safeParse(raw ?? {});
   if (!parsed.success) return { columns: defaultColumns(), students: [], months: {} };
   const data = parsed.data;
 
   const columns: MarkColumn[] = [];
-  /** oldId → عمود الأنشطة المقابل (لتقسيم نقاط continu القديمة) */
-  const splitMap = new Map<string, string>();
+  /** oldId → معرفات المعايير الجديدة التي تُقسم قيمته عليها */
+  const splitTo = new Map<string, { ids: string[]; cap: number }>();
 
   for (const col of data.columns) {
     if (col.kind === "continu") {
-      const activityId = newMarkId();
-      splitMap.set(col.id, activityId);
-      columns.push({
-        id: col.id,
-        kind: "attendance",
-        label: "الانضباط والمواظبة",
-        date: col.date,
-      });
-      columns.push({ id: activityId, kind: "activity", label: "إنجاز الأنشطة" });
-    } else if (["attendance", "activity", "devoir", "assessment"].includes(col.kind)) {
+      const ids = [newMarkId(), newMarkId(), newMarkId(), newMarkId()];
+      splitTo.set(col.id, { ids, cap: 5 });
+      columns.push(
+        { id: ids[0]!, kind: "discipline", label: "الانضباط" },
+        { id: ids[1]!, kind: "tools", label: "الأدوات" },
+        { id: ids[2]!, kind: "participation", label: "المشاركة" },
+        { id: ids[3]!, kind: "homework", label: "الواجبات" },
+      );
+    } else if (col.kind === "attendance") {
+      const ids = [newMarkId(), newMarkId()];
+      splitTo.set(col.id, { ids, cap: 5 });
+      columns.push(
+        { id: ids[0]!, kind: "discipline", label: "الانضباط" },
+        { id: ids[1]!, kind: "tools", label: "الأدوات" },
+      );
+    } else if (col.kind === "activity") {
+      const ids = [newMarkId(), newMarkId()];
+      splitTo.set(col.id, { ids, cap: 5 });
+      columns.push(
+        { id: ids[0]!, kind: "participation", label: "المشاركة" },
+        { id: ids[1]!, kind: "homework", label: "الواجبات" },
+      );
+    } else if (["discipline", "tools", "participation", "homework", "devoir", "assessment"].includes(col.kind)) {
       columns.push({
         id: col.id,
         kind: col.kind as MarkKind,
         label: col.label || MARK_KIND_LABELS[col.kind as MarkKind],
-        date: col.date,
       });
     } else {
-      // «exam»/«integration» وأي صنف قديم آخر ← فرض
-      columns.push({ id: col.id, kind: "devoir", label: col.label || "الفرض الكتابي", date: col.date });
+      columns.push({ id: col.id, kind: "devoir", label: col.label || "الفرض الكتابي" });
     }
   }
 
   /* استكمال الأعمدة الرسمية الناقصة بالترتيب الرسمي */
-  const has = (kind: MarkKind) => columns.some((c) => c.kind === kind);
-  if (!has("attendance")) {
-    columns.unshift({ id: newMarkId(), kind: "attendance", label: "الانضباط والمواظبة" });
-  }
-  if (!has("activity")) {
-    const idx = columns.findIndex((c) => c.kind === "attendance");
-    columns.splice(idx + 1, 0, { id: newMarkId(), kind: "activity", label: "إنجاز الأنشطة" });
-  }
-  if (!has("devoir")) {
-    columns.push({ id: newMarkId(), kind: "devoir", label: "الفرض الكتابي" });
-  }
-  if (!has("assessment")) {
-    columns.push({ id: newMarkId(), kind: "assessment", label: "الاختبار الفصلي" });
-  }
+  const ensure = (kind: MarkKind, label: string, after?: MarkKind) => {
+    if (columns.some((c) => c.kind === kind)) return;
+    const col: MarkColumn = { id: newMarkId(), kind, label };
+    const idx = after ? columns.findLastIndex((c) => c.kind === after) : -1;
+    if (idx >= 0) columns.splice(idx + 1, 0, col);
+    else if (kind === "discipline") columns.unshift(col);
+    else columns.push(col);
+  };
+  ensure("discipline", "الانضباط");
+  ensure("tools", "الأدوات", "discipline");
+  ensure("participation", "المشاركة", "tools");
+  ensure("homework", "الواجبات", "participation");
+  ensure("devoir", "الفرض الكتابي");
+  ensure("assessment", "الاختبار الفصلي");
 
-  const students: StudentRow[] = data.students.map((s) => {
-    const marks = { ...s.marks };
-    for (const [oldId, activityId] of splitMap) {
-      const m = marks[oldId];
-      if (typeof m === "number") {
-        const attendance = Math.min(10, quarter(m / 2));
-        marks[oldId] = attendance;
-        marks[activityId] = Math.min(10, quarter(m - attendance));
+  /* ترقية نقاط التلاميذ: القيم القديمة تُقسم على المعايير الجديدة */
+  const students: StudentRow[] = data.students.map((st) => {
+    const marks = { ...st.marks };
+    for (const [oldId, info] of splitTo) {
+      const v = marks[oldId];
+      if (typeof v === "number") {
+        delete marks[oldId];
+        Object.assign(marks, splitMark(v, info.ids, info.cap));
       }
     }
-    return { id: s.id, name: s.name, marks, note: s.note };
+    return { id: st.id, name: st.name, marks, note: st.note };
   });
 
-  return { columns, students, months: data.months as GradebookContent["months"] };
+  /* الاستيفائي الشهري: نفس الترقية على مدخلات الأشهر */
+  const months: GradebookContent["months"] = {};
+  for (const [key, rec] of Object.entries(data.months ?? {})) {
+    const r = rec as { entries?: Record<string, Record<string, unknown>>; updatedAt?: string };
+    const entries: Record<string, MonthlyEntry> = {};
+    for (const [studentId, e] of Object.entries(r.entries ?? {})) {
+      const entry: Record<string, unknown> = { ...e };
+      if (typeof entry.attendance === "number") {
+        const parts = splitMark(entry.attendance as number, [newMarkId(), newMarkId()], 5);
+        entry.discipline = parts[Object.keys(parts)[0]!];
+        entry.tools = parts[Object.keys(parts)[1]!];
+        delete entry.attendance;
+      }
+      if (typeof entry.activity === "number") {
+        const parts = splitMark(entry.activity as number, [newMarkId(), newMarkId()], 5);
+        entry.participation = parts[Object.keys(parts)[0]!];
+        entry.homework = parts[Object.keys(parts)[1]!];
+        delete entry.activity;
+      }
+      entries[studentId] = monthlyEntrySchema.parse(entry);
+    }
+    months[key] = { entries, updatedAt: r.updatedAt };
+  }
+
+  return { columns, students, months };
 }

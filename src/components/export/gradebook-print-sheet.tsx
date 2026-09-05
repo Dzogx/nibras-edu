@@ -24,11 +24,13 @@ interface Props {
 }
 
 export function GradebookPrintSheet({ className, level, semester, columns, students }: Props) {
-  const attendance = columns.filter((c) => c.kind === "attendance");
-  const activities = columns.filter((c) => c.kind === "activity");
+  const discipline = columns.filter((c) => c.kind === "discipline");
+  const tools = columns.filter((c) => c.kind === "tools");
+  const participation = columns.filter((c) => c.kind === "participation");
+  const homework = columns.filter((c) => c.kind === "homework");
   const devoirs = columns.filter((c) => c.kind === "devoir");
   const exams = columns.filter((c) => c.kind === "assessment");
-  const markCols = [...attendance, ...activities, ...devoirs, ...exams];
+  const markCols = [...discipline, ...tools, ...participation, ...homework, ...devoirs, ...exams];
   const year = schoolYear();
   const SUBJECT = "التاريخ والجغرافيا والتربية المدنية";
 
@@ -71,15 +73,15 @@ export function GradebookPrintSheet({ className, level, semester, columns, stude
           <tr>
             <th rowSpan={2} className={`${head} w-8`}>الرقم</th>
             <th rowSpan={2} className={`${head} min-w-32 text-right`}>الاسم واللقب</th>
-            {attendance.length === 1 ? (
+            {discipline.length + tools.length === 1 ? (
               <th rowSpan={2} className={head}>الانضباط والمواظبة /10</th>
-            ) : attendance.length > 1 ? (
-              <th colSpan={attendance.length} className={head}>الانضباط والمواظبة /10</th>
+            ) : discipline.length + tools.length > 1 ? (
+              <th colSpan={discipline.length + tools.length} className={head}>الانضباط والمواظبة /10</th>
             ) : null}
-            {activities.length === 1 ? (
+            {participation.length + homework.length === 1 ? (
               <th rowSpan={2} className={head}>إنجاز الأنشطة /10</th>
-            ) : activities.length > 1 ? (
-              <th colSpan={activities.length} className={head}>إنجاز الأنشطة /10</th>
+            ) : participation.length + homework.length > 1 ? (
+              <th colSpan={participation.length + homework.length} className={head}>إنجاز الأنشطة /10</th>
             ) : null}
             <th rowSpan={2} className={`${head} bg-black/[0.08]`}>التقويم المستمر /20</th>
             {devoirs.length === 1 ? (
@@ -95,8 +97,12 @@ export function GradebookPrintSheet({ className, level, semester, columns, stude
             <th rowSpan={2} className={`${head} min-w-24`}>ملاحظات نوعية</th>
           </tr>
           <tr>
-            {attendance.length > 1 ? attendance.map((c) => <th key={c.id} className={head}>{c.label}</th>) : null}
-            {activities.length > 1 ? activities.map((c) => <th key={c.id} className={head}>{c.label}</th>) : null}
+            {[...discipline, ...tools].length > 1
+              ? [...discipline, ...tools].map((c) => <th key={c.id} className={head}>{c.label}</th>)
+              : null}
+            {[...participation, ...homework].length > 1
+              ? [...participation, ...homework].map((c) => <th key={c.id} className={head}>{c.label}</th>)
+              : null}
             {devoirs.length > 1 ? devoirs.map((c) => <th key={c.id} className={head}>{c.label}</th>) : null}
             {exams.length > 1 ? exams.map((c) => <th key={c.id} className={head}>{c.label}</th>) : null}
           </tr>
@@ -115,10 +121,10 @@ export function GradebookPrintSheet({ className, level, semester, columns, stude
                 <tr key={student.id}>
                   <td className={cell}>{i + 1}</td>
                   <td className={`${cell} text-right font-semibold`}>{student.name}</td>
-                  {attendance.map((c) => (
+                  {[...discipline, ...tools].map((c) => (
                     <td key={c.id} className={cell}>{fmtMark(student.marks[c.id])}</td>
                   ))}
-                  {activities.map((c) => (
+                  {[...participation, ...homework].map((c) => (
                     <td key={c.id} className={cell}>{fmtMark(student.marks[c.id])}</td>
                   ))}
                   <td className={`${cell} font-bold`}>

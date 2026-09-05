@@ -107,7 +107,7 @@ const markSchema = z
     score: z.coerce.number().min(0).max(20),
   })
   .refine((b) => b.score <= MARK_KIND_MAX[b.kind], {
-    message: "نقطة الانضباط/الأنشطة تكون من 10 والباقي من 20",
+    message: "معايير التقويم المستمر (انضباط/أدوات/مشاركة/واجبات) من 5 والفرض والاختبار من 20",
   });
 
 /**

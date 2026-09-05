@@ -68,8 +68,10 @@ export function MonthlyPrintSheet({ className, level, monthKey, rows }: Props) {
           <tr>
             <th className={`${head} w-8`}>الرقم</th>
             <th className={`${head} min-w-36 text-right`}>الاسم واللقب</th>
-            <th className={head}>الانضباط والمواظبة /10</th>
-            <th className={head}>إنجاز الأنشطة /10</th>
+            <th className={head}>الانضباط /5</th>
+            <th className={head}>الأدوات /5</th>
+            <th className={head}>المشاركة /5</th>
+            <th className={head}>الواجبات /5</th>
             <th className={`${head} bg-black/[0.08]`}>تقويم الشهر /20</th>
             <th className={`${head} min-w-28`}>ملاحظات</th>
           </tr>
@@ -81,8 +83,10 @@ export function MonthlyPrintSheet({ className, level, monthKey, rows }: Props) {
               <tr key={i}>
                 <td className={cell}>{i + 1}</td>
                 <td className={`${cell} text-right font-semibold`}>{r.name}</td>
-                <td className={cell}>{r.entry?.attendance ?? ""}</td>
-                <td className={cell}>{r.entry?.activity ?? ""}</td>
+                <td className={cell}>{r.entry?.discipline ?? ""}</td>
+                <td className={cell}>{r.entry?.tools ?? ""}</td>
+                <td className={cell}>{r.entry?.participation ?? ""}</td>
+                <td className={cell}>{r.entry?.homework ?? ""}</td>
                 <td className={`${cell} font-bold`}>{continuous ?? ""}</td>
                 <td className={`${cell} text-right text-[10px]`}>{r.entry?.note ?? ""}</td>
               </tr>
@@ -92,7 +96,7 @@ export function MonthlyPrintSheet({ className, level, monthKey, rows }: Props) {
         {filled > 0 ? (
           <tfoot>
             <tr className="border-t-2 border-black/70">
-              <td colSpan={4} className={`${head} text-right`}>
+              <td colSpan={6} className={`${head} text-right`}>
                 متوسط القسم في تقويم الشهر
               </td>
               <td className={`${head} bg-black/[0.08]`}>{classAvg ?? "—"}</td>
