@@ -220,7 +220,7 @@ export const localRepository: DataRepository = {
     const store = getStore();
     return store.mutate((data) => {
       const record: LessonRecord = {
-        id: randomUUID(),
+        id: input.id ?? randomUUID(),
         userId,
         title: input.title,
         meta: input.meta,
@@ -411,7 +411,7 @@ export const localRepository: DataRepository = {
     const store = getStore();
     return store.mutate((data) => {
       const record: import("../types").GradebookRecord = {
-        id: randomUUID(),
+        id: input.id ?? randomUUID(),
         userId,
         className: input.className,
         level: input.level,

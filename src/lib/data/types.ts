@@ -173,7 +173,7 @@ export interface DataRepository {
   updateProfile(userId: string, patch: Partial<Omit<Profile, "id" | "createdAt">>): Promise<Profile>;
 
   /* --- الدروس --- */
-  createLesson(userId: string, data: { title: string; meta: LessonMeta; objectives?: ObjectivesSet | null; strategy?: string | null; status?: LessonRecord["status"] }): Promise<LessonRecord>;
+  createLesson(userId: string, data: { id?: string; title: string; meta: LessonMeta; objectives?: ObjectivesSet | null; strategy?: string | null; status?: LessonRecord["status"] }): Promise<LessonRecord>;
   getLesson(userId: string, lessonId: string): Promise<LessonRecord | null>;
   listLessons(userId: string): Promise<LessonRecord[]>;
   updateLesson(userId: string, lessonId: string, patch: Partial<Pick<LessonRecord, "title" | "meta" | "objectives" | "strategy" | "status" | "isFavorite" | "tags">>): Promise<LessonRecord | null>;
@@ -192,7 +192,7 @@ export interface DataRepository {
   listLessonDocuments(userId: string, lessonId: string): Promise<LessonDocument[]>;
 
   /* --- دفتر التنقيط --- */
-  createGradebook(userId: string, data: { className: string; level: string; semester: 1 | 2 | 3; content?: GradebookContent }): Promise<GradebookRecord>;
+  createGradebook(userId: string, data: { id?: string; className: string; level: string; semester: 1 | 2 | 3; content?: GradebookContent }): Promise<GradebookRecord>;
   listGradebooks(userId: string): Promise<GradebookRecord[]>;
   getGradebook(userId: string, gradebookId: string): Promise<GradebookRecord | null>;
   updateGradebook(userId: string, gradebookId: string, patch: Partial<Pick<GradebookRecord, "className" | "level" | "semester" | "content">>): Promise<GradebookRecord | null>;

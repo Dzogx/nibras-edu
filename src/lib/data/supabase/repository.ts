@@ -311,6 +311,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
       const { data, error } = await client
         .from("lessons")
         .insert({
+          ...(input.id ? { id: input.id } : {}),
           user_id: userId,
           title: input.title,
           meta: input.meta,
@@ -588,6 +589,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
       const { data, error } = await client
         .from("gradebooks")
         .insert({
+          ...(input.id ? { id: input.id } : {}),
           user_id: userId,
           class_name: input.className,
           level: input.level,

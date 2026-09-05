@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Save, ShieldCheck, Sparkles, User } from "lucide-react";
+import { Database, Download, RotateCcw, Save, ShieldCheck, Sparkles, User } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, Progress } from "@/components/ui/card";
@@ -51,6 +51,120 @@ interface AIPingResult {
   durationMs?: number;
   note?: string;
   error?: string;
+}
+
+/* ============================================================
+ * بطاقة البيانات والنسخ الاحتياطي — تصدير كامل بضغطة واستعادة
+ * ============================================================ */
+
+const LAST_BACKUP_KEY = "nibras_last_backup";
+
+function BackupCard() {
+  const { push } = useToast();
+  const [restoring, setRestoring] = React.useState(false);
+  const [lastBackup, setLastBackup] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    try {
+      setLastBackup(localStorage.getItem(LAST_BACKUP_KEY));
+    } catch {
+      /* بيئة مقيدة */
+    }
+  }, []);
+
+  function download() {
+    try {
+      localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString());
+    } catch {
+      /* تجاهل */
+    }
+    window.location.href = "/api/backup";
+    push({
+      tone: "success",
+      title: "بدأ تنزيل النسخة الاحتياطية ✓",
+      description: "احفظ الملف في مكان آمن (ذاكرة الهاتف أو البريد) — وكرر الأمر شهريًا",
+    });
+    setTimeout(() => setLastBackup(new Date().toISOString()), 1500);
+  }
+
+  async function restore(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!window.confirm("استعادة النسخة تضيف محتواها إلى حسابك الحالي (بلا حذف ولا تعديل لبياناتك). أكمل؟")) {
+      e.target.value = "";
+      return;
+    }
+    setRestoring(true);
+    try {
+      const text = await file.text();
+      const res = await api<{ message: string }>("/api/backup/restore", {
+        method: "POST",
+        body: text,
+      });
+      push({ tone: "success", title: "استُعيدت النسخة ✓", description: res.message });
+    } catch (err) {
+      push({
+        tone: "error",
+        title: "تعذّرت الاستعادة",
+        description: err instanceof Error ? err.message : "تأكد من الملف وأعد المحاولة",
+      });
+    } finally {
+      setRestoring(false);
+      e.target.value = "";
+    }
+  }
+
+  const daysSince = lastBackup
+    ? Math.floor((Date.now() - new Date(lastBackup).getTime()) / 86_400_000)
+    : null;
+
+  return (
+    <Card className="border-emerald-200">
+      <CardContent className="space-y-4 p-6">
+        <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+          <Database className="size-5 text-emerald-700" aria-hidden />
+          البيانات والنسخ الاحتياطي
+        </h2>
+        <p className="text-sm leading-relaxed text-ink-600">
+          كل عملك (المذكرات والتصحيحات ودفاتر التنقيط والوثائق) يُحفظ في قاعدة بياناتك —
+          والخطة المجانية <b>بلا نسخ تلقائية مضمونة</b>. خذ نسختك بنفسك: ملف واحد فيه كل شيء،
+          تنزّله وتحفظه في مكان آمن (ذاكرة الهاتف، بريدك الإلكتروني، أو مجلد في حاسوبك).
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="default" className="bg-emerald-700 hover:bg-emerald-800" onClick={download}>
+            <Download className="size-4" aria-hidden />
+            تنزيل نسخة احتياطية كاملة
+          </Button>
+          <label className="cursor-pointer">
+            <input type="file" accept="application/json,.json" className="hidden" onChange={restore} />
+            <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-sm font-bold text-emerald-800 hover:bg-emerald-50">
+              <RotateCcw className="size-4" aria-hidden />
+              {restoring ? "جارٍ الاستعادة…" : "استعادة من ملف"}
+            </span>
+          </label>
+        </div>
+
+        <div className="rounded-xl bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900">
+          {daysSince === null ? (
+            <>🔐 <b>لم تأخذ نسخة احتياطية بعد</b> — أنشئها الآن، فلن تستغرق سوى ثوانٍ.</>
+          ) : daysSince === 0 ? (
+            <>✓ نسختك الأخيرة <b>اليوم</b> — عمل ممتاز.</>
+          ) : daysSince < 30 ? (
+            <>✓ نسختك الأخيرة قبل <b>{daysSince} يومًا</b> — يُنصح بنسخة كل شهر.</>
+          ) : (
+            <>⚠️ نسختك الأخيرة قبل <b>{daysSince} يومًا</b> — مضى شهر فأكثر، خذ نسخة الآن.</>
+          )}
+        </div>
+
+        <p className="text-[11px] leading-relaxed text-ink-400">
+          تشمل النسخة: الدروس بمذكراتها وتصحيحاتها، الموارد بأنواعها السبعة، دفاتر التنقيط
+          بالاستيفائي الشهري، والوثائق المرجعية. لا تشمل سجل استخدام الذكاء الاصطناعي وتاريخ
+          النسخ (لتخفيف الحجم). الاستعادة آمنة للتكرار: ما موجود لا يُمسّ، وما ناقص يُضاف.
+        </p>
+      </CardContent>
+    </Card>
+  );
 }
 
 /* ============================================================
@@ -342,6 +456,9 @@ export default function SettingsPage() {
 
       {/* مزودو الذكاء الاصطناعي — السلسلة والحالة */}
       <AIProvidersCard />
+
+      {/* البيانات والنسخ الاحتياطي */}
+      <BackupCard />
 
       {/* الأمان والخصوصية */}
       <Card>

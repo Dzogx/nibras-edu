@@ -1,0 +1,160 @@
+import { handleRoute, ok, fail } from "@/lib/api-helpers";
+import { requireUser } from "@/lib/auth/session";
+import { getRepository } from "@/lib/data";
+import { backupFileSchema } from "@/schemas/backup";
+import { lessonMetaSchema, type LessonMeta, type ObjectivesSet } from "@/schemas/lesson";
+import { resourceTypeSchema } from "@/schemas/common";
+
+/**
+ * استعادة نسخة احتياطية — POST /api/backup/restore
+ * ملف JSON بجسم الطلب (مثلث { backup: {...} } أو الملف مباشرة).
+ * الاستعادة تتخطى أي سجل موجود مسبقًا بنفس المعرف — آمنة للتكرار
+ * ولا تمس بياناتك الحالية إطلاقًا (إضافة فقط، لا حذف ولا تعديل).
+ */
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+const MAX_BODY_CHARS = 4_500_000; // ~4.5MB حد الطلبات في Vercel
+
+export async function POST(request: Request) {
+  return handleRoute(async () => {
+    const user = await requireUser(request);
+
+    const raw = await request.text().catch(() => "");
+    if (!raw) return fail("الملف فارغ — اختر ملف النسخة الاحتياطية.", "BAD_REQUEST", 400);
+    if (raw.length > MAX_BODY_CHARS) {
+      return fail(
+        "الملف أكبر من الحد المسموح (4.5MB) — النسخ القديمة الكبيرة جدًا تحتاج تقسيمًا. تواصل معنا.",
+        "BAD_REQUEST",
+        413,
+      );
+    }
+
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(raw);
+    } catch {
+      return fail("الملف ليس JSON صالحًا — تأكد أنه ملف نسخة نبراس كما نُزّل.", "BAD_REQUEST", 400);
+    }
+
+    /* نقبل الملف مباشرة أو ملفوفًا في { backup } */
+    const candidate =
+      parsedJson && typeof parsedJson === "object" && "backup" in (parsedJson as Record<string, unknown>)
+        ? (parsedJson as Record<string, unknown>).backup
+        : parsedJson;
+
+    const parsed = backupFileSchema.safeParse(candidate);
+    if (!parsed.success) {
+      return fail(
+        "هذا الملف ليس نسخة احتياطية من نبراس (البنية غير مطابقة).",
+        "VALIDATION_ERROR",
+        400,
+      );
+    }
+    const backup = parsed.data;
+    const repo = await getRepository();
+
+    const stats = { lessons: 0, resources: 0, gradebooks: 0, documents: 0, skipped: 0 };
+
+    /* 1) الدروس — بمعرفاتها الأصلية لتبقى مراجع المواد صحيحة */
+    for (const lesson of backup.data.lessons) {
+      const existing = await repo.getLesson(user.id, lesson.id).catch(() => null);
+      if (existing) {
+        stats.skipped++;
+        continue;
+      }
+      const metaCheck = lessonMetaSchema.safeParse(lesson.meta);
+      if (!metaCheck.success) {
+        stats.skipped++;
+        continue;
+      }
+      await repo.createLesson(user.id, {
+        id: lesson.id,
+        title: lesson.title || "درس مستعاد",
+        meta: metaCheck.data as LessonMeta,
+        objectives: (lesson.objectives as ObjectivesSet | null) ?? null,
+        strategy: lesson.strategy ?? null,
+        status: lesson.status === "complete" ? "complete" : "draft",
+      });
+      stats.lessons++;
+    }
+
+    /* 2) الموارد — نوع محفوظ + معرف أصلي، ودرسها إن وُجد */
+    for (const res of backup.data.resources) {
+      const typeCheck = resourceTypeSchema.safeParse(res.type);
+      if (!typeCheck.success) {
+        stats.skipped++;
+        continue;
+      }
+      const existing = await repo.getResource(user.id, typeCheck.data, res.id).catch(() => null);
+      if (existing) {
+        stats.skipped++;
+        continue;
+      }
+      await repo.createResource(user.id, {
+        id: res.id,
+        userId: user.id,
+        lessonId: res.lessonId ?? null,
+        type: typeCheck.data,
+        kind: res.kind ?? null,
+        title: res.title || "مورد مستعاد",
+        content: res.content,
+        isFavorite: Boolean(res.isFavorite),
+        tags: res.tags ?? [],
+      });
+      stats.resources++;
+    }
+
+    /* 3) دفاتر التنقيط */
+    for (const gb of backup.data.gradebooks) {
+      const existing = await repo.getGradebook(user.id, gb.id).catch(() => null);
+      if (existing) {
+        stats.skipped++;
+        continue;
+      }
+      await repo.createGradebook(user.id, {
+        id: gb.id,
+        className: gb.className,
+        level: gb.level,
+        semester: gb.semester,
+        content: gb.content as never,
+      });
+      stats.gradebooks++;
+    }
+
+    /* 4) الوثائق المرجعية — لدرسها إن وُجد، وبلا تكرار (نفس الاسم لنفس الدرس) */
+    const docsByLesson = new Map<string, Set<string>>();
+    for (const doc of backup.data.documents) {
+      const lesson = await repo.getLesson(user.id, doc.lessonId).catch(() => null);
+      if (!lesson) {
+        stats.skipped++;
+        continue;
+      }
+      let existing = docsByLesson.get(doc.lessonId);
+      if (!existing) {
+        const current = await repo.listLessonDocuments(user.id, doc.lessonId).catch(() => []);
+        existing = new Set(current.map((d) => d.fileName));
+        docsByLesson.set(doc.lessonId, existing);
+      }
+      if (existing.has(doc.fileName)) {
+        stats.skipped++;
+        continue;
+      }
+      existing.add(doc.fileName);
+      await repo.addLessonDocument(user.id, doc.lessonId, {
+        fileName: doc.fileName,
+        text: doc.text,
+        pages: doc.pages ?? null,
+      });
+      stats.documents++;
+    }
+
+    return ok({
+      restored: stats,
+      message:
+        `استُعيدت النسخة: ${stats.lessons} درسًا، ${stats.resources} موردًا، ` +
+        `${stats.gradebooks} دفتر تنقيط، ${stats.documents} وثيقة` +
+        (stats.skipped > 0 ? ` — وتخطي ${stats.skipped} سجلًا موجودًا مسبقًا` : ""),
+    });
+  });
+}

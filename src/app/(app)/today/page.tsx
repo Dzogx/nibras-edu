@@ -105,8 +105,40 @@ export default function TodayPage() {
   const dayName = today.toLocaleDateString("ar-DZ", { weekday: "long" });
   const dateStr = today.toLocaleDateString("ar-DZ", { day: "numeric", month: "long", year: "numeric" });
 
+  /* تذكير النسخة الاحتياطية — شهريًا */
+  const [lastBackup, setLastBackup] = React.useState<string | null | "pending">("pending");
+  React.useEffect(() => {
+    try {
+      setLastBackup(localStorage.getItem("nibras_last_backup"));
+    } catch {
+      setLastBackup(null);
+    }
+  }, []);
+  const daysSinceBackup =
+    lastBackup && lastBackup !== "pending"
+      ? Math.floor((Date.now() - new Date(lastBackup).getTime()) / 86_400_000)
+      : null;
+  const needsBackup = daysSinceBackup === null || daysSinceBackup >= 30;
+
   return (
     <div className="space-y-6">
+      {needsBackup ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
+          <div className="min-w-0">
+            <p className="text-sm font-black text-emerald-900">
+              🔐 {daysSinceBackup === null ? "لم تأخذ نسخة احتياطية بعد" : `مضى ${daysSinceBackup} يومًا بلا نسخة احتياطية`}
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-800">
+              كل عملك في ملف واحد — ثوانٍ وتطمئن عليه. من الإعدادات ← «البيانات والنسخ الاحتياطي».
+            </p>
+          </div>
+          <a href="/api/backup" onClick={() => { try { localStorage.setItem("nibras_last_backup", new Date().toISOString()); } catch { /* تجاهل */ } }}>
+            <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800">
+              تنزيل النسخة الآن
+            </Button>
+          </a>
+        </div>
+      ) : null}
       {/* ترحيب اليوم */}
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-6">
         <p className="text-xs font-bold text-brand-700">{dayName}، {dateStr}</p>
