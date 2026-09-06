@@ -63,17 +63,22 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions)
               };
               // بعض المزودات المتوافقة لا تدعم response_format — نفعّلها ثم نحتاط
               if (useJsonFormat) body.response_format = { type: "json_object" };
-              return fetchWithTimeout(`${baseUrl}/chat/completions`, {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  Authorization: `Bearer ${options.apiKey() ?? ""}`,
-                  // ترويسات تعريف التطبيق (تظهر في لوحة OpenRouter — اختيارية للبقية)
-                  "HTTP-Referer": process.env.OPENAI_HTTP_REFERER || "https://nibras-edu.app",
-                  "X-Title": "Nibras Edu",
+              return fetchWithTimeout(
+                `${baseUrl}/chat/completions`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${options.apiKey() ?? ""}`,
+                    // ترويسات تعريف التطبيق (تظهر في لوحة OpenRouter — اختيارية للبقية)
+                    "HTTP-Referer": process.env.OPENAI_HTTP_REFERER || "https://nibras-edu.app",
+                    "X-Title": "Nibras Edu",
+                  },
+                  body: JSON.stringify(body),
                 },
-                body: JSON.stringify(body),
-              });
+                // المذكرة الكاملة والاختبار المشترك قد يتجاوزان دقيقتين لدى Gemini
+                240_000,
+              );
             };
 
             let response = await call(true);

@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Gauge,
   GraduationCap,
+  HeartPulse,
   Lightbulb,
   Loader2,
   Sparkles,
@@ -65,6 +66,7 @@ export default function CorrectPage() {
   const [gbId, setGbId] = React.useState("");
   const [markKindOverride, setMarkKindOverride] = React.useState<MarkKind | null>(null);
   const [savingMark, setSavingMark] = React.useState(false);
+  const [remediating, setRemediating] = React.useState(false);
 
   React.useEffect(() => {
     api<{ gradebooks: { id: string; className: string; level: string; semester: number }[] }>(
@@ -190,6 +192,28 @@ export default function CorrectPage() {
       });
     } finally {
       setSavingMark(false);
+    }
+  }
+
+  /* ═══ مذكرة المعالجة — من التشخيص إلى العلاج ═══ */
+  async function generateRemediation() {
+    if (remediating) return;
+    setRemediating(true);
+    try {
+      const res = await api<{ message: string; lessonId: string }>("/api/generate/remediation", {
+        method: "POST",
+        body: JSON.stringify({ lessonId: params.id }),
+      });
+      push({ tone: "success", title: "وُلّدت مذكرة المعالجة 🩺", description: res.message });
+      window.open(`/lessons/${res.lessonId}`, "_blank");
+    } catch (e) {
+      push({
+        tone: "error",
+        title: "تعذّر توليد المعالجة",
+        description: e instanceof Error ? e.message : "أعد المحاولة بعد قليل",
+      });
+    } finally {
+      setRemediating(false);
     }
   }
 
@@ -435,6 +459,28 @@ export default function CorrectPage() {
             <p className="mb-4 text-xs text-ink-500">
               {classStats.count} تصحيحًا محفوظًا في هذا الدرس — تُبنى منها المعالجة تلقائيًا
             </p>
+
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
+              <div className="min-w-0">
+                <p className="text-sm font-black text-rose-900">
+                  <HeartPulse className="me-1 inline size-4" aria-hidden />
+                  من التشخيص إلى العلاج
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-rose-800">
+                  يقرأ المحرك تصحيحاتك المحفوظة فيولّد مذكرة معالجة رسمية تستهدف أضعف معيار
+                  ({classStats.weakest?.label.split(" ")[0]}) وتمارين مكافئة للتقييم المصحَّح.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                className="bg-rose-700 hover:bg-rose-800"
+                loading={remediating}
+                disabled={remediating}
+                onClick={() => void generateRemediation()}
+              >
+                {remediating ? "يقرأ التشخيص ويولّد العلاج…" : "🩺 مذكرة المعالجة"}
+              </Button>
+            </div>
 
             <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl bg-violet-50 border border-violet-200 p-3 text-center">
