@@ -8,6 +8,7 @@ import {
   CalendarCheck,
   CalendarClock,
   Check,
+  FileSpreadsheet,
   ClipboardList,
   Cloud,
   CloudOff,
@@ -133,6 +134,7 @@ export default function GradebookPage() {
   const [saveState, setSaveState] = React.useState<SaveState>("idle");
   const [newStudent, setNewStudent] = React.useState("");
   const [rosterText, setRosterText] = React.useState("");
+  const [importing, setImporting] = React.useState(false);
 
   /* آخر نسخة للمرجع (للحفظ المؤجّل) */
   const stateRef = React.useRef({ meta, content });
@@ -349,6 +351,61 @@ export default function GradebookPage() {
       title: `أُضيف ${fresh.length} تلميذًا ✓`,
       description: skipped > 0 ? `تخطّينا ${skipped} اسمًا مكررًا` : undefined,
     });
+  }
+
+  /** إضافة دفعية (من لصق أو استيراد) مع تجاهل المكرر */
+  function addStudentsBatch(names: string[]) {
+    if (names.length === 0) return 0;
+    const existing = new Set(content.students.map((st) => st.name));
+    const fresh = names
+      .map((n) => n.trim().replace(/\s+/g, " "))
+      .filter((n) => n.length >= 2 && !existing.has(n));
+    if (fresh.length === 0) return 0;
+    updateContent((c) => ({
+      ...c,
+      students: [
+        ...c.students,
+        ...fresh.map((name) => ({ id: newMarkId(), name, marks: {} as Record<string, number> })),
+      ],
+    }));
+    return fresh.length;
+  }
+
+  /** استيراد قائمة القسم من ملف الرقمنة (Excel/CSV) */
+  async function importRosterFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await api<{ names: string[]; matched: string; total: number }>(
+        "/api/parse/roster",
+        { method: "POST", body: form },
+      );
+      const added = addStudentsBatch(res.names);
+      const skipped = res.total - added;
+      push({
+        tone: added > 0 ? "success" : "warning",
+        title:
+          added > 0
+            ? `استُورد ${added} تلميذًا من ملف الرقمنة ✓`
+            : "لا جديد — الأسماء كلها مسجلة مسبقًا",
+        description:
+          skipped > 0
+            ? `تخطّينا ${skipped} اسمًا (مكرر أو موجود مسبقًا)`
+            : `${file.name}`,
+      });
+    } catch (err) {
+      push({
+        tone: "error",
+        title: "تعذّر الاستيراد",
+        description: err instanceof Error ? err.message : "تأكد من الملف وأعد المحاولة",
+      });
+    } finally {
+      setImporting(false);
+      e.target.value = "";
+    }
   }
 
   function removeStudent(id: string, name: string) {
@@ -637,12 +694,33 @@ export default function GradebookPage() {
             </div>
           </div>
 
-          {/* لصق القائمة */}
-          <details className="mt-3 rounded-xl border border-sand-200 bg-sand-50 p-3">
+          {/* استيراد ملف الرقمنة أو لصق القائمة */}
+          <details className="mt-3 rounded-xl border border-sand-200 bg-sand-50 p-3" open={content.students.length === 0}>
             <summary className="cursor-pointer text-xs font-black text-ink-700">
               <ClipboardList className="me-1 inline size-3.5" aria-hidden />
-              لصق قائمة التلاميذ دفعة واحدة (سطر لكل تلميذ)
+              إضافة القسم كاملًا: استيراد ملف الرقمنة أو لصق القائمة
             </summary>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <label className="cursor-pointer">
+                <input
+                  type="file"
+                  accept=".xlsx,.xls,.csv"
+                  className="hidden"
+                  onChange={importRosterFile}
+                  disabled={importing}
+                />
+                <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-violet-300 bg-white px-4 text-sm font-bold text-violet-800 hover:bg-violet-50">
+                  <FileSpreadsheet className="size-4" aria-hidden />
+                  {importing ? "يقرأ الملف…" : "📥 استيراد ملف الرقمنة"}
+                </span>
+              </label>
+              <span className="text-[11px] text-ink-500">Excel أو CSV — يُقرأ عمود اللقب والاسم تلقائيًا</span>
+            </div>
+            <div className="my-2 flex items-center gap-2 text-[11px] font-bold text-ink-400">
+              <span className="h-px flex-1 bg-sand-200" />
+              أو يدويًا
+              <span className="h-px flex-1 bg-sand-200" />
+            </div>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row">
               <textarea
                 rows={4}
