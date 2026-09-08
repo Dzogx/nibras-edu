@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { handleRoute } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { timetableSchema, DAYS } from "@/schemas/timetable";
+import { timetableSchema, DAYS, TIME_SLOTS, BREAKS } from "@/schemas/timetable";
 import { schoolYear } from "@/schemas/gradebook";
 
 /**
@@ -20,7 +20,10 @@ export async function GET(request: Request) {
     const tt = parsed.success ? parsed.data : { slots: [], schoolName: "" };
 
     const slots = tt.slots;
-    const times = [...new Set(slots.map((s) => `${s.startTime}-${s.endTime}`))].sort();
+    const customTimes = [...new Set(slots.map((s) => `${s.startTime}-${s.endTime}`))]
+      .filter((t) => !TIME_SLOTS.includes(t as (typeof TIME_SLOTS)[number]))
+      .sort();
+    const times = [...TIME_SLOTS, ...customTimes];
     const year = schoolYear();
     const teacherName = profile?.fullName ?? "";
 
@@ -34,7 +37,11 @@ export async function GET(request: Request) {
           const s = slots.find((x) => x.day === d.id && x.startTime === start);
           return `<td class="${cell}">${s ? `${s.section}<br/><span style="font-size:8px">${s.subject.includes("مدنية") ? "مدنية" : "تاريخ وجغرافيا"}</span>` : ""}</td>`;
         }).join("");
-        return `<tr><td class="${head}">${start}<br/>${end}</td>${cells}</tr>`;
+        const breakAfter = BREAKS.find((b) => b.after === time);
+        const breakRow = breakAfter
+          ? `<tr><td colspan="6" style="text-align:center;font-size:8pt;color:#666;padding:1mm;border:none">☕ ${breakAfter.label}</td></tr>`
+          : "";
+        return `<tr><td class="${head}">${start}<br/>${end}</td>${cells}</tr>${breakRow}`;
       })
       .join("");
 

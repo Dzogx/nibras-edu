@@ -11,6 +11,7 @@ import {
   DAYS,
   TIMETABLE_SUBJECTS,
   TIME_SLOTS,
+  BREAKS,
   subjectColor,
   parseTimeRange,
   newSlotId,
@@ -78,9 +79,12 @@ export default function TimetablePage() {
   const slots = timetable?.slots ?? [];
   const uniqueSections = [...new Set(slots.map((s) => s.section))].sort();
 
-  /* استخراج الساعات الفريدة المستعملة (مرتبة) */
-  const usedTimes = [...new Set(slots.map((s) => `${s.startTime}-${s.endTime}`))].sort();
-  const displayTimes = usedTimes.length > 0 ? usedTimes : [...TIME_SLOTS];
+  /* الفترات الرسمية دائمًا + أي فترة مخصصة أضافها الأستاذ */
+  const officialTimes = [...TIME_SLOTS];
+  const customTimes = [...new Set(slots.map((s) => `${s.startTime}-${s.endTime}`))]
+    .filter((t) => !officialTimes.includes(t as (typeof TIME_SLOTS)[number]))
+    .sort();
+  const displayTimes = [...officialTimes, ...customTimes];
 
   return (
     <div className="space-y-4">
@@ -145,8 +149,11 @@ export default function TimetablePage() {
               <tbody>
                 {displayTimes.map((time) => {
                   const { start, end } = parseTimeRange(time);
+                  /* فترة راحة بعد هذه الحصة؟ */
+                  const breakAfter = BREAKS.find((b) => b.after === time);
                   return (
-                    <tr key={time}>
+                    <React.Fragment key={time}>
+                    <tr>
                       <td className="border-b border-gray-100 p-1 text-center text-[10px] font-bold text-ink-500">
                         {start}
                         <br />
@@ -201,6 +208,18 @@ export default function TimetablePage() {
                         );
                       })}
                     </tr>
+                    {breakAfter ? (
+                      <tr key={`break-${time}`}>
+                        <td colSpan={6} className="p-1">
+                          <div className="flex items-center justify-center gap-2 rounded-lg bg-sand-100 py-1 text-[10px] font-bold text-ink-400">
+                            <span className="h-px flex-1 bg-sand-200" />
+                            ☕ {breakAfter.label}
+                            <span className="h-px flex-1 bg-sand-200" />
+                          </div>
+                        </td>
+                      </tr>
+                    ) : null}
+                    </React.Fragment>
                   );
                 })}
               </tbody>
