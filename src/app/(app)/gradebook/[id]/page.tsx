@@ -28,6 +28,7 @@ import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import { GRADEBOOKS_MIGRATION_SQL } from "@/data/gradebooks-migration";
+import { StudentCard } from "@/components/lesson/student-card";
 import {
   gradebookLevels,
   LEVEL_LABELS,
@@ -135,6 +136,7 @@ export default function GradebookPage() {
   const [newStudent, setNewStudent] = React.useState("");
   const [rosterText, setRosterText] = React.useState("");
   const [importing, setImporting] = React.useState(false);
+  const [selectedStudentId, setSelectedStudentId] = React.useState<string | null>(null);
 
   /* آخر نسخة للمرجع (للحفظ المؤجّل) */
   const stateRef = React.useRef({ meta, content });
@@ -811,10 +813,18 @@ export default function GradebookPage() {
                         <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
                         <td className="sticky-name p-1">
                           <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedStudentId(student.id)}
+                              className="min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-start text-sm font-bold text-ink-900 hover:bg-brand-50"
+                              title="بطاقة التلميذ — انقر للقراءة التربوية"
+                            >
+                              {student.name}
+                            </button>
                             <input
                               value={student.name}
                               onChange={(e) => renameStudent(student.id, e.target.value)}
-                              className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm font-bold text-ink-900 outline-none hover:border-sand-300 focus:border-brand-500 focus:bg-white"
+                              className="hidden min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm font-bold text-ink-900 outline-none hover:border-sand-300 focus:border-brand-500 focus:bg-white"
                             />
                             <button
                               type="button"
@@ -830,19 +840,50 @@ export default function GradebookPage() {
                         {renderMarkCells(student, toolsCols, "continuous")}
                         {renderMarkCells(student, participationCols, "continuous")}
                         {renderMarkCells(student, homeworkCols, "continuous")}
-                        {/* التقويم المستمر — محسوبة */}
+                        {/* التقويم المستمر — محسوبة وملونة */}
                         <td className="p-1 text-center">
                           <span
                             className={`inline-flex h-9 min-w-14 items-center justify-center rounded-lg px-2 text-sm font-black ${
                               continuous === null
                                 ? "bg-sand-50 text-ink-300"
-                                : "bg-brand-700 text-white"
+                                : continuous >= 15
+                                  ? "bg-emerald-600 text-white"
+                                  : continuous >= 10
+                                    ? "bg-amber-500 text-white"
+                                    : "bg-red-500 text-white"
                             }`}
                           >
                             {continuous === null ? "—" : continuous}
                           </span>
+                          {continuous !== null && continuous >= 16 ? (
+                            <span className="absolute -mt-9 ms-1 text-xs" title="متفوق">🌟</span>
+                          ) : continuous !== null && continuous < 8 ? (
+                            <span className="absolute -mt-9 ms-1 text-xs" title="يحتاج دعمًا">⚠️</span>
+                          ) : null}
                         </td>
-                        {renderMarkCells(student, devoirCols, "devoir")}
+                        {/* فرض ملوَّن */}
+                        {devoirCols.length > 0 ? (
+                          <td className="p-1 text-center">
+                            {(() => {
+                              const devVal = devoirCols[0] ? student.marks[devoirCols[0]!.id] : undefined;
+                              return (
+                                <span
+                                  className={`inline-flex h-9 min-w-12 items-center justify-center rounded-lg px-2 text-sm font-black ${
+                                    devVal === undefined
+                                      ? "bg-sand-50 text-ink-300"
+                                      : devVal >= 15
+                                        ? "bg-emerald-100 text-emerald-800"
+                                        : devVal >= 10
+                                          ? "bg-amber-100 text-amber-800"
+                                          : "bg-red-100 text-red-700"
+                                  }`}
+                                >
+                                  {devVal ?? "—"}
+                                </span>
+                              );
+                            })()}
+                          </td>
+                        ) : null}
                         {renderMarkCells(student, examCols, "exam")}
                         <td className="p-1">
                           <input
@@ -1015,6 +1056,20 @@ export default function GradebookPage() {
           ) : null}
         </CardContent>
       </Card>
+      {/* بطاقة التلميذ */}
+      {selectedStudentId ? (() => {
+        const st = content.students.find((x) => x.id === selectedStudentId);
+        if (!st) return null;
+        return (
+          <StudentCard
+            student={st}
+            columns={content.columns}
+            months={content.months ?? {}}
+            semester={meta.semester}
+            onClose={() => setSelectedStudentId(null)}
+          />
+        );
+      })() : null}
     </div>
   );
 
