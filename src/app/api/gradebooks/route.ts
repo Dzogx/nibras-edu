@@ -2,7 +2,7 @@ import { z } from "zod";
 import { handleRoute, ok, fail, isMissingTableError } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { levelSchema, semesterSchema, defaultColumns } from "@/schemas/gradebook";
+import { levelSchema, semesterSchema, defaultColumns, newMarkId } from "@/schemas/gradebook";
 
 /**
  * دفتر التنقيط — نقاط الفروض والتقويم المستمر لكل قسم/فصل.
@@ -35,6 +35,8 @@ const createSchema = z.object({
   className: z.string().min(1, "اسم القسم مطلوب (مثال: 4/1)").max(40),
   level: levelSchema,
   semester: semesterSchema,
+  /** قائمة التلاميذ (من استيراد الرقمنة) */
+  students: z.array(z.string().min(2).max(80)).max(150).optional(),
 });
 
 /** POST: إنشاء دفتر قسم جديد */
@@ -44,11 +46,16 @@ export async function POST(request: Request) {
     const body = await createSchema.parseAsync(await request.json().catch(() => ({})));
     const repo = await getRepository();
     try {
+      const roster = (body.students ?? []).map((name) => ({
+        id: newMarkId(),
+        name: name.trim().replace(/\s+/g, " "),
+        marks: {} as Record<string, number>,
+      }));
       const gradebook = await repo.createGradebook(user.id, {
         className: body.className.trim().replace(/\s+/g, " "),
         level: body.level,
         semester: body.semester,
-        content: { columns: defaultColumns(), students: [], months: {} },
+        content: { columns: defaultColumns(), students: roster, months: {} },
       });
       return ok({ gradebook });
     } catch (error) {

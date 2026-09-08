@@ -8,6 +8,7 @@ import {
   Check,
   Copy,
   Database,
+  FileSpreadsheet,
   Loader2,
   NotebookPen,
   Plus,
@@ -52,6 +53,7 @@ export default function GradebookListPage() {
   const [semester, setSemester] = React.useState("1");
   const [creating, setCreating] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
+  const [importing, setImporting] = React.useState(false);
 
   const load = React.useCallback(async () => {
     try {
@@ -94,6 +96,65 @@ export default function GradebookListPage() {
       });
     } finally {
       setCreating(false);
+    }
+  }
+
+  /** استيراد ملف الرقمنة الكامل: كل الأقسام بقوائمها دفعة واحدة */
+  async function importRaqmana(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await api<{
+        sections: { level: string; levelName: string; fouj: number; className: string; students: string[] }[];
+        semester: number | null;
+        totalStudents: number;
+      }>("/api/parse/raqmana", { method: "POST", body: form });
+
+      const ok = window.confirm(
+        `وُجدت ${res.sections.length} أقسام في الملف (${res.totalStudents} تلميذًا):\n\n` +
+          res.sections.map((x) => `• ${x.className} — ${x.students.length} تلميذًا`).join("\n") +
+          `\n\nسيُنشأ دفتر تنقيط لكل قسم${res.semester ? ` في الفصل ${res.semester}` : ""}. ننطلق؟`,
+      );
+      if (!ok) return;
+
+      let created = 0;
+      for (const sec of res.sections) {
+        try {
+          await api("/api/gradebooks", {
+            method: "POST",
+            body: JSON.stringify({
+              className: sec.className,
+              level: sec.level || "4AM",
+              semester: res.semester ?? 1,
+              students: sec.students,
+            }),
+          });
+          created++;
+        } catch {
+          /* قسم فشل — نكمل البقية */
+        }
+      }
+      push({
+        tone: created > 0 ? "success" : "error",
+        title: created > 0 ? `أُنشئت ${created} دفاتر بقوائمها ✓` : "تعذّر الإنشاء",
+        description:
+          created > 0 && created < res.sections.length
+            ? `من أصل ${res.sections.length} — تحقق من القسم الناقص`
+            : undefined,
+      });
+      await load();
+    } catch (err) {
+      push({
+        tone: "error",
+        title: "تعذّر الاستيراد",
+        description: err instanceof Error ? err.message : "تأكد من الملف وأعد المحاولة",
+      });
+    } finally {
+      setImporting(false);
+      e.target.value = "";
     }
   }
 
@@ -209,11 +270,31 @@ export default function GradebookListPage() {
                 <option value="3">الفصل الثالث</option>
               </Select>
             </div>
-            <div className="flex items-end">
-              <Button className="w-full" onClick={createGradebook} loading={creating} disabled={creating}>
+            <div className="flex items-end gap-2">
+              <Button className="flex-1" onClick={createGradebook} loading={creating} disabled={creating}>
                 <Plus className="size-4" aria-hidden />
                 إنشاء الدفتر
               </Button>
+            </div>
+            <div className="sm:col-span-4">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3">
+                <label className="cursor-pointer">
+                  <input
+                    type="file"
+                    accept=".pdf,.xlsx,.xls,.csv"
+                    className="hidden"
+                    onChange={importRaqmana}
+                    disabled={importing}
+                  />
+                  <span className="inline-flex h-10 items-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-bold text-white hover:bg-violet-800">
+                    <FileSpreadsheet className="size-4" aria-hidden />
+                    {importing ? "يقرأ الملف وينشئ الأقسام…" : "📥 استيراد ملف الرقمنة — كل الأقسام"}
+                  </span>
+                </label>
+                <p className="text-[11px] leading-relaxed text-ink-600">
+                  ملف حجز النقاط الرسمي (PDF) أو Excel بورقة لكل قسم — يُنشئ دفترًا لكل قسم بقائمته كاملة
+                </p>
+              </div>
             </div>
           </div>
         </CardContent>
