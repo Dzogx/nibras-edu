@@ -704,7 +704,7 @@ export default function GradebookPage() {
               <label className="cursor-pointer">
                 <input
                   type="file"
-                  accept=".xlsx,.xls,.csv"
+                  accept=".pdf,.xlsx,.xls,.csv"
                   className="hidden"
                   onChange={importRosterFile}
                   disabled={importing}
@@ -714,7 +714,7 @@ export default function GradebookPage() {
                   {importing ? "يقرأ الملف…" : "📥 استيراد ملف الرقمنة"}
                 </span>
               </label>
-              <span className="text-[11px] text-ink-500">Excel أو CSV — يُقرأ عمود اللقب والاسم تلقائيًا</span>
+              <span className="text-[11px] text-ink-500">PDF الرسمي أو Excel/CSV — يُقرأ تلقائيًا</span>
             </div>
             <div className="my-2 flex items-center gap-2 text-[11px] font-bold text-ink-400">
               <span className="h-px flex-1 bg-sand-200" />

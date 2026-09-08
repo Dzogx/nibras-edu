@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
+  /* ضمان شمول ملفات MuPDF (wasm) في حزمة الدوال */
+  outputFileTracingIncludes: {
+    "/api/parse/raqmana": ["./node_modules/mupdf/dist/**"],
+    "/api/parse/roster": ["./node_modules/mupdf/dist/**"],
+  },
 };
 
 export default nextConfig;

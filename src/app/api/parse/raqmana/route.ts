@@ -40,8 +40,12 @@ export async function POST(request: Request) {
       let pages: string[];
       try {
         pages = extractPdfPages(buffer);
-      } catch {
-        return fail("تعذّرت قراءة الـPDF — تأكد أنه ملف سليم.", "BAD_REQUEST", 400);
+      } catch (err) {
+        return fail(
+          `تعذّرت قراءة الـPDF (${err instanceof Error ? err.message.slice(0, 90) : "خطأ غير معروف"}) — أعد المحاولة.`,
+          "BAD_REQUEST",
+          400,
+        );
       }
       const result = parseRaqmanaPages(pages);
       sections = result.sections;

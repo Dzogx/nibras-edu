@@ -1,13 +1,16 @@
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { extractRoster } from "@/lib/parse-roster";
+import { parseRaqmanaPages } from "@/lib/raqmana";
+import { extractPdfPages } from "@/lib/raqmana-pdf";
 import * as XLSX from "xlsx";
 
 /**
- * تحليل ملف الرقمنة (Excel/CSV) واستخراج قائمة التلاميذ —
- * يُستعمل عند إنشاء دفتر التنقيط (استيراد القسم كاملًا بضغطة).
+ * تحليل ملف الرقمنة واستخراج قائمة التلاميذ —
+ * Excel/CSV بقائمة واحدة، أو PDF الرسمي (فوج واحد أو توجيه للزر الشامل).
  */
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 const MAX_FILE_BYTES = 2_000_000;
 
@@ -25,6 +28,42 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+
+    /* ملف PDF الرسمي (حجز النقاط) */
+    if (file.name.toLowerCase().endsWith(".pdf") || file.type.includes("pdf")) {
+      let pages: string[];
+      try {
+        pages = extractPdfPages(buffer);
+      } catch (err) {
+        return fail(
+          `تعذّرت قراءة الـPDF (${err instanceof Error ? err.message.slice(0, 90) : "خطأ غير معروف"}) — أعد المحاولة أو استعمل ملف Excel.`,
+          "BAD_REQUEST",
+          400,
+        );
+      }
+      const { sections } = parseRaqmanaPages(pages);
+      if (sections.length === 1) {
+        return ok({
+          names: sections[0]!.students.slice(0, 150),
+          matched: "pdf",
+          total: sections[0]!.students.length,
+        });
+      }
+      if (sections.length > 1) {
+        return fail(
+          `هذا الملف يحوي ${sections.length} أقسام — استورد الكل من صفحة «دفتر التنقيط» الرئيسية بزر «استيراد ملف الرقمنة — كل الأقسام».`,
+          "MULTI_SECTIONS",
+          400,
+        );
+      }
+      return fail(
+        "لم أجد قائمة تلاميذ في هذا الـPDF — تأكد أنه ملف حجز النقاط الرسمي.",
+        "BAD_REQUEST",
+        400,
+      );
+    }
+
+    /* Excel / CSV */
     let rows: unknown[][];
     try {
       // بلا codepage: يفسد CSV العربي — الكشف التلقائي أصلح (يدعم UTF-8/BOM تلقائيًا)
@@ -41,7 +80,7 @@ export async function POST(request: Request) {
       });
     } catch {
       return fail(
-        "تعذّرت قراءة الملف — تأكد أنه ملف Excel (xlsx/xls) أو CSV سليم.",
+        "تعذّرت قراءة الملف — تأكد أنه ملف Excel (xlsx/xls) أو CSV أو PDF سليم.",
         "BAD_REQUEST",
         400,
       );
