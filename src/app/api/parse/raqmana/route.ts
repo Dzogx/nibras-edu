@@ -71,9 +71,14 @@ export async function POST(request: Request) {
         } else {
           wb = XLSX.read(buffer, { type: "buffer" });
         }
-      } catch {
-        /* ملف فارغ أو تالف (مثل Worksheet.csv الفارغ) — يُتخطى بسلام */
-        continue;
+      } catch (err) {
+        /* ملف فارغ (مثل Worksheet.csv) — يُتخطى بسلام */
+        if (buffer.length < 10) continue;
+        return fail(
+          `تعذّرت قراءة «${file.name}» (${err instanceof Error ? err.message.slice(0, 80) : "خطأ في القراءة"}) — تأكد أنه ملف Excel سليم.`,
+          "BAD_REQUEST",
+          400,
+        );
       }
       for (const sheetName of wb.SheetNames) {
         const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[sheetName]!, {
@@ -123,8 +128,14 @@ export async function POST(request: Request) {
 
     const merged = mergeRaqmanaSections(sections);
     if (merged.length === 0) {
+      const sheetInfo = files
+        .map((f) => {
+          if (/\.pdf$/i.test(f.name)) return `${f.name} (PDF)`;
+          return f.name;
+        })
+        .join("، ");
       return fail(
-        "لم أتعرف على أقسام وتلاميذ في هذه الملفات — تأكد أنها ملفات حجز النقاط الرسمية (PDF/CSV) أو Excel بورقة لكل قسم.",
+        `لم أتعرف على أقسام في: ${sheetInfo.slice(0, 100)} — تأكد أنه ملف حجز النقاط الرسمي (XLSX من نظام الرقمنة)، أو جرّب تصديره كـ CSV.`,
         "BAD_REQUEST",
         400,
       );
