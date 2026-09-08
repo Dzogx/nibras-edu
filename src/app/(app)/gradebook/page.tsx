@@ -297,6 +297,26 @@ export default function GradebookListPage() {
                   ملف حجز النقاط الرسمي (PDF أو CSV أو Excel) — ملف واحد أو عدة ملفات معًا —
                   يُنشئ دفترًا لكل قسم بقائمته كاملة
                 </p>
+              {gradebooks !== null && gradebooks.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!window.confirm(`حذف كل الأقسام (${gradebooks.length}) بقوائمها ونقاطها نهائيًا؟\nلا يمكن التراجع — خذ نسخة احتياطية أولاً من الإعدادات.`)) return;
+                    let deleted = 0;
+                    for (const gb of gradebooks) {
+                      try {
+                        await api(`/api/gradebooks/${gb.id}`, { method: "DELETE" });
+                        deleted++;
+                      } catch { /* نكمل البقية */ }
+                    }
+                    push({ tone: "success", title: `حُذفت ${deleted} أقسام ✓`, description: "الدفتر فارغ — جاهز لاستيراد جديد" });
+                    await load();
+                  }}
+                  className="rounded-xl border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
+                >
+                  🗑️ حذف كل الأقسام ({gradebooks.length})
+                </button>
+              ) : null}
               </div>
             </div>
           </div>
