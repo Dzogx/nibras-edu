@@ -6,12 +6,11 @@ import { useRouter } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { FieldError, Input, Label, Select } from "@/components/ui/form-controls";
+import { FieldError, Input, Label } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import { useAuthStore } from "@/stores/auth";
 import { ApiClientError } from "@/lib/api-client";
 
-const countries = ["الجزائر", "المغرب", "تونس", "موريتانيا", "السعودية", "الإمارات", "مصر", "الأردن", "أخرى"];
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -100,18 +99,6 @@ export default function RegisterPage() {
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
             <FieldError message={errors.password} />
-          </div>
-          <div>
-            <Label htmlFor="country">الدولة</Label>
-            <Select
-              id="country"
-              value={form.country}
-              onChange={(e) => setForm({ ...form, country: e.target.value })}
-            >
-              {countries.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </Select>
           </div>
           <FieldError message={errors.form} />
           <Button type="submit" className="w-full" loading={loading}>

@@ -301,7 +301,13 @@ export default function GradebookListPage() {
                 <button
                   type="button"
                   onClick={async () => {
-                    if (!window.confirm(`حذف كل الأقسام (${gradebooks.length}) بقوائمها ونقاطها نهائيًا؟\nلا يمكن التراجع — خذ نسخة احتياطية أولاً من الإعدادات.`)) return;
+                    const demoCount = gradebooks.filter((g) => g.className.includes("تجريبي")).length;
+                    const realCount = gradebooks.length - demoCount;
+                    const msg =
+                      demoCount > 0 && realCount === 0
+                        ? `حذف البيانات التجريبية (${gradebooks.length} أقسام) والبدء رسميًا؟`
+                        : `حذف كل الأقسام (${gradebooks.length}) بقوائمها ونقاطها نهائيًا؟`;
+                    if (!window.confirm(msg + "\nلا يمكن التراجع.")) return;
                     let deleted = 0;
                     for (const gb of gradebooks) {
                       try {
@@ -309,12 +315,17 @@ export default function GradebookListPage() {
                         deleted++;
                       } catch { /* نكمل البقية */ }
                     }
-                    push({ tone: "success", title: `حُذفت ${deleted} أقسام ✓`, description: "الدفتر فارغ — جاهز لاستيراد جديد" });
+                    push({
+                      tone: "success",
+                      title: demoCount > 0 ? "حُذفت البيانات التجريبية ✓ — جاهز للاستيراد الرسمي" : `حُذفت ${deleted} أقسام ✓`,
+                    });
                     await load();
                   }}
                   className="rounded-xl border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
                 >
-                  🗑️ حذف كل الأقسام ({gradebooks.length})
+                  {gradebooks.some((g) => g.className.includes("تجريبي"))
+                    ? "🗑️ حذف التجريبي وابدأ رسميًا"
+                    : `🗑️ حذف كل الأقسام (${gradebooks.length})`}
                 </button>
               ) : null}
               </div>
