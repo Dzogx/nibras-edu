@@ -4,6 +4,7 @@ import { currentAuthMode, getSupabaseAuth } from "@/lib/auth/session";
 import { localAuth } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { clientKeyFromRequest, guardRegistrations } from "@/lib/auth/guards";
+import { seedSampleLesson } from "@/lib/sample-lesson";
 
 export async function POST(request: Request) {
   return handleRoute(async () => {
@@ -18,9 +19,12 @@ export async function POST(request: Request) {
       const supabaseAuth = await getSupabaseAuth();
       if (!supabaseAuth) return ok({ error: "تهيئة Supabase غير مكتملة." }, { status: 500 });
       const user = await supabaseAuth.register(input);
+      // درس نموذجي جاهز للجولة — لا يُفشل التسجيل أبدًا
+      await seedSampleLesson(user.id).catch(() => undefined);
       return ok({ user });
     }
     const user = await localAuth.register(input);
+    await seedSampleLesson(user.id).catch(() => undefined);
     const repo = await getRepository();
     const profile = await repo.getProfile(user.id);
     return ok({ user: { ...user, fullName: profile?.fullName ?? user.fullName } });

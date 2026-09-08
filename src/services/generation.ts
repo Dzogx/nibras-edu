@@ -13,6 +13,7 @@ import {
   buildSuggestPrompt,
 } from "@/prompts";
 import { referenceDocumentSection } from "@/prompts/base";
+import { pickBankTexts, bankTextsSection } from "@/lib/bank-texts";
 import {
   objectivesSetSchema,
   quickSuggestSchema,
@@ -120,6 +121,15 @@ export async function generateLessonPackage(
   const repo = await getRepository();
   const reference = referenceDocumentSection(parsed.documentContext);
 
+  /* بنك نصوص السندات: النصوص الملائمة تُحقن تلقائيًا (مستوى + مادة) */
+  let bankSection = "";
+  try {
+    const bankDocs = await repo.listBankTexts(userId);
+    bankSection = bankTextsSection(pickBankTexts(bankDocs, parsed.meta));
+  } catch {
+    /* بنك النصوص غير مهيأ بعد — التوليد يستمر بدونه */
+  }
+
   await report("analyze", "running");
   // إنشاء سجل الدرس أولًا (يبقى حتى عند الفشل الجزئي)
   const lesson = await repo.createLesson(userId, {
@@ -165,6 +175,7 @@ export async function generateLessonPackage(
         strategy,
       });
       if (reference) planPrompt.user += reference;
+      if (bankSection) planPrompt.user += bankSection;
       const planResult = await generateStructured({
         task: "lesson_plan",
         prompt: planPrompt,
@@ -227,6 +238,7 @@ export async function generateLessonPackage(
         options: activitiesInputSchema.parse({}),
       });
       if (reference) activitiesPrompt.user += reference;
+      if (bankSection) activitiesPrompt.user += bankSection;
       const activitiesResult = await generateStructured({
         task: "activities",
         prompt: activitiesPrompt,
@@ -330,6 +342,7 @@ export async function generateLessonPackage(
           }),
         });
         if (reference) formativePrompt.user += reference;
+        if (bankSection) formativePrompt.user += bankSection;
         const formativeResult = await generateStructured({
           task: "assessment",
           prompt: formativePrompt,
@@ -374,6 +387,7 @@ export async function generateLessonPackage(
           options: assessmentInputSchema.parse(examOptions),
         });
         if (reference) examPrompt.user += reference;
+        if (bankSection) examPrompt.user += bankSection;
         const examResult = await generateStructured({
           task: "assessment",
           prompt: examPrompt,

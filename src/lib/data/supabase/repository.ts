@@ -69,6 +69,32 @@ function toGradebook(row: GradebookRow): import("../types").GradebookRecord {
   };
 }
 
+interface BankTextRow {
+  id: string;
+  user_id: string;
+  title: string;
+  level: string;
+  subject: string;
+  text: string;
+  source: string;
+  created_at: string;
+  updated_at: string;
+}
+
+function toBankText(row: BankTextRow): import("../types").BankTextRecord {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    level: row.level ?? "",
+    subject: row.subject ?? "",
+    text: row.text ?? "",
+    source: row.source ?? "",
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
 function rowToResource(row: ResourceRow, type: ResourceType): ResourceRecord {
   return {
     id: row.id,
@@ -582,6 +608,44 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         pages: d.pages,
         createdAt: d.created_at,
       }));
+    },
+
+    /* --- بنك نصوص السندات --- */
+    async createBankText(userId, input) {
+      const { data, error } = await client
+        .from("document_bank")
+        .insert({
+          user_id: userId,
+          title: input.title,
+          level: input.level,
+          subject: input.subject,
+          text: input.text,
+          source: input.source ?? "",
+        })
+        .select()
+        .single();
+      if (error) throw new Error(error.message);
+      return toBankText(data);
+    },
+
+    async listBankTexts(userId) {
+      const { data, error } = await client
+        .from("document_bank")
+        .select("*")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false });
+      if (error) throw new Error(error.message);
+      return (data ?? []).map(toBankText);
+    },
+
+    async deleteBankText(userId, textId) {
+      const { error } = await client
+        .from("document_bank")
+        .delete()
+        .eq("id", textId)
+        .eq("user_id", userId);
+      if (error) throw new Error(error.message);
+      return true;
     },
 
     /* --- دفتر التنقيط --- */

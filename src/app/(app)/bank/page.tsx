@@ -1,9 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { BookOpen, ExternalLink, Filter, Map as MapIcon, Search, Sparkles } from "lucide-react";
+import { BookOpen, Check, Copy, ExternalLink, FileText, Filter, Loader2, Map as MapIcon, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Label, Select } from "@/components/ui/form-controls";
+import { Badge } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input, Label, Select } from "@/components/ui/form-controls";
+import { useToast } from "@/components/ui/toast";
+import { api, ApiClientError } from "@/lib/api-client";
+import { BANK_TEXTS_MIGRATION_SQL } from "@/data/bank-texts-migration";
 import {
   RESOURCE_BANK,
   bankCategoryLabels,
@@ -39,6 +44,218 @@ const CATEGORIES: { id: BankCategory | "all"; name: string; icon: string }[] = [
     ([id, v]) => ({ id, name: v.label, icon: v.icon }),
   ),
 ];
+
+/* ============================================================
+ * بنك نصوصي المحفوظ — نصوص السندات تُحقن تلقائيًا في التوليد
+ * ============================================================ */
+
+const BT_LEVELS = ["السنة الأولى متوسط", "السنة الثانية متوسط", "السنة الثالثة متوسط", "السنة الرابعة متوسط"];
+const BT_SUBJECTS = ["التاريخ", "الجغرافيا", "التربية المدنية"];
+
+interface BankTextDto {
+  id: string;
+  title: string;
+  level: string;
+  subject: string;
+  text: string;
+  source: string;
+}
+
+function MyTextsCard() {
+  const { push } = useToast();
+  const [texts, setTexts] = React.useState<BankTextDto[] | null>(null);
+  const [tableMissing, setTableMissing] = React.useState(false);
+  const [title, setTitle] = React.useState("");
+  const [level, setLevel] = React.useState(BT_LEVELS[3]!);
+  const [subject, setSubject] = React.useState(BT_SUBJECTS[0]!);
+  const [source, setSource] = React.useState("");
+  const [text, setText] = React.useState("");
+  const [saving, setSaving] = React.useState(false);
+  const [copied, setCopied] = React.useState(false);
+
+  const load = React.useCallback(async () => {
+    try {
+      const d = await api<{ texts: BankTextDto[] }>("/api/bank-texts");
+      setTexts(d.texts ?? []);
+      setTableMissing(false);
+    } catch (e) {
+      setTableMissing(e instanceof ApiClientError && e.code === "BANK_TEXTS_TABLE_MISSING");
+      setTexts([]);
+    }
+  }, []);
+
+  React.useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function add() {
+    if (title.trim().length < 2 || text.trim().length < 20) {
+      push({ tone: "warning", title: "أكمل البيانات", description: "عنوان واضح ونص كامل (20 حرفًا على الأقل)" });
+      return;
+    }
+    setSaving(true);
+    try {
+      await api("/api/bank-texts", {
+        method: "POST",
+        body: JSON.stringify({ title: title.trim(), level, subject, source: source.trim(), text: text.trim() }),
+      });
+      push({ tone: "success", title: "حُفظ النص في بنكك ✓", description: "سيُحقن تلقائيًا في توليد وضعيات هذا المستوى والمادة" });
+      setTitle("");
+      setSource("");
+      setText("");
+      await load();
+    } catch (e) {
+      push({ tone: "error", title: "تعذّر الحفظ", description: e instanceof Error ? e.message : undefined });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(t: BankTextDto) {
+    if (!window.confirm(`حذف «${t.title}» من البنك؟`)) return;
+    try {
+      await api(`/api/bank-texts/${t.id}`, { method: "DELETE" });
+      await load();
+    } catch {
+      push({ tone: "error", title: "تعذّر الحذف" });
+    }
+  }
+
+  async function copySql() {
+    try {
+      await navigator.clipboard.writeText(BANK_TEXTS_MIGRATION_SQL);
+      setCopied(true);
+      push({ tone: "success", title: "نُسخ السكربت ✓", description: "الصقه في Supabase ← SQL Editor ← Run ثم حدّث الصفحة" });
+      setTimeout(() => setCopied(false), 4000);
+    } catch {
+      push({ tone: "warning", title: "انسخ يدويًا", description: "حدّد النص في الصندوق وانسخه" });
+    }
+  }
+
+  return (
+    <Card className="border-violet-200">
+      <CardContent className="p-5">
+        <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+          <FileText className="size-5 text-violet-700" aria-hidden />
+          بنك نصوصي المحفوظ
+        </h2>
+        <p className="mt-1 text-sm leading-relaxed text-ink-600">
+          الصق نص أي سند (وثيقة تاريخية، نص معاهدة، مقتطف بيان…) مرة واحدة — وسيوظّفه المحرك
+          <b> تلقائيًا</b> عند توليد مذكرات وتقويمات نفس المستوى والمادة بدل الارتجال.
+        </p>
+
+        {tableMissing ? (
+          <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+            <p className="text-sm font-black text-amber-900">خطوة واحدة لتفعيل بنك النصوص</p>
+            <ol className="mt-1 space-y-0.5 text-xs text-amber-900">
+              <li>1. افتح supabase.com ← مشروعك</li>
+              <li>2. SQL Editor ← New query</li>
+              <li>3. الصق السكربت واضغط Run ثم حدّث الصفحة</li>
+            </ol>
+            <div className="mt-2 flex gap-2">
+              <Button size="sm" onClick={copySql}>
+                {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                {copied ? "نُسخ" : "نسخ السكربت"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => void load()}>
+                تحقّقت — حدّث
+              </Button>
+            </div>
+            <textarea
+              readOnly
+              dir="ltr"
+              rows={8}
+              value={BANK_TEXTS_MIGRATION_SQL}
+              onFocus={(e) => e.currentTarget.select()}
+              className="mt-2 w-full rounded-xl border border-amber-300 bg-white p-2 font-mono text-[10px]"
+            />
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div>
+                <Label>عنوان النص</Label>
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="مثال: رسالة بولينياك 1830" />
+              </div>
+              <div>
+                <Label>المستوى</Label>
+                <Select value={level} onChange={(e) => setLevel(e.target.value)}>
+                  {BT_LEVELS.map((l) => (
+                    <option key={l} value={l}>{l}</option>
+                  ))}
+                </Select>
+              </div>
+              <div>
+                <Label>المادة</Label>
+                <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
+                  {BT_SUBJECTS.map((sub) => (
+                    <option key={sub} value={sub}>{sub}</option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+            <div className="mt-3">
+              <Label>نص السند (الصقه كاملًا)</Label>
+              <textarea
+                rows={4}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                placeholder="نص الوثيقة أو السند كما ورد في الكتاب أو المرجل…"
+                className="w-full rounded-xl border border-sand-300 bg-white px-3 py-2 text-sm leading-relaxed"
+              />
+            </div>
+            <div className="mt-2 flex flex-wrap items-end gap-2">
+              <div className="min-w-40 flex-1">
+                <Label>المصدر (اختياري)</Label>
+                <Input value={source} onChange={(e) => setSource(e.target.value)} placeholder="كتاب التاريخ 4AM ص 12" />
+              </div>
+              <Button onClick={add} loading={saving} disabled={saving}>
+                <Plus className="size-4" aria-hidden />
+                حفظ في البنك
+              </Button>
+            </div>
+
+            {texts === null ? (
+              <p className="mt-4 flex items-center gap-2 text-sm text-ink-400">
+                <Loader2 className="size-4 animate-spin" aria-hidden /> جارٍ التحميل…
+              </p>
+            ) : texts.length > 0 ? (
+              <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                {texts.map((t) => (
+                  <div key={t.id} className="rounded-xl border border-sand-200 bg-white p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-sm font-black text-ink-900">{t.title}</p>
+                      <button
+                        type="button"
+                        onClick={() => void remove(t)}
+                        className="rounded-md p-1 text-ink-300 hover:bg-red-50 hover:text-red-500"
+                        title="حذف"
+                      >
+                        <Trash2 className="size-3.5" aria-hidden />
+                      </button>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      <Badge tone="violet">{t.level.replace("السنة ", "").replace(" متوسط", "متوسط")}</Badge>
+                      <Badge tone="sand">{t.subject}</Badge>
+                      {t.source ? <Badge tone="sand">{t.source}</Badge> : null}
+                    </div>
+                    <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-500">
+                      {t.text.slice(0, 140)}…
+                    </p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl border border-dashed border-sand-300 p-4 text-center text-sm text-ink-400">
+                بنكك فارغ — أول نص تضيفه (مثل رسالة بولينياك) سيظهر هنا
+              </p>
+            )}
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 export default function BankPage() {
   const [level, setLevel] = React.useState<BankLevel | "all">("all");
@@ -80,6 +297,9 @@ export default function BankPage() {
 
   return (
     <div className="space-y-6">
+      {/* بنك نصوصي المحفوظ — يُحقن تلقائيًا في التوليد */}
+      <MyTextsCard />
+
       {/* الترويسة */}
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
         <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">

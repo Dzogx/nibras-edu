@@ -105,6 +105,24 @@ export default function TodayPage() {
   const dayName = today.toLocaleDateString("ar-DZ", { weekday: "long" });
   const dateStr = today.toLocaleDateString("ar-DZ", { day: "numeric", month: "long", year: "numeric" });
 
+  /* جولة الترحيب الأولى — مرة واحدة لكل متصفح */
+  const [showWelcome, setShowWelcome] = React.useState(false);
+  React.useEffect(() => {
+    try {
+      if (!localStorage.getItem("nibras_welcome_done")) setShowWelcome(true);
+    } catch {
+      /* بيئة مقيدة */
+    }
+  }, []);
+  function closeWelcome() {
+    try {
+      localStorage.setItem("nibras_welcome_done", "1");
+    } catch {
+      /* تجاهل */
+    }
+    setShowWelcome(false);
+  }
+
   /* تذكير النسخة الاحتياطية — شهريًا */
   const [lastBackup, setLastBackup] = React.useState<string | null | "pending">("pending");
   React.useEffect(() => {
@@ -122,6 +140,60 @@ export default function TodayPage() {
 
   return (
     <div className="space-y-6">
+      {/* جولة الترحيب الأولى */}
+      {showWelcome ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 print:hidden">
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-soft">
+            <h2 className="text-xl font-black text-ink-900">
+              أهلًا بك في نبراس 🌟
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-600">
+              مساعدك في تحضير مذكرات وتقويمات الاجتماعيات — إليك رحلتك في 3 خطوات:
+            </p>
+            <ol className="mt-4 space-y-3">
+              {[
+                {
+                  icon: "📂",
+                  title: "1. تجوّل في الدرس النموذجي",
+                  body: "وجدت درسًا جاهزًا كاملًا (مذكرة + خريطة + تقويم) في «دروسي» — افتحه وتصفح محرره وطباعته.",
+                  href: "/lessons",
+                  cta: "دروسي",
+                },
+                {
+                  icon: "✨",
+                  title: "2. أنشئ أول مورد لك",
+                  body: "اختر الوضعية من المنهاج الرسمي وولّد مذكرتك أو تقويمك في دقيقة.",
+                  href: "/generate",
+                  cta: "إنشاء مورد",
+                },
+                {
+                  icon: "🔐",
+                  title: "3. خذ نسختك الاحتياطية",
+                  body: "من الإعدادات — ملف واحد بكل بياناتك، وذكرّك نبراس شهريًا.",
+                  href: "/settings",
+                  cta: "الإعدادات",
+                },
+              ].map((step) => (
+                <li key={step.title} className="flex items-start gap-3 rounded-xl border border-sand-200 bg-sand-50 p-3">
+                  <span className="text-xl">{step.icon}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-black text-ink-900">{step.title}</p>
+                    <p className="mt-0.5 text-xs leading-relaxed text-ink-600">{step.body}</p>
+                  </div>
+                  <a href={step.href} onClick={closeWelcome} className="shrink-0">
+                    <Button size="sm" variant="outline">
+                      {step.cta}
+                    </Button>
+                  </a>
+                </li>
+              ))}
+            </ol>
+            <Button className="mt-5 w-full" onClick={closeWelcome}>
+              فهمت — لننطلق
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {needsBackup ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
           <div className="min-w-0">

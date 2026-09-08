@@ -129,6 +129,19 @@ export interface CurriculumBundleInput {
   }[];
 }
 
+/** نص سند محفوظ في بنك النصوص (يُحقن تلقائيًا في التوليدات المتوافقة) */
+export interface BankTextRecord {
+  id: string;
+  userId: string;
+  title: string;
+  level: string;
+  subject: string;
+  text: string;
+  source: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** وثيقة مرجعية مرفقة بالدرس (أساس مسار RAG) */
 export interface LessonDocument {
   id: string;
@@ -190,6 +203,11 @@ export interface DataRepository {
   /* --- وثائق الدرس المرجعية --- */
   addLessonDocument(userId: string, lessonId: string, doc: { fileName: string; text: string; pages?: number | null }): Promise<LessonDocument>;
   listLessonDocuments(userId: string, lessonId: string): Promise<LessonDocument[]>;
+
+  /* --- بنك نصوص السندات --- */
+  createBankText(userId: string, data: { title: string; level: string; subject: string; text: string; source?: string }): Promise<BankTextRecord>;
+  listBankTexts(userId: string): Promise<BankTextRecord[]>;
+  deleteBankText(userId: string, textId: string): Promise<boolean>;
 
   /* --- دفتر التنقيط --- */
   createGradebook(userId: string, data: { id?: string; className: string; level: string; semester: 1 | 2 | 3; content?: GradebookContent }): Promise<GradebookRecord>;

@@ -406,6 +406,45 @@ export const localRepository: DataRepository = {
       .then((items) => items.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
 
+  /* --- بنك نصوص السندات --- */
+  async createBankText(userId, input) {
+    const store = getStore();
+    return store.mutate((data) => {
+      const record: import("../types").BankTextRecord = {
+        id: randomUUID(),
+        userId,
+        title: input.title,
+        level: input.level,
+        subject: input.subject,
+        text: input.text,
+        source: input.source ?? "",
+        createdAt: now(),
+        updatedAt: now(),
+      };
+      data.bankTexts = data.bankTexts ?? [];
+      data.bankTexts.push(record);
+      return record;
+    });
+  },
+
+  async listBankTexts(userId) {
+    const store = getStore();
+    return store
+      .read((data) => (data.bankTexts ?? []).filter((t) => t.userId === userId))
+      .then((items) => items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+  },
+
+  async deleteBankText(userId, textId) {
+    const store = getStore();
+    return store.mutate((data) => {
+      const before = data.bankTexts?.length ?? 0;
+      data.bankTexts = (data.bankTexts ?? []).filter(
+        (t) => !(t.userId === userId && t.id === textId),
+      );
+      return (data.bankTexts?.length ?? 0) < before;
+    });
+  },
+
   /* --- دفتر التنقيط --- */
   async createGradebook(userId, input) {
     const store = getStore();

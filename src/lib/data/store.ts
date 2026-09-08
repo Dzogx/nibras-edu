@@ -37,6 +37,7 @@ export interface StoreData {
   lessons: import("./types").LessonRecord[];
   lessonDocuments: import("./types").LessonDocument[];
   gradebooks: import("./types").GradebookRecord[];
+  bankTexts: import("./types").BankTextRecord[];
   resources: import("./types").ResourceRecord[];
   versions: import("./types").VersionRecord[];
   aiGenerations: import("./types").AIGenerationRecord[];
@@ -54,6 +55,7 @@ function initialData(): StoreData {
     lessons: [],
     lessonDocuments: [],
     gradebooks: [],
+    bankTexts: [],
     resources: [],
     versions: [],
     aiGenerations: [],
