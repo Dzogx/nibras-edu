@@ -263,7 +263,6 @@ function SlotEditor({
 }) {
   const [draft, setDraft] = React.useState<Slot>(slot);
   const isNew = slot.section === "";
-  const dayName = DAYS.find((d) => d.id === draft.day)?.name ?? "";
 
   return (
     <div

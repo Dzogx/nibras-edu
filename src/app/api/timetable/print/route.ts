@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { handleRoute } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { timetableSchema, DAYS, subjectColor } from "@/schemas/timetable";
+import { timetableSchema, DAYS } from "@/schemas/timetable";
 import { schoolYear } from "@/schemas/gradebook";
 
 /**
