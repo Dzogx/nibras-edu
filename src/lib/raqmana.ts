@@ -121,6 +121,82 @@ function isMarksPage(text: string): boolean {
 }
 
 /**
+ * تحليل ورقة Excel/CSV رسمية (حجز النقاط): الترويسة تحمل
+ * «الفوج التربوي : ثانية متوسط 1 — مادة : …» ثم جدول اللقب/الاسم.
+ */
+export function parseRaqmanaSheet(rows: unknown[][]): RaqmanaSection | null {
+  const grid = rows.map((r) => (Array.isArray(r) ? r.map((c) => String(c ?? "").trim()) : []));
+
+  /* سطر الترويسة الرسمي */
+  const headerLine = grid
+    .slice(0, 12)
+    .find((r) => r.join(" ").includes("الفوج التربوي"));
+  if (!headerLine) return null;
+  const headerText = headerLine.join(" ");
+
+  const levelMatch = /(أولى|ثانية|ثالثة|رابعة)\s*متوسط/.exec(headerText);
+  const foujMatch = /متوسط\s*(\d)/.exec(headerText);
+  if (!levelMatch || !foujMatch) return null;
+  const levelNum = { أولى: "1", ثانية: "2", ثالثة: "3", رابعة: "4" }[levelMatch[1]!]!;
+  const level = `${levelNum}AM`;
+  const fouj = Number(foujMatch[1]);
+
+  /* التلاميذ من أعمدة اللقب/الاسم */
+  const extraction = extractRosterForSheet(grid);
+  if (extraction.length === 0) return null;
+
+  return {
+    level,
+    levelName: `السنة ${levelMatch[1]} متوسط`,
+    fouj,
+    className: `${levelNum}/${fouj}`,
+    students: extraction,
+  };
+}
+
+/* استخراج الأسماء من شبكة رسمية: صف رأس فيه اللقب والاسم ثم صفوف الطلاب */
+function extractRosterForSheet(grid: string[][]): string[] {
+  const headerIdx = grid.findIndex((r) => r.some((c) => c.includes("اللقب")) && r.some((c) => c.includes("الاسم")));
+  if (headerIdx < 0) return [];
+  const header = grid[headerIdx]!;
+  const surnameCol = header.findIndex((c) => c.includes("اللقب") && !c.includes("الاسم"));
+  const nameCol = header.findIndex((c) => c.includes("الاسم") && !c.includes("اللقب"));
+  if (surnameCol < 0 || nameCol < 0) return [];
+
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const row of grid.slice(headerIdx + 1)) {
+    const surname = row[surnameCol] ?? "";
+    const first = row[nameCol] ?? "";
+    const name = cleanRaqmanaName(`${surname} ${first}`);
+    if (name.length >= 3 && /[\u0600-\u06FF]/.test(name) && !seen.has(name)) {
+      seen.add(name);
+      out.push(name);
+    }
+  }
+  return out;
+}
+
+/** دمج أقسام متعددة المصادر (PDF/CSV/Excel) بإزالة التكرار (نفس المستوى والفوج) */
+export function mergeRaqmanaSections(sections: RaqmanaSection[]): RaqmanaSection[] {
+  const byKey = new Map<string, RaqmanaSection>();
+  for (const sec of sections) {
+    const key = `${sec.level}-${sec.fouj}`;
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, { ...sec, students: [...sec.students] });
+      continue;
+    }
+    const seen = new Set(existing.students);
+    for (const st of sec.students) if (!seen.has(st)) {
+      seen.add(st);
+      existing.students.push(st);
+    }
+  }
+  return [...byKey.values()].sort((a, b) => a.level.localeCompare(b.level) || a.fouj - b.fouj);
+}
+
+/**
  * تحليل نصوص صفحات ملف الرقمنة (PDF) إلى أقسام فريدة بقوائمها.
  * كل مجموعة [قوائم… ثم صفحات نقاط] تُغلق عند أول صفحة نقاط،
  * وكل (مستوى + فوج) يُدمج مرة واحدة (المادتان لنفس الفوج = نفس التلاميذ).

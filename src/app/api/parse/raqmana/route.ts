@@ -1,62 +1,79 @@
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
-import { parseRaqmanaPages, type RaqmanaSection } from "@/lib/raqmana";
+import {
+  parseRaqmanaPages,
+  parseRaqmanaSheet,
+  mergeRaqmanaSections,
+  type RaqmanaSection,
+} from "@/lib/raqmana";
 import { extractPdfPages } from "@/lib/raqmana-pdf";
 import { extractRoster } from "@/lib/parse-roster";
 import * as XLSX from "xlsx";
 
 /**
- * تحليل ملف الرقمنة الكامل (كل أقسام الأستاذ) — PDF أو Excel:
- * - PDF الرسمي (حجز النقاط): مجموعة صفحات لكل فوج×مادة، ترويسة النقاط
- *   تحمل المستوى والفوج → أقسام فريدة بقوائمها
- * - Excel بأوراق متعددة: كل ورقة قسم (اسمها مثل 4-1 أو 4/1)
- * - Excel/CSV بقائمة واحدة: قسم واحد بلا اسم قسم (يُستعمل من صفحة الدفتر)
+ * تحليل ملفات الرقمنة (كل أقسام الأستاذ) — يقبل عدة ملفات دفعة واحدة:
+ * - PDF الرسمي (حجز النقاط): مجموعة صفحات لكل فوج×مادة
+ * - CSV الرسمي: ملف لكل فوج×مادة (ترويسة «الفوج التربوي : ثانية متوسط 1»)
+ * - Excel بأوراق متعددة: ورقة لكل قسم (رسمية بالترويسة أو بأسماء أوراق 4-1)
+ * الأقسام الفريدة فقط (المادتان لنفس الفوج = نفس القائمة فتُدمج).
  */
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-const MAX_FILE_BYTES = 15_000_000;
+const MAX_TOTAL_BYTES = 30_000_000;
 
 export async function POST(request: Request) {
   return handleRoute(async () => {
     await requireUser(request);
 
     const form = await request.formData().catch(() => null);
-    const file = form?.get("file");
-    if (!(file instanceof File)) {
-      return fail("اختر ملف الرقمنة أولًا (PDF أو Excel).", "BAD_REQUEST", 400);
+    const files = [...(form?.getAll("file") ?? []), ...(form?.getAll("files") ?? [])].filter(
+      (f): f is File => f instanceof File,
+    );
+    if (files.length === 0) {
+      return fail("اختر ملفات الرقمنة أولًا (PDF أو Excel أو CSV).", "BAD_REQUEST", 400);
     }
-    if (file.size > MAX_FILE_BYTES) {
-      return fail("الملف أكبر من 15MB.", "BAD_REQUEST", 413);
+    const totalBytes = files.reduce((a, f) => a + f.size, 0);
+    if (totalBytes > MAX_TOTAL_BYTES) {
+      return fail("حجم الملفات كبير جدًا (الحد 30MB مجتمعة).", "BAD_REQUEST", 413);
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type.includes("pdf");
-
-    let sections: RaqmanaSection[] = [];
+    const sections: RaqmanaSection[] = [];
     let semester: 1 | 2 | 3 | null = null;
 
-    if (isPdf) {
-      let pages: string[];
-      try {
-        pages = extractPdfPages(buffer);
-      } catch (err) {
-        return fail(
-          `تعذّرت قراءة الـPDF (${err instanceof Error ? err.message.slice(0, 90) : "خطأ غير معروف"}) — أعد المحاولة.`,
-          "BAD_REQUEST",
-          400,
-        );
+    for (const file of files) {
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type.includes("pdf");
+
+      if (isPdf) {
+        let pages: string[];
+        try {
+          pages = extractPdfPages(buffer);
+        } catch (err) {
+          return fail(
+            `تعذّرت قراءة الـPDF «${file.name}» (${err instanceof Error ? err.message.slice(0, 70) : "خطأ"}) — أعد المحاولة.`,
+            "BAD_REQUEST",
+            400,
+          );
+        }
+        const result = parseRaqmanaPages(pages);
+        sections.push(...result.sections);
+        semester = semester ?? result.semester;
+        continue;
       }
-      const result = parseRaqmanaPages(pages);
-      sections = result.sections;
-      semester = result.semester;
-    } else {
-      /* Excel/CSV: أوراق متعددة = أقسام متعددة */
+
+      /* Excel / CSV — CSV يُقرأ نصًا UTF-8 (القراءة كـ buffer تفسد العربية) */
       let wb: XLSX.WorkBook;
+      const isCsv = /\.csv$/i.test(file.name) || file.type.includes("csv") || file.type.includes("text/");
       try {
-        wb = XLSX.read(buffer, { type: "buffer" });
+        if (isCsv) {
+          wb = XLSX.read(buffer.toString("utf-8"), { type: "string" });
+        } else {
+          wb = XLSX.read(buffer, { type: "buffer" });
+        }
       } catch {
-        return fail("تعذّرت قراءة الملف — تأكد أنه Excel أو CSV سليم.", "BAD_REQUEST", 400);
+        /* ملف فارغ أو تالف (مثل Worksheet.csv الفارغ) — يُتخطى بسلام */
+        continue;
       }
       for (const sheetName of wb.SheetNames) {
         const rows = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[sheetName]!, {
@@ -65,9 +82,21 @@ export async function POST(request: Request) {
           raw: false,
           defval: "",
         });
+
+        /* 1) الترويسة الرسمية: «الفوج التربوي : ثانية متوسط 1» */
+        const official = parseRaqmanaSheet(rows);
+        if (official) {
+          sections.push(official);
+          const sem = /الفصل ال(أول|ثاني|ثالث)/.exec(rows.map((r) => r.join(" ")).slice(0, 10).join(" "));
+          if (semester === null && sem) {
+            semester = sem[1] === "أول" ? 1 : sem[1] === "ثاني" ? 2 : 3;
+          }
+          continue;
+        }
+
+        /* 2) ورقة باسم قسم (4-1 / 4/1 / الفوج 2) بقائمة عادية */
         const extraction = extractRoster(rows);
         if (extraction.names.length === 0) continue;
-        /* اسم الورقة قسم؟ (4-1 أو 4/1 أو «الفوج 2») */
         const m = /(\d)\s*[-\/]\s*(\d+)|فوج\s*(\d+)/.exec(sheetName);
         let level = "";
         let fouj = 0;
@@ -82,7 +111,9 @@ export async function POST(request: Request) {
         }
         sections.push({
           level,
-          levelName: level ? `السنة ${["", "الأولى", "الثانية", "الثالثة", "الرابعة"][Number(level[0])] ?? ""} متوسط` : "",
+          levelName: level
+            ? `السنة ${["", "الأولى", "الثانية", "الثالثة", "الرابعة"][Number(level[0])] ?? ""} متوسط`
+            : "",
           fouj,
           className: className || `قسم ${sheetName}`,
           students: extraction.names,
@@ -90,18 +121,19 @@ export async function POST(request: Request) {
       }
     }
 
-    if (sections.length === 0) {
+    const merged = mergeRaqmanaSections(sections);
+    if (merged.length === 0) {
       return fail(
-        "لم أتعرف على أقسام وتلاميذ في هذا الملف — تأكد أنه ملف حجز النقاط الرسمي (PDF) أو Excel بورقة لكل قسم.",
+        "لم أتعرف على أقسام وتلاميذ في هذه الملفات — تأكد أنها ملفات حجز النقاط الرسمية (PDF/CSV) أو Excel بورقة لكل قسم.",
         "BAD_REQUEST",
         400,
       );
     }
 
     return ok({
-      sections,
+      sections: merged,
       semester,
-      totalStudents: sections.reduce((a, s) => a + s.students.length, 0),
+      totalStudents: merged.reduce((a, s) => a + s.students.length, 0),
     });
   });
 }

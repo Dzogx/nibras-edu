@@ -63,11 +63,13 @@ export async function POST(request: Request) {
       );
     }
 
-    /* Excel / CSV */
+    /* Excel / CSV — CSV يُقرأ نصًا UTF-8 */
     let rows: unknown[][];
     try {
-      // بلا codepage: يفسد CSV العربي — الكشف التلقائي أصلح (يدعم UTF-8/BOM تلقائيًا)
-      const wb = XLSX.read(buffer, { type: "buffer" });
+      const isCsv = /\.csv$/i.test(file.name) || file.type.includes("csv") || file.type.includes("text/");
+      const wb = isCsv
+        ? XLSX.read(buffer.toString("utf-8"), { type: "string" })
+        : XLSX.read(buffer, { type: "buffer" });
       const firstSheet = wb.SheetNames[0];
       if (!firstSheet) throw new Error("لا أوراق في الملف");
       const sheet = wb.Sheets[firstSheet];

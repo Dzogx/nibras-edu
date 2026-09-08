@@ -101,17 +101,18 @@ export default function GradebookListPage() {
 
   /** استيراد ملف الرقمنة الكامل: كل الأقسام بقوائمها دفعة واحدة */
   async function importRaqmana(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const picked = [...(e.target.files ?? [])];
+    if (picked.length === 0) return;
     setImporting(true);
     try {
       const form = new FormData();
-      form.append("file", file);
+      for (const f of picked) form.append("file", f);
       const res = await api<{
         sections: { level: string; levelName: string; fouj: number; className: string; students: string[] }[];
         semester: number | null;
         totalStudents: number;
       }>("/api/parse/raqmana", { method: "POST", body: form });
+      void form;
 
       const ok = window.confirm(
         `وُجدت ${res.sections.length} أقسام في الملف (${res.totalStudents} تلميذًا):\n\n` +
@@ -282,17 +283,19 @@ export default function GradebookListPage() {
                   <input
                     type="file"
                     accept=".pdf,.xlsx,.xls,.csv"
+                    multiple
                     className="hidden"
                     onChange={importRaqmana}
                     disabled={importing}
                   />
                   <span className="inline-flex h-10 items-center gap-2 rounded-xl bg-violet-700 px-4 text-sm font-bold text-white hover:bg-violet-800">
                     <FileSpreadsheet className="size-4" aria-hidden />
-                    {importing ? "يقرأ الملف وينشئ الأقسام…" : "📥 استيراد ملف الرقمنة — كل الأقسام"}
+                    {importing ? "يقرأ الملفات وينشئ الأقسام…" : "📥 استيراد ملف الرقمنة — كل الأقسام"}
                   </span>
                 </label>
                 <p className="text-[11px] leading-relaxed text-ink-600">
-                  ملف حجز النقاط الرسمي (PDF) أو Excel بورقة لكل قسم — يُنشئ دفترًا لكل قسم بقائمته كاملة
+                  ملف حجز النقاط الرسمي (PDF أو CSV أو Excel) — ملف واحد أو عدة ملفات معًا —
+                  يُنشئ دفترًا لكل قسم بقائمته كاملة
                 </p>
               </div>
             </div>
