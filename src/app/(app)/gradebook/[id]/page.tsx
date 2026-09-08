@@ -111,8 +111,12 @@ function MarkCell({
           ? "border-transparent bg-transparent text-ink-300 hover:border-sand-300 hover:bg-sand-50"
           : tone === "continuous"
             ? "border-sand-300 bg-white text-ink-900"
-            : tone === "devoir"
-              ? "border-amber-200 bg-amber-50/60 text-ink-900"
+            : tone === "devoir" || tone === "exam"
+              ? value >= (max * 3) / 4
+                ? "border-emerald-400 bg-emerald-50 text-emerald-800"
+                : value >= max / 2
+                  ? "border-amber-300 bg-amber-50 text-amber-800"
+                  : "border-red-300 bg-red-50 text-red-700"
               : "border-violet-200 bg-violet-50/60 text-ink-900"
       }`}
     />
@@ -861,29 +865,8 @@ export default function GradebookPage() {
                             <span className="absolute -mt-9 ms-1 text-xs" title="يحتاج دعمًا">⚠️</span>
                           ) : null}
                         </td>
-                        {/* فرض ملوَّن */}
-                        {devoirCols.length > 0 ? (
-                          <td className="p-1 text-center">
-                            {(() => {
-                              const devVal = devoirCols[0] ? student.marks[devoirCols[0]!.id] : undefined;
-                              return (
-                                <span
-                                  className={`inline-flex h-9 min-w-12 items-center justify-center rounded-lg px-2 text-sm font-black ${
-                                    devVal === undefined
-                                      ? "bg-sand-50 text-ink-300"
-                                      : devVal >= 15
-                                        ? "bg-emerald-100 text-emerald-800"
-                                        : devVal >= 10
-                                          ? "bg-amber-100 text-amber-800"
-                                          : "bg-red-100 text-red-700"
-                                  }`}
-                                >
-                                  {devVal ?? "—"}
-                                </span>
-                              );
-                            })()}
-                          </td>
-                        ) : null}
+                        {/* الفروض — قابلة للكتابة مع تلوين الأداء */}
+                        {renderMarkCells(student, devoirCols, "devoir")}
                         {renderMarkCells(student, examCols, "exam")}
                         <td className="p-1">
                           <input
