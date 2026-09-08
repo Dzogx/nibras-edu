@@ -672,12 +672,12 @@ export default function GradebookPage() {
             </p>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-sm">
+          <div className="max-h-[70vh] overflow-auto rounded-xl border border-sand-200">
+            <table className="table-sticky w-full min-w-[760px] border-collapse text-sm">
               <thead>
                 <tr className="border-b-2 border-gray-300 text-[10px]">
                   <th rowSpan={2} className="w-10 p-2 text-center font-black text-ink-500">الرقم</th>
-                  <th rowSpan={2} className="min-w-40 p-2 text-start font-black">الاسم واللقب</th>
+                  <th rowSpan={2} className="sticky-name corner-sticky min-w-40 p-2 text-start font-black">الاسم واللقب</th>
                   <th
                     colSpan={Math.max(1, disciplineCols.length + toolsCols.length)}
                     className="border-b border-brand-200 p-2 text-center font-black text-brand-800"
@@ -731,7 +731,7 @@ export default function GradebookPage() {
                     return (
                       <tr key={student.id} className="border-b border-gray-100 hover:bg-sand-50/60">
                         <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
-                        <td className="p-1">
+                        <td className="sticky-name p-1">
                           <div className="flex items-center gap-1">
                             <input
                               value={student.name}
@@ -783,7 +783,7 @@ export default function GradebookPage() {
               {content.students.length > 0 ? (
                 <tfoot>
                   <tr className="border-t-2 border-gray-300 bg-sand-50 text-xs font-black text-ink-800">
-                    <td colSpan={2} className="p-2 text-start">معدل القسم</td>
+                    <td colSpan={2} className="sticky-name p-2 text-start">معدل القسم</td>
                     {[...disciplineCols, ...toolsCols, ...participationCols, ...homeworkCols].map((c) => (
                       <td key={`fc-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
                     ))}
@@ -856,12 +856,12 @@ export default function GradebookPage() {
               أضف تلاميذ القسم أولًا من الأعلى
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-sm">
+            <div className="max-h-[60vh] overflow-auto rounded-xl border border-sand-200">
+              <table className="table-sticky w-full min-w-[760px] border-collapse text-sm">
                 <thead>
                   <tr className="border-b-2 border-gray-300 text-[10px]">
                     <th className="w-10 p-2 text-center font-black text-ink-500">الرقم</th>
-                    <th className="min-w-40 p-2 text-start font-black">الاسم واللقب</th>
+                    <th className="sticky-name corner-sticky min-w-40 p-2 text-start font-black">الاسم واللقب</th>
                     <th className="p-2 text-center font-black text-violet-800">الانضباط /5</th>
                     <th className="p-2 text-center font-black text-violet-800">الأدوات /5</th>
                     <th className="p-2 text-center font-black text-violet-800">المشاركة /5</th>
@@ -883,7 +883,7 @@ export default function GradebookPage() {
                     return (
                       <tr key={student.id} className="border-b border-gray-100 hover:bg-sand-50/60">
                         <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
-                        <td className="p-1 px-2 text-sm font-bold text-ink-900">{student.name}</td>
+                        <td className="sticky-name p-1 px-2 text-sm font-bold text-ink-900">{student.name}</td>
                         {monthlyCells.map(([field, max]) => (
                           <td key={field} className="p-1 text-center">
                             <MarkCell

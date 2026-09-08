@@ -37,6 +37,16 @@ body {
   background-color: var(--color-sand-50);
   color: var(--color-ink-900);
   -webkit-font-smoothing: antialiased;
+  /* مساحة الأمان السفلية (أيفون في وضع PFA) */
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* راحة اللمس: إلغاء وميض النقر على الأجهزة اللمسية */
+button,
+a,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 /* أشرطة تمرير أنيقة */
@@ -142,4 +152,39 @@ body {
     transparent
   );
   animation: shimmer 1.4s infinite;
+}
+
+/* ═══ تمريرة الهاتف: إبهام أولًا ═══ */
+
+/* منع تكبير iOS التلقائي عند التركيز — يتطلب 16px في حقول الإدخال */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* مساحة تنفس أسفل كل بطاقة على الشاشات الصغيرة */
+  .card {
+    margin-bottom: 0.75rem;
+  }
+}
+
+/* جداول الدفتر الملتصقة: الرأس أعلى وعمود الاسم على اليمين دائمًا */
+.table-sticky thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: #fff;
+}
+.table-sticky .sticky-name {
+  position: sticky;
+  right: 0;
+  z-index: 20;
+  background-color: #fff;
+  box-shadow: -4px 0 8px -6px rgb(17 24 39 / 0.25);
+  border-left: 1px solid var(--color-sand-200);
+}
+.table-sticky thead .sticky-name {
+  z-index: 40;
 }
