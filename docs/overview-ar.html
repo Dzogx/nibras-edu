@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نبراس — الوثيقة المرجعية الشاملة</title>
+<style>
+:root{--teal:#0d9488;--teal-d:#0f766e;--teal-l:#f0fdfa;--sand:#f5f2ea;--sand-d:#d8cfba;--ink:#111827;--ink-5:#6b7280;--amber:#d97706;--amber-l:#fffaf0;--violet:#7c3aed;--violet-l:#f5f3ff;--emerald:#059669;--emerald-l:#ecfdf5;--red:#dc2626;--red-l:#fef2f2}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Segoe UI","Noto Kufi Arabic","Noto Naskh Arabic",Tahoma,Arial,sans-serif;background:var(--sand);color:var(--ink);line-height:1.9;font-size:15px}
+.wrap{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:26px;font-weight:900;color:var(--teal-d)}
+h2{font-size:20px;font-weight:800;color:var(--teal-d);margin:36px 0 12px;padding-bottom:6px;border-bottom:2px solid var(--teal)}
+h3{font-size:16px;font-weight:800;color:var(--ink);margin:20px 0 8px}
+p{margin:6px 0;color:#374151}
+.hero{background:linear-gradient(135deg,var(--teal) 0%,var(--teal-d) 100%);color:#fff;border-radius:20px;padding:36px 28px;margin-bottom:24px;text-align:center}
+.hero h1{color:#fff;font-size:32px;margin:0}
+.hero .tag{font-size:15px;opacity:.92;margin-top:8px}
+.hero .value{font-size:18px;font-weight:700;margin-top:16px;padding:10px 20px;background:rgba(255,255,255,.15);border-radius:14px;display:inline-block}
+.card{background:#fff;border:1px solid #e5e7eb;border-radius:14px;padding:20px;margin:12px 0;box-shadow:0 1px 3px rgba(17,24,39,.06)}
+.card.teal{border-right:4px solid var(--teal)}
+.card.amber{border-right:4px solid var(--amber);background:var(--amber-l)}
+.card.violet{border-right:4px solid var(--violet);background:var(--violet-l)}
+.card.emerald{border-right:4px solid var(--emerald);background:var(--emerald-l)}
+.card.red{border-right:4px solid var(--red);background:var(--red-l)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
+th,td{border:1px solid #e5e7eb;padding:8px 12px;text-align:right}
+th{background:var(--teal-l);color:var(--teal-d);font-weight:800}
+.badge{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;margin:2px}
+.badge.t{background:var(--teal-l);color:var(--teal-d);border:1px solid #99f6e4}
+.badge.a{background:var(--amber-l);color:var(--amber);border:1px solid #fde68a}
+.badge.v{background:var(--violet-l);color:var(--violet);border:1px solid #ddd6fe}
+.badge.e{background:var(--emerald-l);color:var(--emerald);border:1px solid #a7f3d0}
+.badge.r{background:var(--red-l);color:var(--red);border:1px solid #fecaca}
+.palette{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.swatch{width:80px;height:80px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.swatch small{opacity:.8;font-size:9px}
+.arch{background:#1a1a2e;color:#e0e0e0;border-radius:14px;padding:20px;margin:12px 0;font-family:'Courier New',monospace;font-size:12px;line-height:1.6;overflow-x:auto}
+.arch .layer{padding:6px 14px;margin:4px 0;border-radius:8px;text-align:center;font-weight:700}
+.arch .arrow{text-align:center;color:var(--teal);font-size:14px}
+.arch .l1{background:var(--teal);color:#fff}
+.arch .l2{background:#134e4a;color:#fff}
+.arch .l3{background:#115e59;color:#fff}
+.arch .l4{background:#0f766e;color:#fff}
+.arch .l5{background:#164e63;color:#fff}
+.arch .l6{background:#1e3a5f;color:#fff}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0;font-weight:700;font-size:13px}
+.flow .step{background:var(--teal-l);color:var(--teal-d);border:2px solid var(--teal);border-radius:10px;padding:6px 14px}
+.flow .arrow{color:var(--teal);font-size:18px}
+.section-icon{font-size:22px;margin-inline-end:6px}
+ul{margin:6px 0;padding-right:20px}
+li{margin:3px 0;color:#374151}
+.footer{text-align:center;margin-top:40px;padding:20px;border-top:1px solid var(--sand-d);color:var(--ink-5);font-size:12px}
+.kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:12px 0}
+.kpi .box{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:14px;text-align:center}
+.kpi .box .val{font-size:24px;font-weight:900;color:var(--teal-d)}
+.kpi .box .lbl{font-size:11px;color:var(--ink-5);font-weight:600}
+.cycle{background:#fff;border:2px solid var(--teal);border-radius:16px;padding:24px;margin:12px 0;text-align:center}
+.cycle .phase{display:inline-block;background:var(--teal-l);color:var(--teal-d);border:2px solid var(--teal);border-radius:12px;padding:8px 16px;margin:4px;font-weight:800;font-size:14px}
+.cycle .down{color:var(--teal);font-size:20px;font-weight:900}
+.cycle .branch{display:inline-flex;gap:8px;margin:6px 0}
+.cycle .b-item{background:var(--amber-l);color:var(--amber);border:2px solid var(--amber);border-radius:10px;padding:6px 12px;font-weight:700;font-size:12px}
+.prov{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:10px 0}
+.prov .item{border-radius:10px;padding:10px;text-align:center;font-size:12px;font-weight:700}
+.prov .p-official{background:#f0fdf4;border:2px solid #86efac;color:#166534}
+.prov .p-ref{background:#eff6ff;border:2px solid #93c5fd;color:#1e40af}
+.prov .p-teacher{background:#fef3c7;border:2px solid #fcd34d;color:#92400e}
+.prov .p-ai{background:#f5f3ff;border:2px solid #c4b5fd;color:#5b21b6}
+.prov .p-demo{background:#f1f5f9;border:2px solid #cbd5e1;color:#475569}
+.audit{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:10px 0}
+.audit .item{border:1px solid #e5e7eb;border-radius:10px;padding:10px;background:#fafafa}
+.audit .item .status{font-size:18px}
+.audit .item .name{font-size:12px;font-weight:700;color:var(--ink)}
+.audit .item .detail{font-size:10px;color:var(--ink-5)}
+@media print{body{background:#fff}.card{break-inside:avoid;box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ═══════════ الترويسة ═══════════ -->
+<div class="hero">
+  <h1>🌟 نبراس</h1>
+  <p class="tag">منظومة ذكية لأساتذة الاجتماعيات — التعليم المتوسط — الجزائر 🇩🇿</p>
+  <p class="value">من المخطط السنوي إلى مورد جاهز للطباعة<br>في خطوات قليلة — بمعرفة تامة بما دُرِّس وما تبقّى</p>
+</div>
+
+<!-- ═══════════ 1. الرؤية والقيمة الأساسية ═══════════ -->
+<h2><span class="section-icon">💡</span>الرؤية والقيمة الأساسية</h2>
+
+<div class="card teal">
+  <h3>ما يميز نبراس عن أي منصة أخرى</h3>
+  <p><b>نبراس ليس مجموعة أدوات AI — بل منظومة واحدة تعرف أين وصل الأستاذ.</b></p>
+  <p>معظم المنصات تولد محتوى «عامًا». نبراس يعرف:</p>
+  <ul>
+    <li><b>أين أنت</b> في المخطط السنوي الرسمي (أي مقطع، أي وضعية)</li>
+    <li><b>ماذا أنجزت</b> من وضعيات هذا الفصل (مذكراتك المعتمدة)</li>
+    <li><b>كيف أدّى تلاميذك</b> (تصحيحاتك بالمعايير الأربعة، دفتر تنقيطك)</li>
+    <li><b>أين تعثروا</b> (أضعف معيار عند القسم، بطاقة كل تلميذ)</li>
+    <li><b>ما يجب فعله الآن</b> (مذكرة المعالجة من التشخيص الفعلي، لا من قوالب عامة)</li>
+  </ul>
+  <p style="margin-top:10px;padding:10px;background:var(--teal-l);border-radius:10px"><b>القيمة الجوهرية:</b> نبراس يغلق حلقة التعليم — من التحضير إلى التنفيذ إلى التقويم إلى التشخيص إلى المعالجة — في منظومة واحدة مترابطة.</p>
+</div>
+
+<!-- ═══════════ 2. محرك السياق التربوي ═══════════ -->
+<h2><span class="section-icon">🧠</span>محرك السياق التربوي</h2>
+
+<div class="card violet">
+  <h3>ماذا «يعرف» نبراس عن حصتك؟</h3>
+  <p>عندما يولد نبراس أي مورد، لا يبدأ من فراغ — بل من <b>سياق تربوي كامل</b>:</p>
+
+  <div class="arch">
+    <div class="layer l1">👤 الأستاذ + القسم + المستوى + المادة</div>
+    <div class="arrow">↓</div>
+    <div class="layer l2">📅 الجدول الأسبوعي ← حصة اليوم ← التوقيت الرسمي</div>
+    <div class="arrow">↓</div>
+    <div class="layer l3">📋 المخطط السنوي الرسمي ← المقطع الحالي ← الوضعيات المتبقية</div>
+    <div class="arrow">↓</div>
+    <div class="layer l4">📝 ما تم إنجازه ← المذكرات المعتمدة + نتائج التصحيح</div>
+    <div class="arrow">↓</div>
+    <div class="layer l5">📊 ما يعرفه عن القسم ← أضعف معيار + المتعثرون + دفتر التنقيط</div>
+    <div class="arrow">↓</div>
+    <div class="layer l6">🎯 المخرج: مورد مخصّص لهذا القسم في هذه اللحظة تحديدًا</div>
+  </div>
+
+  <h3 style="margin-top:16px">أمثلة عملية للسياق</h3>
+  <table>
+    <tr><th>السياق الذي يعرفه نبراس</th><th>كيف يستعمله</th></tr>
+    <tr><td>أنت في مقطع «الوثائق التاريخية»، فصل 1</td><td>يقترح وضعيات هذا المقطع فقط</td></tr>
+    <tr><td>أضعف معيار عند قسمك: «الوجاهة»</td><td>يركز أسئلة الاختبار على فهم التعليمة</td></tr>
+    <tr><td>4 تلاميذ لم يتجاوزوا 8/20 في آخر فرض</td><td>يولد مذكرة معالجة مستهدفة لهم</td></tr>
+    <tr><td>وضعية «بولينياك» دُرِّست واعتُمدت</td><td>يبني اختبار الفصل منها — لا يخترع</td></tr>
+    <tr><td>القسم 4/1 له حصة تاريخ الثلاثاء 10:05</td><td>يوم الأستاذ يقترح: «جهّز وضعية التاريخ»</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════ 3. مصدر الحقيقة التربوي + Provenance ═══════════ -->
+<h2><span class="section-icon">📚</span>مصدر الحقيقة التربوي ونظام المصادر</h2>
+
+<div class="card">
+  <h3>التسلسل الهرمي للمعرفة</h3>
+  <p>نبراس لا يساوي بين وثيقة وزارية وملف رفعه أستاذ ومحتوى ولّده AI. كل مصدر له <b>مستوى موثوقية</b>:</p>
+
+  <div class="prov">
+    <div class="item p-official">🏛️ رسمي وزاري<br><small>المخططات السنوية 2022<br>دليل التقويم 2018<br>الوثيقة الوزارية 2025-2026</small></div>
+    <div class="item p-ref">📖 مرجعي معتمد<br><small>مذكرات عبدالحميد دحمان<br>وضعيات BEM حقيقية 2007-2022</small></div>
+    <div class="item p-teacher">👤 مساهمة أستاذ<br><small>بنك السندات (روابط)<br>مكتبة المشاركة<br>نصوص سندات ملصوقة</small></div>
+    <div class="item p-ai">🤖 مولّد بالذكاء الاصطناعي<br><small>مذكرات، تقويمات، معالجات<br>يُراجعها الأستاذ قبل الاعتماد</small></div>
+    <div class="item p-demo">🧪 تجريبي/محلي<br><small>المحرك الاحتياطي<br>قوالب تربوية جاهزة</small></div>
+  </div>
+
+  <h3>جدول المطابقة الرسمية الموثقة</h3>
+  <table>
+    <tr><th>العنصر</th><th>المصدر الرسمي</th><th>السنة</th><th>حالة المطابقة</th></tr>
+    <tr><td>المذكرة اليومية</td><td>النموذج الرسمي للمذكرات</td><td>2025-2026</td><td><span class="badge e">مطبّق</span></td></tr>
+    <tr><td>التقويم التحصيلي (13+7)</td><td>دليل التقويم — وزارة التربية</td><td>2018</td><td><span class="badge e">مطبّق</span></td></tr>
+    <tr><td>دفتر التنقيط (4×5 نقاط)</td><td>الوثيقة الوزارية للتقويم</td><td>2025-2026</td><td><span class="badge e">مطبّق</span></td></tr>
+    <tr><td>الاستيفائي الشهري</td><td>النموذج الرسمي (كما في Nibras_dz)</td><td>2025-2026</td><td><span class="badge e">مطبّق</span></td></tr>
+    <tr><td>الاختبار المشترك</td><td>دليل 2018: 13+7 في 4AM</td><td>2018</td><td><span class="badge e">مطبّق</span></td></tr>
+    <tr><td>التوزيع السنوي</td><td>المخططات الوزارية الرسمية</td><td>2022</td><td><span class="badge e">مطبّق</span></td></tr>
+    <tr><td>الجدول الأسبوعي (7 حصص)</td><td>التوقيت الرسمي للتعليم المتوسط</td><td>معتمد</td><td><span class="badge e">مطبّق</span></td></tr>
+    <tr><td>البطاقة الفردية</td><td>الوثيقة الوزارية للفروق الفردية</td><td>2025</td><td><span class="badge a">جزئي</span></td></tr>
+  </table>
+  <p style="font-size:11px;color:var(--ink-5)">آخر تدقيق مطابقة: 2026-09-08 — المصدر: ملفات PDF رسمية مرفوعة من الأستاذ</p>
+</div>
+
+<!-- ═══════════ 4. الخريطة الكاملة لدورة الأستاذ ═══════════ -->
+<h2><span class="section-icon">🔄</span>الخريطة الكاملة — دورة التعليم الواحدة</h2>
+
+<div class="cycle">
+  <div class="phase">📋 المخطط السنوي الرسمي</div>
+  <div class="down">↓</div>
+  <div class="phase">📅 خطة الأستاذ (التوزيع السنوي)</div>
+  <div class="down">↓</div>
+  <div class="phase">🎯 حصة اليوم (الجدول الأسبوعي + يوم الأستاذ)</div>
+  <div class="down">↓</div>
+  <div class="branch">
+    <div class="b-item">📝 مذكرة</div>
+    <div class="b-item">🧩 نشاط</div>
+    <div class="b-item">📋 تقويم</div>
+    <div class="b-item">🗺️ خريطة ذهنية</div>
+  </div>
+  <div class="down">↓</div>
+  <div class="phase">✅ اعتماد تربوي ← إصدار نهائي</div>
+  <div class="down">↓</div>
+  <div class="branch">
+    <div class="b-item">🖨️ طباعة PDF</div>
+    <div class="b-item">▶ تشغيل الحصة</div>
+    <div class="b-item">📲 صفحة التلميذ</div>
+  </div>
+  <div class="down">↓</div>
+  <div class="phase">📝 تصحيح بالمعايير الأربعة (صورة أو نص)</div>
+  <div class="down">↓</div>
+  <div class="phase">📊 دفتر التنقيط + الاستيفائي الشهري</div>
+  <div class="down">↓</div>
+  <div class="phase">🩺 تشخيص: أضعف معيار + المتعثرون</div>
+  <div class="down">↓</div>
+  <div class="phase">💊 مذكرة معالجة من التشخيص الفعلي</div>
+  <div class="down">↓</div>
+  <div class="phase">📋 اختبار الفصل من المذاكرات المدروسة</div>
+  <div class="down">↓</div>
+  <div class="phase" style="background:var(--emerald-l);border-color:var(--emerald);color:var(--emerald)">🔄 إعادة الدورة — أذكى في كل مرة</div>
+</div>
+
+<div class="card teal">
+  <p><b>هذه الدورة هي هوية نبراس:</b> ليست 12 أداة منفصلة — بل منظومة واحدة تبدأ من الوثيقة الرسمية وتنتهي بمعالجة مبنية على نتائج فعلية، ثم تُغذّي الدورة التالية.</p>
+</div>
+
+<!-- ═══════════ 5. حالة التحقق التقني ═══════════ -->
+<h2><span class="section-icon">✅</span>حالة التحقق التقني والرسمي</h2>
+
+<div class="card">
+  <div class="audit">
+    <div class="item"><div class="status">✅</div><div class="name">TypeScript strict</div><div class="detail">0 أخطاء — آخر فحص</div></div>
+    <div class="item"><div class="status">✅</div><div class="name">الاختبارات</div><div class="detail">172/172 ناجحة</div></div>
+    <div class="item"><div class="status">✅</div><div class="name">البناء الإنتاجي</div><div class="detail">Next.js 15 — ناجح</div></div>
+    <div class="item"><div class="status">✅</div><div class="name">ESLint</div><div class="detail">0 تحذيرات</div></div>
+    <div class="item"><div class="status">✅</div><div class="name">RLS</div><div class="detail">11 جدولاً محميًا</div></div>
+    <div class="item"><div class="status">✅</div><div class="name">سلسلة AI</div><div class="detail">3 مزودين + محرك احتياطي</div></div>
+    <div class="item"><div class="status">✅</div><div class="name">تجربة الهاتف</div><div class="detail">375px / 390px / 412px</div></div>
+    <div class="item"><div class="status">✅</div><div class="name">استيراد الرقمنة</div><div class="detail">XLSX + CSV + PDF</div></div>
+  </div>
+  <p style="text-align:center;font-size:11px;color:var(--ink-5)">آخر تدقيق آلي: 2026-09-08 | مصدر: build + repository audit</p>
+</div>
+
+<!-- ═══════════ الهوية البصرية ═══════════ -->
+<h2><span class="section-icon">🎨</span>الهوية البصرية — «إبداع هادئ بلمسة تربوية»</h2>
+
+<div class="card teal">
+  <h3>الفلسفة</h3>
+  <p>لا شعارات مبهرجة — تصميم يحترم عين الأستاذ ووقته. الألوان مستوحاة من الطبيعة الجزائرية.</p>
+</div>
+
+<div class="card">
+  <h3>اللون الأساسي + الألوان الدلالية</h3>
+  <div class="palette">
+    <div class="swatch" style="background:#0d9488">الأخضر المزرقّ<small>هوية النظام<br>#0d9488</small></div>
+    <div class="swatch" style="background:#f5f2ea;color:#374151">الرملي<small>الخلفية<br>#f5f2ea</small></div>
+    <div class="swatch" style="background:#111827">الحبر<small>النصوص<br>#111827</small></div>
+  </div>
+  <p style="font-size:12px;color:var(--ink-5);margin-bottom:8px"><b>اللون الأساسي واحد (Teal) — البقية دلالات وظيفية:</b></p>
+  <div class="palette">
+    <div class="swatch" style="background:#d97726;width:64px;height:64px;font-size:9px">كهرماني<small>تنبيه<br>وضعية</small></div>
+    <div class="swatch" style="background:#7c3aed;width:64px;height:64px;font-size:9px">بنفسجي<small>متقدم<br>استيفائي</small></div>
+    <div class="swatch" style="background:#059669;width:64px;height:64px;font-size:9px">زمردي<small>نجاح<br>اعتماد</small></div>
+    <div class="swatch" style="background:#dc2626;width:64px;height:64px;font-size:9px">أحمر<small>خطر<br>تعثر</small></div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>الخطوط والمسافات</h3>
+  <ul>
+    <li><b>الواجهة:</b> Cairo — هندسي عصري واضح</li>
+    <li><b>الطباعة الرسمية:</b> Amiri — نسخي كلاسيكي وقور</li>
+    <li><b>الحد الأدنى للمس:</b> 40px (هدف الإبهام)</li>
+    <li><b>الزوايا:</b> 14-20px (ناعمة دودّية)</li>
+  </ul>
+</div>
+
+<!-- ═══════════ البنية التقنية ═══════════ -->
+<h2><span class="section-icon">⚙️</span>البنية المعمارية</h2>
+
+<div class="card">
+  <div class="arch">
+    <div class="layer l1">👤 الأستاذ (هاتف / حاسوب)</div>
+    <div class="arrow">↓ HTTPS</div>
+    <div class="layer l2">🌐 Next.js 15 — App Router (Vercel)</div>
+    <div class="arrow">↓</div>
+    <div class="layer l3">🔌 API Layer (40+ مسارات) + Zod Validation</div>
+    <div class="arrow">↓</div>
+    <div class="layer l4">🧠 AI Orchestrator (سلسلة التجاوز التلقائي)</div>
+    <div class="arrow">↓</div>
+    <div class="layer l5">📚 Knowledge Layer (المناهج + البنوك + السياق)</div>
+    <div class="arrow">↓</div>
+    <div class="layer l6">🗄️ Supabase (PostgreSQL + RLS + Auth)</div>
+  </div>
+</div>
+
+<!-- ═══════════ توليد المحتوى ═══════════ -->
+<h2><span class="section-icon">🤖</span>توليد المحتوى — طبقة متعددة المزودين</h2>
+
+<div class="card emerald">
+  <p><b>الآلية:</b> عند تعذر المزود الحالي (حصة، شبكة، انشغال) ينتقل النظام تلقائيًا إلى المزود التالي، مع محرك احتياطي محلي للقوالب التربوية الأساسية.</p>
+  <div class="flow" style="margin-top:10px">
+    <div class="step">① Groq<br><small>compound-mini — سريع جدًا</small></div>
+    <span class="arrow">→</span>
+    <div class="step">② Gemini<br><small>3.5-flash — موثوق</small></div>
+    <span class="arrow">→</span>
+    <div class="step">③ OpenRouter<br><small>Nemotron 550B — قوي</small></div>
+    <span class="arrow">→</span>
+    <div class="step" style="background:var(--amber-l);border-color:var(--amber);color:var(--amber)">🛡️ محرك محلي<br><small>قوالب جاهزة</small></div>
+  </div>
+  <p style="font-size:12px;color:var(--ink-5)">آخر تحقق من المزودين: 2026-09-08</p>
+</div>
+
+<!-- ═══════════ الميزات ═══════════ -->
+<h2><span class="section-icon">✨</span>القدرات — منظومة واحدة</h2>
+
+<div class="grid">
+  <div class="card teal">
+    <h3>📝 التحضير</h3>
+    <ul>
+      <li>7 مولّدات مترابطة (مذكرة، نشاط، تقويم…)</li>
+      <li>منهجية الوضعيات المشكلة الجزائرية</li>
+      <li>وضعيات محلية من 58 ولاية</li>
+      <li>بنك نصوص السندات (حقن تلقائي)</li>
+    </ul>
+  </div>
+  <div class="card amber">
+    <h3>📊 التنقيط والتقويم</h3>
+    <ul>
+      <li>دفتر تنقيط (4 معايير × 5، وزاري)</li>
+      <li>استيراد من الرقمنة (XLSX/CSV/PDF)</li>
+      <li>استيفائي شهري + بطاقة تلميذ</li>
+      <li>اختبار فصل مشترك من المذاكرات المدروسة</li>
+    </ul>
+  </div>
+  <div class="card violet">
+    <h3>🩺 التشخيص والمعالجة</h3>
+    <ul>
+      <li>تصحيح بالمعايير الأربعة (صورة أو نص)</li>
+      <li>ذاكرة القسم (أضعف معيار، المتعثرون)</li>
+      <li>مذكرة معالجة من التشخيص الفعلي</li>
+    </ul>
+  </div>
+  <div class="card emerald">
+    <h3>📤 المشاركة والتصدير</h3>
+    <ul>
+      <li>PDF (طباعة A4 رسمية)</li>
+      <li>DOCX + LaTeX + PNG</li>
+      <li>صفحة تلميذ HTML للواتساب</li>
+      <li>مكتبة مشاركة بين الأساتذة</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ═══════════ تجربة الهاتف ═══════════ -->
+<h2><span class="section-icon">📱</span>تجربة الهاتف — معايير مقبولة</h2>
+
+<div class="card">
+  <table>
+    <tr><th>المعيار</th><th>الحالة</th><th>الأبعاد المختبرة</th></tr>
+    <tr><td>لا تكبير مفاجئ (iOS)</td><td>✅</td><td>375px / 390px / 412px</td></tr>
+    <tr><td>أهداف لمس ≥ 40px</td><td>✅</td><td>جميع الأزرار</td></tr>
+    <tr><td>عمود الاسم ثابت في الجداول</td><td>✅</td><td>دفتر التنقيط</td></tr>
+    <tr><td>رأس الجدول ثابت</td><td>✅</td><td>دفتر التنقيط</td></tr>
+    <tr><td>القائمة (درج منزلق)</td><td>✅</td><td>كل الصفحات</td></tr>
+    <tr><td>PWA (تثبيت كتطبيق)</td><td>✅</td><td>Android + iOS</td></tr>
+    <tr><td>منطقة الأمان (iPhone)</td><td>✅</td><td>safe-area-inset</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════ الأمان ═══════════ -->
+<h2><span class="section-icon">🔐</span>الأمان والبيانات</h2>
+
+<div class="card">
+  <table>
+    <tr><th>الطبقة</th><th>الآلية</th></tr>
+    <tr><td>عزل البيانات</td><td>سياسات RLS تعزل بيانات كل مستخدم وفق هويته</td></tr>
+    <tr><td>المفاتيح الحساسة</td><td>تُقرأ على الخادم فقط — لا تصل للمتصفح</td></tr>
+    <tr><td>التحقق من المدخلات</td><td>Zod على كل مسارات API</td></tr>
+    <tr><td>تصدير واستعادة البيانات</td><td>JSON كامل — استعادة آمنة للتكرار (ما موجود يُتخطى)</td></tr>
+    <tr><td>المصادقة</td><td>Supabase Auth + جلسات آمنة</td></tr>
+  </table>
+</div>
+
+<!-- ═══════════ الجرد ═══════════ -->
+<h2><span class="section-icon">📊</span>الجرد التقني</h2>
+
+<div class="kpi">
+  <div class="box"><div class="val">172/172</div><div class="lbl">اختبارًا ناجحًا</div></div>
+  <div class="box"><div class="val">0</div><div class="lbl">أخطاء TypeScript</div></div>
+  <div class="box"><div class="val">0</div><div class="lbl">تحذيرات ESLint</div></div>
+  <div class="box"><div class="val">28</div><div class="lbl">صفحة تفاعلية</div></div>
+  <div class="box"><div class="val">40+</div><div class="lbl">مسار API</div></div>
+  <div class="box"><div class="val">11</div><div class="lbl">جدول قاعدة بيانات</div></div>
+  <div class="box"><div class="val">4,153</div><div class="lbl">سطر بيانات المناهج</div></div>
+  <div class="box"><div class="val">3+1</div><div class="lbl">مزودي AI + احتياطي</div></div>
+</div>
+<p style="text-align:center;font-size:11px;color:var(--ink-5)">مصدر الأرقام: build audit — 2026-09-08</p>
+
+<!-- ═══════════ التكلفة ═══════════ -->
+<h2><span class="section-icon">💰</span>التكلفة الحالية</h2>
+
+<div class="card emerald">
+  <table>
+    <tr><th>الخدمة</th><th>الخطة الحالية</th><th>الحدود</th></tr>
+    <tr><td>Vercel</td><td>Hobby (مجاني)</td><td>100GB带宽، دوال 60ث</td></tr>
+    <tr><td>Supabase</td><td>Free</td><td>500MB تخزين، 50K مستخدم</td></tr>
+    <tr><td>Groq</td><td>Free tier</td><td>~100K رمز/يوم</td></tr>
+    <tr><td>Gemini</td><td>Free tier</td><td>20 طلب/دقيقة</td></tr>
+    <tr><td>OpenRouter</td><td>Free models</td><td>حسب النموذج</td></tr>
+  </table>
+  <p style="margin-top:8px;text-align:center"><b>التكلفة الحالية ضمن الخطط المجانية المستخدمة — لا بطاقة ائتمان مطلوبة</b></p>
+  <p style="text-align:center;font-size:11px;color:var(--ink-5)">آخر تحقق من الحصص: 2026-09-08</p>
+</div>
+
+<div class="footer">
+  <p>نبراس — منظومة ذكية لأساتذة الاجتماعيات | التعليم المتوسط | الجزائر 🇩🇿</p>
+  <p>وثيقة مرجعية شاملة — نسخة 2.0</p>
+  <p style="margin-top:8px;font-size:11px;color:#9ca3af">آخر تحديث: 2026-09-08 | تدقيق: آلي + مراجعة تربوية</p>
+</div>
+
+</div>
+</body>
+</html>

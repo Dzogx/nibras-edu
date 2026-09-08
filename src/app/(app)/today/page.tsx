@@ -18,6 +18,7 @@ import {
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
+import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Lightbulb } from "lucide-react";
 import type { DashboardStats } from "@/lib/data/types";
 
 /* ============================================================
@@ -28,6 +29,26 @@ import type { DashboardStats } from "@/lib/data/types";
 interface StatsResponse {
   stats: DashboardStats;
   suggestions?: { id: string; title: string; reason: string; action?: string }[];
+}
+
+interface TodayContextResponse {
+  today: { dayName: string; isWeekend: boolean; date: string };
+  sessions: {
+    startTime: string;
+    endTime: string;
+    section: string;
+    subject: string;
+    level: string;
+    lastSituation: string;
+    nextSituation: string | null;
+    hasMemo: boolean;
+    memoLessonId: string | null;
+    strugglingCount: number;
+    totalStudents: number;
+    suggestion: { type: string; title: string; description: string; actionUrl: string };
+  }[];
+  suggestions: { type: string; title: string; description: string; actionUrl: string }[];
+  stats: { totalLessons: number; draftCount: number; completeCount: number; totalGradebooks: number };
 }
 
 interface LessonsResponse {
@@ -64,6 +85,12 @@ export default function TodayPage() {
   const { data: statsData } = useQuery({
     queryKey: ["stats"],
     queryFn: () => api<StatsResponse>("/api/stats"),
+  });
+
+  const { data: context } = useQuery({
+    queryKey: ["today-context"],
+    queryFn: () => api<TodayContextResponse>("/api/today/context"),
+    refetchInterval: 60_000,
   });
   const { data: lessonsData } = useQuery({
     queryKey: ["lessons"],
@@ -194,6 +221,138 @@ export default function TodayPage() {
           </div>
         </div>
       ) : null}
+      {/* ═══ حصص اليوم — محرك السياق الذكي ═══ */}
+      {context?.sessions && context.sessions.length > 0 ? (
+        <Card className="border-brand-300">
+          <CardContent className="p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-black text-ink-900">
+                <CalendarClock className="size-6 text-brand-700" aria-hidden />
+                حصص اليوم — {context.today.dayName}
+              </h2>
+              <Badge tone="default">{context.sessions.length} حصص</Badge>
+            </div>
+
+            <div className="space-y-3">
+              {context.sessions.map((session, i) => (
+                <div
+                  key={i}
+                  className={`rounded-2xl border-2 p-4 transition-shadow hover:shadow-soft ${
+                    session.suggestion.type === "ready"
+                      ? "border-emerald-200 bg-emerald-50/50"
+                      : session.suggestion.type === "remediate"
+                        ? "border-red-200 bg-red-50/50"
+                        : "border-brand-200 bg-brand-50/30"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-xl bg-brand-700 px-3 py-1 text-sm font-black text-white">
+                          {session.startTime}
+                        </span>
+                        <span className="text-lg font-black text-ink-900">{session.section}</span>
+                        <span className="text-xs font-bold text-ink-500">
+                          {session.subject.includes("مدني") ? "مدنية" : "تاريخ وجغرافيا"}
+                        </span>
+                      </div>
+
+                      {/* الحالة */}
+                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                        {session.hasMemo ? (
+                          <Badge tone="default">
+                            <CheckCircle2 className="me-1 inline size-3" aria-hidden />
+                            مذكرة جاهزة
+                          </Badge>
+                        ) : (
+                          <Badge tone="sand">لم تُحضَّر بعد</Badge>
+                        )}
+                        {session.lastSituation ? (
+                          <Badge tone="sand">آخر وضعية: {session.lastSituation.slice(0, 25)}</Badge>
+                        ) : null}
+                        {session.strugglingCount >= 3 ? (
+                          <Badge tone="red">
+                            <AlertTriangle className="me-1 inline size-3" aria-hidden />
+                            {session.strugglingCount} متعثرين
+                          </Badge>
+                        ) : null}
+                        {session.nextSituation && !session.hasMemo ? (
+                          <Badge tone="amber">التالية: {session.nextSituation.slice(0, 25)}</Badge>
+                        ) : null}
+                      </div>
+
+                      {/* الاقتراح */}
+                      <p className="mt-2 text-sm font-bold text-ink-700">
+                        {session.suggestion.type === "ready" ? "✅" : session.suggestion.type === "remediate" ? "🩺" : "💡"}{" "}
+                        {session.suggestion.title}
+                      </p>
+                      <p className="text-xs text-ink-500">{session.suggestion.description}</p>
+                    </div>
+
+                    <a href={session.suggestion.actionUrl} className="shrink-0">
+                      <Button
+                        size="sm"
+                        variant={session.suggestion.type === "ready" ? "outline" : "default"}
+                      >
+                        <ArrowLeft className="size-4" aria-hidden />
+                        {session.suggestion.type === "ready"
+                          ? "افتح"
+                          : session.suggestion.type === "remediate"
+                            ? "أنشئ معالجة"
+                            : "جهّز"}
+                      </Button>
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : context && !context.today.isWeekend && context.sessions.length === 0 ? (
+        <Card>
+          <CardContent className="p-5 text-center">
+            <CalendarClock className="mx-auto size-8 text-ink-300" aria-hidden />
+            <p className="mt-2 text-sm font-bold text-ink-700">لا حصص مسجلة في جدولك لهذا اليوم</p>
+            <a href="/timetable" className="mt-2 inline-block">
+              <Button variant="outline" size="sm">أكمل جدولك الأسبوعي</Button>
+            </a>
+          </CardContent>
+        </Card>
+      ) : context?.today.isWeekend ? (
+        <Card>
+          <CardContent className="p-5 text-center text-sm font-bold text-ink-500">
+            🌴 عطلة نهاية الأسبوع — استرح!
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* اقتراحات ذكية عامة */}
+      {context?.suggestions && context.suggestions.length > 0 ? (
+        <Card className="border-violet-200">
+          <CardContent className="p-5">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-ink-900">
+              <Lightbulb className="size-5 text-violet-700" aria-hidden />
+              اقتراحات نبراس
+            </h2>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {context.suggestions.map((sug, i) => (
+                <a
+                  key={i}
+                  href={sug.actionUrl}
+                  className="rounded-xl border border-violet-200 bg-violet-50/50 p-3 transition-shadow hover:shadow-soft"
+                >
+                  <p className="flex items-center gap-1 text-sm font-black text-violet-900">
+                    {sug.type === "approve" ? "✅" : sug.type === "remediate" ? "🩺" : sug.type === "exam" ? "📋" : "💡"}
+                    {sug.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-ink-600">{sug.description}</p>
+                </a>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {needsBackup ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
           <div className="min-w-0">
