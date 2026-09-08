@@ -1,0 +1,92 @@
+import { NextResponse } from "next/server";
+import { handleRoute } from "@/lib/api-helpers";
+import { requireUser } from "@/lib/auth/session";
+import { getRepository } from "@/lib/data";
+import { timetableSchema, DAYS, subjectColor } from "@/schemas/timetable";
+import { schoolYear } from "@/schemas/gradebook";
+
+/**
+ * طباعة الجدول الأسبوعي — A4 أفقي، وثيقة رسمية
+ */
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  return handleRoute(async () => {
+    const user = await requireUser(request);
+    const repo = await getRepository();
+    const profile = await repo.getProfile(user.id).catch(() => null);
+    const settings = (profile as { settings?: Record<string, unknown> } | null)?.settings ?? {};
+    const parsed = timetableSchema.safeParse(settings.timetable);
+    const tt = parsed.success ? parsed.data : { slots: [], schoolName: "" };
+
+    const slots = tt.slots;
+    const times = [...new Set(slots.map((s) => `${s.startTime}-${s.endTime}`))].sort();
+    const year = schoolYear();
+    const teacherName = profile?.fullName ?? "";
+
+    const cell = "border border-black/70 px-1 py-1.5 text-center";
+    const head = `${cell} bg-black/[0.04] font-bold`;
+
+    const rows = times
+      .map((time) => {
+        const [start, end] = time.split("-");
+        const cells = DAYS.map((d) => {
+          const s = slots.find((x) => x.day === d.id && x.startTime === start);
+          return `<td class="${cell}">${s ? `${s.section}<br/><span style="font-size:8px">${s.subject.includes("مدنية") ? "مدنية" : "تاريخ وجغرافيا"}</span>` : ""}</td>`;
+        }).join("");
+        return `<tr><td class="${head}">${start}<br/>${end}</td>${cells}</tr>`;
+      })
+      .join("");
+
+    const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>الجدول الأسبوعي</title>
+<style>
+@page { size: A4 landscape; margin: 12mm; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Segoe UI", "Noto Naskh Arabic", Tahoma, Arial, sans-serif; color: #111; }
+table { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+th, td { border: 1px solid #222; padding: 2mm; text-align: center; font-size: 11pt; }
+th { background: #f0f0f0; }
+.hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 3mm; }
+.sig { margin-top: 12mm; display: flex; justify-content: space-between; font-size: 11pt; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div style="text-align:center;font-size:11pt;font-weight:bold;width:33%">
+    الجمهورية الجزائرية الديمقراطية الشعبية<br/>وزارة التربية الوطنية
+  </div>
+  <div style="text-align:center;width:33%">
+    <div style="font-size:14pt;font-weight:bold">الجدول الأسبوعي</div>
+    <div style="font-size:10pt">${tt.schoolName || "متوسطة: ................"}</div>
+    <div style="font-size:10pt">السنة الدراسية: ${year}</div>
+  </div>
+  <div style="text-align:center;font-size:10pt;width:33%">
+    الأستاذ(ة): ${teacherName}<br/>
+    المادة: التاريخ والجغرافيا والتربية المدنية
+  </div>
+</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:60px">الساعة</th>
+      ${DAYS.map((d) => `<th>${d.name}</th>`).join("")}
+    </tr>
+  </thead>
+  <tbody>${rows}</tbody>
+</table>
+<div class="sig">
+  <p>توقيع الأستاذ(ة)</p>
+  <p>تأشير المدير(ة)</p>
+</div>
+</body>
+</html>`;
+
+    return new NextResponse(html, {
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store" },
+    }) as NextResponse;
+  });
+}

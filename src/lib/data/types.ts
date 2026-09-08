@@ -14,6 +14,7 @@ export interface Profile {
   avatarUrl: string | null;
   country: string;
   language: "ar" | "fr" | "en";
+  settings?: Record<string, unknown>;
   createdAt: string;
 }
 

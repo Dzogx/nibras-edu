@@ -19,8 +19,7 @@ import {
   Sparkles,
   Users,
   TrendingUp,
-  X,
-} from "lucide-react";
+  X, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -38,6 +37,7 @@ const navItems = [
   { href: "/bank", label: "بنك السندات", icon: Database },
   { href: "/bem", label: "مختبر BEM", icon: GraduationCap },
   { href: "/schedule", label: "التوزيع السنوي", icon: LayoutDashboard },
+  { href: "/timetable", label: "الجدول الأسبوعي", icon: CalendarDays },
   { href: "/exam-builder", label: "اختبار الفصل", icon: ClipboardList },
   { href: "/gradebook", label: "دفتر التنقيط", icon: Users },
   { href: "/curriculum", label: "المناهج", icon: GraduationCap },
