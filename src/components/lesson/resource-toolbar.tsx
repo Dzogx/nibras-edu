@@ -224,37 +224,67 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
               </a>
             </>
           ) : null}
-          {/* ═══ الخطوة التالية — ربط الأدوات (دقيق تربويًا) ═══ */}
+          {/* ═══ الخطوة التالية — بنية المقطع: وضعيات ← إدماج كلي ← تحصيلي ═══ */}
       {resource.type === "lesson_plan" && isApproved ? (() => {
-        const meta = lessonMeta as { situationType?: string; unit?: string } | null;
-        const isIntegration = meta?.situationType === "integration" ||
-          (resource.content as { meta?: { situationType?: string } })?.meta?.situationType === "integration";
+        const meta = lessonMeta as { situationType?: string; unit?: string; sequence?: string; title?: string } | null;
+        const content = resource.content as { meta?: { situationType?: string; sequence?: string } };
+        const isIntegration = meta?.situationType === "integration" || content?.meta?.situationType === "integration";
+        const isKully = (meta?.sequence ?? content?.meta?.sequence ?? "").includes("إدماج كلي") ||
+          (meta?.title ?? "").includes("إدماج كلي");
+
+        if (isIntegration || isKully) {
+          /* ═══ الإدماج الكلي ← الخطوة التالية: التقويم التحصيلي ═══ */
+          return (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-l from-amber-50 to-orange-50 p-4">
+              <div className="min-w-0">
+                <p className="flex items-center gap-1 text-sm font-black text-amber-900">
+                  🎯 الإدماج الكلي اكتمل — أنشئ التقويم التحصيلي
+                </p>
+                <p className="mt-0.5 text-xs text-amber-700">
+                  اختبار المقطع كاملًا: وضعيات بسيطة + وضعية إدماجية (20 نقطة، 90 دقيقة)
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <a href="/generate?type=assessment&kind=exam" target="_blank" rel="noopener noreferrer">
+                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700">
+                    📋 التقويم التحصيلي
+                  </Button>
+                </a>
+                <a href="/exam-builder" target="_blank" rel="noopener noreferrer">
+                  <Button size="sm" variant="outline" className="border-amber-300 text-amber-800">
+                    📝 اختبار الفصل
+                  </Button>
+                </a>
+              </div>
+            </div>
+          );
+        }
+
+        /* ═══ وضعية تعليمية ← الإدماج الجزئي مضمّن — التالي: التنفيذ ═══ */
         return (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-l from-emerald-50 to-teal-50 p-4">
             <div className="min-w-0">
               <p className="flex items-center gap-1 text-sm font-black text-emerald-900">
-                ✅ مذكرة معتمدة — ماذا بعد؟
+                ✅ مذكرة معتمدة — الإدماج الجزئي مضمّن فيها
               </p>
               <p className="mt-0.5 text-xs text-emerald-700">
-                {isIntegration
-                  ? "هذه وضعية إدماج — أنشئ التقويم التحصيلي للمقطع (20 نقطة، 90 دقيقة)"
-                  : "أنشئ تقويمًا تكوينيًا سريعًا لهذه الوضعية (10 دقائق، 10 نقاط) — أو انتقل مباشرة للتنفيذ"}
+                نفّذ الحصة، ثم صحّح — أو أنشئ تقويمًا تكوينيًا سريعًا (اختياري)
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <a href={`/generate?type=assessment${isIntegration ? "&kind=exam" : "&kind=formative"}`} target="_blank" rel="noopener noreferrer">
-                <Button size="sm" variant="default" className="bg-emerald-700 hover:bg-emerald-800">
-                  {isIntegration ? "📋 التقويم التحصيلي" : "⚡ تقويم تكويني سريع"}
-                </Button>
-              </a>
               <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
-                <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
+                <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800">
                   ▶ شغّل الحصة
                 </Button>
               </a>
               <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
                 <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
                   📝 صحّح أوراقًا
+                </Button>
+              </a>
+              <a href="/generate?type=assessment&kind=formative" target="_blank" rel="noopener noreferrer">
+                <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-700">
+                  ⚡ تكويني (اختياري)
                 </Button>
               </a>
             </div>
