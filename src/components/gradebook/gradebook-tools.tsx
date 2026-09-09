@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Armchair,
   BellRing,
+  DoorOpen,
   CalendarDays,
   Check,
   Plus,
@@ -11,6 +12,7 @@ import {
   Trash2,
   Users,
   X,
+  Printer,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -365,6 +367,7 @@ function SeatingChart({
   onChange: (patch: GradebookToolsPatch) => void;
 }) {
   const [selected, setSelected] = React.useState<string | null>(null);
+  const [flash, setFlash] = React.useState<Set<string>>(new Set());
 
   /* توافق خلفي: مفتاح قديم «r-c» يعامل كمقعد أول في طاولته */
   const seats = React.useMemo(() => {
@@ -376,15 +379,23 @@ function SeatingChart({
   }, [seating.seats]);
 
   const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? "؟";
+  const initialsOf = (name: string) =>
+    name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
   const seatedIds = new Set(Object.values(seats));
   const unseated = students.filter((s) => !seatedIds.has(s.id));
 
   /** مقعد: «صف-طاولة-جانب» (1 = يمين الطاولة، 2 = يسارها) */
   const seatKey = (r: number, c: number, side: 1 | 2) => `${r}-${c}-${side}`;
 
-  function commit(next: Record<string, string>) {
+  function flashSeats(keys: string[]) {
+    setFlash(new Set(keys));
+    window.setTimeout(() => setFlash(new Set()), 800);
+  }
+
+  function commit(next: Record<string, string>, touched: string[] = []) {
     onChange({ seating: { ...seating, seats: next } });
     setSelected(null);
+    if (touched.length > 0) flashSeats(touched);
   }
 
   function onSeatClick(key: string) {
@@ -396,7 +407,7 @@ function SeatingChart({
       setSelected(null);
       return;
     }
-    /* تبديل/تحريك بين المقعدَين */
+    /* تبديل/تحريك بين المقعدَين مع وميض تأكيد */
     const next = { ...seats };
     const a = next[selected];
     const b = next[key];
@@ -404,12 +415,12 @@ function SeatingChart({
     else delete next[key];
     if (b) next[selected] = b;
     else delete next[selected];
-    commit(next);
+    commit(next, [selected, key]);
   }
 
   function place(studentId: string) {
     if (!selected) return;
-    commit({ ...seats, [selected]: studentId });
+    commit({ ...seats, [selected]: studentId }, [selected]);
   }
 
   /** توزيع تلقائي: تلميذان في كل طاولة، صفًا صفًا */
@@ -439,84 +450,141 @@ function SeatingChart({
     commit(next);
   }
 
+  function printChart() {
+    document.body.classList.add("printing-seating");
+    window.print();
+    window.setTimeout(() => document.body.classList.remove("printing-seating"), 400);
+  }
+
   const capacity = seating.rows * seating.cols * 2;
+  const seatedCount = Object.keys(seats).length;
 
   return (
     <div>
+      {/* شريط التحكم */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-bold text-ink-600">الصفوف:</span>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => resize(Math.max(1, seating.rows - 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700">−</button>
+          <button type="button" onClick={() => resize(Math.max(1, seating.rows - 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">−</button>
           <span className="w-6 text-center text-sm font-black text-ink-900">{seating.rows}</span>
-          <button type="button" onClick={() => resize(Math.min(12, seating.rows + 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700">+</button>
+          <button type="button" onClick={() => resize(Math.min(12, seating.rows + 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">+</button>
         </div>
-        <span className="text-xs font-bold text-ink-600">الطاولات في الصف (تلميذان لكل طاولة):</span>
+        <span className="text-xs font-bold text-ink-600">الطاولات بالصف:</span>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => resize(seating.rows, Math.max(1, seating.cols - 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700">−</button>
+          <button type="button" onClick={() => resize(seating.rows, Math.max(1, seating.cols - 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">−</button>
           <span className="w-6 text-center text-sm font-black text-ink-900">{seating.cols}</span>
-          <button type="button" onClick={() => resize(seating.rows, Math.min(8, seating.cols + 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700">+</button>
+          <button type="button" onClick={() => resize(seating.rows, Math.min(8, seating.cols + 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">+</button>
         </div>
         <button
           type="button"
           onClick={autoArrange}
-          className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-800"
+          className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-bold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:bg-brand-800"
         >
           <Shuffle className="size-3.5" aria-hidden />
           توزيع تلقائي
         </button>
-        <span className="text-[11px] text-ink-500">
-          السعة: {capacity} مقعدًا · انقر مقعدًا ثم آخر لتبديلهما
+        <button
+          type="button"
+          onClick={printChart}
+          className="flex items-center gap-1.5 rounded-lg border border-sand-300 bg-sand-50 px-3 py-1.5 text-xs font-bold text-ink-700 transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:text-brand-700"
+        >
+          <Printer className="size-3.5" aria-hidden />
+          طباعة المخطط
+        </button>
+        <span className="text-[11px] font-semibold text-ink-500">
+          {seatedCount}/{capacity} مقعدًا · انقر مقعدًا ثم آخر لتبديلهما
         </span>
       </div>
 
-      <div className="mt-3 overflow-x-auto rounded-xl border border-sand-200 bg-sand-50 p-3">
-        {/* المنصة والسبورة */}
-        <div className="mx-auto mb-4 w-3/4 rounded-lg border-2 border-brand-700/40 bg-brand-50 px-4 py-1.5 text-center text-xs font-black text-brand-800">
-          السبورة والمنصة
+      {/* ═══ القاعة ═══ */}
+      <div className="seating-print-area relative mt-4 overflow-x-auto rounded-2xl border border-sand-200 bg-gradient-to-b from-sand-100 to-sand-50 p-5 shadow-inner">
+        <div className="glow glow-teal" style={{ width: 300, height: 160, top: -40, left: "38%", opacity: 0.35 }} aria-hidden />
+
+        {/* السبورة والمنصة — إطار خشبي كهرماني وسطح داكن */}
+        <div className="relative mx-auto mb-6 w-[86%] rounded-lg border-[5px] border-amber-700/70 bg-brand-900 px-8 py-2.5 shadow-[0_6px_16px_-6px_rgba(28,25,23,.45),inset_0_2px_10px_rgba(0,0,0,.35)]">
+          <span className="block text-center text-sm font-black tracking-[0.35em] text-brand-50/90">
+            السبــورة والمنصــة
+          </span>
+          <span className="absolute -bottom-[7px] start-6 h-1.5 w-14 rounded-full bg-amber-600/70 shadow-sm" aria-hidden />
+          <span className="absolute -bottom-[7px] end-6 h-1.5 w-14 rounded-full bg-amber-600/70 shadow-sm" aria-hidden />
         </div>
 
-        <div className="min-w-min space-y-3">
+        {/* الصفوف */}
+        <div className="relative min-w-min space-y-5">
           {Array.from({ length: seating.rows }, (_, ri) => (
-            <div key={ri} className="flex items-center gap-3">
-              <span className="w-6 text-center text-[10px] font-black text-ink-400">{ri + 1}</span>
-              <div className="flex gap-3">
+            <div key={ri} className="flex items-center gap-4">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-sand-300 bg-white text-[11px] font-black text-ink-500 shadow-sm">
+                {ri + 1}
+              </span>
+              <div className="flex gap-4">
                 {Array.from({ length: seating.cols }, (_, ci) => (
                   <div
                     key={ci}
-                    className="flex overflow-hidden rounded-xl border-2 border-sand-300 bg-white shadow-sm"
+                    className="relative rounded-xl border border-sand-300 bg-white p-1.5 shadow-[0_10px_22px_-12px_rgba(28,25,23,.35)]"
                     title={`الطاولة ${ri + 1}-${ci + 1}`}
                   >
-                    {([1, 2] as const).map((side) => {
-                      const key = seatKey(ri + 1, ci + 1, side);
-                      const occupant = seats[key];
-                      const isSel = selected === key;
-                      return (
-                        <button
-                          key={side}
-                          type="button"
-                          onClick={() => onSeatClick(key)}
-                          className={cn(
-                            "h-12 w-[86px] truncate border-sand-200 px-1.5 text-[11px] font-bold transition-all",
-                            side === 1 ? "border-e" : "border-s",
-                            isSel
-                              ? "bg-brand-100 text-brand-900 ring-2 ring-inset ring-brand-500"
-                              : occupant
-                                ? "bg-white text-ink-800 hover:bg-brand-50"
-                                : "bg-sand-100/60 text-ink-300 hover:bg-sand-100",
-                          )}
-                          title={occupant ? nameOf(occupant) : "مقعد فارغ"}
-                        >
-                          {occupant ? nameOf(occupant) : "—"}
-                        </button>
-                      );
-                    })}
+                    {/* حافة الطاولة الأمامية — عمق ثلاثي */}
+                    <span
+                      className="absolute inset-x-1.5 -bottom-2 h-2 rounded-b-xl bg-sand-300/90 shadow-sm"
+                      aria-hidden
+                    />
+                    <div className="flex">
+                      {([1, 2] as const).map((side, si) => {
+                        const key = seatKey(ri + 1, ci + 1, side);
+                        const occupant = seats[key];
+                        const isSel = selected === key;
+                        const isFlash = flash.has(key);
+                        return (
+                          <button
+                            key={side}
+                            type="button"
+                            onClick={() => onSeatClick(key)}
+                            className={cn(
+                              "flex w-[104px] flex-col items-center gap-1.5 rounded-lg px-1 py-2 transition-all duration-300",
+                              side === 1 ? "me-0.5" : "ms-0.5",
+                              isSel ? "bg-brand-50" : "hover:-translate-y-0.5 hover:bg-sand-50",
+                              isFlash && "bg-amber-50",
+                            )}
+                            title={occupant ? nameOf(occupant) : "مقعد فارغ"}
+                          >
+                            <span
+                              className={cn(
+                                "flex size-11 items-center justify-center rounded-full text-[15px] font-black transition-all duration-300",
+                                occupant
+                                  ? "bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-[0_5px_12px_-4px_rgba(13,148,136,.55)]"
+                                  : "border-2 border-dashed border-sand-300 bg-sand-50 text-ink-300",
+                                isSel &&
+                                  "animate-pulse ring-4 ring-amber-400 ring-offset-2 ring-offset-white",
+                                isFlash && "ring-2 ring-amber-400 ring-offset-1",
+                              )}
+                              aria-hidden
+                            >
+                              {occupant ? initialsOf(nameOf(occupant)) : <Plus className="size-4" />}
+                            </span>
+                            <span
+                              className={cn(
+                                "w-full truncate rounded px-1 text-center text-[10.5px] font-bold",
+                                occupant ? "text-ink-800" : "text-ink-300",
+                              )}
+                            >
+                              {occupant ? nameOf(occupant) : "فارغ"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 ))}
               </div>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-center text-[10px] font-bold text-ink-400">الباب ↘</p>
+
+        {/* الباب */}
+        <div className="mt-5 flex items-center justify-end gap-1.5 text-[11px] font-bold text-ink-400">
+          <DoorOpen className="size-4" aria-hidden />
+          الباب
+        </div>
       </div>
 
       {unseated.length > 0 && (
@@ -533,12 +601,15 @@ function SeatingChart({
                 disabled={!selected}
                 onClick={() => place(s.id)}
                 className={cn(
-                  "rounded-full border px-3 py-1 text-[11px] font-bold transition-colors",
+                  "flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition-all",
                   selected
-                    ? "border-brand-400 bg-white text-brand-800 hover:bg-brand-50"
+                    ? "border-brand-400 bg-white text-brand-800 shadow-sm hover:-translate-y-0.5 hover:bg-brand-50"
                     : "border-sand-300 bg-sand-50 text-ink-500",
                 )}
               >
+                <span className="flex size-5 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-[9px] font-black text-white" aria-hidden>
+                  {initialsOf(s.name)}
+                </span>
                 {s.name}
               </button>
             ))}

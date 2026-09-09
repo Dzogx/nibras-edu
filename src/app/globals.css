@@ -383,3 +383,21 @@ html.dark .icon-badge {
   .topo-a, .topo-b, .glow, .idle-float, .btn-shimmer::after { animation: none !important; }
   .polish-card { transition: none; }
 }
+
+
+/* ── طباعة مخطط المقاعد وحده (من داخل صفحة الدفتر) ── */
+@media print {
+  body.printing-seating * {
+    visibility: hidden;
+  }
+  body.printing-seating .seating-print-area,
+  body.printing-seating .seating-print-area * {
+    visibility: visible;
+  }
+  body.printing-seating .seating-print-area {
+    position: absolute;
+    inset: 0;
+    padding: 10mm;
+    background: #fff;
+  }
+}
