@@ -44,7 +44,14 @@ export default function PresentPage() {
   React.useEffect(() => {
     api<LessonResponse>(`/api/lessons/${params.id}`)
       .then(setData)
-      .catch((e) => setError(e instanceof Error ? e.message : "تعذر تحميل الدرس"));
+      .catch((e) => {
+        /* جلسة منتهية؟ إلى صفحة الدخول بدل رسالة خطأ مربكة */
+        if (e instanceof Error && "status" in e && (e as { status?: number }).status === 401) {
+          window.location.href = `/login?next=/present/${params.id}`;
+          return;
+        }
+        setError(e instanceof Error ? e.message : "تعذر تحميل الدرس");
+      });
   }, [params.id]);
 
   const plan = React.useMemo(() => {

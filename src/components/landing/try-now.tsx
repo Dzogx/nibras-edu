@@ -101,7 +101,7 @@ export function TryNowSection() {
                   "flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all",
                   selected
                     ? "bg-brand-700 text-white shadow-soft"
-                    : "text-ink-700 hover:bg-white/70 hover:text-brand-700",
+                    : "text-ink-700 hover:bg-sand-100 hover:text-brand-700",
                 )}
               >
                 <span aria-hidden>{s.emoji}</span>

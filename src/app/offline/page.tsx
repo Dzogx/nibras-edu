@@ -14,7 +14,7 @@ export const metadata: Metadata = {
  */
 export default function OfflinePage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#fbfaf7] px-6 py-12">
+    <main className="flex min-h-screen items-center justify-center bg-sand-50 px-6 py-12">
       <div className="w-full max-w-lg text-center" dir="rtl">
         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-teal-50">
           <WifiOff className="h-9 w-9 text-teal-700" aria-hidden />

@@ -90,7 +90,7 @@ function MapNodeView({ data, selected }: NodeProps<FlowNode>) {
               setEditing(false);
             }
           }}
-          className="w-40 rounded bg-white/90 px-1 text-center text-ink-900 outline-none"
+          className="w-40 rounded border border-sand-300 bg-sand-50 px-1 text-center text-ink-900 outline-none"
           dir="auto"
           aria-label="نص العقدة"
         />
