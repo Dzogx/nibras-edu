@@ -22,6 +22,12 @@ export const aiConfig = {
     baseUrl: process.env.OPENAI_BASE_URL || "https://api.openai.com/v1",
     model: process.env.OPENAI_MODEL || "gpt-4o-mini",
     maxOutputTokens: 8000,
+    /**
+     * طبقة احتياطية إضافية: عندما يكون الوسيط OpenRouter تُفعَّل تلقائيًا
+     * طبقة ثانية بنموذج مجاني مختلف (تنويع فشل) بعد النموذج الأساسي.
+     * لتعطيلها: اضبطها على نفس قيمة OPENAI_MODEL أو على "".
+     */
+    openrouterFallbackModel: process.env.OPENROUTER_FALLBACK_MODEL || "nex-agi/nex-n2.5-pro:free",
   },
   anthropic: {
     baseUrl: process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com",

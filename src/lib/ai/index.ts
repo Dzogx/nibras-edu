@@ -3,6 +3,7 @@ import { logger } from "@/lib/logger";
 import type { AIProvider } from "./provider";
 import { demoProvider } from "./providers/demo";
 import {
+  createOpenAICompatibleProvider,
   createOpenAIProvider,
   createGroqProvider,
   createGeminiProvider,
@@ -20,6 +21,21 @@ import { createFallbackChainProvider } from "./providers/chain";
  * أي مزود صريح (openai/groq/…) يعمل منفردًا إن وُجد مفتاحه.
  * تُقرأ المفاتيح في وقت الاستدعاء (لا عند تهيئة الوحدة) ليناسب بيئات النشر.
  */
+/** هل الوسيط المتوافق الحالي هو OpenRouter؟ (تُقرأ عند الاستدعاء) */
+function isOpenRouterProxy(): boolean {
+  return /openrouter\.ai/i.test(aiConfig.openai.baseUrl);
+}
+
+/** طبقة OpenRouter الاحتياطية: نموذج مجاني ثانٍ يشتغل بعد الأساسي مباشرة */
+function isOpenRouterFallbackActive(): boolean {
+  return (
+    Boolean(process.env.OPENAI_API_KEY) &&
+    isOpenRouterProxy() &&
+    aiConfig.openai.openrouterFallbackModel !== "" &&
+    aiConfig.openai.openrouterFallbackModel !== aiConfig.openai.model
+  );
+}
+
 export function resolveAIProvider(): AIProvider {
   const kind = aiConfig.provider;
 
@@ -31,6 +47,17 @@ export function resolveAIProvider(): AIProvider {
   const github = process.env.GITHUB_MODELS_TOKEN ? createGitHubModelsProvider() : null;
   const openai = process.env.OPENAI_API_KEY ? createOpenAIProvider() : null;
   const anthropic = process.env.ANTHROPIC_API_KEY ? createAnthropicProvider() : null;
+
+  /* تنويع فشل مجاني: عند انقطاع نموذج OpenRouter الأساسي يُجرَّب نموذجه الثاني */
+  const openrouterFallback = isOpenRouterFallbackActive()
+    ? createOpenAICompatibleProvider({
+        id: "openai_fallback",
+        label: "OpenRouter — طبقة احتياط",
+        baseUrl: aiConfig.openai.baseUrl,
+        model: aiConfig.openai.openrouterFallbackModel,
+        apiKey: () => process.env.OPENAI_API_KEY,
+      })
+    : null;
 
   const byKind = () => {
     switch (kind) {
@@ -57,9 +84,15 @@ export function resolveAIProvider(): AIProvider {
     logger.warn(`AI_PROVIDER=${kind} لكن مفتاحه غير موجود — العودة إلى السلسلة/الوضع التجريبي.`);
   }
 
-  const chain = [groq, gemini, vercelGateway, github, openai, anthropic].filter(
-    (p): p is AIProvider => p !== null,
-  );
+  const chain = [
+    groq,
+    gemini,
+    vercelGateway,
+    github,
+    openai,
+    openrouterFallback,
+    anthropic,
+  ].filter((p): p is AIProvider => p !== null);
   if (chain.length === 0) return demoProvider;
   return createFallbackChainProvider(chain, demoProvider);
 }
@@ -132,6 +165,13 @@ const PROVIDER_CATALOG: Omit<AIProviderStatus, "configured" | "order">[] = [
     setupUrl: "https://platform.openai.com/api-keys",
   },
   {
+    id: "openai_fallback",
+    label: "OpenRouter — طبقة احتياط",
+    model: aiConfig.openai.openrouterFallbackModel,
+    envVar: "OPENAI_API_KEY",
+    setupUrl: "https://openrouter.ai/models",
+  },
+  {
     id: "anthropic",
     label: "Anthropic",
     model: aiConfig.anthropic.model,
@@ -152,6 +192,8 @@ function hasKey(id: string): boolean {
       return Boolean(process.env.GITHUB_MODELS_TOKEN);
     case "openai":
       return Boolean(process.env.OPENAI_API_KEY);
+    case "openai_fallback":
+      return isOpenRouterFallbackActive();
     case "anthropic":
       return Boolean(process.env.ANTHROPIC_API_KEY);
     default:
