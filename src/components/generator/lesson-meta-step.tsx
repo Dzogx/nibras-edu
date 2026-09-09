@@ -9,6 +9,7 @@ import { useWizardStore } from "@/stores/wizard";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
 import { ReferenceDocumentUpload } from "./reference-document-upload";
+import { LiveSupports } from "./live-supports";
 import type { QuickSuggestion } from "@/schemas/lesson";
 import {
   SOCIAL_SEGMENTS,
@@ -402,6 +403,9 @@ export function LessonMetaStep() {
           <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
             أنت أدرى بمحيط تلاميذك: كل ما تكتبه هنا يتصدر اهتمام المحرك عند صياغة الوضعيات — أمثلة من حياتهم اليومية الحقيقية
           </p>
+          <div className="mt-2">
+            <LiveSupports />
+          </div>
         </div>
 
         <div>
