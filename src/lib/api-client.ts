@@ -79,6 +79,36 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+/** تنزيل ملف ثنائي (ZIP/DOCX) بنفس مصادقة api() — يعيد Blob جاهزًا للحفظ */
+export async function apiBlob(path: string, body: unknown): Promise<Blob> {
+  const headers = new Headers({ "Content-Type": "application/json" });
+  if (bearerToken) headers.set("Authorization", `Bearer ${bearerToken}`);
+
+  let response: Response;
+  try {
+    response = await fetch(path, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      credentials: "include",
+    });
+  } catch {
+    throw new ApiClientError("تعذّر الاتصال بالخادم. تحقق من اتصالك.", "NETWORK", 0);
+  }
+
+  if (!response.ok) {
+    let message = "تعذّر تجهيز الملف.";
+    try {
+      const data = (await response.json()) as { error?: string };
+      if (data.error) message = data.error;
+    } catch {
+      /* ليس JSON */
+    }
+    throw new ApiClientError(message, "DOWNLOAD_ERROR", response.status);
+  }
+  return response.blob();
+}
+
 /** استهلاك بث SSE لتقدم التوليد */
 export async function streamGeneration(
   path: string,

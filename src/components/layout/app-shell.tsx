@@ -16,6 +16,7 @@ import {
   LogOut,
   Menu,
   Settings,
+  ShieldCheck,
   Sparkles,
   Users,
   TrendingUp,
@@ -25,6 +26,8 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
 import { useToast } from "@/components/ui/toast";
 import { siteConfig } from "@/config/site";
+import { OfflineBadge } from "@/components/layout/offline-badge";
+import { PwaRegister } from "@/components/layout/pwa-register";
 
 const navItems = [
   { href: "/today", label: "يوم الأستاذ", icon: LayoutDashboard },
@@ -33,6 +36,7 @@ const navItems = [
   { href: "/library", label: "مكتبتي", icon: Library },
   { href: "/community", label: "مكتبة المشاركة", icon: Globe2 },
   { href: "/lessons", label: "دروسي", icon: BookOpen },
+  { href: "/reserve", label: "الاحتياطي التربوي", icon: ShieldCheck },
   { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
   { href: "/bank", label: "بنك السندات", icon: Database },
   { href: "/bem", label: "مختبر BEM", icon: GraduationCap },
@@ -114,6 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
+    <>
     <div className="min-h-screen bg-sand-50">
       {/* Sidebar ثابت على الشاشات الكبيرة */}
       <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-sand-200 bg-white lg:block">
@@ -140,7 +145,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="lg:ms-64">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-sand-200 bg-sand-50/90 px-4 backdrop-blur">
+        <header className="sticky top-0 z-20 border-b border-sand-200 bg-sand-50/90 backdrop-blur">
+        <OfflineBadge />
+        <div className="flex h-16 items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -171,6 +178,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <LogOut aria-hidden />
             </Button>
           </div>
+        </div>
         </header>
 
         <main id="main-content" className="mx-auto max-w-6xl p-4 md:p-6 lg:p-8">
@@ -178,5 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </main>
       </div>
     </div>
+    <PwaRegister />
+    </>
   );
 }
