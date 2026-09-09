@@ -169,7 +169,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <>
     <div className="min-h-screen bg-sand-50">
       {/* Sidebar ثابت على الشاشات الكبيرة */}
-      <aside className="fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-sand-200 bg-white lg:block">
+      <aside className="no-print fixed inset-y-0 start-0 z-30 hidden w-64 border-e border-sand-200 bg-white lg:block">
         {sidebar}
       </aside>
 
@@ -177,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} aria-hidden />
-          <aside className="absolute inset-y-0 start-0 w-72 border-e border-sand-200 bg-white shadow-soft">
+          <aside className="no-print absolute inset-y-0 start-0 w-72 border-e border-sand-200 bg-white shadow-soft">
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
@@ -193,7 +193,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="lg:ms-64">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 border-b border-sand-200 bg-sand-50/90 backdrop-blur">
+        <header className="no-print sticky top-0 z-20 border-b border-sand-200 bg-sand-50/90 backdrop-blur">
         <OfflineBadge />
         <div className="flex h-16 items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-2">

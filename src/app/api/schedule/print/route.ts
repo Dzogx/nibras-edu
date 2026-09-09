@@ -1,0 +1,184 @@
+import { NextResponse } from "next/server";
+import { handleRoute, fail } from "@/lib/api-helpers";
+import { requireUser } from "@/lib/auth/session";
+import { getRepository } from "@/lib/data";
+import { getAssessmentRule } from "@/data/assessment-rules";
+import { getAvailableSegments, getSituations } from "@/data/situations";
+import { schoolYear } from "@/schemas/gradebook";
+import { timetableSchema } from "@/schemas/timetable";
+
+export const dynamic = "force-dynamic";
+
+/* ============================================================
+ * طباعة التوزيع السنوي — وثيقة رسمية A4 عمودية
+ * (نفس بنية وثيقة الجدول الأسبوعي: ترويسة رسمية + جدول + توقيعان)
+ * ============================================================ */
+
+const LEVELS: Record<string, string> = {
+  "1AM": "السنة الأولى متوسط",
+  "2AM": "السنة الثانية متوسط",
+  "3AM": "السنة الثالثة متوسط",
+  "4AM": "السنة الرابعة متوسط",
+};
+const SUBJECTS: Record<string, string> = {
+  "sub-hist": "التاريخ",
+  "sub-geo": "الجغرافيا",
+  "sub-civ": "التربية المدنية",
+};
+const HOURS: Record<string, Record<string, number[]>> = {
+  "1AM": { "sub-hist": [8, 12, 7], "sub-geo": [10, 10, 7], "sub-civ": [10, 10, 7] },
+  "2AM": { "sub-hist": [8, 10, 7], "sub-geo": [10, 10, 7], "sub-civ": [10, 9, 8] },
+  "3AM": { "sub-hist": [8, 12, 7], "sub-geo": [10, 10, 7], "sub-civ": [10, 9, 8] },
+  "4AM": { "sub-hist": [10, 10, 10], "sub-geo": [10, 10, 7], "sub-civ": [10, 9, 8] },
+};
+const TERM = ["الفصل الأول", "الفصل الثاني", "الفصل الثالث"];
+
+export async function GET(request: Request) {
+  return handleRoute(async () => {
+    const user = await requireUser(request);
+
+    const url = new URL(request.url);
+    const level = url.searchParams.get("level") ?? "";
+    const subject = url.searchParams.get("subject") ?? "";
+    if (!LEVELS[level] || !SUBJECTS[subject]) {
+      return fail("مستوى أو مادة غير معروفة.", "BAD_REQUEST", 400);
+    }
+
+    const levelName = LEVELS[level]!;
+    const subjectName = SUBJECTS[subject]!;
+    const repo = await getRepository();
+
+    /* المؤسسة والاسم من إعدادات الجدول الأسبوعي */
+    let schoolName = "";
+    let teacherName = user.fullName ?? "";
+    try {
+      const profile = await repo.getProfile(user.id);
+      teacherName = profile?.fullName || teacherName;
+      const settings = (profile as { settings?: Record<string, unknown> } | null)?.settings;
+      const timetable = timetableSchema.safeParse(settings?.timetable);
+      if (timetable.success) schoolName = timetable.data.schoolName ?? "";
+    } catch {
+      /* بلا اسم مؤسسة — نقاط تملأ يدويًا */
+    }
+
+    /* نفس منطق الصفحة تمامًا */
+    const segments = getAvailableSegments(level, subject);
+    const hours = HOURS[level]?.[subject] ?? [10, 10, 7];
+    const rule = getAssessmentRule(levelName, subjectName);
+    let week = 1;
+    const rows = segments.map((segName, i) => {
+      const situations = getSituations(level, subject, segName);
+      const seg = {
+        name: segName,
+        term: TERM[i] ?? "الفصل الثالث",
+        hours: hours[i] ?? 10,
+        situations: situations.map((s) => s.title),
+        startWeek: week,
+        weeks: Math.max(3, Math.round((hours[i] ?? 10) / 1.5)),
+        examNote:
+          i === 0
+            ? "اختبار الفصل الأول (تقويم تشخيصي قبله)"
+            : i === 1
+              ? "اختبار الفصل الثاني"
+              : "اختبار الفصل الثالث + مراجعة شاملة",
+      };
+      week += seg.weeks + 1;
+      return seg;
+    });
+
+    const totalHours = rows.reduce((a, r) => a + r.hours, 0);
+    const totalSituations = rows.reduce((a, r) => a + r.situations.length, 0);
+    const year = schoolYear();
+
+    const cell = "border border-black/70 p-1.5";
+    const bodyRows = rows
+      .map((seg) => {
+        const situationsList = seg.situations
+          .map(
+            (s) =>
+              `<li style="margin-inline-start:5mm">${s === "إدماج كلي" ? `<b style="color:#b45309">★ وضعية الإدماج الكلي</b>` : s}</li>`,
+          )
+          .join("");
+        return `<tr style="vertical-align:top">
+          <td class="${cell}" style="font-weight:bold">${seg.term}</td>
+          <td class="${cell}" style="font-weight:bold;color:#0f766e">${seg.name}</td>
+          <td class="${cell}"><ol style="padding:0;margin:0">${situationsList}</ol></td>
+          <td class="${cell}" style="text-align:center;font-weight:bold">${seg.hours} سا</td>
+          <td class="${cell}" style="text-align:center">${seg.startWeek} ← ${seg.startWeek + seg.weeks - 1}</td>
+          <td class="${cell}" style="font-size:8.5pt">${seg.examNote}</td>
+        </tr>`;
+      })
+      .join("");
+
+    const html = `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>التوزيع السنوي — ${subjectName} ${level}</title>
+<style>
+@page { size: A4 portrait; margin: 12mm 11mm; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: "Segoe UI", "Noto Naskh Arabic", Tahoma, Arial, sans-serif; color: #111; }
+table { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+th, td { border: 1px solid #333; padding: 1.6mm; font-size: 9.5pt; text-align: start; }
+th { background: #f0f0f0; font-weight: 800; }
+.hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 3mm; }
+.sig { margin-top: 10mm; display: flex; justify-content: space-between; font-size: 10.5pt; font-weight: bold; }
+.note { margin-top: 3mm; font-size: 8.5pt; color: #444; line-height: 1.8; }
+</style>
+</head>
+<body onload="window.print()">
+<div class="hdr">
+  <div style="text-align:center;font-size:10.5pt;font-weight:bold;width:33%">
+    الجمهورية الجزائرية الديمقراطية الشعبية<br/>وزارة التربية الوطنية
+  </div>
+  <div style="text-align:center;width:34%">
+    <div style="font-size:14pt;font-weight:bold">التوزيع السنوي لمادة ${subjectName}</div>
+    <div style="font-size:10.5pt">${levelName}</div>
+    <div style="font-size:10pt">${schoolName || "متوسطة: ................"}</div>
+    <div style="font-size:10pt">السنة الدراسية: ${year}</div>
+  </div>
+  <div style="text-align:center;font-size:10pt;width:33%">
+    الأستاذ(ة): ${teacherName || "................"}<br/>
+    وفق المخططات السنوية الرسمية 2022<br/>
+    ${totalHours} ساعة · ${totalSituations} وضعية
+  </div>
+</div>
+<table>
+  <thead>
+    <tr>
+      <th style="width:9%">الفصل</th>
+      <th style="width:17%">المقطع</th>
+      <th style="width:40%">الوضعيات التعليمية (بالترتيب الرسمي)</th>
+      <th style="width:9%">الحجم الساعي</th>
+      <th style="width:11%">الأسابيع (تقديري)</th>
+      <th style="width:14%">التقويم</th>
+    </tr>
+  </thead>
+  <tbody>
+    ${bodyRows}
+    <tr style="background:#f7f7f7;font-weight:800">
+      <td class="${cell}" colspan="3" style="text-align:center">المجموع السنوي</td>
+      <td class="${cell}" style="text-align:center">${totalHours} سا</td>
+      <td class="${cell}" style="text-align:center">≈ 32 أسبوعًا</td>
+      <td class="${cell}" style="text-align:center">${rows.length} اختبارات</td>
+    </tr>
+  </tbody>
+</table>
+<p class="note">
+  ملاحظات: ★ الوضعية الإدماجية تُنجز خلال الأسبوع الذي يسبق كل اختبار • التوزيع الأسبوعي تقديري قابل
+  للتكييف وفق الموقف الرسمي للسنة الدراسية • الاختبارات: ${rule.subjectPoints} نقطة لمادة ${subjectName} حسب
+  التنظيم الرسمي (${rule.description}).
+</p>
+<div class="sig">
+  <div style="text-align:center;width:40%">توقيع الأستاذ(ة)<div style="margin-top:12mm;border-top:1px solid #444"></div></div>
+  <div style="text-align:center;width:40%">تأشير المفتش(ة)<div style="margin-top:12mm;border-top:1px solid #444"></div></div>
+</div>
+</body>
+</html>`;
+
+    return new NextResponse(html, {
+      headers: { "Content-Type": "text/html; charset=utf-8" },
+    });
+  });
+}

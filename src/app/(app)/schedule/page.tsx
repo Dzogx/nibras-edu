@@ -103,7 +103,10 @@ export default function SchedulePage() {
             ))}
           </Select>
         </div>
-        <Button variant="outline" onClick={() => window.print()}>
+        <Button
+          variant="outline"
+          onClick={() => window.open(`/api/schedule/print?level=${level}&subject=${subject}`, "_blank")}
+        >
           <Printer className="size-4" aria-hidden />
           طباعة / PDF
         </Button>
