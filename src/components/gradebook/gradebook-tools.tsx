@@ -16,6 +16,7 @@ import {
   Printer,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { arrangeByGender, effectiveGender, isMixedDesk } from "@/lib/gender";
 import {
   ATTENDANCE_LABELS,
   type AttendanceStatus,
@@ -34,6 +35,8 @@ export interface GradebookToolsPatch {
   reminders?: Reminder[];
   attendance?: Record<string, Record<string, AttendanceStatus>>;
   seating?: Seating;
+  /** تحديث جنس التلاميذ (يُحفظ مع الدفتر) */
+  students?: StudentRow[];
 }
 
 interface ToolsProps {
@@ -386,17 +389,12 @@ function SeatingChart({
   const initialsOf = (name: string) =>
     name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
 
-  /* لون ثابت لكل تلميذ من عائلة الهوية — يتحدد من اسمه */
-  const AVATAR_GRADIENTS = [
-    "from-brand-400 to-brand-700",
-    "from-amber-400 to-amber-700",
-    "from-teal-500 to-teal-900",
-    "from-orange-400 to-amber-600",
-  ];
-  const gradientOf = (name: string) => {
-    let h = 0;
-    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997;
-    return AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length]!;
+  /* ألوان تدل على الجنس: فيروزي للذكور · كهرماني للإناث · محايد للمجهول */
+  const gradientOf = (student: StudentRow) => {
+    const g = effectiveGender(student);
+    if (g === "m") return "from-brand-400 to-brand-700";
+    if (g === "f") return "from-amber-400 to-amber-600";
+    return "from-stone-400 to-stone-600";
   };
 
   const seatedIds = new Set(Object.values(seats));
@@ -440,17 +438,29 @@ function SeatingChart({
     commit({ ...seats, [selected]: studentId }, [selected]);
   }
 
+  /**
+   * التوزيع التلقائي الذكي — يحترم الفصل:
+   * ذكر مع ذكر، أنثى مع أنثى، غير المعروف مع مثله، ولا طاولة مختلطة أبدًا.
+   */
   function autoArrange() {
+    const desks = arrangeByGender(students);
     const next: Record<string, string> = {};
-    let i = 0;
-    for (let r = 1; r <= seating.rows; r++) {
-      for (let c = 1; c <= seating.cols; c++) {
-        for (const side of [1, 2] as const) {
-          if (i < students.length) next[seatKey(r, c, side)] = students[i++]!.id;
-        }
+    let index = 0;
+    for (let r = 1; r <= seating.rows && index < desks.length; r++) {
+      for (let c = 1; c <= seating.cols && index < desks.length; c++) {
+        const desk = desks[index++]!;
+        if (desk.a) next[seatKey(r, c, 1)] = desk.a;
+        if (desk.b) next[seatKey(r, c, 2)] = desk.b;
       }
     }
     commit(next);
+  }
+
+  /** تحديث جنس تلميذ (يحفظ مع بيانات الدفتر) */
+  function setGender(studentId: string, gender: "m" | "f") {
+    onChange({
+      students: students.map((s) => (s.id === studentId ? { ...s, gender } : s)),
+    });
   }
 
   function resize(rows: number, cols: number) {
@@ -486,8 +496,70 @@ function SeatingChart({
     </div>
   );
 
+  const [genderPanel, setGenderPanel] = React.useState(false);
+  const autoDetected = students.filter((s) => !s.gender).length;
+
   return (
     <div>
+      {/* لوحة جنس التلاميذ — تصحيح سريع فوق الكشف التلقائي */}
+      <div className="mb-3 rounded-xl border border-sand-200 bg-sand-50">
+        <button
+          type="button"
+          onClick={() => setGenderPanel((v) => !v)}
+          aria-expanded={genderPanel}
+          className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5"
+        >
+          <span className="text-xs font-black text-ink-800">
+            ♂♀ جنس التلاميذ — للتوزيع الذي يحترم الفصل (لا طاولة تجمع ذكرًا بأنثى)
+          </span>
+          <span className="text-[10px] font-bold text-brand-700">
+            {autoDetected > 0 ? `${autoDetected} يُكشف تلقائيًا` : "الكل محدد ✓"} {genderPanel ? "▲" : "▼"}
+          </span>
+        </button>
+        {genderPanel && (
+          <div className="border-t border-sand-200 p-3">
+            <p className="mb-2 text-[11px] leading-relaxed text-ink-500">
+              الكشف تلقائي من الاسم الشخصي (سارة/حمدي/مصطفى…) — راجعه وصحّح ما يلزم بلمسة، ثم استعمل «التوزيع التلقائي»:
+              ذكر مع ذكر، أنثى مع أنثى. الألوان دليلك: <b className="text-brand-700">فيروزي = ذكر</b> · <b className="text-amber-600">كهرماني = أنثى</b> · <b className="text-stone-500">رمادي = غير معروف</b>.
+            </p>
+            <div className="grid max-h-56 gap-1.5 overflow-y-auto sm:grid-cols-2">
+              {students.map((s) => {
+                const g = effectiveGender(s);
+                const isAuto = !s.gender;
+                return (
+                  <div key={s.id} className="flex items-center gap-2 rounded-lg border border-sand-200 bg-white px-2.5 py-1.5">
+                    <span className="min-w-0 flex-1 truncate text-xs font-bold text-ink-800">{s.name}</span>
+                    {isAuto && <span className="shrink-0 rounded bg-sand-100 px-1.5 py-0.5 text-[9px] font-bold text-ink-400">تلقائي</span>}
+                    <div className="flex shrink-0 gap-1" role="group" aria-label={`جنس ${s.name}`}>
+                      <button
+                        type="button"
+                        onClick={() => setGender(s.id, "m")}
+                        aria-pressed={g === "m"}
+                        className={`rounded-md px-2 py-1 text-[11px] font-black transition-colors ${
+                          g === "m" ? "bg-brand-700 text-white" : "bg-sand-100 text-ink-500 hover:bg-brand-100"
+                        }`}
+                      >
+                        ♂
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setGender(s.id, "f")}
+                        aria-pressed={g === "f"}
+                        className={`rounded-md px-2 py-1 text-[11px] font-black transition-colors ${
+                          g === "f" ? "bg-amber-500 text-white" : "bg-sand-100 text-ink-500 hover:bg-amber-100"
+                        }`}
+                      >
+                        ♀
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+
       {/* شريط التحكم */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-bold text-ink-600">الصفوف:</span>
@@ -508,7 +580,7 @@ function SeatingChart({
           className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-bold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:bg-brand-800"
         >
           <Shuffle className="size-3.5" aria-hidden />
-          توزيع تلقائي
+          توزيع يحترم الفصل
         </button>
         <button
           type="button"
@@ -614,6 +686,21 @@ function SeatingChart({
                         >
                           {/* حافة الطاولة الأمامية — عمق */}
                           <span className="absolute inset-x-1.5 -bottom-2 h-2 rounded-b-xl bg-amber-800/25 shadow-sm" aria-hidden />
+                          {isMixedDesk(
+                            seats[seatKey(ri + 1, ci + 1, 1)]
+                              ? students.find((st) => st.id === seats[seatKey(ri + 1, ci + 1, 1)])
+                              : undefined,
+                            seats[seatKey(ri + 1, ci + 1, 2)]
+                              ? students.find((st) => st.id === seats[seatKey(ri + 1, ci + 1, 2)])
+                              : undefined,
+                          ) && (
+                            <span
+                              className="absolute -top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[9px] font-black text-red-700 shadow-sm"
+                              title="طاولة مختلطة — راجع التوزيع"
+                            >
+                              ⚠ مختلطة
+                            </span>
+                          )}
                           <div className="flex">
                             {([1, 2] as const).map((side) => {
                               const key = seatKey(ri + 1, ci + 1, side);
@@ -621,6 +708,7 @@ function SeatingChart({
                               const isSel = selected === key;
                               const isFlash = flash.has(key);
                               const name = occupant ? nameOf(occupant) : "";
+                              const occupantStudent = occupant ? students.find((st) => st.id === occupant) : undefined;
                               return (
                                 <button
                                   key={side}
@@ -643,7 +731,7 @@ function SeatingChart({
                                     <span
                                       className={`flex size-11 items-center justify-center rounded-full text-[15px] font-black text-white transition-all duration-300 ${
                                         occupant
-                                          ? `bg-gradient-to-br ${gradientOf(name)} shadow-[0_5px_12px_-4px_rgba(120,53,15,.5)]`
+                                          ? `bg-gradient-to-br ${occupantStudent ? gradientOf(occupantStudent) : "from-stone-400 to-stone-600"} shadow-[0_5px_12px_-4px_rgba(120,53,15,.5)]`
                                           : "text-ink-300"
                                       } ${
                                         isSel
@@ -708,7 +796,7 @@ function SeatingChart({
                     : "border-sand-300 bg-sand-50 text-ink-500"
                 }`}
               >
-                <span className={`flex size-5 items-center justify-center rounded-full bg-gradient-to-br ${gradientOf(s.name)} text-[9px] font-black text-white`} aria-hidden>
+                <span className={`flex size-5 items-center justify-center rounded-full bg-gradient-to-br ${gradientOf(s)} text-[9px] font-black text-white`} aria-hidden>
                   {initialsOf(s.name)}
                 </span>
                 {s.name}

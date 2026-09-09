@@ -64,6 +64,8 @@ export const studentRowSchema = z.object({
   marks: z.record(z.string(), z.coerce.number().min(0).max(20)).default({}),
   /** ملاحظة نوعية (دفتر المراسلة) */
   note: z.string().max(300).optional(),
+  /** الجنس (للتوزيع الذكي للمقاعد: ذكر مع ذكر، أنثى مع أنثى) */
+  gender: z.enum(["m", "f"]).optional(),
 });
 export type StudentRow = z.infer<typeof studentRowSchema>;
 
