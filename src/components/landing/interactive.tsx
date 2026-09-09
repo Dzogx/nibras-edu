@@ -54,10 +54,10 @@ export function HeroQuickFilter({ authenticated }: { authenticated: boolean }) {
   const href = `${authenticated ? "/generate" : "/register"}?subject=${subject}&level=${level}`;
 
   const selectClass =
-    "w-full appearance-none rounded-xl border border-sand-300 bg-white/80 px-3.5 py-2.5 text-sm font-bold text-ink-900 shadow-sm outline-none transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-200";
+    "w-full appearance-none rounded-xl border border-sand-300 bg-sand-50 px-3.5 py-2.5 text-sm font-bold text-ink-900 shadow-sm outline-none transition-colors focus:border-brand-600 focus:ring-2 focus:ring-brand-200";
 
   return (
-    <div className="w-full max-w-md rounded-2xl border border-sand-200/80 bg-sand-100/60 p-4 shadow-sm backdrop-blur">
+    <div className="glass-bar w-full max-w-md rounded-2xl p-4 shadow-sm">
       <div className="flex items-center gap-2.5">
         <label className="min-w-0 flex-1">
           <span className="mb-1 block text-[11px] font-bold text-ink-500">المادة</span>
@@ -91,7 +91,7 @@ export function HeroQuickFilter({ authenticated }: { authenticated: boolean }) {
         جاهز: مذكرات {subjectName} وأدواتها — {levelName}، بمقاطع المخطط الرسمي 2022
       </p>
       <Link href={href} className="mt-2 block">
-        <Button size="sm" className="w-full">
+        <Button size="sm" className="btn-shimmer w-full">
           ابدأ بهذا الاختيار
           <span aria-hidden>←</span>
         </Button>
@@ -112,10 +112,10 @@ interface FeatureItem {
 }
 
 const TONES: Record<FeatureItem["tone"], string> = {
-  teal: "bg-brand-50 text-brand-700",
-  amber: "bg-amber-50 text-amber-600",
-  deep: "bg-brand-100 text-brand-800",
-  bronze: "bg-amber-100 text-amber-600",
+  teal: "text-brand-700",
+  amber: "text-amber-600",
+  deep: "text-brand-800",
+  bronze: "text-amber-600",
 };
 
 const FEATURE_TABS: {
@@ -228,7 +228,7 @@ export function FeaturesTabs() {
       <div
         role="tablist"
         aria-label="عائلات الميزات"
-        className="mx-auto mt-8 flex w-fit max-w-full flex-wrap justify-center gap-1.5 rounded-2xl border border-sand-200/70 bg-sand-100/60 p-1.5 backdrop-blur"
+        className="glass-bar mx-auto mt-8 flex w-fit max-w-full flex-wrap justify-center gap-1.5 rounded-2xl p-1.5"
       >
         {FEATURE_TABS.map((t) => {
           const selected = t.id === active;
@@ -257,11 +257,11 @@ export function FeaturesTabs() {
         {tab.features.map((feature) => (
           <div
             key={feature.title}
-            className="rounded-2xl border border-sand-200/70 bg-sand-100/50 p-5 shadow-sm backdrop-blur-sm transition-all hover:-translate-y-1 hover:border-brand-300 hover:bg-white/60"
+            className="polish-card glass rounded-2xl p-5 shadow-sm"
           >
             <div
               className={cn(
-                "flex size-11 items-center justify-center rounded-xl shadow-sm",
+                "icon-badge flex size-11 items-center justify-center rounded-full",
                 TONES[feature.tone],
               )}
             >
@@ -442,7 +442,7 @@ export function SubjectExamples() {
       <div
         role="tablist"
         aria-label="اختر المادة"
-        className="mx-auto mt-8 flex w-fit max-w-full flex-wrap justify-center gap-1.5 rounded-2xl border border-sand-200/70 bg-sand-100/60 p-1.5 backdrop-blur"
+        className="glass-bar mx-auto mt-8 flex w-fit max-w-full flex-wrap justify-center gap-1.5 rounded-2xl p-1.5"
       >
         {SUBJECT_EXAMPLES.map((s) => {
           const selected = s.id === subject;
@@ -470,7 +470,7 @@ export function SubjectExamples() {
       {/* بطاقة العرض الديناميكية */}
       <div key={example.id} className="mt-8 grid gap-6 lg:grid-cols-2">
         {/* نموذج المذكرة */}
-        <div className="rounded-2xl border border-sand-200/70 bg-sand-100/50 p-6 shadow-sm backdrop-blur-sm">
+        <div className="polish-card glass rounded-2xl p-6 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <Badge tone={example.badge}>مذكرة درس</Badge>
             <span className="text-xs font-bold text-ink-500">
@@ -478,13 +478,13 @@ export function SubjectExamples() {
             </span>
           </div>
           <h3 className="text-xl font-black text-ink-900">{example.title}</h3>
-          <div className="mt-4 rounded-xl border border-sand-200 bg-white/70 p-3.5">
+          <div className="mt-4 rounded-xl border border-sand-200 bg-sand-50 p-3.5">
             <p className="mb-1.5 text-[11px] font-black text-brand-700">الوضعية الانطلاقية</p>
             <p className="text-[13px] leading-relaxed text-ink-700">{example.launch}</p>
           </div>
           <div className="mt-3 space-y-2">
             {example.instructions.map((instruction, i) => (
-              <div key={i} className="rounded-xl bg-white/70 p-3">
+              <div key={i} className="rounded-xl border border-sand-200 bg-sand-50 p-3">
                 <p className="text-[13px] font-bold text-ink-900">
                   التعليمة {i + 1}: {instruction.text}
                 </p>
@@ -501,7 +501,7 @@ export function SubjectExamples() {
         </div>
 
         {/* المخطط المفاهيمي */}
-        <div className="rounded-2xl border border-sand-200/70 bg-sand-100/50 p-6 shadow-sm backdrop-blur-sm">
+        <div className="polish-card glass rounded-2xl p-6 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <Badge tone="violet">
               <Map className="size-3.5" aria-hidden />
@@ -513,7 +513,7 @@ export function SubjectExamples() {
           <p className="mt-1 text-xs text-ink-500">
             يُولَّد تلقائيًا من مذكرة {example.name} — قابل للتوسيع والتعديل داخل المنصة.
           </p>
-          <div className="mt-3 rounded-xl border border-sand-200 bg-white/60 p-3">
+          <div className="mt-3 rounded-xl border border-sand-200 bg-sand-50 p-3">
             <MindMapSvg root={example.mapRoot} nodes={example.mapNodes} />
           </div>
         </div>
