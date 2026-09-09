@@ -224,36 +224,43 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
               </a>
             </>
           ) : null}
-          {/* ═══ الخطوة التالية — ربط الأدوات ═══ */}
-      {resource.type === "lesson_plan" && isApproved ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-l from-emerald-50 to-teal-50 p-4">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1 text-sm font-black text-emerald-900">
-              ✅ مذكرة معتمدة — الخطوة التالية؟
-            </p>
-            <p className="mt-0.5 text-xs text-emerald-700">
-              أكمل الحلقة: أنشئ تقويمًا لهذه الوضعية ثم صحّح أوراق تلاميذك
-            </p>
+          {/* ═══ الخطوة التالية — ربط الأدوات (دقيق تربويًا) ═══ */}
+      {resource.type === "lesson_plan" && isApproved ? (() => {
+        const meta = lessonMeta as { situationType?: string; unit?: string } | null;
+        const isIntegration = meta?.situationType === "integration" ||
+          (resource.content as { meta?: { situationType?: string } })?.meta?.situationType === "integration";
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-l from-emerald-50 to-teal-50 p-4">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1 text-sm font-black text-emerald-900">
+                ✅ مذكرة معتمدة — ماذا بعد؟
+              </p>
+              <p className="mt-0.5 text-xs text-emerald-700">
+                {isIntegration
+                  ? "هذه وضعية إدماج — أنشئ التقويم التحصيلي للمقطع (20 نقطة، 90 دقيقة)"
+                  : "أنشئ تقويمًا تكوينيًا سريعًا لهذه الوضعية (10 دقائق، 10 نقاط) — أو انتقل مباشرة للتنفيذ"}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a href={`/generate?type=assessment${isIntegration ? "&kind=exam" : "&kind=formative"}`} target="_blank" rel="noopener noreferrer">
+                <Button size="sm" variant="default" className="bg-emerald-700 hover:bg-emerald-800">
+                  {isIntegration ? "📋 التقويم التحصيلي" : "⚡ تقويم تكويني سريع"}
+                </Button>
+              </a>
+              <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
+                <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
+                  ▶ شغّل الحصة
+                </Button>
+              </a>
+              <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
+                <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
+                  📝 صحّح أوراقًا
+                </Button>
+              </a>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <a href="/generate?type=assessment" target="_blank" rel="noopener noreferrer">
-              <Button size="sm" variant="default" className="bg-emerald-700 hover:bg-emerald-800">
-                📋 أنشئ تقويمًا
-              </Button>
-            </a>
-            <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
-              <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
-                📝 صحّح أوراقًا
-              </Button>
-            </a>
-            <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
-              <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
-                ▶ شغّل الحصة
-              </Button>
-            </a>
-          </div>
-        </div>
-      ) : null}
+        );
+      })() : null}
 
       {/* بعد التقويم: اقترح التصحيح */}
       {resource.type === "assessment" && isApproved ? (
