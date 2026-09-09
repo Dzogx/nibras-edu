@@ -1058,6 +1058,7 @@ export default function GradebookPage() {
       {/* أدوات القسم اليومية: ذكّرني + الحضور + المقاعد */}
       {content.students.length > 0 ? (
         <GradebookTools
+          className={meta.className}
           students={content.students}
           reminders={content.reminders ?? []}
           attendance={content.attendance ?? {}}

@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Armchair,
   BellRing,
+  Box,
   DoorOpen,
   CalendarDays,
   Check,
@@ -360,14 +361,17 @@ function AttendancePanel({
 function SeatingChart({
   students,
   seating,
+  className: sectionName,
   onChange,
 }: {
   students: StudentRow[];
   seating: Seating;
+  className?: string;
   onChange: (patch: GradebookToolsPatch) => void;
 }) {
   const [selected, setSelected] = React.useState<string | null>(null);
   const [flash, setFlash] = React.useState<Set<string>>(new Set());
+  const [view3d, setView3d] = React.useState(true);
 
   /* توافق خلفي: مفتاح قديم «r-c» يعامل كمقعد أول في طاولته */
   const seats = React.useMemo(() => {
@@ -381,6 +385,20 @@ function SeatingChart({
   const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? "؟";
   const initialsOf = (name: string) =>
     name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("");
+
+  /* لون ثابت لكل تلميذ من عائلة الهوية — يتحدد من اسمه */
+  const AVATAR_GRADIENTS = [
+    "from-brand-400 to-brand-700",
+    "from-amber-400 to-amber-700",
+    "from-teal-500 to-teal-900",
+    "from-orange-400 to-amber-600",
+  ];
+  const gradientOf = (name: string) => {
+    let h = 0;
+    for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 997;
+    return AVATAR_GRADIENTS[h % AVATAR_GRADIENTS.length]!;
+  };
+
   const seatedIds = new Set(Object.values(seats));
   const unseated = students.filter((s) => !seatedIds.has(s.id));
 
@@ -407,7 +425,6 @@ function SeatingChart({
       setSelected(null);
       return;
     }
-    /* تبديل/تحريك بين المقعدَين مع وميض تأكيد */
     const next = { ...seats };
     const a = next[selected];
     const b = next[key];
@@ -423,7 +440,6 @@ function SeatingChart({
     commit({ ...seats, [selected]: studentId }, [selected]);
   }
 
-  /** توزيع تلقائي: تلميذان في كل طاولة، صفًا صفًا */
   function autoArrange() {
     const next: Record<string, string> = {};
     let i = 0;
@@ -459,6 +475,17 @@ function SeatingChart({
   const capacity = seating.rows * seating.cols * 2;
   const seatedCount = Object.keys(seats).length;
 
+  /* نافذة قاعة بسماء صيفية — تُبنى مرتين (يمين ويسار السبورة) */
+  const WindowPane = ({ side }: { side: "start" | "end" }) => (
+    <div className={`absolute top-2 ${side === "start" ? "start-3" : "end-3"} hidden h-[74px] w-[92px] overflow-hidden rounded-md border-4 border-amber-800/70 bg-gradient-to-b from-sky-300 via-sky-200 to-amber-50 shadow-inner sm:block`} aria-hidden>
+      {/* صليب الإطار */}
+      <span className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 bg-amber-800/70" />
+      <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-amber-800/70" />
+      {/* شمس */}
+      <span className={`absolute top-1.5 size-4 rounded-full bg-yellow-300/90 shadow-[0_0_12px_4px_rgba(253,224,71,.55)] ${side === "start" ? "left-2" : "right-2"}`} />
+    </div>
+  );
+
   return (
     <div>
       {/* شريط التحكم */}
@@ -485,6 +512,20 @@ function SeatingChart({
         </button>
         <button
           type="button"
+          onClick={() => setView3d((v) => !v)}
+          aria-pressed={view3d}
+          className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all hover:-translate-y-0.5 ${
+            view3d
+              ? "border-brand-500 bg-brand-50 text-brand-800"
+              : "border-sand-300 bg-sand-50 text-ink-700 hover:text-brand-700"
+          }`}
+          title="التبديل بين منظور القاعة والعرض المسطح"
+        >
+          <Box className="size-3.5" aria-hidden />
+          {view3d ? "منظور القاعة 3D" : "عرض مسطح"}
+        </button>
+        <button
+          type="button"
           onClick={printChart}
           className="flex items-center gap-1.5 rounded-lg border border-sand-300 bg-sand-50 px-3 py-1.5 text-xs font-bold text-ink-700 transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:text-brand-700"
         >
@@ -497,91 +538,152 @@ function SeatingChart({
       </div>
 
       {/* ═══ القاعة ═══ */}
-      <div className="seating-print-area relative mt-4 overflow-x-auto rounded-2xl border border-sand-200 bg-gradient-to-b from-sand-100 to-sand-50 p-5 shadow-inner">
-        <div className="glow glow-teal" style={{ width: 300, height: 160, top: -40, left: "38%", opacity: 0.35 }} aria-hidden />
-
-        {/* السبورة والمنصة — إطار خشبي كهرماني وسطح داكن */}
-        <div className="relative mx-auto mb-6 w-[86%] rounded-lg border-[5px] border-amber-700/70 bg-brand-900 px-8 py-2.5 shadow-[0_6px_16px_-6px_rgba(28,25,23,.45),inset_0_2px_10px_rgba(0,0,0,.35)]">
-          <span className="block text-center text-sm font-black tracking-[0.35em] text-brand-50/90">
-            السبــورة والمنصــة
-          </span>
-          <span className="absolute -bottom-[7px] start-6 h-1.5 w-14 rounded-full bg-amber-600/70 shadow-sm" aria-hidden />
-          <span className="absolute -bottom-[7px] end-6 h-1.5 w-14 rounded-full bg-amber-600/70 shadow-sm" aria-hidden />
+      <div className="seating-print-area relative mt-4 overflow-x-auto rounded-2xl border border-sand-200 bg-gradient-to-b from-sand-100 to-sand-50 p-4 shadow-inner">
+        {/* رأس الطباعة (يظهر في الورق فقط) */}
+        <div className="mb-2 hidden text-center print:block">
+          <p className="text-sm font-black text-ink-900">مخطط أماكن الجلوس — {sectionName ?? "القسم"}</p>
+          <p className="text-[11px] text-ink-500">{new Date().toLocaleDateString("ar-DZ")}</p>
         </div>
 
-        {/* الصفوف */}
-        <div className="relative min-w-min space-y-5">
-          {Array.from({ length: seating.rows }, (_, ri) => (
-            <div key={ri} className="flex items-center gap-4">
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-sand-300 bg-white text-[11px] font-black text-ink-500 shadow-sm">
-                {ri + 1}
+        {/* ── الجدار الخلفي ── */}
+        <div className="relative mb-1 rounded-t-xl border border-sand-200 bg-gradient-to-b from-brand-50/70 to-sand-100 pb-14 pt-3">
+          <WindowPane side="start" />
+          <WindowPane side="end" />
+
+          {/* الراية الوطنية فوق السبورة */}
+          <div className="absolute start-1/2 top-1 flex -translate-x-1/2 items-center gap-1" aria-hidden>
+            <div className="flex h-[15px] w-[23px] overflow-hidden rounded-[2px] border border-ink-300/60 shadow-sm">
+              <div className="h-full w-1/2 bg-emerald-700" />
+              <div className="relative h-full w-1/2 bg-white">
+                <span className="absolute left-[38%] top-1/2 size-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-700" />
+                <span className="absolute left-[52%] top-1/2 size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white" />
+                <span className="absolute left-[60%] top-1/2 -translate-x-1/2 -translate-y-1/2 text-[6px] leading-none text-red-700">★</span>
+              </div>
+            </div>
+            <div className="h-4 w-[2px] bg-ink-400/70" />
+          </div>
+
+          {/* السبورة بإطارها الخشبي ورف الطباشير */}
+          <div className="relative mx-auto mt-3 w-[72%]">
+            <div className="rounded-lg border-[6px] border-amber-800/80 bg-brand-950 px-8 py-3 shadow-[0_8px_18px_-8px_rgba(28,25,23,.5),inset_0_2px_12px_rgba(0,0,0,.4)]">
+              <span
+                className="block -rotate-1 text-center text-[15px] font-bold tracking-wide text-brand-50/85"
+                style={{ fontFamily: "'Segoe Print', 'Comic Sans MS', cursive" }}
+              >
+                مرحبا بكم في قسم {sectionName ?? "الاجتماعيات"}
               </span>
-              <div className="flex gap-4">
-                {Array.from({ length: seating.cols }, (_, ci) => (
-                  <div
-                    key={ci}
-                    className="relative rounded-xl border border-sand-300 bg-white p-1.5 shadow-[0_10px_22px_-12px_rgba(28,25,23,.35)]"
-                    title={`الطاولة ${ri + 1}-${ci + 1}`}
-                  >
-                    {/* حافة الطاولة الأمامية — عمق ثلاثي */}
-                    <span
-                      className="absolute inset-x-1.5 -bottom-2 h-2 rounded-b-xl bg-sand-300/90 shadow-sm"
-                      aria-hidden
-                    />
-                    <div className="flex">
-                      {([1, 2] as const).map((side) => {
-                        const key = seatKey(ri + 1, ci + 1, side);
-                        const occupant = seats[key];
-                        const isSel = selected === key;
-                        const isFlash = flash.has(key);
-                        return (
-                          <button
-                            key={side}
-                            type="button"
-                            onClick={() => onSeatClick(key)}
-                            className={cn(
-                              "flex w-[104px] flex-col items-center gap-1.5 rounded-lg px-1 py-2 transition-all duration-300",
-                              side === 1 ? "me-0.5" : "ms-0.5",
-                              isSel ? "bg-brand-50" : "hover:-translate-y-0.5 hover:bg-sand-50",
-                              isFlash && "bg-amber-50",
-                            )}
-                            title={occupant ? nameOf(occupant) : "مقعد فارغ"}
-                          >
-                            <span
-                              className={cn(
-                                "flex size-11 items-center justify-center rounded-full text-[15px] font-black transition-all duration-300",
-                                occupant
-                                  ? "bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-[0_5px_12px_-4px_rgba(13,148,136,.55)]"
-                                  : "border-2 border-dashed border-sand-300 bg-sand-50 text-ink-300",
-                                isSel &&
-                                  "animate-pulse ring-4 ring-amber-400 ring-offset-2 ring-offset-white",
-                                isFlash && "ring-2 ring-amber-400 ring-offset-1",
-                              )}
-                              aria-hidden
-                            >
-                              {occupant ? initialsOf(nameOf(occupant)) : <Plus className="size-4" />}
-                            </span>
-                            <span
-                              className={cn(
-                                "w-full truncate rounded px-1 text-center text-[10.5px] font-bold",
-                                occupant ? "text-ink-800" : "text-ink-300",
-                              )}
-                            >
-                              {occupant ? nameOf(occupant) : "فارغ"}
-                            </span>
-                          </button>
-                        );
-                      })}
+              {/* بقايا طباشير */}
+              <span className="absolute bottom-1.5 start-6 h-[2px] w-10 rounded-full bg-white/20" aria-hidden />
+              <span className="absolute bottom-2.5 end-8 h-[2px] w-6 rounded-full bg-white/10" aria-hidden />
+            </div>
+            {/* رف الطباشير */}
+            <div className="relative mx-auto -mt-0.5 h-3 w-[78%] rounded-b-md border border-amber-800/70 bg-amber-700/80 shadow-sm">
+              <span className="absolute bottom-0.5 start-6 h-[7px] w-6 rounded-full bg-white shadow-sm" aria-hidden />
+              <span className="absolute bottom-0.5 start-14 h-[7px] w-5 rounded-full bg-amber-100 shadow-sm" aria-hidden />
+              <span className="absolute -top-2 end-8 h-2.5 w-8 rounded-sm bg-brand-700/80 shadow-sm" aria-hidden />
+            </div>
+          </div>
+        </div>
+
+        {/* ── الأرضية بمنظور القاعة ── */}
+        <div style={{ perspective: "1100px" }} className="relative">
+          {/* بلاط الأرضية */}
+          <div
+            className="rounded-b-xl border border-sand-200 bg-sand-50"
+            style={{
+              backgroundImage:
+                "repeating-linear-gradient(0deg, transparent, transparent 46px, rgba(120,113,108,.08) 46px, rgba(120,113,108,.08) 48px), repeating-linear-gradient(90deg, transparent, transparent 46px, rgba(120,113,108,.08) 46px, rgba(120,113,108,.08) 48px)",
+            }}
+          >
+            <div
+              className={`min-w-min px-2 pb-5 pt-6 transition-transform duration-500 ${view3d ? "room-tilt" : ""}`}
+              style={{ transformStyle: "preserve-3d" }}
+            >
+              <div className="space-y-5">
+                {Array.from({ length: seating.rows }, (_, ri) => (
+                  <div key={ri} className="flex items-center gap-4">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-sand-300 bg-white text-[11px] font-black text-ink-500 shadow-sm">
+                      {ri + 1}
+                    </span>
+                    <div className="flex gap-4">
+                      {Array.from({ length: seating.cols }, (_, ci) => (
+                        <div
+                          key={ci}
+                          className="relative rounded-xl border border-amber-900/25 bg-gradient-to-b from-amber-50 to-amber-100/80 p-1.5 shadow-[0_10px_22px_-12px_rgba(120,53,15,.45)]"
+                          title={`الطاولة ${ri + 1}-${ci + 1}`}
+                        >
+                          {/* حافة الطاولة الأمامية — عمق */}
+                          <span className="absolute inset-x-1.5 -bottom-2 h-2 rounded-b-xl bg-amber-800/25 shadow-sm" aria-hidden />
+                          <div className="flex">
+                            {([1, 2] as const).map((side) => {
+                              const key = seatKey(ri + 1, ci + 1, side);
+                              const occupant = seats[key];
+                              const isSel = selected === key;
+                              const isFlash = flash.has(key);
+                              const name = occupant ? nameOf(occupant) : "";
+                              return (
+                                <button
+                                  key={side}
+                                  type="button"
+                                  onClick={() => onSeatClick(key)}
+                                  className={`flex w-[104px] flex-col items-center gap-1.5 rounded-lg px-1 py-2 transition-all duration-300 ${
+                                    side === 1 ? "me-0.5" : "ms-0.5"
+                                  } ${isSel ? "bg-amber-100/90" : "hover:-translate-y-0.5 hover:bg-amber-50/60"} ${
+                                    isFlash ? "seat-land bg-amber-100/90" : ""
+                                  }`}
+                                  title={occupant ? name : "مقعد فارغ"}
+                                >
+                                  {/* مقعد التلميذ (كرسي من الأعلى) */}
+                                  <span
+                                    className={`flex size-[52px] items-center justify-center rounded-2xl border-2 ${
+                                      occupant ? "border-amber-900/15 bg-white/70" : "border-dashed border-sand-300 bg-transparent"
+                                    }`}
+                                    aria-hidden
+                                  >
+                                    <span
+                                      className={`flex size-11 items-center justify-center rounded-full text-[15px] font-black text-white transition-all duration-300 ${
+                                        occupant
+                                          ? `bg-gradient-to-br ${gradientOf(name)} shadow-[0_5px_12px_-4px_rgba(120,53,15,.5)]`
+                                          : "text-ink-300"
+                                      } ${
+                                        isSel
+                                          ? "animate-pulse ring-4 ring-amber-400 ring-offset-2 ring-offset-amber-50"
+                                          : ""
+                                      } ${isFlash ? "ring-2 ring-amber-400" : ""}`}
+                                    >
+                                      {occupant ? initialsOf(name) : <Plus className="size-4" />}
+                                    </span>
+                                  </span>
+                                  <span
+                                    className={`w-full truncate rounded px-1 text-center text-[10.5px] font-bold ${
+                                      occupant ? "text-ink-800" : "text-ink-300"
+                                    }`}
+                                  >
+                                    {occupant ? name : "فارغ"}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 ))}
               </div>
             </div>
-          ))}
+          </div>
+
+          {/* شعاع ضوء من النافذة */}
+          <div
+            className="pointer-events-none absolute -top-2 start-0 h-full w-1/3 bg-gradient-to-l from-transparent via-amber-100/25 to-transparent"
+            style={{ clipPath: "polygon(65% 0, 100% 0, 45% 100%, 0% 100%)" }}
+            aria-hidden
+          />
         </div>
 
         {/* الباب */}
-        <div className="mt-5 flex items-center justify-end gap-1.5 text-[11px] font-bold text-ink-400">
+        <div className="mt-4 flex items-center justify-end gap-1.5 text-[11px] font-bold text-ink-400">
           <DoorOpen className="size-4" aria-hidden />
           الباب
         </div>
@@ -600,14 +702,13 @@ function SeatingChart({
                 type="button"
                 disabled={!selected}
                 onClick={() => place(s.id)}
-                className={cn(
-                  "flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition-all",
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition-all ${
                   selected
                     ? "border-brand-400 bg-white text-brand-800 shadow-sm hover:-translate-y-0.5 hover:bg-brand-50"
-                    : "border-sand-300 bg-sand-50 text-ink-500",
-                )}
+                    : "border-sand-300 bg-sand-50 text-ink-500"
+                }`}
               >
-                <span className="flex size-5 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-[9px] font-black text-white" aria-hidden>
+                <span className={`flex size-5 items-center justify-center rounded-full bg-gradient-to-br ${gradientOf(s.name)} text-[9px] font-black text-white`} aria-hidden>
                   {initialsOf(s.name)}
                 </span>
                 {s.name}
@@ -628,7 +729,7 @@ const SECTIONS = [
   { id: "seating", label: "مخطط المقاعد", icon: Armchair, desc: "طاولات مزدوجة (تلميذان لكل طاولة) — تبديل بنقرتين" },
 ] as const;
 
-export function GradebookTools(props: ToolsProps) {
+export function GradebookTools(props: ToolsProps & { className?: string }) {
   const [openSection, setOpenSection] = React.useState<string | null>(null);
 
   return (
@@ -687,6 +788,7 @@ export function GradebookTools(props: ToolsProps) {
                   <SeatingChart
                     students={props.students}
                     seating={props.seating}
+                    className={props.className}
                     onChange={props.onChange}
                   />
                 )}
