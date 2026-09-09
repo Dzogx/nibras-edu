@@ -96,9 +96,12 @@ describe("مسار التذكيرات", () => {
     expect(body.reminders).toHaveLength(1);
     expect(body.reminders[0].note).toContain("الواجب");
     /* حُفظ مع كل الحقول القديمة سليمة */
-    const call = mocks.updateGradebook.mock.calls[0]!;
-    const saved = (call[2] ?? call[1]) as { content: { students: unknown[]; columns: unknown[] } };
-    const content = (saved as { content?: typeof saved }).content ?? saved;
+    const call = mocks.updateGradebook.mock.calls[0] as unknown as [
+      string,
+      string,
+      { content: { students: unknown[]; columns: unknown[] } },
+    ];
+    const content = call[2].content;
     expect(content.students).toHaveLength(2);
     expect(content.columns).toHaveLength(1);
   });

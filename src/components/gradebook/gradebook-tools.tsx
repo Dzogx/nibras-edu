@@ -366,10 +366,26 @@ function SeatingChart({
 }) {
   const [selected, setSelected] = React.useState<string | null>(null);
 
-  const seatKey = (r: number, c: number) => `${r}-${c}`;
+  /* توافق خلفي: مفتاح قديم «r-c» يعامل كمقعد أول في طاولته */
+  const seats = React.useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const [k, v] of Object.entries(seating.seats)) {
+      map[/^\d+-\d+$/.test(k) ? `${k}-1` : k] = v;
+    }
+    return map;
+  }, [seating.seats]);
+
   const nameOf = (id: string) => students.find((s) => s.id === id)?.name ?? "؟";
-  const seatedIds = new Set(Object.values(seating.seats));
+  const seatedIds = new Set(Object.values(seats));
   const unseated = students.filter((s) => !seatedIds.has(s.id));
+
+  /** مقعد: «صف-طاولة-جانب» (1 = يمين الطاولة، 2 = يسارها) */
+  const seatKey = (r: number, c: number, side: 1 | 2) => `${r}-${c}-${side}`;
+
+  function commit(next: Record<string, string>) {
+    onChange({ seating: { ...seating, seats: next } });
+    setSelected(null);
+  }
 
   function onSeatClick(key: string) {
     if (selected === null) {
@@ -381,47 +397,49 @@ function SeatingChart({
       return;
     }
     /* تبديل/تحريك بين المقعدَين */
-    const seats = { ...seating.seats };
-    const a = seats[selected];
-    const b = seats[key];
-    if (a) seats[key] = a;
-    else delete seats[key];
-    if (b) seats[selected] = b;
-    else delete seats[selected];
-    onChange({ seating: { ...seating, seats } });
-    setSelected(null);
+    const next = { ...seats };
+    const a = next[selected];
+    const b = next[key];
+    if (a) next[key] = a;
+    else delete next[key];
+    if (b) next[selected] = b;
+    else delete next[selected];
+    commit(next);
   }
 
   function place(studentId: string) {
     if (!selected) return;
-    const seats = { ...seating.seats, [selected]: studentId };
-    onChange({ seating: { ...seating, seats } });
-    setSelected(null);
+    commit({ ...seats, [selected]: studentId });
   }
 
+  /** توزيع تلقائي: تلميذان في كل طاولة، صفًا صفًا */
   function autoArrange() {
-    const seats: Record<string, string> = {};
+    const next: Record<string, string> = {};
     let i = 0;
     for (let r = 1; r <= seating.rows; r++) {
       for (let c = 1; c <= seating.cols; c++) {
-        if (i < students.length) seats[seatKey(r, c)] = students[i++]!.id;
+        for (const side of [1, 2] as const) {
+          if (i < students.length) next[seatKey(r, c, side)] = students[i++]!.id;
+        }
       }
     }
-    onChange({ seating: { ...seating, seats } });
-    setSelected(null);
+    commit(next);
   }
 
   function resize(rows: number, cols: number) {
-    const seats: Record<string, string> = {};
+    const next: Record<string, string> = {};
     for (let r = 1; r <= rows; r++) {
       for (let c = 1; c <= cols; c++) {
-        const v = seating.seats[seatKey(r, c)];
-        if (v) seats[seatKey(r, c)] = v;
+        for (const side of [1, 2] as const) {
+          const v = seats[seatKey(r, c, side)];
+          if (v) next[seatKey(r, c, side)] = v;
+        }
       }
     }
-    onChange({ seating: { rows, cols, seats } });
-    setSelected(null);
+    commit(next);
   }
+
+  const capacity = seating.rows * seating.cols * 2;
 
   return (
     <div>
@@ -432,11 +450,11 @@ function SeatingChart({
           <span className="w-6 text-center text-sm font-black text-ink-900">{seating.rows}</span>
           <button type="button" onClick={() => resize(Math.min(12, seating.rows + 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700">+</button>
         </div>
-        <span className="text-xs font-bold text-ink-600">المقاعد في الصف:</span>
+        <span className="text-xs font-bold text-ink-600">الطاولات في الصف (تلميذان لكل طاولة):</span>
         <div className="flex items-center gap-1">
           <button type="button" onClick={() => resize(seating.rows, Math.max(1, seating.cols - 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700">−</button>
           <span className="w-6 text-center text-sm font-black text-ink-900">{seating.cols}</span>
-          <button type="button" onClick={() => resize(seating.rows, Math.min(10, seating.cols + 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700">+</button>
+          <button type="button" onClick={() => resize(seating.rows, Math.min(8, seating.cols + 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700">+</button>
         </div>
         <button
           type="button"
@@ -446,41 +464,59 @@ function SeatingChart({
           <Shuffle className="size-3.5" aria-hidden />
           توزيع تلقائي
         </button>
-        <span className="text-[11px] text-ink-500">انقر مقعدًا ثم مقعدًا آخر لتبديلهما</span>
+        <span className="text-[11px] text-ink-500">
+          السعة: {capacity} مقعدًا · انقر مقعدًا ثم آخر لتبديلهما
+        </span>
       </div>
 
       <div className="mt-3 overflow-x-auto rounded-xl border border-sand-200 bg-sand-50 p-3">
-        <div className="min-w-min space-y-2">
+        {/* المنصة والسبورة */}
+        <div className="mx-auto mb-4 w-3/4 rounded-lg border-2 border-brand-700/40 bg-brand-50 px-4 py-1.5 text-center text-xs font-black text-brand-800">
+          السبورة والمنصة
+        </div>
+
+        <div className="min-w-min space-y-3">
           {Array.from({ length: seating.rows }, (_, ri) => (
-            <div key={ri} className="flex items-center gap-2">
+            <div key={ri} className="flex items-center gap-3">
               <span className="w-6 text-center text-[10px] font-black text-ink-400">{ri + 1}</span>
-              {Array.from({ length: seating.cols }, (_, ci) => {
-                const key = seatKey(ri + 1, ci + 1);
-                const occupant = seating.seats[key];
-                const isSel = selected === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => onSeatClick(key)}
-                    className={cn(
-                      "h-11 w-24 truncate rounded-lg border px-2 text-[11px] font-bold transition-all",
-                      isSel
-                        ? "border-brand-600 bg-brand-100 text-brand-900 ring-2 ring-brand-400"
-                        : occupant
-                          ? "border-sand-300 bg-white text-ink-800 hover:border-brand-400"
-                          : "border-dashed border-sand-300 bg-transparent text-ink-300",
-                    )}
-                    title={occupant ? nameOf(occupant) : "مقعد فارغ"}
+              <div className="flex gap-3">
+                {Array.from({ length: seating.cols }, (_, ci) => (
+                  <div
+                    key={ci}
+                    className="flex overflow-hidden rounded-xl border-2 border-sand-300 bg-white shadow-sm"
+                    title={`الطاولة ${ri + 1}-${ci + 1}`}
                   >
-                    {occupant ? nameOf(occupant) : "—"}
-                  </button>
-                );
-              })}
+                    {([1, 2] as const).map((side) => {
+                      const key = seatKey(ri + 1, ci + 1, side);
+                      const occupant = seats[key];
+                      const isSel = selected === key;
+                      return (
+                        <button
+                          key={side}
+                          type="button"
+                          onClick={() => onSeatClick(key)}
+                          className={cn(
+                            "h-12 w-[86px] truncate border-sand-200 px-1.5 text-[11px] font-bold transition-all",
+                            side === 1 ? "border-e" : "border-s",
+                            isSel
+                              ? "bg-brand-100 text-brand-900 ring-2 ring-inset ring-brand-500"
+                              : occupant
+                                ? "bg-white text-ink-800 hover:bg-brand-50"
+                                : "bg-sand-100/60 text-ink-300 hover:bg-sand-100",
+                          )}
+                          title={occupant ? nameOf(occupant) : "مقعد فارغ"}
+                        >
+                          {occupant ? nameOf(occupant) : "—"}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>
-        <p className="mt-2 text-center text-[10px] font-bold text-ink-400">⬆ المنصة ⬆</p>
+        <p className="mt-3 text-center text-[10px] font-bold text-ink-400">الباب ↘</p>
       </div>
 
       {unseated.length > 0 && (
@@ -518,7 +554,7 @@ function SeatingChart({
 const SECTIONS = [
   { id: "reminders", label: "التذكيرات «ذكّرني»", icon: BellRing, desc: "ملاحظات مجدولة على التلاميذ — المستحق يظهر في «يوم الأستاذ»" },
   { id: "attendance", label: "الحضور والغياب", icon: Users, desc: "تسجيل يومي بنقرة: حاضر / غائب / متأخر — مع أرشيف" },
-  { id: "seating", label: "مخطط المقاعد", icon: Armchair, desc: "خريطة جلوس القسم وتبديل الأماكن بنقرتين" },
+  { id: "seating", label: "مخطط المقاعد", icon: Armchair, desc: "طاولات مزدوجة (تلميذان لكل طاولة) — تبديل بنقرتين" },
 ] as const;
 
 export function GradebookTools(props: ToolsProps) {
