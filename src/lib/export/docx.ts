@@ -1,6 +1,9 @@
 import {
   AlignmentType,
   BorderStyle,
+  PageBorderDisplay,
+  PageBorderOffsetFrom,
+  PageBorderZOrder,
   Document,
   HeadingLevel,
   Packer,
@@ -599,36 +602,102 @@ export function currentSchoolYear(now = new Date()): string {
   return `${start}/${start + 1}`;
 }
 
+/** زخرفة فاصلة — خط تطويل ونجمة ثمانية: لمسة مغاربية هادئة بلا صخب */
+function ornament(size = 22): Paragraph {
+  return new Paragraph({
+    bidirectional: true,
+    alignment: AlignmentType.CENTER,
+    spacing: { before: 140, after: 140 },
+    children: [rtlText("ـــــــــــــــ ✦ ـــــــــــــــ", { size, color: BRAND })],
+  });
+}
+
+/** لوحة البيانات الرسمية — عمود تسمية مظلل وعمود قيمة، بحدود فيروزية رفيعة */
+function infoPanel(rows: [string, string][]): Table {
+  const border = { style: BorderStyle.SINGLE, size: 4, color: BRAND };
+  return new Table({
+    visuallyRightToLeft: true,
+    alignment: AlignmentType.CENTER,
+    width: { size: 68, type: WidthType.PERCENTAGE },
+    rows: rows.map(
+      ([label, value]) =>
+        new TableRow({
+          children: [
+            new TableCell({
+              width: { size: 36, type: WidthType.PERCENTAGE },
+              shading: { type: ShadingType.CLEAR, fill: "e6f5f3", color: "auto" },
+              borders: { top: border, bottom: border, start: border, end: border },
+              margins: { top: 90, bottom: 90, left: 120, right: 120 },
+              children: [
+                new Paragraph({
+                  bidirectional: true,
+                  alignment: AlignmentType.CENTER,
+                  children: [rtlText(label, { bold: true, size: 24, color: "134e4a" })],
+                }),
+              ],
+            }),
+            new TableCell({
+              width: { size: 64, type: WidthType.PERCENTAGE },
+              borders: { top: border, bottom: border, start: border, end: border },
+              margins: { top: 90, bottom: 90, left: 120, right: 120 },
+              children: [
+                new Paragraph({
+                  bidirectional: true,
+                  alignment: AlignmentType.CENTER,
+                  children: [rtlText(value || "……………………", { bold: true, size: 26 })],
+                }),
+              ],
+            }),
+          ],
+        }),
+    ),
+  });
+}
+
 export function inspectionFileToDocx(input: InspectionFileInput): Document {
   const children: (Paragraph | Table)[] = [];
 
   /* ── الغلاف الرسمي ── */
+  const frameBorder = { style: BorderStyle.DOUBLE, size: 6, color: BRAND };
   children.push(
+    ornament(22),
     rtl("الجمهورية الجزائرية الديمقراطية الشعبية", {
-      align: AlignmentType.CENTER, bold: true, size: 26,
+      align: AlignmentType.CENTER, bold: true, size: 27,
     }),
     rtl("وزارة التربية الوطنية", { align: AlignmentType.CENTER, size: 24 }),
-    rtl(`متوسطة: ${input.schoolName || "……………………"}`, { align: AlignmentType.CENTER, size: 24 }),
-    new Paragraph({ text: "", spacing: { before: 2000 } }),
+    rtl(`متوسطة: ${input.schoolName || "……………………"}`, {
+      align: AlignmentType.CENTER, bold: true, size: 24,
+    }),
+    new Paragraph({ text: "", spacing: { before: 1500 } }),
+    /* صندوق العنوان — ظل فيروزي فاتح وإطار مزدوج */
     new Paragraph({
       bidirectional: true,
       alignment: AlignmentType.CENTER,
-      children: [rtlText("مذكرة التحضير السنوية", { bold: true, size: 56, color: BRAND })],
+      shading: { type: ShadingType.CLEAR, fill: "f0fdfa", color: "auto" },
+      border: {
+        top: { style: BorderStyle.DOUBLE, size: 6, color: BRAND },
+        bottom: { style: BorderStyle.DOUBLE, size: 6, color: BRAND },
+        left: { style: BorderStyle.SINGLE, size: 4, color: BRAND },
+        right: { style: BorderStyle.SINGLE, size: 4, color: BRAND },
+      },
+      spacing: { before: 120, after: 120 },
+      children: [rtlText("مذكرة التحضير السنوية", { bold: true, size: 58, color: "0f766e" })],
     }),
     new Paragraph({
       bidirectional: true,
       alignment: AlignmentType.CENTER,
-      spacing: { before: 200, after: 600 },
+      spacing: { before: 160, after: 60 },
       children: [rtlText("وثيقة التفتيش التربوي — الاجتماعيات", { bold: true, size: 30, color: AMBER })],
     }),
-    rtl(`المادة: ${input.subject}`, { align: AlignmentType.CENTER, bold: true, size: 28 }),
-    rtl(`المستوى: ${input.level}`, { align: AlignmentType.CENTER, bold: true, size: 28 }),
-    rtl(`الموسم الدراسي: ${input.seasonYear}`, { align: AlignmentType.CENTER, size: 26 }),
-    new Paragraph({ text: "", spacing: { before: 400 } }),
-    rtl(`الأستاذ(ة): ${input.teacherName || "……………………"}`, {
-      align: AlignmentType.CENTER, bold: true, size: 30,
-    }),
-    new Paragraph({ text: "", spacing: { before: 1600 } }),
+    ornament(22),
+    /* لوحة البيانات الرسمية */
+    infoPanel([
+      ["المادة", input.subject],
+      ["المستوى", input.level],
+      ["الموسم الدراسي", input.seasonYear],
+      ["الأستاذ(ة)", input.teacherName],
+    ]),
+    new Paragraph({ text: "", spacing: { before: 1500 } }),
     rtl(
       `تتضمن هذه الوثيقة ${input.lessons.length} مذكرة تحضير بترتيب المخطط السنوي الرسمي، مع فهرس الوضعيات وسجل التقويم.`,
       { align: AlignmentType.CENTER, size: 22, color: "57534e" },
@@ -636,11 +705,13 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
     rtl("أُعدّت بواسطة منصة نبراس التعليمية — راجعها واعتمدها قبل التقديم", {
       align: AlignmentType.CENTER, size: 20, color: "6b7280",
     }),
+    ornament(18),
     pageBreak(),
   );
 
   /* ── الفهرس ── */
   children.push(
+    ornament(20),
     heading("فهرس الوضعيات التعليمية"),
     table(
       [
@@ -675,7 +746,7 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
   });
 
   /* ── سجل التقويم ── */
-  children.push(pageBreak(), heading("سجل التقويم والمعالجة"));
+  children.push(pageBreak(), ornament(20), heading("سجل التقويم والمعالجة"));
   if (input.assessmentLog.length > 0) {
     children.push(
       table(
@@ -703,7 +774,28 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
     footerNote(),
   );
 
+  /* إطار مزدوج يلف كل صفحات الملف — طابع السجل الرسمي المؤلَّف */
   return new Document({
-    sections: [{ properties: { ...pageProps }, children }],
+    sections: [
+      {
+        properties: {
+          page: {
+            margin: { top: 1100, bottom: 1100, left: 1000, right: 1000 },
+            borders: {
+              pageBorders: {
+                display: PageBorderDisplay.ALL_PAGES,
+                offsetFrom: PageBorderOffsetFrom.PAGE,
+                zOrder: PageBorderZOrder.FRONT,
+              },
+              pageBorderTop: frameBorder,
+              pageBorderRight: frameBorder,
+              pageBorderBottom: frameBorder,
+              pageBorderLeft: frameBorder,
+            },
+          },
+        },
+        children,
+      },
+    ],
   });
 }
