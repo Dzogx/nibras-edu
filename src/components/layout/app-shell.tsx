@@ -29,27 +29,54 @@ import { useToast } from "@/components/ui/toast";
 import { siteConfig } from "@/config/site";
 import { OfflineBadge } from "@/components/layout/offline-badge";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { GlobalSearch } from "@/components/layout/global-search";
 import { PwaRegister } from "@/components/layout/pwa-register";
 
-const navItems = [
-  { href: "/today", label: "يوم الأستاذ", icon: LayoutDashboard },
-  { href: "/dashboard", label: "الإحصائيات", icon: TrendingUp },
-  { href: "/generate", label: "إنشاء مورد", icon: Sparkles },
-  { href: "/library", label: "مكتبتي", icon: Library },
-  { href: "/community", label: "مكتبة المشاركة", icon: Globe2 },
-  { href: "/lessons", label: "دروسي", icon: BookOpen },
-  { href: "/reserve", label: "الاحتياطي التربوي", icon: ShieldCheck },
-  { href: "/inspection", label: "ملف التفتيش", icon: ClipboardCheck },
-  { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
-  { href: "/bank", label: "بنك السندات", icon: Database },
-  { href: "/bem", label: "مختبر BEM", icon: GraduationCap },
-  { href: "/schedule", label: "التوزيع السنوي", icon: LayoutDashboard },
-  { href: "/timetable", label: "الجدول الأسبوعي", icon: CalendarDays },
-  { href: "/exam-builder", label: "اختبار الفصل", icon: ClipboardList },
-  { href: "/gradebook", label: "دفتر التنقيط", icon: Users },
-  { href: "/curriculum", label: "المناهج", icon: GraduationCap },
-  { href: "/settings", label: "الإعدادات", icon: Settings },
+/* الأقسام المفهرسة — راحة العين في قائمة طويلة */
+const navSections: { label: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
+  {
+    label: "اليوم",
+    items: [
+      { href: "/today", label: "يوم الأستاذ", icon: LayoutDashboard },
+      { href: "/dashboard", label: "الإحصائيات", icon: TrendingUp },
+    ],
+  },
+  {
+    label: "التحضير والتوليد",
+    items: [
+      { href: "/generate", label: "إنشاء مورد", icon: Sparkles },
+      { href: "/lessons", label: "دروسي", icon: BookOpen },
+      { href: "/reserve", label: "الاحتياطي التربوي", icon: ShieldCheck },
+      { href: "/inspection", label: "ملف التفتيش", icon: ClipboardCheck },
+      { href: "/exam-builder", label: "اختبار الفصل", icon: ClipboardList },
+    ],
+  },
+  {
+    label: "تسيير القسم",
+    items: [
+      { href: "/timetable", label: "الجدول الأسبوعي", icon: CalendarDays },
+      { href: "/schedule", label: "التوزيع السنوي", icon: LayoutDashboard },
+      { href: "/gradebook", label: "دفتر التنقيط", icon: Users },
+    ],
+  },
+  {
+    label: "المكتبة والمراجع",
+    items: [
+      { href: "/library", label: "مكتبتي", icon: Library },
+      { href: "/community", label: "مكتبة المشاركة", icon: Globe2 },
+      { href: "/bank", label: "بنك السندات", icon: Database },
+      { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
+      { href: "/bem", label: "مختبر BEM", icon: GraduationCap },
+      { href: "/curriculum", label: "المناهج", icon: GraduationCap },
+    ],
+  },
+  {
+    label: "الحساب",
+    items: [{ href: "/settings", label: "الإعدادات", icon: Settings }],
+  },
 ];
+
+const navItems = navSections.flatMap((s) => s.items);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -97,26 +124,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <span className="text-[10px] font-bold text-brand-700">{siteConfig.name}</span>
         </span>
       </Link>
-      <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="التنقل الجانبي">
-        {navItems.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
-                active
-                  ? "bg-brand-700 text-white shadow-soft"
-                  : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
-              )}
-            >
-              <item.icon className="size-5 shrink-0" aria-hidden />
-              {item.label}
-            </Link>
-          );
-        })}
+      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="التنقل الجانبي">
+        {navSections.map((section) => (
+          <div key={section.label} className="mb-1.5">
+            <p className="px-3.5 pb-1 pt-3 text-[10px] font-black tracking-wider text-ink-500/70">
+              {section.label}
+            </p>
+            {section.items.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+                    active
+                      ? "bg-brand-700 text-white shadow-soft"
+                      : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
+                  )}
+                >
+                  <item.icon className="size-5 shrink-0" aria-hidden />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
       <div className="border-t border-sand-200 p-3">
         <Link
@@ -183,6 +217,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {user?.fullName ?? "—"}
               </span>
             </div>
+            <GlobalSearch />
             <ThemeToggle />
             <a href="/help" target="_blank" rel="noopener noreferrer" aria-label="دليل الاستخدام" title="دليل الاستخدام"
                className="flex size-10 items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-sand-100 hover:text-brand-700">
