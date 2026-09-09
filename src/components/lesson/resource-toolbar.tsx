@@ -188,7 +188,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
           <a href={`/print/${resource.type}/${resource.id}`} target="_blank" rel="noopener noreferrer">
             <Button variant="outline" size="sm">
               <Printer className="size-3.5" aria-hidden />
-              PDF / طباعة
+              ⬇ حفظ PDF / طباعة
             </Button>
           </a>
           {resource.type === "assessment" ? (
@@ -224,7 +224,64 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
               </a>
             </>
           ) : null}
-          {canDifferentiate ? (
+          {/* ═══ الخطوة التالية — ربط الأدوات ═══ */}
+      {resource.type === "lesson_plan" && isApproved ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-l from-emerald-50 to-teal-50 p-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 text-sm font-black text-emerald-900">
+              ✅ مذكرة معتمدة — الخطوة التالية؟
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-700">
+              أكمل الحلقة: أنشئ تقويمًا لهذه الوضعية ثم صحّح أوراق تلاميذك
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href="/generate?type=assessment" target="_blank" rel="noopener noreferrer">
+              <Button size="sm" variant="default" className="bg-emerald-700 hover:bg-emerald-800">
+                📋 أنشئ تقويمًا
+              </Button>
+            </a>
+            <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
+              <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
+                📝 صحّح أوراقًا
+              </Button>
+            </a>
+            <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
+              <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
+                ▶ شغّل الحصة
+              </Button>
+            </a>
+          </div>
+        </div>
+      ) : null}
+
+      {/* بعد التقويم: اقترح التصحيح */}
+      {resource.type === "assessment" && isApproved ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-violet-300 bg-violet-50 p-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 text-sm font-black text-violet-900">
+              📋 تقويم معتمد — ماذا بعد التوزيع؟
+            </p>
+            <p className="mt-0.5 text-xs text-violet-700">
+              صوّر أوراق التلاميذ وصحّحها بالمعايير الأربعة — ثم سجّل النقاط في دفترك
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
+              <Button size="sm" className="bg-violet-700 hover:bg-violet-800">
+                📝 صحّح بالمعايير
+              </Button>
+            </a>
+            <a href="/gradebook" target="_blank" rel="noopener noreferrer">
+              <Button size="sm" variant="outline" className="border-violet-300 text-violet-800">
+                📊 دفتر التنقيط
+              </Button>
+            </a>
+          </div>
+        </div>
+      ) : null}
+
+      {canDifferentiate ? (
             <>
               <Button
                 variant="outline"

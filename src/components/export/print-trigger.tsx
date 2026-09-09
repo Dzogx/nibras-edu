@@ -10,7 +10,7 @@ export function PrintTrigger({ className, title }: { className?: string; title?:
       <p className="truncate text-sm font-bold text-ink-700">{title}</p>
       <Button onClick={() => window.print()}>
         <Printer className="size-4" aria-hidden />
-        طباعة / حفظ PDF
+        ⬇ حفظ PDF
       </Button>
     </div>
   );

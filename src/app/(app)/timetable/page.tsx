@@ -112,7 +112,7 @@ export default function TimetablePage() {
               onClick={() => window.open("/api/timetable/print", "_blank")}
             >
               <Printer className="size-3.5" aria-hidden />
-              طباعة
+              ⬇ حفظ PDF
             </Button>
           </div>
         </div>

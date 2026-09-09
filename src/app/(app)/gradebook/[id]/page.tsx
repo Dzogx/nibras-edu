@@ -1029,7 +1029,7 @@ export default function GradebookPage() {
                 onClick={() => window.open(`/print/gradebook/${params.id}?month=${monthKey}`, "_blank")}
               >
                 <Printer className="size-3.5" aria-hidden />
-                طباعة استيفائي الشهر
+                ⬇ استيفائي PDF
               </Button>
               <Button variant="secondary" size="sm" onClick={adoptMonthToSemester}>
                 <CalendarCheck className="size-3.5" aria-hidden />
