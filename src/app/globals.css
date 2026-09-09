@@ -385,6 +385,7 @@ html.dark .icon-badge {
 }
 
 
+/* nibras-redeploy-marker: q3-retrigger */
 /* ── طباعة مخطط المقاعد وحده (من داخل صفحة الدفتر) ── */
 @media print {
   body.printing-seating * {
