@@ -529,7 +529,7 @@ function SeatingChart({
                       aria-hidden
                     />
                     <div className="flex">
-                      {([1, 2] as const).map((side, si) => {
+                      {([1, 2] as const).map((side) => {
                         const key = seatKey(ri + 1, ci + 1, side);
                         const occupant = seats[key];
                         const isSel = selected === key;
