@@ -59,9 +59,14 @@ th, td { border: 1px solid #222; padding: 2mm; text-align: center; font-size: 11
 th { background: #f0f0f0; }
 .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 3mm; }
 .sig { margin-top: 12mm; display: flex; justify-content: space-between; font-size: 11pt; font-weight: bold; }
+@media print { .no-print { display: none !important; } }
 </style>
 </head>
 <body>
+<div class="no-print" style="position:sticky;top:0;z-index:9;background:#f0fdfa;border:1.5px solid #0d9488;border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-bottom:4mm">
+  <button id="pbtn" onclick="window.print()" style="background:#0d9488;color:#fff;border:none;border-radius:9px;padding:10px 22px;font-size:12.5pt;font-weight:800;font-family:inherit;cursor:pointer">🖨️ طباعة / حفظ PDF</button>
+  <span style="font-size:9.5pt;color:#0f766e">لم يظهر الحوار تلقائيًا؟ استعمل الزر — أو من قائمة المتصفح ⋮ اختر «طباعة» / «مشاركة ← طباعة»</span>
+</div>
 <div class="hdr">
   <div style="text-align:center;font-size:11pt;font-weight:bold;width:33%">
     الجمهورية الجزائرية الديمقراطية الشعبية<br/>وزارة التربية الوطنية
@@ -89,6 +94,7 @@ th { background: #f0f0f0; }
   <p>توقيع الأستاذ(ة)</p>
   <p>تأشير المدير(ة)</p>
 </div>
+<script>if (typeof window.print !== "function") { var b = document.getElementById("pbtn"); if (b) b.style.display = "none"; }</script>
 </body>
 </html>`;
 

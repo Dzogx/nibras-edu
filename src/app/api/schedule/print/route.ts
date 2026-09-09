@@ -124,10 +124,15 @@ th, td { border: 1px solid #333; padding: 1.6mm; font-size: 9.5pt; text-align: s
 th { background: #f0f0f0; font-weight: 800; }
 .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #111; padding-bottom: 3mm; }
 .sig { margin-top: 10mm; display: flex; justify-content: space-between; font-size: 10.5pt; font-weight: bold; }
+@media print { .no-print { display: none !important; } }
 .note { margin-top: 3mm; font-size: 8.5pt; color: #444; line-height: 1.8; }
 </style>
 </head>
 <body onload="window.print()">
+<div class="no-print" style="position:sticky;top:0;z-index:9;background:#f0fdfa;border:1.5px solid #0d9488;border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-bottom:4mm">
+  <button id="pbtn" onclick="window.print()" style="background:#0d9488;color:#fff;border:none;border-radius:9px;padding:10px 22px;font-size:12.5pt;font-weight:800;font-family:inherit;cursor:pointer">🖨️ طباعة / حفظ PDF</button>
+  <span style="font-size:9.5pt;color:#0f766e">لم يظهر الحوار تلقائيًا؟ استعمل الزر — أو من قائمة المتصفح ⋮ اختر «طباعة» / «مشاركة ← طباعة»</span>
+</div>
 <div class="hdr">
   <div style="text-align:center;font-size:10.5pt;font-weight:bold;width:33%">
     الجمهورية الجزائرية الديمقراطية الشعبية<br/>وزارة التربية الوطنية
@@ -174,6 +179,7 @@ th { background: #f0f0f0; font-weight: 800; }
   <div style="text-align:center;width:40%">توقيع الأستاذ(ة)<div style="margin-top:12mm;border-top:1px solid #444"></div></div>
   <div style="text-align:center;width:40%">تأشير المفتش(ة)<div style="margin-top:12mm;border-top:1px solid #444"></div></div>
 </div>
+<script>if (typeof window.print !== "function") { var b = document.getElementById("pbtn"); if (b) b.style.display = "none"; }</script>
 </body>
 </html>`;
 

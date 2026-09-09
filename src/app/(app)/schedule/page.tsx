@@ -105,7 +105,12 @@ export default function SchedulePage() {
         </div>
         <Button
           variant="outline"
-          onClick={() => window.open(`/api/schedule/print?level=${level}&subject=${subject}`, "_blank")}
+          onClick={() => {
+            /* احتياط حجب النوافذ: نفتح تبويبًا، وإن حُجب ننقل في نفس الصفحة */
+            const url = `/api/schedule/print?level=${level}&subject=${subject}`;
+            const win = window.open(url, "_blank");
+            if (!win) window.location.href = url;
+          }}
         >
           <Printer className="size-4" aria-hidden />
           طباعة / PDF
