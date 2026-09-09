@@ -1060,6 +1060,7 @@ export default function GradebookPage() {
         <GradebookTools
           className={meta.className}
           students={content.students}
+          columns={content.columns}
           reminders={content.reminders ?? []}
           attendance={content.attendance ?? {}}
           seating={content.seating ?? { rows: 4, cols: 5, seats: {} }}
@@ -1080,6 +1081,8 @@ export default function GradebookPage() {
             columns={content.columns}
             months={content.months ?? {}}
             semester={meta.semester}
+            attendance={content.attendance ?? {}}
+            className={meta.className}
             onClose={() => setSelectedStudentId(null)}
           />
         );

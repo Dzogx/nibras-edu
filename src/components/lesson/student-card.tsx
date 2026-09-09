@@ -10,6 +10,7 @@ import {
   X,
   TrendingUp,
   TrendingDown,
+  Share2,
 } from "lucide-react";
 import {
   MARK_KIND_LABELS,
@@ -34,6 +35,10 @@ interface Props {
   months: GradebookContent["months"];
   semester: number;
   onClose: () => void;
+  /** للغيابات في تقرير الولي */
+  attendance?: Record<string, Record<string, string>>;
+  /** اسم القسم */
+  className?: string;
 }
 
 /* ألوان الأداء */
@@ -57,7 +62,7 @@ function studentBadges(student: StudentRow, columns: MarkColumn[], classAvg: num
   return badges;
 }
 
-export function StudentCard({ student, columns, months, semester, onClose }: Props) {
+export function StudentCard({ student, columns, months, semester, onClose, attendance, className }: Props) {
   const cont = continuousScore(student, columns);
   const contAvg = cont !== null ? round2(cont) : null;
 
@@ -77,6 +82,46 @@ export function StudentCard({ student, columns, months, semester, onClose }: Pro
       max: 5,
     };
   });
+
+  /* غيابات وتأخرات — لتقرير الولي */
+  const attendanceRecords = Object.values(attendance ?? {});
+  const absences = attendanceRecords.filter((day) => day[student.id] === "absent").length;
+  const lates = attendanceRecords.filter((day) => day[student.id] === "late").length;
+
+  /** تقرير الولي — نص منسق يُشارك مباشرة عبر واتساب */
+  async function shareParentReport() {
+    const lines = [
+      `📋 تقرير متابعة التلميذ(ة): ${student.name}`,
+      className ? `الفصل: ${className}` : "",
+      "─────────────",
+      `✅ التقويم المستمر: ${contAvg !== null ? `${contAvg}/20` : "لم يُنقّط بعد"}`,
+      ...devoirs.map((d) => `📝 ${d.label}: ${d.value !== null ? `${d.value}/20` : "—"}`),
+      `🗓 الاختبار الفصلي: ${examScore !== null ? `${examScore}/20` : "—"}`,
+      absences > 0 || lates > 0
+        ? `⚠️ الغيابات: ${absences} · التأخرات: ${lates}`
+        : "✨ الحضور: منتظم تمامًا",
+      student.note ? `💬 ملاحظة الأستاذ: ${student.note}` : "",
+      "─────────────",
+      contAvg !== null && contAvg >= 16
+        ? "🌟 أداء ممتاز — نشكر متابعتكم"
+        : contAvg !== null && contAvg < 10
+          ? "🤝 يحتاج متابعة مشتركة منزلًا وقسمًا"
+          : "🙏 نرجو المواصلة في المتابعة والتشجيع",
+      "",
+      "— أستاذ(ة) الاجتماعيات · بواسطة منصة نبراس",
+    ].filter(Boolean);
+    const text = lines.join("\n");
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `تقرير ${student.name}`, text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        alert("✓ نُسخ التقرير — الصقه في محادثة الولي");
+      }
+    } catch {
+      /* أُلغيت المشاركة */
+    }
+  }
 
   /* الاستيفائي الشهري */
   const semesterMonths = SEMESTER_MONTHS[semester] ?? SEMESTER_MONTHS[1]!;
@@ -121,13 +166,25 @@ export function StudentCard({ student, columns, months, semester, onClose }: Pro
               ))}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-ink-400 hover:bg-sand-100"
-          >
-            <X className="size-5" aria-hidden />
-          </button>
+          <div className="flex shrink-0 flex-col gap-1.5">
+            <button
+              type="button"
+              onClick={() => void shareParentReport()}
+              className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
+              title="مشاركة تقرير الولي عبر واتساب أو نسخه"
+            >
+              <Share2 className="size-3.5" aria-hidden />
+              تقرير الولي
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-ink-400 hover:bg-sand-100"
+              aria-label="إغلاق البطاقة"
+            >
+              <X className="size-5" aria-hidden />
+            </button>
+          </div>
         </div>
 
         {/* التقويم المستمر — دائرة كبيرة */}

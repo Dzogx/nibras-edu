@@ -3,9 +3,12 @@
 import * as React from "react";
 import {
   Armchair,
+  BarChart3,
   BellRing,
   Box,
   DoorOpen,
+  LifeBuoy,
+  Trophy,
   CalendarDays,
   Check,
   Plus,
@@ -17,6 +20,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { arrangeByGender, effectiveGender, isMixedDesk } from "@/lib/gender";
+import { strategyDesks, STRATEGY_LABELS, type SeatingStrategy } from "@/lib/seating-strategies";
+import { continuousScore, type MarkColumn } from "@/schemas/gradebook";
 import {
   ATTENDANCE_LABELS,
   type AttendanceStatus,
@@ -41,6 +46,7 @@ export interface GradebookToolsPatch {
 
 interface ToolsProps {
   students: StudentRow[];
+  columns: MarkColumn[];
   reminders: Reminder[];
   attendance: Record<string, Record<string, AttendanceStatus>>;
   seating: Seating;
@@ -363,11 +369,13 @@ function AttendancePanel({
 
 function SeatingChart({
   students,
+  columns,
   seating,
   className: sectionName,
   onChange,
 }: {
   students: StudentRow[];
+  columns: MarkColumn[];
   seating: Seating;
   className?: string;
   onChange: (patch: GradebookToolsPatch) => void;
@@ -375,6 +383,7 @@ function SeatingChart({
   const [selected, setSelected] = React.useState<string | null>(null);
   const [flash, setFlash] = React.useState<Set<string>>(new Set());
   const [view3d, setView3d] = React.useState(true);
+  const [strategy, setStrategy] = React.useState<SeatingStrategy>("ordered");
 
   /* توافق خلفي: مفتاح قديم «r-c» يعامل كمقعد أول في طاولته */
   const seats = React.useMemo(() => {
@@ -439,11 +448,22 @@ function SeatingChart({
   }
 
   /**
-   * التوزيع التلقائي الذكي — يحترم الفصل:
-   * ذكر مع ذكر، أنثى مع أنثى، غير المعروف مع مثله، ولا طاولة مختلطة أبدًا.
+   * التوزيع التلقائي الذكي — وفق الاستراتيجية المختارة،
+   * وكل الاستراتيجيات تحترم الفصل (لا طاولة تجمع ذكرًا بأنثى).
    */
   function autoArrange() {
-    const desks = arrangeByGender(students);
+    const desks =
+      strategy === "ordered"
+        ? arrangeByGender(students)
+        : strategyDesks(
+            strategy,
+            students.map((s) => ({
+              id: s.id,
+              name: s.name,
+              gender: s.gender,
+              score: continuousScore(s, columns),
+            })),
+          );
     const next: Record<string, string> = {};
     let index = 0;
     for (let r = 1; r <= seating.rows && index < desks.length; r++) {
@@ -574,14 +594,29 @@ function SeatingChart({
           <span className="w-6 text-center text-sm font-black text-ink-900">{seating.cols}</span>
           <button type="button" onClick={() => resize(seating.rows, Math.min(8, seating.cols + 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">+</button>
         </div>
+        <select
+          value={strategy}
+          onChange={(e) => setStrategy(e.target.value as SeatingStrategy)}
+          aria-label="استراتيجية التوزيع التربوي"
+          title={STRATEGY_LABELS[strategy].hint}
+          className="rounded-lg border border-sand-300 bg-sand-50 px-2.5 py-1.5 text-xs font-bold text-ink-800"
+        >
+          {(Object.keys(STRATEGY_LABELS) as SeatingStrategy[]).map((k) => (
+            <option key={k} value={k}>{STRATEGY_LABELS[k].label}</option>
+          ))}
+        </select>
         <button
           type="button"
           onClick={autoArrange}
+          title={STRATEGY_LABELS[strategy].hint}
           className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-bold text-white shadow-soft transition-all hover:-translate-y-0.5 hover:bg-brand-800"
         >
           <Shuffle className="size-3.5" aria-hidden />
-          توزيع يحترم الفصل
+          توزيع ذكي
         </button>
+        <span className="hidden max-w-xs truncate text-[10.5px] font-semibold text-ink-400 lg:inline" title={STRATEGY_LABELS[strategy].hint}>
+          {STRATEGY_LABELS[strategy].hint}
+        </span>
         <button
           type="button"
           onClick={() => setView3d((v) => !v)}
@@ -812,10 +847,139 @@ function SeatingChart({
 /* ══════════════ الغلاف: ثلاثة أقسام قابلة للطي ══════════════ */
 
 const SECTIONS = [
+  { id: "snapshot", label: "بطاقة القسم", icon: BarChart3, desc: "توزيع المستويات ولوحة الشرف وقائمة الدعم — من نقاطك الفعلية" },
   { id: "reminders", label: "التذكيرات «ذكّرني»", icon: BellRing, desc: "ملاحظات مجدولة على التلاميذ — المستحق يظهر في «يوم الأستاذ»" },
   { id: "attendance", label: "الحضور والغياب", icon: Users, desc: "تسجيل يومي بنقرة: حاضر / غائب / متأخر — مع أرشيف" },
-  { id: "seating", label: "مخطط المقاعد", icon: Armchair, desc: "طاولات مزدوجة (تلميذان لكل طاولة) — تبديل بنقرتين" },
+  { id: "seating", label: "مخطط المقاعد", icon: Armchair, desc: "طاولات مزدوجة وتوزيع تربوي ذكي يحترم الفصل" },
 ] as const;
+
+/* ══════════════ بطاقة القسم — من النقاط الفعلية ══════════════ */
+
+const LEVEL_BANDS: { label: string; min: number; color: string }[] = [
+  { label: "ممتاز (16-20)", min: 16, color: "bg-emerald-500" },
+  { label: "جيد جدًا (14-16)", min: 14, color: "bg-teal-500" },
+  { label: "جيد (12-14)", min: 12, color: "bg-brand-500" },
+  { label: "متوسط (10-12)", min: 10, color: "bg-amber-400" },
+  { label: "دون المتوسط (8-10)", min: 8, color: "bg-orange-500" },
+  { label: "غير مستوفٍ (<8)", min: 0, color: "bg-red-500" },
+];
+
+function ClassSnapshot({
+  students,
+  columns,
+  attendance,
+}: {
+  students: StudentRow[];
+  columns: MarkColumn[];
+  attendance: Record<string, Record<string, AttendanceStatus>>;
+}) {
+  const scored = students
+    .map((s) => ({ student: s, score: continuousScore(s, columns) }))
+    .filter((x): x is { student: StudentRow; score: number } => x.score !== null)
+    .sort((a, b) => b.score - a.score);
+
+  if (scored.length === 0) {
+    return (
+      <p className="rounded-xl border border-dashed border-sand-300 px-4 py-6 text-center text-sm text-ink-500">
+        أدخل نقاطًا في جدول التنقيط وستظهر بطاقة القسم فورًا: توزيع المستويات ولوحة الشرف وقائمة الدعم 📊
+      </p>
+    );
+  }
+
+  const bands = LEVEL_BANDS.map((band) => ({
+    ...band,
+    count: scored.filter((x) => x.score >= band.min && x.score < (LEVEL_BANDS.find((b) => b.min > band.min)?.min ?? 21)).length,
+  }));
+  const honor = scored.slice(0, 3);
+  const support = scored.filter((x) => x.score < 10).reverse();
+  const maxCount = Math.max(...bands.map((b) => b.count), 1);
+
+  /* غيابات التلاميذ */
+  const absenceCount = (studentId: string) =>
+    Object.values(attendance).filter((day) => day[studentId] === "absent").length;
+  const mostAbsent = students
+    .map((s) => ({ name: s.name, count: absenceCount(s.id) }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+
+  return (
+    <div className="space-y-4">
+      {/* توزيع المستويات */}
+      <div>
+        <p className="mb-2 text-xs font-black text-ink-700">توزيع المستويات ({scored.length} منقوطًا)</p>
+        <div className="space-y-1.5">
+          {bands.map((band) => (
+            <div key={band.label} className="flex items-center gap-2">
+              <span className="w-32 shrink-0 text-[11px] font-bold text-ink-600">{band.label}</span>
+              <div className="h-5 flex-1 overflow-hidden rounded-full bg-sand-100">
+                <div
+                  className={`h-full rounded-full ${band.color} transition-all duration-700`}
+                  style={{ width: `${(band.count / maxCount) * 100}%` }}
+                />
+              </div>
+              <span className="w-8 text-center text-xs font-black text-ink-800">{band.count}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        {/* لوحة الشرف */}
+        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-black text-amber-800">
+            <Trophy className="size-4" aria-hidden />
+            لوحة الشرف
+          </p>
+          {honor.map((x, i) => (
+            <p key={x.student.id} className="flex items-center gap-2 py-0.5 text-sm font-bold text-ink-800">
+              <span className="text-base">{["🥇", "🥈", "🥉"][i]}</span>
+              <span className="min-w-0 flex-1 truncate">{x.student.name}</span>
+              <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-black text-amber-700">{x.score}/20</span>
+            </p>
+          ))}
+        </div>
+
+        {/* قائمة الدعم */}
+        <div className="rounded-xl border border-red-200 bg-red-50/60 p-3">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-black text-red-700">
+            <LifeBuoy className="size-4" aria-hidden />
+            يحتاجون دعمًا ({support.length})
+          </p>
+          {support.length === 0 ? (
+            <p className="py-1 text-xs text-ink-500">لا أحد تحت 10/20 — ما شاء الله ✨</p>
+          ) : (
+            support.slice(0, 6).map((x) => (
+              <p key={x.student.id} className="flex items-center gap-2 py-0.5 text-sm font-bold text-ink-800">
+                <span className="min-w-0 flex-1 truncate">{x.student.name}</span>
+                <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-black text-red-600">{x.score}/20</span>
+              </p>
+            ))
+          )}
+          {support.length > 0 && (
+            <p className="mt-2 text-[10.5px] font-semibold text-red-600/80">
+              💡 أجلسهم أمامًا من مخطط المقاعد باستراتيجية «الدعم أمامًا»
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* الغيابات */}
+      {mostAbsent.length > 0 && (
+        <div className="rounded-xl border border-sand-200 bg-sand-50 p-3">
+          <p className="mb-1.5 text-xs font-black text-ink-700">أكثر الغياب</p>
+          <div className="flex flex-wrap gap-2">
+            {mostAbsent.map((x) => (
+              <span key={x.name} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-ink-700 shadow-sm">
+                {x.name} · <b className="text-red-600">{x.count}</b> غياب
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function GradebookTools(props: ToolsProps & { className?: string }) {
   const [openSection, setOpenSection] = React.useState<string | null>(null);
@@ -829,7 +993,9 @@ export function GradebookTools(props: ToolsProps & { className?: string }) {
             ? props.reminders.filter((r) => r.status === "open").length
             : section.id === "attendance"
               ? Object.keys(props.attendance).length
-              : Object.keys(props.seating.seats).length;
+              : section.id === "seating"
+                ? Object.keys(props.seating.seats).length
+                : 0;
         return (
           <div key={section.id} className="rounded-2xl border border-sand-200 bg-white shadow-sm">
             <button
@@ -858,6 +1024,13 @@ export function GradebookTools(props: ToolsProps & { className?: string }) {
             </button>
             {isOpen && (
               <div className="border-t border-sand-200 p-4">
+                {section.id === "snapshot" && (
+                  <ClassSnapshot
+                    students={props.students}
+                    columns={props.columns}
+                    attendance={props.attendance}
+                  />
+                )}
                 {section.id === "reminders" && (
                   <RemindersPanel
                     students={props.students}
@@ -875,6 +1048,7 @@ export function GradebookTools(props: ToolsProps & { className?: string }) {
                 {section.id === "seating" && (
                   <SeatingChart
                     students={props.students}
+                    columns={props.columns}
                     seating={props.seating}
                     className={props.className}
                     onChange={props.onChange}
