@@ -28,6 +28,7 @@ import { useAuthStore } from "@/stores/auth";
 import { useToast } from "@/components/ui/toast";
 import { siteConfig } from "@/config/site";
 import { OfflineBadge } from "@/components/layout/offline-badge";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { PwaRegister } from "@/components/layout/pwa-register";
 
 const navItems = [
@@ -78,8 +79,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const sidebar = (
     <div className="flex h-full flex-col">
       <Link href="/dashboard" className="flex h-16 items-center gap-2.5 border-b border-sand-200 px-5">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-soft">
-          <GraduationCap className="size-6" aria-hidden />
+        <span className="flex size-10 items-center justify-center rounded-xl bg-brand-700 shadow-soft" aria-hidden>
+          {/* رمز نبراس — النون الشريطية والجوهرة (هوية v1.1) */}
+          <svg viewBox="0 0 32 32" className="size-7" role="img" aria-hidden>
+            <path d="M 8.5 12.5 C 8.5 21.5, 11 26, 15.5 26 C 20 26, 23 21.5, 23 12.5 L 23 28.5"
+                  fill="none" stroke="#f5f2ea" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <polygon points="10.8,7.1 14.2,7.1 15.75,3.0" fill="#b45309"/>
+            <polygon points="14.2,7.1 17.3,7.1 15.75,3.0" fill="#d97706"/>
+            <polygon points="17.3,7.1 20.7,7.1 15.75,3.0" fill="#f59e0b"/>
+            <polygon points="14.2,7.1 17.3,7.1 18.9,9.6 12.6,9.6" fill="#d97706"/>
+            <polygon points="10.8,7.1 14.2,7.1 12.6,9.6" fill="#b45309"/>
+            <polygon points="17.3,7.1 20.7,7.1 18.9,9.6" fill="#f59e0b"/>
+          </svg>
         </span>
         <span className="flex flex-col leading-tight">
           <span className="font-black text-ink-900">{siteConfig.nameAr}</span>
@@ -130,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Sidebar للهاتف */}
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-ink-900/40" onClick={() => setMobileOpen(false)} aria-hidden />
+          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} aria-hidden />
           <aside className="absolute inset-y-0 start-0 w-72 border-e border-sand-200 bg-white shadow-soft">
             <button
               type="button"
@@ -172,6 +183,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {user?.fullName ?? "—"}
               </span>
             </div>
+            <ThemeToggle />
             <a href="/help" target="_blank" rel="noopener noreferrer" aria-label="دليل الاستخدام" title="دليل الاستخدام"
                className="flex size-10 items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-sand-100 hover:text-brand-700">
               <CircleHelp className="size-5" aria-hidden />

@@ -400,7 +400,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
       {/* تأكيد الحذف */}
       {confirmDelete ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-ink-900/40" onClick={() => setConfirmDelete(false)} aria-hidden />
+          <div className="absolute inset-0 bg-black/40" onClick={() => setConfirmDelete(false)} aria-hidden />
           <div className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-soft">
             <h2 className="text-lg font-black text-ink-900">حذف المورد؟</h2>
             <p className="mt-2 text-sm text-ink-500">

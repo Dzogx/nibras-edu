@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo } from "next/font/google";
+import { Cairo, Tajawal } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
@@ -8,9 +8,16 @@ import { I18nProvider } from "@/i18n/i18n-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { Toaster } from "@/components/ui/toast";
 
+/* نظام الخطين v1.1: Cairo للعناوين · Tajawal للنصوص والواجهة */
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
   variable: "--font-cairo",
+  display: "swap",
+});
+const tajawal = Tajawal({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "700"],
+  variable: "--font-tajawal",
   display: "swap",
 });
 
@@ -51,8 +58,15 @@ export default async function RootLayout({
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} className={cairo.variable}>
+    <html lang={locale} dir={dir} className={`${cairo.variable} ${tajawal.variable}`}>
       <body className="min-h-screen font-sans">
+        {/* تفعيل الوضع الداكن قبل أول رسم — بلا وميض */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var t=localStorage.getItem('nibras-theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();",
+          }}
+        />
         <a
           href="#main-content"
           className="skip-link rounded-lg bg-brand-700 px-4 py-2 text-sm font-bold text-white"

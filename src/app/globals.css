@@ -14,16 +14,19 @@
   --color-brand-900: #134e4a;
   --color-brand-950: #042f2e;
 
-  --color-sand-50: #fbfaf7;
-  --color-sand-100: #f5f2ea;
-  --color-sand-200: #e9e4d8;
-  --color-sand-300: #d8cfba;
+  /* sand/ink مرجعية دلالية — تنقلب كاملة في الوضع الداكن */
+  --color-sand-50: var(--nb-bg);
+  --color-sand-100: var(--nb-bg-soft);
+  --color-sand-200: var(--nb-line);
+  --color-sand-300: var(--nb-line-strong);
 
-  --color-ink-500: #6b7280;
-  --color-ink-700: #374151;
-  --color-ink-900: #111827;
+  --color-ink-500: var(--nb-ink-soft);
+  --color-ink-700: var(--nb-ink-mid);
+  --color-ink-900: var(--nb-ink);
 
-  --font-sans: var(--font-cairo), "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
+  /* نظام الخطين: Tajawal للنص والواجهة · Cairo للعناوين */
+  --font-sans: var(--font-tajawal), var(--font-cairo), "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
+  --font-display: var(--font-cairo), var(--font-tajawal), "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
 
   --shadow-soft: 0 1px 3px rgb(17 24 39 / 0.06), 0 8px 24px -12px rgb(17 24 39 / 0.12);
   --radius-xl2: 1.25rem;
@@ -187,4 +190,105 @@ a,
 }
 .table-sticky thead .sticky-name {
   z-index: 40;
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+ * الهوية البصرية v1.1 — توكنات الوضعين (فاتح/داكن)
+ * من نظام التصميم المعتمد: فيروزي نبراس + كهرماني + رملي
+ * ═══════════════════════════════════════════════════════════ */
+
+:root {
+  --nb-bg: #fbfaf7;
+  --nb-bg-soft: #f5f2ea;
+  --nb-line: #e9e4d8;
+  --nb-line-strong: #d8cfba;
+  --nb-ink: #111827;
+  --nb-ink-mid: #374151;
+  --nb-ink-soft: #6b7280;
+  color-scheme: light;
+}
+
+html.dark {
+  --nb-bg: #0b1f1c;
+  --nb-bg-soft: #102a25;
+  --nb-line: #1d403a;
+  --nb-line-strong: #2a544c;
+  --nb-ink: #f5f2ea;
+  --nb-ink-mid: #d6d3d1;
+  --nb-ink-soft: #a8a29e;
+  color-scheme: dark;
+}
+
+/* العناوين بخط Cairo (display) — والنص الجاري Tajawal */
+h1, h2, h3 {
+  font-family: var(--font-display);
+}
+
+/* ── تجاوزات دقيقة للوضع الداكن: الأدوات الملتبسة فقط ──
+ * (sand/ink تنقلب تلقائيًا عبر المتغيرات أعلاه) */
+html.dark .bg-white { background-color: #12302b; }
+html.dark .hover\:bg-white:hover { background-color: #17382f; }
+html.dark .focus\:bg-white:focus { background-color: #17382f; }
+html.dark .bg-brand-50 { background-color: rgb(45 212 191 / 0.10); }
+html.dark .hover\:bg-brand-50:hover { background-color: rgb(45 212 191 / 0.16); }
+html.dark .bg-brand-100 { background-color: rgb(45 212 191 / 0.16); }
+html.dark .bg-amber-50 { background-color: rgb(245 158 11 / 0.12); }
+html.dark .hover\:bg-amber-50:hover { background-color: rgb(245 158 11 / 0.18); }
+html.dark .bg-amber-100 { background-color: rgb(245 158 11 / 0.18); }
+html.dark .bg-red-50 { background-color: rgb(248 113 113 / 0.12); }
+html.dark .bg-teal-50 { background-color: rgb(45 212 191 / 0.10); }
+
+html.dark .text-brand-600 { color: #2dd4bf; }
+html.dark .text-brand-700 { color: #2dd4bf; }
+html.dark .text-brand-800 { color: #5eead4; }
+html.dark .hover\:text-brand-700:hover { color: #5eead4; }
+html.dark .text-red-600 { color: #fca5a5; }
+html.dark .text-red-700 { color: #fca5a5; }
+html.dark .text-amber-600 { color: #fbbf24; }
+html.dark .text-teal-600 { color: #2dd4bf; }
+html.dark .text-teal-700 { color: #2dd4bf; }
+html.dark .text-teal-800 { color: #5eead4; }
+html.dark .text-teal-900 { color: #99f6e4; }
+html.dark .text-amber-800 { color: #fbbf24; }
+html.dark .text-amber-900 { color: #fcd34d; }
+html.dark .text-stone-400 { color: #a8a29e; }
+html.dark .text-stone-500 { color: #b8b3ad; }
+html.dark .text-stone-600 { color: #c8c4bd; }
+
+html.dark .border-brand-200 { border-color: #1d5e56; }
+html.dark .border-amber-200 { border-color: #6b4a12; }
+html.dark .border-teal-200 { border-color: #1d5e56; }
+html.dark .border-teal-300 { border-color: #2a6e64; }
+
+/* الطباعة تعود دائمًا للنمط الفاتح — الورق أبيض */
+@media print {
+  html.dark {
+    --nb-bg: #fbfaf7;
+    --nb-bg-soft: #f5f2ea;
+    --nb-line: #e9e4d8;
+    --nb-line-strong: #d8cfba;
+    --nb-ink: #111827;
+    --nb-ink-mid: #374151;
+    --nb-ink-soft: #6b7280;
+    color-scheme: light;
+  }
+  html.dark .bg-white { background-color: #ffffff; }
+  html.dark .hover\:bg-white:hover { background-color: #ffffff; }
+  html.dark .bg-brand-50, html.dark .hover\:bg-brand-50:hover { background-color: #f0fdfa; }
+  html.dark .bg-amber-50, html.dark .hover\:bg-amber-50:hover { background-color: #fef3c7; }
+  html.dark .bg-red-50 { background-color: #fef2f2; }
+  html.dark .bg-teal-50 { background-color: #f0fdfa; }
+  html.dark .text-brand-600, html.dark .text-brand-700 { color: #0d9488; }
+  html.dark .text-brand-800 { color: #0f766e; }
+  html.dark .hover\:text-brand-700:hover { color: #0d9488; }
+  html.dark .text-red-600 { color: #dc2626; }
+  html.dark .text-red-700 { color: #b91c1c; }
+  html.dark .text-amber-600 { color: #d97706; }
+  html.dark .text-teal-600, html.dark .text-teal-700 { color: #0f766e; }
+  html.dark .text-teal-800 { color: #115e59; }
+  html.dark .text-teal-900 { color: #134e4a; }
+  html.dark .text-amber-800 { color: #92400e; }
+  html.dark .text-amber-900 { color: #78350f; }
+  html.dark .text-stone-400, html.dark .text-stone-500, html.dark .text-stone-600 { color: #57534e; }
 }
