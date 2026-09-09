@@ -19,6 +19,7 @@ export type AITask =
   | "activities"
   | "assessment"
   | "rubric"
+  | "correction"
   | "curriculum_extract";
 
 export interface AIRequest<T> {

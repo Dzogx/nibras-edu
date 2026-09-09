@@ -4,6 +4,7 @@ import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
+  BookOpenCheck,
   ClipboardList,
   FileText,
   GitBranch,
@@ -25,6 +26,7 @@ import { ActivitiesEditor } from "./activities-editor";
 import { AssessmentEditor } from "./assessment-editor";
 import { RubricEditor } from "./rubric-editor";
 import { DemoBanner, ResourceToolbar } from "./resource-toolbar";
+import { SituationCorrector } from "./situation-corrector";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
 import { strategyLabels } from "@/data/strategies";
@@ -107,6 +109,7 @@ export function LessonView({
     { value: "formative", label: "التقويم التكويني", icon: <ClipboardList className="size-4" aria-hidden />, badge: formative ? "" : "!" },
     { value: "exam", label: "الاختبار", icon: <ListChecks className="size-4" aria-hidden />, badge: exam ? "" : "!" },
     { value: "rubric", label: "شبكة التقييم", icon: <Table2 className="size-4" aria-hidden />, badge: rubric ? "" : "!" },
+    { value: "correct", label: "✂️ مصحّح الوضعيات", icon: <BookOpenCheck className="size-4" aria-hidden />, badge: "" },
     ...(support
       ? [{ value: "support", label: `🧡 ${support.type === "assessment" ? "نسخة الدعم" : "دعم الأنشطة"}`, icon: <Heart className="size-4" aria-hidden />, badge: "" }]
       : []),
@@ -228,6 +231,9 @@ export function LessonView({
         ) : null}
         {tab === "exam" ? (
           exam ? <AssessmentEditor resource={exam} /> : <MissingResource type="exam" onGenerate={() => generateMissing("exam")} />
+        ) : null}
+        {tab === "correct" ? (
+          <SituationCorrector lessonId={lesson.id} />
         ) : null}
         {tab === "rubric" ? (
           rubric ? <RubricEditor resource={rubric} /> : <MissingResource type="rubric" onGenerate={() => generateMissing("rubric")} />

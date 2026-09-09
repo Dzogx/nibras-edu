@@ -13,6 +13,7 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { api } from "@/lib/api-client";
+import { PhaseTimer, StudentPicker, ExitTicket } from "./cockpit";
 import type { LessonPlanContent } from "@/schemas/lesson";
 
 /* ============================================================
@@ -87,6 +88,19 @@ export default function PresentPage() {
 
   const slide = slides[slideIndex];
 
+  /* أدوات القمرة */
+  const cockpitPhases = plan?.phases.map((p) => ({ title: p.title, minutes: p.durationMin })) ?? [];
+  const assessmentQuestions = React.useMemo(() => {
+    const r = data?.resources.find((x) => x.type === "assessment");
+    if (!r) return [];
+    try {
+      const content = r.content as { questions?: { text: string }[] };
+      return content.questions?.map((q) => q.text) ?? [];
+    } catch {
+      return [];
+    }
+  }, [data]);
+
   // لوحة المفاتيح
   React.useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -123,6 +137,16 @@ export default function PresentPage() {
 
   return (
     <div dir="rtl" className="flex min-h-screen flex-col bg-white text-gray-900">
+      {/* شريط القمرة — أدوات الأستاذ الحية */}
+      {cockpitPhases.length > 0 && (
+        <div className="mx-auto w-full max-w-6xl px-4 pt-3">
+          <div className="grid gap-3 md:grid-cols-3">
+            <PhaseTimer phases={cockpitPhases} />
+            <StudentPicker students={plan?.keyTerms?.map((t) => t.term) ?? []} />
+            {assessmentQuestions.length > 0 && <ExitTicket questions={assessmentQuestions} />}
+          </div>
+        </div>
+      )}
       {/* شريط التحكم */}
       <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 text-sm">
         <button
