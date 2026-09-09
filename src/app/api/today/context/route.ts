@@ -21,11 +21,11 @@ function levelShort(level: string): string {
   return "";
 }
 
-/** معرف المادة من اسمها */
+/** معرف المادة من اسمها — كل مادة مستقلة */
 function subjectId(subject: string): string {
-  if (/جغراف/.test(subject)) return "sub-geo";
   if (/مدني/.test(subject)) return "sub-civ";
-  return "sub-hist";
+  if (/جغراف/.test(subject)) return "sub-geo";
+  return "sub-hist"; /* تاريخ */
 }
 
 /** استخراج اسم المقطع من اسم الوحدة */
@@ -69,17 +69,19 @@ export async function GET(request: Request) {
       const level = gb?.level ?? "";
       const levelShortId = levelShort(level);
 
-      /* المذكرات في هذا المستوى والمادة */
+      /* المذكرات في هذا المستوى والمادة — كل مادة بحصتها المستقلة */
       const relevantLessons = allLessons.filter((l) => {
         const lessonSubject = l.meta?.subject ?? "";
         const lessonLevel = l.meta?.level ?? "";
-        const isHistGeo = slot.subject.includes("تاريخ") || slot.subject.includes("جغراف");
-        const isCivics = slot.subject.includes("مدني");
-        const subjectMatch = isHistGeo
-          ? /تاريخ|جغراف/.test(lessonSubject)
-          : isCivics
+        /* التاريخ ساعة والجغرافيا ساعة والمدنية ساعة — كل واحدة مستقلة */
+        const subjectMatch =
+          slot.subject.includes("مدني")
             ? /مدني/.test(lessonSubject)
-            : true;
+            : slot.subject.includes("جغراف")
+              ? /جغراف/.test(lessonSubject) && !/مدني/.test(lessonSubject)
+              : slot.subject.includes("تاريخ")
+                ? /تاريخ/.test(lessonSubject) && !/مدني/.test(lessonSubject)
+                : true; /* «التاريخ والجغرافيا» في الجداول القديمة */
         return (
           subjectMatch &&
           (lessonLevel === level ||

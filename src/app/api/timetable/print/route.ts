@@ -35,7 +35,7 @@ export async function GET(request: Request) {
         const [start, end] = time.split("-");
         const cells = DAYS.map((d) => {
           const s = slots.find((x) => x.day === d.id && x.startTime === start);
-          return `<td class="${cell}">${s ? `${s.section}<br/><span style="font-size:8px">${s.subject.includes("مدنية") ? "مدنية" : "تاريخ وجغرافيا"}</span>` : ""}</td>`;
+          return `<td class="${cell}">${s ? `${s.section}<br/><span style="font-size:8px">${s.subject.replace("التربية ", "")}</span>` : ""}</td>`;
         }).join("");
         const breakAfter = BREAKS.find((b) => b.after === time);
         const breakRow = breakAfter

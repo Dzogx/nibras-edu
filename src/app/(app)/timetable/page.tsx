@@ -180,7 +180,7 @@ export default function TimetablePage() {
                                   >
                                     <p className={`text-sm font-black ${color.text}`}>{slot.section}</p>
                                     <p className="text-[10px] font-bold text-ink-500">
-                                      {slot.subject.includes("مدنية") ? "مدنية" : "تاريخ وجغرافيا"}
+                                      {slot.subject.replace("التربية ", "").replace("ال", "")}
                                     </p>
                                   </button>
                                 );

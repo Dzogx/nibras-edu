@@ -13,7 +13,7 @@ export const DAYS = [
   { id: 4, name: "الخميس", short: "خمي" },
 ] as const;
 
-export const TIMETABLE_SUBJECTS = ["التاريخ والجغرافيا", "التربية المدنية"] as const;
+export const TIMETABLE_SUBJECTS = ["التاريخ", "الجغرافيا", "التربية المدنية"] as const;
 
 /** حصة في الجدول */
 export const slotSchema = z.object({
@@ -39,10 +39,15 @@ export type Timetable = z.infer<typeof timetableSchema>;
 
 /** ألوان تلقائية للمواد */
 export const SUBJECT_COLORS: Record<string, { bg: string; border: string; text: string }> = {
-  "التاريخ والجغرافيا": {
+  "التاريخ": {
     bg: "bg-brand-50",
     border: "border-brand-300",
     text: "text-brand-800",
+  },
+  "الجغرافيا": {
+    bg: "bg-blue-50",
+    border: "border-blue-300",
+    text: "text-blue-800",
   },
   "التربية المدنية": {
     bg: "bg-violet-50",
