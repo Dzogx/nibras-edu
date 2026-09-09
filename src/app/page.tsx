@@ -17,6 +17,7 @@ import {
   HeroQuickFilter,
   SubjectExamples,
 } from "@/components/landing/interactive";
+import { TryNowSection } from "@/components/landing/try-now";
 import { siteConfig } from "@/config/site";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -324,6 +325,9 @@ export default async function LandingPage() {
             <path d="M0,26 C260,-6 520,58 760,34 C1000,10 1240,52 1440,22" fill="none" stroke="#F59E0B" strokeWidth="1.5" strokeDasharray="7 6" opacity="0.26" />
           </svg>
         </div>
+
+        {/* ===== جرّب الآن — بلا حساب ===== */}
+        <TryNowSection />
 
         {/* ===== CTA ===== */}
         <section className="relative overflow-hidden py-16">
