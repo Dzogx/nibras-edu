@@ -30,6 +30,7 @@ import { siteConfig } from "@/config/site";
 import { OfflineBadge } from "@/components/layout/offline-badge";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { GlobalSearch } from "@/components/layout/global-search";
+import { BottomNav } from "@/components/layout/bottom-nav";
 import { PwaRegister } from "@/components/layout/pwa-register";
 
 /* الأقسام المفهرسة — راحة العين في قائمة طويلة */
@@ -230,11 +231,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
         </header>
 
-        <main id="main-content" className="mx-auto max-w-6xl p-4 md:p-6 lg:p-8">
+        <main id="main-content" className="mx-auto max-w-6xl p-4 pb-28 md:p-6 md:pb-28 lg:p-8 lg:pb-8">
           {children}
         </main>
       </div>
     </div>
+    {/* الشريط السفلي للهاتف */}
+    <BottomNav onOpenMenu={() => setMobileOpen(true)} />
     <PwaRegister />
     </>
   );
