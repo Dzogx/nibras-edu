@@ -8,7 +8,6 @@ import {
   CalendarCheck,
   CalendarClock,
   Check,
-  FileSpreadsheet,
   ClipboardList,
   Cloud,
   CloudOff,
@@ -21,6 +20,7 @@ import {
   UserPlus,
   Users,
   X,
+  FileSpreadsheet,
 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import { GRADEBOOKS_MIGRATION_SQL } from "@/data/gradebooks-migration";
 import { StudentCard } from "@/components/lesson/student-card";
+import { GradebookTools } from "@/components/gradebook/gradebook-tools";
 import {
   gradebookLevels,
   LEVEL_LABELS,
@@ -134,6 +135,9 @@ export default function GradebookPage() {
     columns: [],
     students: [],
     months: {},
+    reminders: [],
+    attendance: {},
+    seating: { rows: 4, cols: 5, seats: {} },
   });
   const [monthNum, setMonthNum] = React.useState("10");
   const [saveState, setSaveState] = React.useState<SaveState>("idle");
@@ -165,6 +169,10 @@ export default function GradebookPage() {
           columns: d.gradebook.content?.columns ?? [],
           students: d.gradebook.content?.students ?? [],
           months: d.gradebook.content?.months ?? {},
+          /* توافق خلفي: الدفاتر القديمة بلا الحقول الجديدة */
+          reminders: d.gradebook.content?.reminders ?? [],
+          attendance: d.gradebook.content?.attendance ?? {},
+          seating: d.gradebook.content?.seating ?? { rows: 4, cols: 5, seats: {} },
         });
         setMonthNum((SEMESTER_MONTHS[d.gradebook.semester ?? 1] ?? SEMESTER_MONTHS[1]!)![0]!.key);
         setStatus("ready");
@@ -598,6 +606,14 @@ export default function GradebookPage() {
             <Button variant="outline" size="sm" onClick={printSheet}>
               <Printer className="size-3.5" aria-hidden />
               طباعة الدفتر
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.open(`/api/gradebooks/${params.id}/export`, "_blank")}
+            >
+              <FileSpreadsheet className="size-3.5" aria-hidden />
+              Excel
             </Button>
             <button
               type="button"
@@ -1039,6 +1055,20 @@ export default function GradebookPage() {
           ) : null}
         </CardContent>
       </Card>
+      {/* أدوات القسم اليومية: ذكّرني + الحضور + المقاعد */}
+      {content.students.length > 0 ? (
+        <GradebookTools
+          students={content.students}
+          reminders={content.reminders ?? []}
+          attendance={content.attendance ?? {}}
+          seating={content.seating ?? { rows: 4, cols: 5, seats: {} }}
+          onChange={(patch) => {
+            setContent((prev) => ({ ...prev, ...patch }));
+            scheduleSave();
+          }}
+        />
+      ) : null}
+
       {/* بطاقة التلميذ */}
       {selectedStudentId ? (() => {
         const st = content.students.find((x) => x.id === selectedStudentId);

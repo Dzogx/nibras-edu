@@ -198,7 +198,30 @@ export async function GET(request: Request) {
       });
     }
 
-    /* ═══ 5) إحصائيات سريعة ═══ */
+    /* ═══ 5) التذكيرات المستحقة («ذكّرني») ═══ */
+    const todayISO = new Date().toISOString().slice(0, 10);
+    const dueReminders = allGradebooks
+      .flatMap((g) => {
+        const reminders = (g.content as { reminders?: { id: string; studentId: string; note: string; dueDate: string; status: string }[] } | null)
+          ?.reminders ?? [];
+        const students = (g.content as { students?: { id: string; name: string }[] } | null)
+          ?.students ?? [];
+        return reminders
+          .filter((r) => r.status === "open" && r.dueDate <= todayISO)
+          .map((r) => ({
+            gradebookId: g.id,
+            className: g.className,
+            reminderId: r.id,
+            studentName: students.find((s) => s.id === r.studentId)?.name ?? "تلميذ",
+            note: r.note,
+            dueDate: r.dueDate,
+            overdue: r.dueDate < todayISO,
+          }));
+      })
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .slice(0, 15);
+
+    /* ═══ 6) إحصائيات سريعة ═══ */
     return ok({
       today: {
         dayName: todayName ?? "عطلة",
@@ -206,6 +229,7 @@ export async function GET(request: Request) {
         date: new Date().toISOString(),
       },
       sessions,
+      dueReminders,
       suggestions: suggestions.slice(0, 5),
       stats: {
         totalLessons: allLessons.length,

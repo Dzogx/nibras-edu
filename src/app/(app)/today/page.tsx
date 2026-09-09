@@ -18,7 +18,7 @@ import {
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Lightbulb, Share2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Lightbulb, Share2, Users } from "lucide-react";
 import type { DashboardStats } from "@/lib/data/types";
 
 /* ============================================================
@@ -48,6 +48,15 @@ interface TodayContextResponse {
     suggestion: { type: string; title: string; description: string; actionUrl: string };
   }[];
   suggestions: { type: string; title: string; description: string; actionUrl: string }[];
+  dueReminders: {
+    gradebookId: string;
+    className: string;
+    reminderId: string;
+    studentName: string;
+    note: string;
+    dueDate: string;
+    overdue: boolean;
+  }[];
   stats: { totalLessons: number; draftCount: number; completeCount: number; totalGradebooks: number };
 }
 
@@ -87,11 +96,24 @@ export default function TodayPage() {
     queryFn: () => api<StatsResponse>("/api/stats"),
   });
 
-  const { data: context } = useQuery({
+  const { data: context, refetch: refetchContext } = useQuery({
     queryKey: ["today-context"],
     queryFn: () => api<TodayContextResponse>("/api/today/context"),
     refetchInterval: 60_000,
   });
+
+  /* إتمام تذكير من بطاقة «ذكّرني» ثم تحديث السياق فورًا */
+  async function completeReminder(gradebookId: string, reminderId: string) {
+    try {
+      await api(`/api/gradebooks/${gradebookId}/reminders`, {
+        method: "POST",
+        body: JSON.stringify({ action: "toggle", reminderId }),
+      });
+      await refetchContext();
+    } catch {
+      /* فشل صامت — التحديث الدوري (كل دقيقة) يعيد المزامنة */
+    }
+  }
   const { data: lessonsData } = useQuery({
     queryKey: ["lessons"],
     queryFn: () => api<LessonsResponse>("/api/lessons"),
@@ -221,6 +243,45 @@ export default function TodayPage() {
           </div>
         </div>
       ) : null}
+      {/* ═══ تذكيرات مستحقة — «ذكّرني» ═══ */}
+      {context?.dueReminders && context.dueReminders.length > 0 ? (
+        <Card className="border-amber-300">
+          <CardContent className="p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-lg font-black text-ink-900">
+                <BellRing className="size-6 text-amber-600" aria-hidden />
+                تذكيرات مستحقة
+              </h2>
+              <Badge tone="amber">{context.dueReminders.length}</Badge>
+            </div>
+            <div className="space-y-1.5">
+              {context.dueReminders.map((r) => (
+                <div
+                  key={r.reminderId}
+                  className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
+                    r.overdue ? "border-red-200 bg-red-50" : "border-amber-200 bg-amber-50"
+                  }`}
+                >
+                  <span className="min-w-0 flex-1">
+                    <b className="text-ink-900">{r.studentName}</b>
+                    <span className="text-ink-500"> · {r.className} — {r.note}</span>
+                    {r.overdue && <span className="ms-1 text-[11px] font-bold text-red-600">(متأخر)</span>}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void completeReminder(r.gradebookId, r.reminderId)}
+                    className="flex items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-brand-800"
+                  >
+                    <Check className="size-3.5" aria-hidden />
+                    تم
+                  </button>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
       {/* ═══ حصص اليوم — محرك السياق الذكي ═══ */}
       {context?.sessions && context.sessions.length > 0 ? (
         <Card className="border-brand-300">

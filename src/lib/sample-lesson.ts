@@ -155,7 +155,7 @@ export async function seedSampleData(userId: string): Promise<boolean> {
       className: "4/1 (تجريبي)",
       level: "4AM",
       semester: 1,
-      content: { columns, students, months },
+      content: { columns, students, months, reminders: [], attendance: {}, seating: { rows: 4, cols: 5, seats: {} } },
     });
 
     return true;

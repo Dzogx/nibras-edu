@@ -84,11 +84,51 @@ export const monthRecordSchema = z.object({
 });
 export type MonthRecord = z.infer<typeof monthRecordSchema>;
 
+/* --- التذكيرات المجدولة («ذكّرني») --- */
+
+export const reminderSchema = z.object({
+  id: z.string().min(1),
+  studentId: z.string().min(1),
+  note: z.string().min(1).max(300),
+  /** تاريخ الاستحقاق YYYY-MM-DD */
+  dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  status: z.enum(["open", "done"]).default("open"),
+  createdAt: z.string().optional(),
+});
+export type Reminder = z.infer<typeof reminderSchema>;
+
+/* --- سجل الحضور والغياب --- */
+
+export const attendanceStatusSchema = z.enum(["present", "absent", "late"]);
+export type AttendanceStatus = z.infer<typeof attendanceStatusSchema>;
+
+export const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
+  present: "حاضر",
+  absent: "غائب",
+  late: "متأخر",
+};
+
+/* --- مخطط المقاعد --- */
+
+export const seatingSchema = z.object({
+  rows: z.number().int().min(1).max(12).default(4),
+  cols: z.number().int().min(1).max(10).default(5),
+  /** مقعد «r-c» ← معرف التلميذ (غياب المفتاح = مقعد فارغ) */
+  seats: z.record(z.string(), z.string()).default({}),
+});
+export type Seating = z.infer<typeof seatingSchema>;
+
 export const gradebookContentSchema = z.object({
   columns: z.array(markColumnSchema).default([]),
   students: z.array(studentRowSchema).default([]),
   /** الاستيفائي الشهري: monthKey («2026-10») ← سجل الشهر */
   months: z.record(z.string(), monthRecordSchema).default({}),
+  /** التذكيرات المجدولة على التلاميذ */
+  reminders: z.array(reminderSchema).default([]),
+  /** الحضور والغياب: تاريخ YYYY-MM-DD ← {studentId ← حالة} */
+  attendance: z.record(z.string(), z.record(z.string(), attendanceStatusSchema)).default({}),
+  /** مخطط أماكن الجلوس */
+  seating: seatingSchema.default({ rows: 4, cols: 5, seats: {} }),
 });
 export type GradebookContent = z.infer<typeof gradebookContentSchema>;
 
@@ -315,7 +355,16 @@ function splitMark(v: number, ids: string[], cap: number): Record<string, number
  */
 export function normalizeGradebookContent(raw: unknown): GradebookContent {
   const parsed = lenientContentSchema.safeParse(raw ?? {});
-  if (!parsed.success) return { columns: defaultColumns(), students: [], months: {} };
+  if (!parsed.success) {
+    return {
+      columns: defaultColumns(),
+      students: [],
+      months: {},
+      reminders: [],
+      attendance: {},
+      seating: { rows: 4, cols: 5, seats: {} },
+    };
+  }
   const data = parsed.data;
 
   const columns: MarkColumn[] = [];
@@ -410,5 +459,18 @@ export function normalizeGradebookContent(raw: unknown): GradebookContent {
     months[key] = { entries, updatedAt: r.updatedAt };
   }
 
-  return { columns, students, months };
+  /* الحقول الجديدة تمرر كما هي (مع قيم افتراضية للمحتوى القديم) */
+  const raw2 = (raw ?? {}) as {
+    reminders?: Reminder[];
+    attendance?: GradebookContent["attendance"];
+    seating?: Seating;
+  };
+  return {
+    columns,
+    students,
+    months,
+    reminders: Array.isArray(raw2.reminders) ? raw2.reminders : [],
+    attendance: raw2.attendance ?? {},
+    seating: raw2.seating ?? { rows: 4, cols: 5, seats: {} },
+  };
 }

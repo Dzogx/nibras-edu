@@ -55,7 +55,7 @@ export async function POST(request: Request) {
         className: body.className.trim().replace(/\s+/g, " "),
         level: body.level,
         semester: body.semester,
-        content: { columns: defaultColumns(), students: roster, months: {} },
+        content: { columns: defaultColumns(), students: roster, months: {}, reminders: [], attendance: {}, seating: { rows: 4, cols: 5, seats: {} } },
       });
       return ok({ gradebook });
     } catch (error) {

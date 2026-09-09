@@ -455,7 +455,7 @@ export const localRepository: DataRepository = {
         className: input.className,
         level: input.level,
         semester: input.semester,
-        content: input.content ?? { columns: [], students: [], months: {} },
+        content: input.content ?? { columns: [], students: [], months: {}, reminders: [], attendance: {}, seating: { rows: 4, cols: 5, seats: {} } },
         createdAt: now(),
         updatedAt: now(),
       };
