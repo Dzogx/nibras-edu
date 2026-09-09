@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BookOpen,
   CircleHelp,
+  ClipboardCheck,
   Database,
   Globe2,
   ClipboardList,
@@ -37,6 +38,7 @@ const navItems = [
   { href: "/community", label: "مكتبة المشاركة", icon: Globe2 },
   { href: "/lessons", label: "دروسي", icon: BookOpen },
   { href: "/reserve", label: "الاحتياطي التربوي", icon: ShieldCheck },
+  { href: "/inspection", label: "ملف التفتيش", icon: ClipboardCheck },
   { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
   { href: "/bank", label: "بنك السندات", icon: Database },
   { href: "/bem", label: "مختبر BEM", icon: GraduationCap },

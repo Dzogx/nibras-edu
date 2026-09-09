@@ -87,12 +87,13 @@ describe("تصدير ZIP — الاحتياطي التربوي", () => {
     expect(names.some((n) => n.includes("نبراس-الاحتياطي-التربوي"))).toBe(true);
     expect(names.some((n) => n.includes("اقرأني.txt"))).toBe(true);
 
-    /* مجلد المقطع يحوي 8 ملفات DOCX (4 مذكرات + 4 بطاقات) */
+    /* مجلد المقطع يحوي 9 ملفات DOCX (4 مذكرات + 4 بطاقات + التقويم التحصيلي) */
     const segmentFolder = names.find((n) => n.includes(segment))?.split("/")[1] ?? "";
     const docxInSegment = names.filter(
       (n) => n.includes(segmentFolder) && n.endsWith(".docx"),
     );
-    expect(docxInSegment.length).toBe(8);
+    expect(docxInSegment.length).toBe(9);
+    expect(docxInSegment.some((n) => n.includes("تحصيلي"))).toBe(true);
 
     /* كل DOCX توقيع صحيح (PK) */
     for (const name of docxInSegment) {

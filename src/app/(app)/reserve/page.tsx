@@ -49,6 +49,10 @@ export default function ReservePage() {
   const [progress, setProgress] = React.useState("");
   const [zipping, setZipping] = React.useState<string | null>(null);
   const [lastCreated, setLastCreated] = React.useState(0);
+  /** التقويم التحصيلي لكل مقطع (افتراضي: مفعّل) */
+  const [includeExams, setIncludeExams] = React.useState(true);
+  /** صفحات التلاميذ HTML داخل ZIP (افتراضي: معطّل) */
+  const [includeStudentPages, setIncludeStudentPages] = React.useState(false);
 
   const levelName = LEVELS.find((l) => l.id === level)?.name ?? "";
   const subjectName = SUBJECTS.find((s) => s.id === subjectKey)?.name ?? "";
@@ -83,9 +87,16 @@ export default function ReservePage() {
     try {
       const result = await api<ReserveBatchResult>("/api/generate/reserve", {
         method: "POST",
-        body: JSON.stringify({ level, subjectKey, segments: [segment] }),
+        body: JSON.stringify({ level, subjectKey, segments: [segment], includeExams }),
       });
       setLastCreated(result.created.length);
+      if (result.examsAdded.length > 0) {
+        push({
+          tone: "info",
+          title: "أُلحق تقويم تحصيلي",
+          description: "بدرس الإدماج الكلي القائم — راجعه من صفحة الدرس.",
+        });
+      }
       if (result.failed.length > 0) {
         push({
           tone: "warning",
@@ -124,7 +135,7 @@ export default function ReservePage() {
         setProgress(`المقطع ${i + 1} من ${segments.length}: ${segment}…`);
         const result = await api<ReserveBatchResult>("/api/generate/reserve", {
           method: "POST",
-          body: JSON.stringify({ level, subjectKey, segments: [segment] }),
+          body: JSON.stringify({ level, subjectKey, segments: [segment], includeExams }),
         });
         total += result.created.length;
       }
@@ -156,7 +167,7 @@ export default function ReservePage() {
     const key = scope.segments?.[0] ?? (scope.all ? "all" : "year");
     setZipping(key);
     try {
-      const body: Record<string, unknown> = { level, subjectKey };
+      const body: Record<string, unknown> = { level, subjectKey, includeStudentPages };
       if (scope.segments) body.segments = scope.segments;
       if (scope.all) {
         delete body.level;
@@ -330,6 +341,28 @@ export default function ReservePage() {
             </div>
           </div>
 
+          {/* خيارات التجهيز والتصدير */}
+          <div className="flex flex-wrap gap-x-6 gap-y-2 border-y border-sand-200 py-3 text-sm">
+            <label className="flex cursor-pointer items-center gap-2 text-ink-700" title="امتحان المقطع الرسمي يُرفق بدرس الإدماج الكلي (ساعة ونصف / ساعة وفق القواعد الوطنية)">
+              <input
+                type="checkbox"
+                checked={includeExams}
+                onChange={(e) => setIncludeExams(e.target.checked)}
+                className="size-4 accent-teal-700"
+              />
+              التقويم التحصيلي لكل مقطع
+            </label>
+            <label className="flex cursor-pointer items-center gap-2 text-ink-700" title="ملف HTML مستقل لكل وضعية: وضعية المشكلة + اختبار ذاتي مصحح — يُشارك عبر واتساب أو يُطبع">
+              <input
+                type="checkbox"
+                checked={includeStudentPages}
+                onChange={(e) => setIncludeStudentPages(e.target.checked)}
+                className="size-4 accent-teal-700"
+              />
+              صفحات التلاميذ في ZIP
+            </label>
+          </div>
+
           {/* شريط التقدم */}
           <div className="h-2.5 w-full overflow-hidden rounded-full bg-sand-200">
             <div
@@ -398,6 +431,11 @@ export default function ReservePage() {
                       <Badge tone={complete ? "default" : covered > 0 ? "amber" : "sand"}>
                         {complete ? "جاهز ✓" : covered > 0 ? "ناقص" : "غير مجهّز"}
                       </Badge>
+                      {segStatus?.hasExam && (
+                        <Badge tone="blue" title="التقويم التحصيلي للمقطع مولد ومرفق بدرس الإدماج الكلي">
+                          مع تحصيلي ✓
+                        </Badge>
+                      )}
                       {!complete && (
                         <Button
                           size="sm"

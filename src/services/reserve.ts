@@ -18,6 +18,9 @@ import {
   DEMO_NOTE,
 } from "@/lib/ai/demo-engine";
 import { validateLessonPlan } from "@/lib/validation/pedagogical";
+import { assessmentDemo } from "@/lib/ai/demo-engine";
+import { getAssessmentRule } from "@/data/assessment-rules";
+import { assessmentContentSchema } from "@/schemas/assessment";
 import {
   lessonPlanContentSchema,
   type LessonMeta,
@@ -60,6 +63,8 @@ export interface ReserveBatchInput {
   segments?: string[];
   /** توليد بطاقات التعلم النشط (افتراضي: نعم) */
   includeCards?: boolean;
+  /** توليد التقويم التحصيلي لكل مقطع (افتراضي: نعم) — يُرفق بدرس الإدماج الكلي */
+  includeExams?: boolean;
   durationMin?: number;
   learnerCount?: number;
 }
@@ -75,6 +80,8 @@ export interface ReserveCreated {
 export interface ReserveBatchResult {
   created: ReserveCreated[];
   skipped: { title: string; segment: string }[];
+  /** تقويمات تحصيلية أُلحقت بدروس إدماج كلي قائمة سابقًا (ترقية بلا تكرار) */
+  examsAdded: { title: string; segment: string }[];
   failed: { title: string; reason: string }[];
 }
 
@@ -162,6 +169,75 @@ function buildMeta(
 }
 
 /**
+ * الترتيب المستقر: مقاطع بترتيب البرنامج الرسمي، ووضعيات بترتيبها داخل المقطع،
+ * وإدماج كلي في الأخير — مشترك بين تصدير ZIP وملف التفتيش.
+ */
+export function sortLessonsByPlan<
+  T extends { meta?: { unit?: string } | null; title: string; createdAt?: string },
+>(
+  lessons: T[],
+  level?: string,
+  subjectKey?: string,
+): T[] {
+  const plan = level && subjectKey ? SITUATIONS[level]?.[subjectKey] : undefined;
+  const segmentOrder = new Map<string, number>();
+  const titleRank = new Map<string, number>();
+  if (plan) {
+    Object.entries(plan).forEach(([segment, situations], si) => {
+      segmentOrder.set(segment, si);
+      situations.forEach((s, ti) => titleRank.set(`${segment}::${s.title}`, ti));
+    });
+  }
+  return [...lessons].sort((a, b) => {
+    const sa = segmentOrder.get(a.meta?.unit ?? "") ?? 90;
+    const sb = segmentOrder.get(b.meta?.unit ?? "") ?? 90;
+    if (sa !== sb) return sa - sb;
+    const ta = titleRank.get(`${a.meta?.unit}::${a.title}`) ?? 90;
+    const tb = titleRank.get(`${b.meta?.unit}::${b.title}`) ?? 90;
+    if (ta !== tb) return ta - tb;
+    return (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
+  });
+}
+
+/** توليد التقويم التحصيلي للمقطع — وفق القواعد الوطنية (مدة وبنية) */
+async function createSegmentExam(
+  repo: Awaited<ReturnType<typeof getRepository>>,
+  userId: string,
+  lesson: { id: string; meta?: LessonMeta | null },
+  segment: string,
+  subject: string,
+  level: string,
+): Promise<void> {
+  const rule = getAssessmentRule(level, subject);
+  const exam = assessmentDemo({
+    meta: { ...lesson.meta, title: `مقطع ${segment}` } as LessonMeta,
+    options: {
+      kind: "exam",
+      questionCount: 6,
+      totalPoints: 20,
+      durationMin: rule.durationMin,
+      difficulty: "medium",
+      bloom: "understand",
+      types: [],
+    },
+  });
+  exam.title = `التقويم التحصيلي — مقطع «${segment}» (${subject})`;
+  exam.instructions = `${rule.description} — ${exam.instructions}`;
+  const checkedExam = assessmentContentSchema.parse(exam);
+  await repo.createResource(userId, {
+    id: randomUUID(),
+    lessonId: lesson.id,
+    userId,
+    type: "assessment",
+    kind: "exam",
+    title: `التقويم التحصيلي: ${segment}`,
+    content: { ...checkedExam, approval: { status: "draft" } },
+    isFavorite: false,
+    tags: [RESERVE_TAG],
+  });
+}
+
+/**
  * التوليد الدفعي — كل وضعيات المقاطع المطلوبة، مذكرة + بطاقة نشط لكل واحدة.
  * لا يستدعي أي مزود ذكاء اصطناعي: المحرك المحلي + الوضعيات المرجعية فقط.
  * آمن للتكرار: الوضعيات المجهزة سابقًا (بنفس الوسم) تُتخطى.
@@ -198,12 +274,35 @@ export async function generateReserveBatch(
   const durationMin = input.durationMin ?? 55;
   const learnerCount = input.learnerCount ?? 32;
   const includeCards = input.includeCards !== false;
+  const includeExams = input.includeExams !== false;
 
-  const result: ReserveBatchResult = { created: [], skipped: [], failed: [] };
+  const result: ReserveBatchResult = { created: [], skipped: [], examsAdded: [], failed: [] };
 
   for (const item of items) {
     const key = `${item.segment}::${item.title}`;
     if (done.has(key)) {
+      /* ترقية لطيفة: درس الإدماج الكلي القائم بلا تقويم تحصيلي → نضيفه */
+      if (includeExams && item.situationType === "integration") {
+        try {
+          const existingLesson = existing.find(
+            (l) => l.meta?.unit === item.segment && l.title === item.title,
+          );
+          if (existingLesson) {
+            const lessonResources = await repo.listResources(userId, {
+              lessonId: existingLesson.id,
+            });
+            const hasExam = lessonResources.some(
+              (r) => r.type === "assessment" && r.kind === "exam" && r.tags?.includes(RESERVE_TAG),
+            );
+            if (!hasExam) {
+              await createSegmentExam(repo, userId, existingLesson, item.segment, subject, level);
+              result.examsAdded.push({ title: item.title, segment: item.segment });
+            }
+          }
+        } catch {
+          /* الترقية فشلت — لا توقف بقية الدفعة */
+        }
+      }
       result.skipped.push({ title: item.title, segment: item.segment });
       continue;
     }
@@ -278,6 +377,12 @@ export async function generateReserveBatch(
         createdTypes.push("active_card");
       }
 
+      /* التقويم التحصيلي للمقطع — يُرفق بدرس الإدماج الكلي */
+      if (includeExams && item.situationType === "integration") {
+        await createSegmentExam(repo, userId, lesson, item.segment, subject, level);
+        createdTypes.push("assessment");
+      }
+
       await repo.updateLesson(userId, lesson.id, { status: "complete" });
       result.created.push({
         lessonId: lesson.id,
@@ -305,6 +410,8 @@ export interface ReserveSegmentStatus {
   segment: string;
   total: number;
   covered: number;
+  /** يوجد تقويم تحصيلي موسوم احتياطيًا لدرس الإدماج الكلي */
+  hasExam: boolean;
   lessons: { id: string; title: string; integration: boolean }[];
 }
 
@@ -336,13 +443,31 @@ export async function getReserveStatus(
   );
 
   const bySubject = SITUATIONS[level]?.[subjectKey] ?? {};
+
+  /* التقويمات التحصيلية الموسومة احتياطيًا — نداء واحد */
+  const allAssessments = await repo
+    .listResources(userId, { types: ["assessment"] })
+    .catch(() => []);
+  const examLessonIds = new Set(
+    allAssessments
+      .filter(
+        (r) =>
+          r.kind === "exam" &&
+          r.tags?.includes(RESERVE_TAG) &&
+          existing.some((l) => l.id === r.lessonId),
+      )
+      .map((r) => r.lessonId),
+  );
+
   const segments: ReserveSegmentStatus[] = Object.entries(bySubject).map(
     ([segment, situations]) => {
       const segLessons = existing.filter((l) => l.meta?.unit === segment);
+      const integrationLesson = segLessons.find((l) => l.title.includes("إدماج"));
       return {
         segment,
         total: situations.length,
         covered: segLessons.length,
+        hasExam: integrationLesson ? examLessonIds.has(integrationLesson.id) : false,
         lessons: segLessons
           .sort((a, b) => a.title.localeCompare(b.title, "ar"))
           .map((l) => ({ id: l.id, title: l.title, integration: l.title.includes("إدماج") })),

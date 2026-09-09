@@ -3,8 +3,14 @@ import { z } from "zod";
 import { fail, parseBody, BadRequestError } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { listReserveLessons, RESERVE_NOTE, levelName, subjectName } from "@/services/reserve";
-import { SITUATIONS } from "@/data/situations";
+import {
+  listReserveLessons,
+  sortLessonsByPlan,
+  RESERVE_NOTE,
+  levelName,
+  subjectName,
+} from "@/services/reserve";
+import { buildStudentPageHtml } from "@/lib/export/student-page";
 import {
   activeCardToDocx,
   activitiesToDocx,
@@ -33,6 +39,8 @@ const bodySchema = z.object({
   level: z.enum(["1AM", "2AM", "3AM", "4AM"]).optional(),
   subjectKey: z.enum(["sub-hist", "sub-geo", "sub-civ"]).optional(),
   segments: z.array(z.string()).optional(),
+  /** إضافة صفحة التلميذ (HTML مستقلة) لكل وضعية */
+  includeStudentPages: z.boolean().optional(),
 });
 
 /* ============================================================
@@ -95,32 +103,6 @@ async function resourceToDocx(resource: ResourceRecord): Promise<Buffer | null> 
   }
 }
 
-/**
- * ترتيب مستقر: مقاطع بترتيب البرنامج، ووضعيات بترتيبها داخل المقطع،
- * ثم إدماج كلي في الأخير — يُستعمل للترقيم الجميل داخل ZIP.
- */
-function sortLessonsForZip(lessons: LessonRecord[], level?: string, subjectKey?: string): LessonRecord[] {
-  const plan =
-    level && subjectKey ? SITUATIONS[level]?.[subjectKey] : undefined;
-  const segmentOrder = new Map<string, number>();
-  const titleRank = new Map<string, number>();
-  if (plan) {
-    Object.entries(plan).forEach(([segment, situations], si) => {
-      segmentOrder.set(segment, si);
-      situations.forEach((s, ti) => titleRank.set(`${segment}::${s.title}`, ti));
-    });
-  }
-  return [...lessons].sort((a, b) => {
-    const sa = segmentOrder.get(a.meta?.unit ?? "") ?? 90;
-    const sb = segmentOrder.get(b.meta?.unit ?? "") ?? 90;
-    if (sa !== sb) return sa - sb;
-    const ta = titleRank.get(`${a.meta?.unit}::${a.title}`) ?? 90;
-    const tb = titleRank.get(`${b.meta?.unit}::${b.title}`) ?? 90;
-    if (ta !== tb) return ta - tb;
-    return (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
-  });
-}
-
 function readmeText(lessons: LessonRecord[], scope: string): string {
   return [
     "نبراس — الاحتياطي التربوي (صندوق الأمان)",
@@ -170,7 +152,7 @@ export async function POST(request: Request) {
       }
     }
 
-    lessons = sortLessonsForZip(lessons, body.level, body.subjectKey);
+    lessons = sortLessonsByPlan(lessons, body.level, body.subjectKey);
 
     /* كل موارد كل درس — دفعة واحدة */
     const resourcesByLesson = new Map<string, ResourceRecord[]>();
@@ -211,8 +193,39 @@ export async function POST(request: Request) {
           failedFiles.push(`${title} — ${label}`);
           continue;
         }
-        folder.file(`${prefix}-${sanitize(label)}-${title}.docx`, buffer);
+        /* التقويم التحصيلي: اسمٌ صريح بالمقطع بدل عنوان درس الإدماج */
+        const fileTitle =
+          resource.type === "assessment" && resource.kind === "exam"
+            ? `تقويم تحصيلي — ${sanitize(lesson.meta?.unit ?? title)}`
+            : `${sanitize(label)}-${title}`;
+        folder.file(`${prefix}-${fileTitle}.docx`, buffer);
         fileCount++;
+      }
+
+      /* صفحة التلميذ — HTML مستقلة تعمل بلا أنترنت وتُشارك عبر واتساب */
+      if (body.includeStudentPages) {
+        try {
+          const plan = resources.find((r) => r.type === "lesson_plan");
+          const mindMapRes = resources.find((r) => r.type === "mind_map");
+          const assessmentRes = resources.find(
+            (r) => r.type === "assessment" && r.kind !== "exam",
+          );
+          if (plan) {
+            const html = buildStudentPageHtml({
+              meta: lesson.meta,
+              plan: lessonPlanContentSchema.parse(plan.content) as LessonPlanContent,
+              mindMap: (mindMapRes?.content ?? null) as never,
+              assessment: (assessmentRes?.content ?? null) as never,
+            });
+            folder.file(`${prefix}-صفحة-التلميذ-${title}.html`, html);
+            fileCount++;
+          }
+        } catch (error) {
+          logger.warn("reserve-zip: student page failed", {
+            lesson: lesson.id,
+            reason: error instanceof Error ? error.message : String(error),
+          });
+        }
       }
     }
 

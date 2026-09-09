@@ -11,6 +11,7 @@ import {
 import { SITUATIONS } from "@/data/situations";
 import { lessonPlanContentSchema } from "@/schemas/lesson";
 import { activeCardContentSchema } from "@/schemas/active-learning";
+import { assessmentContentSchema } from "@/schemas/assessment";
 
 /* ============================================================
  * الاحتياطي التربوي — التوليد الدفعي المحلي (صندوق الأمان)
@@ -113,9 +114,15 @@ function makeMockRepo(
       resources.push(record);
       return record;
     },
-    listResources: async (userId: string, filters?: { lessonId?: string }) =>
+    listResources: async (
+      userId: string,
+      filters?: { lessonId?: string; types?: string[] },
+    ) =>
       resources.filter(
-        (r) => r.userId === userId && (!filters?.lessonId || r.lessonId === filters.lessonId),
+        (r) =>
+          r.userId === userId &&
+          (!filters?.lessonId || r.lessonId === filters.lessonId) &&
+          (!filters?.types || filters.types.includes(r.type)),
       ),
   };
 }
@@ -214,6 +221,84 @@ describe("الاحتياطي — التوليد الدفعي المحلي", () =
     expect(second.created.length).toBe(0);
     expect(second.skipped.length).toBe(4);
     expect(mocks.repo.lessons.length).toBe(4);
+  });
+
+  it("يولّد التقويم التحصيلي للمقطع ويرفقه بدرس الإدماج الكلي", async () => {
+    const segment = Object.keys(SITUATIONS["4AM"]!["sub-hist"]!)[0]!;
+    const result = await generateReserveBatch("u1", {
+      level: "4AM",
+      subjectKey: "sub-hist",
+      segments: [segment],
+    });
+
+    const exams = mocks.repo.resources.filter(
+      (r) => r.type === "assessment" && r.kind === "exam",
+    );
+    expect(exams.length).toBe(1);
+    expect(exams[0]!.title).toContain("التقويم التحصيلي");
+    expect(exams[0]!.tags).toContain(RESERVE_TAG);
+
+    /* مرفق بدرس الإدماج الكلي */
+    const integrationLesson = mocks.repo.lessons.find((l) => l.title === "إدماج كلي")!;
+    expect(exams[0]!.lessonId).toBe(integrationLesson.id);
+
+    /* المحتوى سليم البنية وفق مخطط التقويم */
+    expect(() => assessmentContentSchema.parse(exams[0]!.content)).not.toThrow();
+
+    /* مذكرة الإدماج الكلي أنشئت ضمن الدفعة */
+    expect(result.created.length).toBe(4);
+  });
+
+  it("الترقية: مقطع قائم بلا تحصيلي يُلحق به التقويم دون تكرار الدروس", async () => {
+    const segment = Object.keys(SITUATIONS["1AM"]!["sub-civ"]!)[0]!;
+    /* مرة أولى بدون تقويم تحصيلي */
+    await generateReserveBatch("u1", {
+      level: "1AM",
+      subjectKey: "sub-civ",
+      segments: [segment],
+      includeExams: false,
+    });
+    expect(
+      mocks.repo.resources.filter((r) => r.type === "assessment").length,
+    ).toBe(0);
+
+    /* مرة ثانية مع التقويم — الدروس تتخطى والتقويم يُلحق */
+    const second = await generateReserveBatch("u1", {
+      level: "1AM",
+      subjectKey: "sub-civ",
+      segments: [segment],
+      includeExams: true,
+    });
+    expect(second.created.length).toBe(0);
+    expect(second.skipped.length).toBe(4);
+    expect(second.examsAdded.length).toBe(1);
+    expect(mocks.repo.lessons.length).toBe(4); // لا تكرار
+    expect(
+      mocks.repo.resources.filter((r) => r.type === "assessment" && r.kind === "exam").length,
+    ).toBe(1);
+
+    /* مرة ثالثة — كل شيء مجهز، لا إضافات */
+    const third = await generateReserveBatch("u1", {
+      level: "1AM",
+      subjectKey: "sub-civ",
+      segments: [segment],
+      includeExams: true,
+    });
+    expect(third.examsAdded.length).toBe(0);
+    expect(mocks.repo.resources.filter((r) => r.type === "assessment").length).toBe(1);
+  });
+
+  it("حالة الاحتياطي ترصد وجود التقويم التحصيلي لكل مقطع", async () => {
+    const segments = Object.keys(SITUATIONS["3AM"]!["sub-geo"]!);
+    await generateReserveBatch("u1", {
+      level: "3AM",
+      subjectKey: "sub-geo",
+      segments: [segments[0]!],
+      includeExams: true,
+    });
+    const status = await getReserveStatus("u1", "3AM", "sub-geo");
+    expect(status.segments[0]!.hasExam).toBe(true);
+    expect(status.segments[1]!.hasExam).toBe(false);
   });
 
   it("احترام خيار إسقاط البطاقات", async () => {

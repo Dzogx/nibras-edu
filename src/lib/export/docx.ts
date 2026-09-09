@@ -178,7 +178,8 @@ function document(children: (Paragraph | Table)[], approvalContent?: unknown) {
 
 /* ---------- مذكرة الدرس ---------- */
 
-export function lessonPlanToDocx(plan: LessonPlanContent): Document {
+/** جسم مذكرة الدرس — قابل للتركيب داخل وثائق أكبر (ملف التفتيش) */
+export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
   const m = plan.meta;
   const children: (Paragraph | Table)[] = [
     rtl("الجمهورية الجزائرية — وزارة التربية الوطنية", { align: AlignmentType.CENTER, bold: true, size: 22 }),
@@ -338,7 +339,13 @@ export function lessonPlanToDocx(plan: LessonPlanContent): Document {
   if (plan.summary) {
     children.push(heading("ملخص الدرس"), rtl(plan.summary));
   }
-  return document(children, plan);
+  return children;
+}
+
+/* ---------- مذكرة الدرس (وثيقة مستقلة) ---------- */
+
+export function lessonPlanToDocx(plan: LessonPlanContent): Document {
+  return document(lessonPlanBody(plan), plan);
 }
 
 /* ---------- بطاقة التعلم النشط ---------- */
@@ -552,3 +559,151 @@ export async function docxToBuffer(doc: Document): Promise<Buffer> {
 }
 
 void PageOrientation;
+
+/* ============================================================
+ * ملف التفتيش — مذكرة التحضير السنوية في وثيقة رسمية واحدة
+ * غلاف + فهرس الوضعيات + المذكرات كاملة + سجل التقويم + التأشير
+ * ============================================================ */
+
+export interface InspectionLessonEntry {
+  plan: LessonPlanContent;
+  approval: "approved" | "draft";
+  preparedAt?: string;
+}
+
+export interface InspectionAssessmentEntry {
+  title: string;
+  kindLabel: string;
+  date?: string;
+}
+
+export interface InspectionFileInput {
+  schoolName: string;
+  teacherName: string;
+  /** الموسم الدراسي مثل 2026/2027 */
+  seasonYear: string;
+  level: string;
+  subject: string;
+  lessons: InspectionLessonEntry[];
+  assessmentLog: InspectionAssessmentEntry[];
+}
+
+function pageBreak(): Paragraph {
+  return new Paragraph({ text: "", pageBreakBefore: true });
+}
+
+/** حساب الموسم الدراسي الجاري (سبتمبر ← ديسمبر = سنة/سنة+1) */
+export function currentSchoolYear(now = new Date()): string {
+  const year = now.getFullYear();
+  const start = now.getMonth() >= 8 ? year : year - 1; // سبتمبر = الشهر 8 (0-indexed)
+  return `${start}/${start + 1}`;
+}
+
+export function inspectionFileToDocx(input: InspectionFileInput): Document {
+  const children: (Paragraph | Table)[] = [];
+
+  /* ── الغلاف الرسمي ── */
+  children.push(
+    rtl("الجمهورية الجزائرية الديمقراطية الشعبية", {
+      align: AlignmentType.CENTER, bold: true, size: 26,
+    }),
+    rtl("وزارة التربية الوطنية", { align: AlignmentType.CENTER, size: 24 }),
+    rtl(`متوسطة: ${input.schoolName || "……………………"}`, { align: AlignmentType.CENTER, size: 24 }),
+    new Paragraph({ text: "", spacing: { before: 2000 } }),
+    new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      children: [rtlText("مذكرة التحضير السنوية", { bold: true, size: 56, color: BRAND })],
+    }),
+    new Paragraph({
+      bidirectional: true,
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 200, after: 600 },
+      children: [rtlText("وثيقة التفتيش التربوي — الاجتماعيات", { bold: true, size: 30, color: AMBER })],
+    }),
+    rtl(`المادة: ${input.subject}`, { align: AlignmentType.CENTER, bold: true, size: 28 }),
+    rtl(`المستوى: ${input.level}`, { align: AlignmentType.CENTER, bold: true, size: 28 }),
+    rtl(`الموسم الدراسي: ${input.seasonYear}`, { align: AlignmentType.CENTER, size: 26 }),
+    new Paragraph({ text: "", spacing: { before: 400 } }),
+    rtl(`الأستاذ(ة): ${input.teacherName || "……………………"}`, {
+      align: AlignmentType.CENTER, bold: true, size: 30,
+    }),
+    new Paragraph({ text: "", spacing: { before: 1600 } }),
+    rtl(
+      `تتضمن هذه الوثيقة ${input.lessons.length} مذكرة تحضير بترتيب المخطط السنوي الرسمي، مع فهرس الوضعيات وسجل التقويم.`,
+      { align: AlignmentType.CENTER, size: 22, color: "57534e" },
+    ),
+    rtl("أُعدّت بواسطة منصة نبراس التعليمية — راجعها واعتمدها قبل التقديم", {
+      align: AlignmentType.CENTER, size: 20, color: "6b7280",
+    }),
+    pageBreak(),
+  );
+
+  /* ── الفهرس ── */
+  children.push(
+    heading("فهرس الوضعيات التعليمية"),
+    table(
+      [
+        ["الرقم", "المقطع", "الوضعية", "الحالة", "تاريخ الإعداد"],
+        ...input.lessons.map((entry, i) => [
+          String(i + 1).padStart(2, "0"),
+          entry.plan.meta.unit || "—",
+          entry.plan.meta.title,
+          entry.approval === "approved" ? "معتمدة" : "مسودة",
+          entry.preparedAt ? new Date(entry.preparedAt).toLocaleDateString("ar-DZ") : "—",
+        ]),
+      ],
+      [8, 24, 34, 14, 20],
+    ),
+    rtl(
+      input.lessons.some((e) => e.approval !== "approved")
+        ? "ملاحظة: الوثائق الموسومة «مسودة» بانتظار اعتمادك — اعتمدها من صفحة الدرس قبل التفتيش."
+        : "كل المذكرات معتمدة تربويًا ✓",
+      { size: 20, color: input.lessons.some((e) => e.approval !== "approved") ? AMBER : "047857" },
+    ),
+  );
+
+  /* ── المذكرات كاملة ── */
+  input.lessons.forEach((entry, i) => {
+    children.push(
+      pageBreak(),
+      rtl(`الوثيقة ${String(i + 1).padStart(2, "0")} — ${entry.plan.meta.unit || ""}`, {
+        size: 20, color: BRAND, bold: true,
+      }),
+      ...lessonPlanBody(entry.plan),
+    );
+  });
+
+  /* ── سجل التقويم ── */
+  children.push(pageBreak(), heading("سجل التقويم والمعالجة"));
+  if (input.assessmentLog.length > 0) {
+    children.push(
+      table(
+        [
+          ["الوثيقة", "النوع", "التاريخ"],
+          ...input.assessmentLog.map((a) => [
+            a.title,
+            a.kindLabel,
+            a.date ? new Date(a.date).toLocaleDateString("ar-DZ") : "—",
+          ]),
+        ],
+        [56, 20, 24],
+      ),
+    );
+  } else {
+    children.push(
+      rtl("لم تُسجَّل وثائق تقويم لهذه المادة بعد — تولّد التقويمات من صفحات الدروس أو من الاحتياطي التربوي.", {
+        size: 22, color: "57534e",
+      }),
+    );
+  }
+  children.push(
+    new Paragraph({ text: "", spacing: { before: 800 } }),
+    signatureTable(),
+    footerNote(),
+  );
+
+  return new Document({
+    sections: [{ properties: { ...pageProps }, children }],
+  });
+}
