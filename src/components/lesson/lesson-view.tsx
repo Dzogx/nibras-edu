@@ -206,7 +206,7 @@ export function LessonView({
 
       {/* شريط أدوات المورد الحالي */}
       {currentResource ? (
-        <ResourceToolbar resource={currentResource} lessonId={lesson.id} />
+        <ResourceToolbar resource={currentResource} lessonId={lesson.id} lessonMeta={lesson.meta} />
       ) : null}
 
       {/* محتوى التبويب */}

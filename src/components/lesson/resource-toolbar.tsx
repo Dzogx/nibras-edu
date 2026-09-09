@@ -27,7 +27,7 @@ import type { ResourceInfo } from "./lesson-view";
  * شريط أدوات المورد: حفظ/تفضيل/تصدير/نسخ/حذف + تاريخ النسخ
  * ============================================================ */
 
-export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo; lessonId: string }) {
+export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: ResourceInfo; lessonId: string; lessonMeta?: { unit?: string; sequence?: string; title?: string } | null }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { push } = useToast();
@@ -153,7 +153,32 @@ export function ResourceToolbar({ resource, lessonId }: { resource: ResourceInfo
           {isApproved ? "إرجاع مسودة" : "اعتماد ✓"}
         </Button>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-soft">
+        {/* شارات المصدر والسياق */}
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-2.5 text-[11px]">
+          <span className="font-black text-teal-800">📚 المصدر:</span>
+          <span className="text-teal-700">المخطط السنوي الرسمي 2022</span>
+          <span className="mx-1 text-teal-400">|</span>
+          <span className="font-black text-teal-800">المقطع:</span>
+          <span className="text-teal-700">{lessonMeta?.unit ?? "—"}</span>
+          <span className="mx-1 text-teal-400">|</span>
+          <span className="font-black text-teal-800">الوضعية:</span>
+          <span className="text-teal-700">{lessonMeta?.sequence ?? lessonMeta?.title ?? "—"}</span>
+          {resource.content && typeof resource.content === "object" && "meta_info" in (resource.content as Record<string, unknown>) ? (
+            <>
+              <span className="mx-1 text-teal-400">|</span>
+              <span className="font-black text-teal-800">المحرك:</span>
+              <span className="text-teal-700">
+                {(resource.content as { meta_info?: { provider?: string; model?: string } }).meta_info?.provider ??
+                  (resource.content as { meta_info?: { provider?: string; model?: string } }).meta_info?.model ??
+                  "نبراس"}
+              </span>
+            </>
+          ) : null}
+          <span className="mx-1 text-teal-400">|</span>
+          <span className="text-teal-500">{new Date(resource.createdAt).toLocaleDateString("ar-DZ")}</span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-soft">
         <div className="flex min-w-0 items-center gap-2">
           <FavoriteButton active={resource.isFavorite} onClick={toggleFavorite} />
           <p className="truncate text-sm font-bold text-ink-900">{resource.title}</p>

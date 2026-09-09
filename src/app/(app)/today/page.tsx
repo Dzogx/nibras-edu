@@ -18,7 +18,7 @@ import {
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Lightbulb } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CalendarClock, CheckCircle2, Lightbulb, Share2, Users } from "lucide-react";
 import type { DashboardStats } from "@/lib/data/types";
 
 /* ============================================================
@@ -352,6 +352,83 @@ export default function TodayPage() {
           </CardContent>
         </Card>
       ) : null}
+
+      {/* ═══ معالج التهيئة — للمعلم الجديد ═══ */}
+      {context?.stats && context.stats.totalLessons === 0 && context.stats.totalGradebooks === 0 ? (
+        <Card className="border-violet-300 bg-gradient-to-l from-violet-50 to-sand-50">
+          <CardContent className="p-5">
+            <h2 className="mb-2 flex items-center gap-2 text-lg font-black text-ink-900">
+              <ClipboardCheck className="size-6 text-violet-700" aria-hidden />
+              أكمل 3 خطوات لتفعيل المساعد الذكي
+            </h2>
+            <p className="mb-4 text-sm text-ink-600">
+              نبراس يقرأ جدولك ودفترك ومذاكرك ليقترح عليك ما تحتاجه كل يوم — أكمل الخطوات:
+            </p>
+            <div className="space-y-2">
+              <Link href="/gradebook" className="flex items-center gap-3 rounded-xl border-2 border-violet-200 bg-white p-3 transition-shadow hover:shadow-soft">
+                <span className="flex size-8 items-center justify-center rounded-full bg-violet-600 text-sm font-black text-white">1</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-black text-ink-900">📥 استورد ملف الرقمنة</p>
+                  <p className="text-xs text-ink-500">كل أقسامك بقوائم تلاميذها — دفعة واحدة</p>
+                </div>
+                <ArrowLeft className="size-4 shrink-0 text-violet-500" aria-hidden />
+              </Link>
+              <Link href="/timetable" className="flex items-center gap-3 rounded-xl border-2 border-violet-200 bg-white p-3 transition-shadow hover:shadow-soft">
+                <span className="flex size-8 items-center justify-center rounded-full bg-violet-600 text-sm font-black text-white">2</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-black text-ink-900">📅 أكمل جدولك الأسبوعي</p>
+                  <p className="text-xs text-ink-500">7 حصص × 5 أيام — لتعرف حصص كل يوم</p>
+                </div>
+                <ArrowLeft className="size-4 shrink-0 text-violet-500" aria-hidden />
+              </Link>
+              <Link href="/generate" className="flex items-center gap-3 rounded-xl border-2 border-violet-200 bg-white p-3 transition-shadow hover:shadow-soft">
+                <span className="flex size-8 items-center justify-center rounded-full bg-violet-600 text-sm font-black text-white">3</span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-black text-ink-900">✨ أنشئ أول مذكرة</p>
+                  <p className="text-xs text-ink-500">اختر الوضعية من المنهاج وولّدها في دقيقة</p>
+                </div>
+                <ArrowLeft className="size-4 shrink-0 text-violet-500" aria-hidden />
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* زر المشاركة مع الزملاء */}
+      <Card className="border-emerald-200 bg-emerald-50/50">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 text-sm font-black text-emerald-900">
+              <Users className="size-4" aria-hidden />
+              زكّ نبراس بين زملائك
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-700">
+              كل زميل يسجل يجد درسًا نموذجيًا ودفترًا تجريبيًا جاهزين للجولة
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <a
+              href="https://wa.me/?text=🌟 نبراس — منصة ذكية لأساتذة الاجتماعيات في الجزائر%0A%0Aتولّد المذكرات والتقويمات واختبارات الفصل في دقائق%0Aاستورد ملف الرقمنة وأنشئ دفتر التنقيط كاملًا%0Aمجاني 100%%0A%0A👉 https://nibras-edu.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800">
+                <Share2 className="size-3.5" aria-hidden />
+                واتساب
+              </Button>
+            </a>
+            <a
+              href="https://www.facebook.com/sharer/sharer.php?u=https://nibras-edu.vercel.app&quote=🌟 نبراس — منصة ذكية لأساتذة الاجتماعيات في الجزائر — مجانية 100%"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-700">
+                فيسبوك
+              </Button>
+            </a>
+          </div>
+        </CardContent>
+      </Card>
 
       {needsBackup ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
