@@ -4,24 +4,21 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  BookOpen,
-  CircleHelp,
-  ClipboardCheck,
-  Database,
-  Globe2,
-  ClipboardList,
-  GraduationCap,
-  LayoutDashboard,
-  Library,
-  Lightbulb,
-  LogOut,
-  Menu,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  Users,
-  TrendingUp,
-  X, CalendarDays } from "lucide-react";
+  NibrasToday,
+  NibrasCreate,
+  NibrasLessons,
+  NibrasGradebook,
+  NibrasTimetable,
+  NibrasInspection,
+  NibrasReserve,
+  NibrasLibrary,
+  NibrasSnapshot,
+  NibrasSettings,
+  NibrasMore,
+  NibrasLogout,
+  NibrasHelp,
+} from "@/components/icons/nibras";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -37,58 +34,58 @@ import { PwaRegister } from "@/components/layout/pwa-register";
 const navSections: {
   label: string;
   collapsed?: boolean;
-  items: { href: string; label: string; icon: typeof LayoutDashboard }[];
+  items: { href: string; label: string; icon: typeof NibrasToday }[];
 }[] = [
   /* ── اليوميات — ما يستعمله الأستاذ كل صباح ── */
   {
     label: "اليوم",
     items: [
-      { href: "/today", label: "يوم الأستاذ", icon: LayoutDashboard },
-      { href: "/generate", label: "إنشاء مورد", icon: Sparkles },
-      { href: "/lessons", label: "دروسي", icon: BookOpen },
+      { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
+      { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
+      { href: "/lessons", label: "دروسي", icon: NibrasLessons },
     ],
   },
   /* ── القسم — التسيير اليومي ── */
   {
     label: "القسم",
     items: [
-      { href: "/gradebook", label: "دفتر التنقيط", icon: Users },
-      { href: "/timetable", label: "الجدول الأسبوعي", icon: CalendarDays },
+      { href: "/gradebook", label: "دفتر التنقيط", icon: NibrasGradebook },
+      { href: "/timetable", label: "الجدول الأسبوعي", icon: NibrasTimetable },
     ],
   },
   /* ── الوثائق الرسمية ── */
   {
     label: "الوثائق الرسمية",
     items: [
-      { href: "/inspection", label: "ملف التفتيش", icon: ClipboardCheck },
-      { href: "/exam-builder", label: "اختبار الفصل", icon: ClipboardList },
-      { href: "/schedule", label: "التوزيع السنوي", icon: LayoutDashboard },
+      { href: "/inspection", label: "ملف التفتيش", icon: NibrasInspection },
+      { href: "/exam-builder", label: "اختبار الفصل", icon: NibrasInspection },
+      { href: "/schedule", label: "التوزيع السنوي", icon: NibrasToday },
     ],
   },
   /* ── الأمان ── */
   {
     label: "الأمان",
-    items: [{ href: "/reserve", label: "الاحتياطي التربوي", icon: ShieldCheck }],
+    items: [{ href: "/reserve", label: "الاحتياطي التربوي", icon: NibrasReserve }],
   },
   /* ── المراجع — مطوية افتراضيًا (تُفتح عند الحاجة) ── */
   {
     label: "المراجع والمكتبة",
     collapsed: true,
     items: [
-      { href: "/library", label: "مكتبتي", icon: Library },
-      { href: "/community", label: "مكتبة المشاركة", icon: Globe2 },
-      { href: "/bank", label: "بنك السندات", icon: Database },
-      { href: "/strategies", label: "استراتيجيات النشط", icon: Lightbulb },
-      { href: "/bem", label: "مختبر BEM", icon: GraduationCap },
-      { href: "/curriculum", label: "المناهج", icon: GraduationCap },
+      { href: "/library", label: "مكتبتي", icon: NibrasLibrary },
+      { href: "/community", label: "مكتبة المشاركة", icon: NibrasLibrary },
+      { href: "/bank", label: "بنك السندات", icon: NibrasLibrary },
+      { href: "/strategies", label: "استراتيجيات النشط", icon: NibrasCreate },
+      { href: "/bem", label: "مختبر BEM", icon: NibrasInspection },
+      { href: "/curriculum", label: "المناهج", icon: NibrasInspection },
     ],
   },
   /* ── الحساب ── */
   {
     label: "الحساب",
     items: [
-      { href: "/dashboard", label: "الإحصائيات", icon: TrendingUp },
-      { href: "/settings", label: "الإعدادات", icon: Settings },
+      { href: "/dashboard", label: "الإحصائيات", icon: NibrasSnapshot },
+      { href: "/settings", label: "الإعدادات", icon: NibrasSettings },
     ],
   },
 ];
@@ -215,7 +212,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           href="/generate"
           className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-brand-700 to-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-soft transition-opacity hover:opacity-90"
         >
-          <Sparkles className="size-4" aria-hidden />
+          <NibrasCreate className="size-4" aria-hidden />
           حزمة تعليمية جديدة
         </Link>
       </div>
@@ -260,7 +257,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="فتح القائمة"
               className="rounded-xl border border-sand-300 bg-white p-2 text-ink-700 hover:bg-sand-100 lg:hidden"
             >
-              <Menu className="size-5" aria-hidden />
+              <NibrasMore className="size-5" aria-hidden />
             </button>
             <p className="hidden text-sm font-bold text-ink-700 md:block">
               {navItems.find((item) => pathname.startsWith(item.href))?.label ?? siteConfig.tagline}
@@ -279,10 +276,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <ThemeToggle />
             <a href="/help" target="_blank" rel="noopener noreferrer" aria-label="دليل الاستخدام" title="دليل الاستخدام"
                className="flex size-10 items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-sand-100 hover:text-brand-700">
-              <CircleHelp className="size-5" aria-hidden />
+              <NibrasHelp className="size-5" aria-hidden />
             </a>
             <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="تسجيل الخروج" title="تسجيل الخروج">
-              <LogOut aria-hidden />
+              <NibrasLogout aria-hidden />
             </Button>
           </div>
         </div>
