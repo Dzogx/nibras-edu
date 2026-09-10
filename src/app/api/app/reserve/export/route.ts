@@ -1,0 +1,113 @@
+import { NextResponse } from "next/server";
+import { fail } from "@/lib/api-helpers";
+import { requireUserFromBearer } from "@/lib/auth/bearer";
+import { RESERVE_TAG } from "@/services/reserve";
+import { lessonPlanContentSchema } from "@/schemas/lesson";
+import type { LessonPlanContent } from "@/schemas/lesson";
+import { logger } from "@/lib/logger";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+/* ============================================================
+ * تصدير الحزمة الاحتياطية لتطبيق الهاتف — GET /api/app/reserve/export
+ * يعيد دروس «الاحتياطي التربوي» المولّدة مسبقًا بصيغة تطبيق نبراس،
+ * ليحفظها الجهاز ويعمل بها دون إنترنت.
+ * المصادقة: Authorization: Bearer <رمز الدخول>
+ * ============================================================ */
+
+/** «السنة الثانية متوسط» → «2AM» (وأي صيغة أخرى تُمرَّر كما هي). */
+function levelShort(level: string): string {
+  const map: Record<string, string> = {
+    "السنة الأولى متوسط": "1AM",
+    "السنة الثانية متوسط": "2AM",
+    "السنة الثالثة متوسط": "3AM",
+    "السنة الرابعة متوسط": "4AM",
+  };
+  return map[level] ?? level;
+}
+
+interface ExportedPhase {
+  name: string;
+  duration: string;
+  description: string;
+}
+
+interface ExportedLesson {
+  id: string;
+  subject: string;
+  level: string;
+  title: string;
+  situation: string;
+  competency: string;
+  phases: ExportedPhase[];
+  assessment: string;
+  generatedAt: string;
+}
+
+function toExportedLesson(
+  lesson: { id: string; title: string; createdAt: string },
+  plan: LessonPlanContent,
+): ExportedLesson {
+  const memo = plan.dailyMemo;
+  const situation =
+    memo?.entrySituation?.trim() ||
+    memo?.partialSituations?.[0]?.trim() ||
+    "بطاقة الوضعية غير مسجلة في هذه المذكرة — راجعها على المنصة.";
+
+  return {
+    id: lesson.id,
+    subject: plan.meta.subject,
+    level: levelShort(plan.meta.level),
+    title: lesson.title,
+    situation,
+    competency: plan.competency.target || "كفاءة غير محددة",
+    phases: plan.phases.map((p) => ({
+      name: p.title,
+      duration: `${p.durationMin} د`,
+      description: [p.teacherRole, p.learnerRole, p.activity]
+        .filter(Boolean)
+        .join(" — "),
+    })),
+    assessment: String(plan.assessment ?? ""),
+    generatedAt: lesson.createdAt,
+  };
+}
+
+export async function GET(request: Request) {
+  try {
+    const { user, repo } = await requireUserFromBearer(request);
+
+    const lessons = (await repo.listLessons(user.id)).filter((l) =>
+      l.tags?.includes(RESERVE_TAG),
+    );
+
+    const exported: ExportedLesson[] = [];
+    for (const lesson of lessons) {
+      try {
+        const resources = await repo.listResources(user.id, {
+          lessonId: lesson.id,
+        });
+        const planResource = resources.find((r) => r.type === "lesson_plan");
+        if (!planResource) continue; // درس بلا مذكرة لا يفيد الجهاز
+        const plan = lessonPlanContentSchema.parse(planResource.content);
+        exported.push(toExportedLesson(lesson, plan));
+      } catch {
+        // مذكرة تالفة أو بنية غير متوقعة — نتخطى الدرس ولا نُفشل التصدير
+        logger.warn("reserve export: skipped lesson", { lessonId: lesson.id });
+      }
+    }
+
+    return NextResponse.json({
+      exportedAt: new Date().toISOString(),
+      count: exported.length,
+      lessons: exported,
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "UnauthorizedError") {
+      return fail("الجلسة منتهية — سجّل الدخول من جديد.", "UNAUTHORIZED", 401);
+    }
+    logger.error("reserve export error", { error: String(error) });
+    return fail("تعذّر تصدير الحزمة الاحتياطية.", "INTERNAL_ERROR", 500);
+  }
+}
