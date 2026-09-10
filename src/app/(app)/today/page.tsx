@@ -598,7 +598,7 @@ export default function TodayPage() {
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* المسودات — أولوية اليوم */}
         <Card className="border-amber-300">
           <CardContent className="p-5">

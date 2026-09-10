@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Database, Download, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { Database, Download, RotateCcw, ShieldCheck, Smartphone, Sparkles } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, Progress } from "@/components/ui/card";
@@ -45,6 +45,60 @@ interface AIPingResult {
  * ============================================================ */
 
 const LAST_BACKUP_KEY = "nibras_last_backup";
+
+/** نسخة الهاتف — تطبيق نبراس (Flutter) يعمل دون إنترنت مع مزامنة الحزمة */
+function PhoneAppCard() {
+  return (
+    <Card>
+      <CardContent className="p-6">
+        <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+          <Smartphone className="size-5 text-brand-700" aria-hidden />
+          نسخة الهاتف — تعمل دون إنترنت
+        </h2>
+        <div className="mt-4 flex flex-col gap-5 sm:flex-row sm:items-center">
+          {/* رمز QR: امسحه من الحاسوب ليفتح التطبيق في هاتفك */}
+          <div className="mx-auto shrink-0 rounded-2xl border border-sand-200 bg-white p-2.5 shadow-soft sm:mx-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/brand/app-qr.png"
+              alt="رمز QR لفتح تطبيق نبراس على الهاتف"
+              width={132}
+              height={132}
+              className="block"
+            />
+          </div>
+          <div className="flex-1 space-y-3">
+            <p className="text-sm leading-relaxed text-ink-500">
+              تطبيق نبراس لهاتفك يفتح من المتصفح مباشرة — دون تثبيت — ويسحب
+              دروس «الاحتياطي التربوي» المولّدة إلى الجهاز، فتعمل بها في القسم
+              حتى لو انقطعت الشبكة. سجّل الدخول بحسابك نفسه واضغط زر المزامنة.
+            </p>
+            <ol className="space-y-1.5 text-sm text-ink-700">
+              <li className="flex gap-2">
+                <span className="font-black text-brand-700">1.</span>
+                امسح الرمز بكاميرا الهاتف (أو افتح الرابط يدويًا)
+              </li>
+              <li className="flex gap-2">
+                <span className="font-black text-brand-700">2.</span>
+                افتح «الحزمة الاحتياطية» ثم زر المزامنة أعلى الشاشة
+              </li>
+              <li className="flex gap-2">
+                <span className="font-black text-brand-700">3.</span>
+                دروسك في جهازك — تعمل بعدها دون أي اتصال
+              </li>
+            </ol>
+            <a href="/app" target="_blank" rel="noopener noreferrer">
+              <Button variant="outline" size="sm">
+                <Smartphone className="size-4" aria-hidden />
+                فتح نسخة الهاتف الآن
+              </Button>
+            </a>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 function BackupCard() {
   const { push } = useToast();
@@ -270,7 +324,7 @@ function AIProvidersCard() {
                           href={p.setupUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-bold text-brand-700 hover:underline"
+                          className="-my-1 inline-block py-1.5 font-bold text-brand-700 hover:underline"
                         >
                           هنا (مجاني)
                         </a>
@@ -374,6 +428,9 @@ export default function SettingsPage() {
 
       {/* مزودو الذكاء الاصطناعي — السلسلة والحالة */}
       <AIProvidersCard />
+
+      {/* نسخة الهاتف — التطبيق يعمل دون إنترنت */}
+      <PhoneAppCard />
 
       {/* البيانات والنسخ الاحتياطي */}
       <BackupCard />

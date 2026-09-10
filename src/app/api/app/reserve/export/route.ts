@@ -82,21 +82,29 @@ export async function GET(request: Request) {
       l.tags?.includes(RESERVE_TAG),
     );
 
-    const exported: ExportedLesson[] = [];
-    for (const lesson of lessons) {
-      try {
-        const resources = await repo.listResources(user.id, {
-          lessonId: lesson.id,
-        });
-        const planResource = resources.find((r) => r.type === "lesson_plan");
-        if (!planResource) continue; // درس بلا مذكرة لا يفيد الجهاز
-        const plan = lessonPlanContentSchema.parse(planResource.content);
-        exported.push(toExportedLesson(lesson, plan));
-      } catch {
-        // مذكرة تالفة أو بنية غير متوقعة — نتخطى الدرس ولا نُفشل التصدير
-        logger.warn("reserve export: skipped lesson", { lessonId: lesson.id });
-      }
-    }
+    // موازاة كاملة: كل الدروس تُسحب معًا لا واحدًا واحدًا —
+    // 12 مذكرة كانت تستغرق 20-40 ثانية متسلسلة، وتصير ثوانٍ معدودة.
+    const exported = (
+      await Promise.all(
+        lessons.map(async (lesson): Promise<ExportedLesson | null> => {
+          try {
+            const resources = await repo.listResources(user.id, {
+              lessonId: lesson.id,
+            });
+            const planResource = resources.find((r) => r.type === "lesson_plan");
+            if (!planResource) return null; // درس بلا مذكرة لا يفيد الجهاز
+            const plan = lessonPlanContentSchema.parse(planResource.content);
+            return toExportedLesson(lesson, plan);
+          } catch {
+            // مذكرة تالفة أو بنية غير متوقعة — نتخطى الدرس ولا نُفشل التصدير
+            logger.warn("reserve export: skipped lesson", {
+              lessonId: lesson.id,
+            });
+            return null;
+          }
+        }),
+      )
+    ).filter((l): l is ExportedLesson => l !== null);
 
     return NextResponse.json({
       exportedAt: new Date().toISOString(),
