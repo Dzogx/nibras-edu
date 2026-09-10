@@ -10,6 +10,7 @@ import { Badge, Card, CardContent, Progress } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import { useAuthStore } from "@/stores/auth";
+import { ProfessionalIdentity } from "@/components/settings/professional-identity";
 import { localeNames, LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import type { DashboardStats } from "@/lib/data/types";
 
@@ -119,7 +120,12 @@ function BackupCard() {
     : null;
 
   return (
-    <Card className="border-emerald-200">
+    <div className="space-y-6">
+      {/* ═══ الهوية المهنية — أول ما يُملأ ═══ */}
+      <ProfessionalIdentity />
+
+      {/* ═══ بقية الإعدادات ═══ */}
+      <Card className="border-emerald-200">
       <CardContent className="space-y-4 p-6">
         <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
           <Database className="size-5 text-emerald-700" aria-hidden />
@@ -164,6 +170,7 @@ function BackupCard() {
         </p>
       </CardContent>
     </Card>
+    </div>
   );
 }
 
