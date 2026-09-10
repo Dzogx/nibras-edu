@@ -233,7 +233,7 @@ export function ProfessionalIdentity() {
               </Label>
               <div className="mt-2 rounded-xl border-2 border-brand-200 bg-brand-50/60 px-4 py-3 text-center">
                 <p className="text-sm font-black text-brand-800">
-                  أستاذ(ة) التربية الاجتماعيات
+                  أستاذ(ة) الاجتماعيات
                 </p>
                 <p className="mt-1 text-xs font-semibold text-brand-600">
                   التاريخ · الجغرافيا · التربية المدنية
