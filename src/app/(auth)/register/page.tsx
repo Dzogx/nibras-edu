@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Sparkles } from "lucide-react";
+import { NibrasLogo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FieldError, Input, Label } from "@/components/ui/form-controls";
@@ -55,10 +55,8 @@ export default function RegisterPage() {
   return (
     <Card className="w-full max-w-md">
       <CardContent className="p-8">
-        <div className="mb-6 flex flex-col items-center gap-2 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
-            <Sparkles className="size-7" aria-hidden />
-          </span>
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <NibrasLogo height={46} />
           <h1 className="text-2xl font-black text-ink-900">إنشاء حساب جديد</h1>
           <p className="text-sm text-ink-500">ابدأ رحلتك في إعداد الحزم التعليمية</p>
         </div>

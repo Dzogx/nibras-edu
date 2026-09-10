@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
+import { NibrasLogo, NibrasLogoStage } from "@/components/brand/logo";
 import {
   FeaturesTabs,
   HeroQuickFilter,
@@ -63,25 +64,8 @@ export default async function LandingPage() {
       {/* ===== Header ===== */}
       <header className="sticky top-0 z-40 border-b border-sand-200 bg-sand-50/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-brand-700 shadow-soft" aria-hidden>
-              <svg viewBox="0 0 32 32" className="size-6" role="img">
-                <path d="M 8.5 12.5 C 8.5 21.5, 11 26, 15.5 26 C 20 26, 23 21.5, 23 12.5 L 23 28.5"
-                      fill="none" stroke="#f5f2ea" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-                <polygon points="10.8,7.1 14.2,7.1 15.75,3.0" fill="#b45309"/>
-                <polygon points="14.2,7.1 17.3,7.1 15.75,3.0" fill="#d97706"/>
-                <polygon points="17.3,7.1 20.7,7.1 15.75,3.0" fill="#f59e0b"/>
-                <polygon points="14.2,7.1 17.3,7.1 18.9,9.6 12.6,9.6" fill="#d97706"/>
-                <polygon points="10.8,7.1 14.2,7.1 12.6,9.6" fill="#b45309"/>
-                <polygon points="17.3,7.1 20.7,7.1 18.9,9.6" fill="#f59e0b"/>
-              </svg>
-            </span>
-            <span className="flex flex-col leading-tight">
-              <span className="text-lg font-black text-ink-900">{siteConfig.nameAr}</span>
-              <span className="text-[10px] font-bold tracking-wide text-brand-700">
-                {siteConfig.name}
-              </span>
-            </span>
+          <Link href="/" className="flex items-center gap-2.5" aria-label="نبراس — الصفحة الرئيسية">
+            <NibrasLogo height={40} />
           </Link>
           <nav className="hidden items-center gap-6 text-sm font-semibold text-ink-700 md:flex" aria-label="التنقل الرئيسي">
             <a href="#how" className="hover:text-brand-700">كيف تعمل؟</a>
@@ -119,6 +103,7 @@ export default async function LandingPage() {
           />
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
             <div className="flex flex-col items-start gap-6">
+              <NibrasLogoStage className="w-full max-w-[330px]" />
               <Badge tone="amber" className="px-3 py-1 text-xs">
                 <Sparkles className="size-3.5" aria-hidden />
                 لأستاذ الاجتماعيات — التعليم المتوسط — الجزائر 🇩🇿

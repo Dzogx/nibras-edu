@@ -24,6 +24,7 @@ import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
 import { useToast } from "@/components/ui/toast";
 import { siteConfig } from "@/config/site";
+import { NibrasLogo } from "@/components/brand/logo";
 import { OfflineBadge } from "@/components/layout/offline-badge";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { GlobalSearch } from "@/components/layout/global-search";
@@ -163,24 +164,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <Link href="/dashboard" className="flex h-16 items-center gap-2.5 border-b border-sand-200 px-5">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-brand-700 shadow-soft" aria-hidden>
-          {/* رمز نبراس — النون الشريطية والجوهرة (هوية v1.1) */}
-          <svg viewBox="0 0 32 32" className="size-7" role="img" aria-hidden>
-            <path d="M 8.5 12.5 C 8.5 21.5, 11 26, 15.5 26 C 20 26, 23 21.5, 23 12.5 L 23 28.5"
-                  fill="none" stroke="#f5f2ea" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-            <polygon points="10.8,7.1 14.2,7.1 15.75,3.0" fill="#b45309"/>
-            <polygon points="14.2,7.1 17.3,7.1 15.75,3.0" fill="#d97706"/>
-            <polygon points="17.3,7.1 20.7,7.1 15.75,3.0" fill="#f59e0b"/>
-            <polygon points="14.2,7.1 17.3,7.1 18.9,9.6 12.6,9.6" fill="#d97706"/>
-            <polygon points="10.8,7.1 14.2,7.1 12.6,9.6" fill="#b45309"/>
-            <polygon points="17.3,7.1 20.7,7.1 18.9,9.6" fill="#f59e0b"/>
-          </svg>
-        </span>
-        <span className="flex flex-col leading-tight">
-          <span className="font-black text-ink-900">{siteConfig.nameAr}</span>
-          <span className="text-[10px] font-bold text-brand-700">{siteConfig.name}</span>
-        </span>
+      <Link href="/dashboard" className="flex h-16 items-center border-b border-sand-200 px-4" aria-label="نبراس — لوحة التحكم">
+        <NibrasLogo height={32} />
       </Link>
       <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="التنقل الجانبي">
         {navSections.map((section) => (
