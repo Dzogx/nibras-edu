@@ -1,28 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Database, Download, RotateCcw, Save, ShieldCheck, Sparkles, User } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Database, Download, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, Progress } from "@/components/ui/card";
-import { Input, Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
-import { useAuthStore } from "@/stores/auth";
 import { ProfessionalIdentity } from "@/components/settings/professional-identity";
-import { localeNames, LOCALE_COOKIE, type Locale } from "@/i18n/config";
 import type { DashboardStats } from "@/lib/data/types";
-
-interface MeResponse {
-  user: {
-    id: string;
-    email: string | null;
-    fullName: string;
-    country: string;
-    language: string;
-  } | null;
-}
 
 interface AIProviderStatusInfo {
   id: string;
@@ -329,45 +315,9 @@ function AIProvidersCard() {
 }
 
 export default function SettingsPage() {
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const { push } = useToast();
-  const { user, init } = useAuthStore();
-  const { data: meData } = useQuery({ queryKey: ["me"], queryFn: () => api<MeResponse>("/api/auth/me") });
   const { data: statsData } = useQuery({ queryKey: ["stats"], queryFn: () => api<{ stats: DashboardStats }>("/api/stats") });
 
-  const [fullName, setFullName] = React.useState("");
-  const [country, setCountry] = React.useState("الجزائر");
-  const [language, setLanguage] = React.useState<Locale>("ar");
-  const [saving, setSaving] = React.useState(false);
-
-  React.useEffect(() => {
-    if (meData?.user) {
-      setFullName(meData.user.fullName);
-      setCountry(meData.user.country || "الجزائر");
-      setLanguage((meData.user.language as Locale) || "ar");
-    }
-  }, [meData]);
-
-  async function saveProfile() {
-    setSaving(true);
-    try {
-      await api("/api/auth/profile", {
-        method: "PATCH",
-        body: JSON.stringify({ fullName, country, language }),
-      });
-      // تحديث كوكي اللغة ليقلب اتجاه الواجهة عند إعادة التحميل
-      document.cookie = `${LOCALE_COOKIE}=${language}; path=/; max-age=${365 * 24 * 3600}`;
-      await init();
-      await queryClient.invalidateQueries();
-      push({ tone: "success", title: "تم حفظ الإعدادات" });
-      router.refresh();
-    } catch {
-      push({ tone: "error", title: "تعذّر حفظ الإعدادات" });
-    } finally {
-      setSaving(false);
-    }
-  }
+        
 
   const usage = statsData?.stats.aiUsage;
 
@@ -375,49 +325,10 @@ export default function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
         <h1 className="text-2xl font-black text-ink-900 md:text-3xl">الإعدادات</h1>
-        <p className="mt-1 text-sm text-ink-500">ملفك الشخصي وتفضيلات اللغة ومتابعة الاستخدام</p>
+        <p className="mt-1 text-sm text-ink-500">هويتك المهنية والنسخ الاحتياطي وحالة الذكاء الاصطناعي</p>
       </div>
 
-      {/* الملف الشخصي */}
-      <Card>
-        <CardContent className="space-y-4 p-6">
-          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
-            <User className="size-5 text-brand-700" aria-hidden />
-            الملف الشخصي
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="fullName">الاسم الكامل</Label>
-              <Input id="fullName" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-            </div>
-            <div>
-              <Label htmlFor="email">البريد الإلكتروني</Label>
-              <Input id="email" dir="ltr" value={user?.email ?? meData?.user?.email ?? ""} disabled />
-            </div>
-            <div>
-              <Label htmlFor="country">الدولة</Label>
-              <Input id="country" value={country} onChange={(e) => setCountry(e.target.value)} />
-            </div>
-            <div>
-              <Label htmlFor="language">لغة الواجهة</Label>
-              <Select id="language" value={language} onChange={(e) => setLanguage(e.target.value as Locale)}>
-                {(["ar", "fr", "en"] as Locale[]).map((l) => (
-                  <option key={l} value={l}>{localeNames[l]}</option>
-                ))}
-              </Select>
-              <p className="mt-1 text-[11px] text-ink-500">
-                الترجمة الكاملة متوفرة للعربية؛ الفرنسية والإنجليزية تغطي الواجهة الأساسية وتكتمل تدريجيًا.
-              </p>
-            </div>
-          </div>
-          <div className="flex justify-end">
-            <Button onClick={saveProfile} loading={saving}>
-              <Save className="size-4" aria-hidden />
-              حفظ الإعدادات
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      
 
       {/* استخدام الذكاء الاصطناعي */}
       <Card>

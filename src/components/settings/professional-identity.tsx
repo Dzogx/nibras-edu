@@ -32,8 +32,6 @@ const WILAYAS = [
   "سوق أهراس", "تيبازة", "ميلة", "عين الدفلة", "النعامة", "عين تموشنت", "غرداية", "غليزان",
 ];
 
-const SUBJECTS = ["التاريخ", "الجغرافيا", "التربية المدنية"];
-
 export function ProfessionalIdentity() {
   const { push } = useToast();
   const router = useRouter();
