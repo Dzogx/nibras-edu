@@ -46,7 +46,7 @@ export function ProfessionalIdentity() {
     schoolName: "",
     wilaya: "",
     directorate: "",
-    subjects: [] as string[],
+    subjects: ["التاريخ", "الجغرافيا", "التربية المدنية"],
     phone: "",
   });
 
@@ -89,20 +89,24 @@ export function ProfessionalIdentity() {
     try {
       /* حفظ الاسم في الملف الشخصي */
       await api("/api/auth/profile", {
-        method: "PUT",
+        method: "PATCH",
         body: JSON.stringify({ fullName: identity.fullName.trim() }),
       });
 
-      /* حفظ المؤسسة في الجدول */
+      /* حفظ المؤسسة في الجدول (فشله لا يوقف الحفظ) */
       if (identity.schoolName.trim()) {
-        const tt = await api<{ timetable: { slots: unknown[]; schoolName: string } }>("/api/timetable");
-        await api("/api/timetable", {
-          method: "PUT",
-          body: JSON.stringify({
-            ...tt.timetable,
-            schoolName: identity.schoolName.trim(),
-          }),
-        });
+        try {
+          const tt = await api<{ timetable: { slots: unknown[]; schoolName: string } }>("/api/timetable");
+          await api("/api/timetable", {
+            method: "PUT",
+            body: JSON.stringify({
+              ...tt.timetable,
+              schoolName: identity.schoolName.trim(),
+            }),
+          });
+        } catch {
+          /* الجدول غير مهيأ بعد — يُحفظ الاسم في الهوية المحلية */
+        }
       }
 
       /* حفظ بقية البيانات في localStorage (بلا هجرة قاعدة) */
@@ -223,38 +227,19 @@ export function ProfessionalIdentity() {
               <p className="mt-1 text-[10px] text-ink-400">تُستنتج تلقائيًا من الولاية</p>
             </div>
 
-            {/* المواد */}
+            {/* المادة — أستاذ الاجتماعيات يدرّس الثلاث (ثابت رسميًا) */}
             <div className="sm:col-span-2">
               <Label>
                 <GraduationCap className="me-1 inline size-4" aria-hidden />
-                المواد المسندة إليك
+                التخصص
               </Label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {SUBJECTS.map((s) => {
-                  const active = identity.subjects.includes(s);
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() =>
-                        set(
-                          "subjects",
-                          active
-                            ? identity.subjects.filter((x) => x !== s)
-                            : [...identity.subjects, s],
-                        )
-                      }
-                      className={`rounded-full border-2 px-4 py-2 text-sm font-bold transition-all ${
-                        active
-                          ? "border-brand-600 bg-brand-700 text-white shadow-soft"
-                          : "border-sand-300 bg-white text-ink-700 hover:border-brand-400"
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  );
-                })}
+              <div className="mt-2 rounded-xl border-2 border-brand-200 bg-brand-50/60 px-4 py-3 text-center">
+                <p className="text-sm font-black text-brand-800">
+                  أستاذ(ة) التربية الاجتماعيات
+                </p>
+                <p className="mt-1 text-xs font-semibold text-brand-600">
+                  التاريخ · الجغرافيا · التربية المدنية
+                </p>
               </div>
             </div>
 
