@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  /* الهوية اللونية: أخضر مزرقّ (تعليمي هادئ) + رملي دافئ */
+  /* ═══ الهوية اللونية الجديدة — دفء الورق وعمق المحيط ═══ */
   --color-brand-50: #f0fdfa;
   --color-brand-100: #ccfbf1;
   --color-brand-200: #99f6e4;
@@ -23,6 +23,12 @@
   --color-ink-500: var(--nb-ink-soft);
   --color-ink-700: var(--nb-ink-mid);
   --color-ink-900: var(--nb-ink);
+
+  /* ظلال دافئة متعددة الطبقات — عمق واقعي */
+  --shadow-warm: 0 1px 2px rgba(120,53,15,.04), 0 4px 8px rgba(120,53,15,.06), 0 12px 28px rgba(120,53,15,.08);
+  --shadow-warm-lg: 0 2px 4px rgba(120,53,15,.06), 0 8px 16px rgba(120,53,15,.1), 0 20px 48px rgba(120,53,15,.12);
+  --shadow-float: 0 4px 12px rgba(13,148,136,.15), 0 12px 32px rgba(13,148,136,.1);
+  --shadow-soft: var(--shadow-warm);
 
   /* نظام الخطين: Tajawal للنص والواجهة · Cairo للعناوين */
   --font-sans: var(--font-tajawal), var(--font-cairo), "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
@@ -199,13 +205,13 @@ a,
  * ═══════════════════════════════════════════════════════════ */
 
 :root {
-  --nb-bg: #fbfaf7;
-  --nb-bg-soft: #f5f2ea;
-  --nb-line: #e9e4d8;
-  --nb-line-strong: #d8cfba;
-  --nb-ink: #111827;
-  --nb-ink-mid: #374151;
-  --nb-ink-soft: #6b7280;
+  --nb-bg: #faf8f3;
+  --nb-bg-soft: #f3efe6;
+  --nb-line: #e5dfd2;
+  --nb-line-strong: #d4cbb8;
+  --nb-ink: #0f172a;
+  --nb-ink-mid: #334155;
+  --nb-ink-soft: #64748b;
   color-scheme: light;
 }
 
@@ -419,4 +425,105 @@ html.dark .icon-badge {
 @media (prefers-reduced-motion: reduce) {
   .room-tilt { transform: none; }
   .seat-land { animation: none; }
+}
+
+
+/* ═══════════════════════════════════════════════════════════
+ * طبقة التصميم الجديد — v2.0 «دفء الورق وعمق المحيط»
+ * كل الأنماط هنا تت cascaded تلقائيًا عبر كل صفحات المنصة
+ * ═══════════════════════════════════════════════════════════ */
+
+/* ── البطاقات — تطفو بدفء ── */
+.card-float {
+  background: #ffffff;
+  border: 1px solid var(--nb-line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-warm);
+  transition: transform .35s cubic-bezier(.22,.8,.26,1), box-shadow .35s;
+}
+.card-float:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-warm-lg);
+}
+
+/* ── الأزرار — نبضة عند التمرير ── */
+.btn-nibras {
+  position: relative;
+  overflow: hidden;
+  transition: transform .25s cubic-bezier(.22,.8,.26,1), box-shadow .25s;
+}
+.btn-nibras:hover {
+  transform: translateY(-1px);
+}
+.btn-nibras:active {
+  transform: translateY(0) scale(.98);
+}
+
+/* ── الشريط الجانبي — أعرض وأدفأ ── */
+.sidebar-nibras {
+  background: linear-gradient(180deg, #ffffff 0%, var(--nb-bg) 100%);
+  border-inline-end: 1px solid var(--nb-line);
+}
+.sidebar-nibras .nav-link {
+  position: relative;
+  transition: all .3s cubic-bezier(.22,.8,.26,1);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 2px 8px;
+}
+.sidebar-nibras .nav-link:hover {
+  background: var(--nb-bg-soft);
+  transform: translateX(-3px);
+}
+.sidebar-nibras .nav-link.active {
+  background: linear-gradient(135deg, var(--color-brand-600), var(--color-brand-700));
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(13,148,136,.25);
+}
+.sidebar-nibras .nav-link.active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -8px;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(to bottom, #fbbf24, #d97706);
+}
+
+/* ── انتقالات الصفحة ── */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.page-enter {
+  animation: page-in .4s cubic-bezier(.22,.8,.26,1);
+}
+
+/* ── نص متدرج للعناوين ── */
+.text-gradient-brand {
+  background: linear-gradient(135deg, var(--color-brand-600), var(--color-brand-800));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-accent {
+  background: linear-gradient(135deg, #d97706, #b45309);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ── شريط تقدم متدرج ── */
+.progress-nibras {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--nb-bg-soft);
+  overflow: hidden;
+}
+.progress-nibras .fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--color-brand-500), #fbbf24);
+  transition: width .7s cubic-bezier(.22,.8,.26,1);
 }
