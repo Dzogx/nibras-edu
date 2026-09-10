@@ -11,10 +11,12 @@ import {
   Info,
   Lightbulb,
   ListChecks,
+  Map,
   Plus,
   Table2,
   Heart,
   Sparkles,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
@@ -27,6 +29,7 @@ import { AssessmentEditor } from "./assessment-editor";
 import { RubricEditor } from "./rubric-editor";
 import { DemoBanner, ResourceToolbar } from "./resource-toolbar";
 import { SituationCorrector } from "./situation-corrector";
+import { TimelinePanel, ChallengePanel } from "./timeline-challenge";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
 import { strategyLabels } from "@/data/strategies";
@@ -110,6 +113,8 @@ export function LessonView({
     { value: "exam", label: "الاختبار", icon: <ListChecks className="size-4" aria-hidden />, badge: exam ? "" : "!" },
     { value: "rubric", label: "شبكة التقييم", icon: <Table2 className="size-4" aria-hidden />, badge: rubric ? "" : "!" },
     { value: "correct", label: "✂️ مصحّح الوضعيات", icon: <BookOpenCheck className="size-4" aria-hidden />, badge: "" },
+    { value: "timeline", label: "🗺️ الخط الزمني", icon: <Map className="size-4" aria-hidden />, badge: "" },
+    { value: "challenge", label: "⚡ وضعية التحدي", icon: <Zap className="size-4" aria-hidden />, badge: "" },
     ...(support
       ? [{ value: "support", label: `🧡 ${support.type === "assessment" ? "نسخة الدعم" : "دعم الأنشطة"}`, icon: <Heart className="size-4" aria-hidden />, badge: "" }]
       : []),
@@ -235,6 +240,15 @@ export function LessonView({
         {tab === "correct" ? (
           <SituationCorrector lessonId={lesson.id} />
         ) : null}
+        {tab === "timeline" ? (
+          <TimelinePanel
+            level={levelShortFromName(lesson.meta.level)}
+            subjectKey={subjectKeyFromName(lesson.meta.subject)}
+          />
+        ) : null}
+        {tab === "challenge" ? (
+          <ChallengePanel lessonId={lesson.id} />
+        ) : null}
         {tab === "rubric" ? (
           rubric ? <RubricEditor resource={rubric} /> : <MissingResource type="rubric" onGenerate={() => generateMissing("rubric")} />
         ) : null}
@@ -288,3 +302,16 @@ function MissingResource({ type, onGenerate }: { type: string; onGenerate: () =>
 }
 
 export { DemoBanner };
+
+function levelShortFromName(name: string): string {
+  if (name.includes("الأولى")) return "1AM";
+  if (name.includes("الثانية")) return "2AM";
+  if (name.includes("الثالثة")) return "3AM";
+  return "4AM";
+}
+
+function subjectKeyFromName(name: string): string {
+  if (name.includes("جغراف")) return "sub-geo";
+  if (name.includes("مدني")) return "sub-civ";
+  return "sub-hist";
+}
