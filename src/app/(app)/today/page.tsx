@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { useAuthStore } from "@/stores/auth";
 import {
   BookOpen,
   CalendarDays,
@@ -91,6 +92,7 @@ const typeIcons: Record<string, string> = {
 };
 
 export default function TodayPage() {
+  const { user } = useAuthStore();
   const { data: statsData } = useQuery({
     queryKey: ["stats"],
     queryFn: () => api<StatsResponse>("/api/stats"),
@@ -188,7 +190,49 @@ export default function TodayPage() {
   const needsBackup = daysSinceBackup === null || daysSinceBackup >= 30;
 
   return (
-    <div className="space-y-6">
+    <div className="page-enter space-y-6">
+      {/* ═══ الترويسة — تحية شخصية بعمق ═══ */}
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-brand-700 via-brand-600 to-teal-500 p-6 text-white shadow-[0_8px_32px_rgba(13,148,136,.3)] md:p-8">
+        <div className="pointer-events-none absolute -top-10 -start-10 size-48 rounded-full bg-amber-400/20 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -bottom-8 -end-8 size-32 rounded-full bg-white/10 blur-2xl" aria-hidden />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold tracking-wide text-brand-100/80">
+              {new Date().toLocaleDateString("ar-DZ", { weekday: "long", day: "numeric", month: "long" })}
+            </p>
+            <h1 className="mt-2 font-['Cairo'] text-2xl font-black leading-tight md:text-3xl">
+              {new Date().getHours() < 12 ? "صباح الخير" : new Date().getHours() < 18 ? "مساء النور" : "مساء الخير"}
+              {user?.fullName ? ` يا ${user.fullName.split(" ")[0]}` : ""} 🌿
+            </h1>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-brand-50/90">
+              {context?.today?.isWeekend
+                ? "يوم راحة — وقت مثالي للتحضير المسبق أو أخذ نسخة احتياطية"
+                : context?.sessions && context.sessions.length > 0
+                  ? `${context.sessions.length} حصص اليوم — ${context.sessions.filter(s => s.hasMemo).length} منها جاهزة بمذكرة`
+                  : "لا حصص مجدولة اليوم — وقت مناسب للتحضير"}
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-2">
+            {stats && (
+              <div className="flex gap-2">
+                <div className="rounded-xl bg-white/10 px-3 py-2 text-center backdrop-blur-sm">
+                  <p className="font-['Cairo'] text-xl font-black">{stats.lessons}</p>
+                  <p className="text-[10px] font-bold text-brand-100/70">درسًا</p>
+                </div>
+                <div className="rounded-xl bg-white/10 px-3 py-2 text-center backdrop-blur-sm">
+                  <p className="font-['Cairo'] text-xl font-black">{stats.recentLessons.length}</p>
+                  <p className="text-[10px] font-bold text-brand-100/70">مكتملًا</p>
+                </div>
+                <div className="rounded-xl bg-white/10 px-3 py-2 text-center backdrop-blur-sm">
+                  <p className="font-['Cairo'] text-xl font-black">{stats.byType["lesson_plan"] ?? 0}</p>
+                  <p className="text-[10px] font-bold text-brand-100/70">أقسامًا</p>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* جولة الترحيب الأولى */}
       {showWelcome ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 print:hidden">
@@ -415,7 +459,7 @@ export default function TodayPage() {
       ) : null}
 
       {/* ═══ معالج التهيئة — للمعلم الجديد ═══ */}
-      {context?.stats && context.stats.totalLessons === 0 && context.stats.totalGradebooks === 0 ? (
+      {context?.stats && context.stats.totalLessons === 0 ? (
         <Card className="border-violet-300 bg-gradient-to-l from-violet-50 to-sand-50">
           <CardContent className="p-5">
             <h2 className="mb-2 flex items-center gap-2 text-lg font-black text-ink-900">
