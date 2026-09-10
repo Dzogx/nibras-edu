@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { fail } from "@/lib/api-helpers";
+import { handleRoute } from "@/lib/api-helpers";
 import { requireUserFromBearer } from "@/lib/auth/bearer";
 import { RESERVE_TAG } from "@/services/reserve";
 import { lessonPlanContentSchema } from "@/schemas/lesson";
@@ -75,7 +75,7 @@ function toExportedLesson(
 }
 
 export async function GET(request: Request) {
-  try {
+  return handleRoute(async () => {
     const { user, repo } = await requireUserFromBearer(request);
 
     const lessons = (await repo.listLessons(user.id)).filter((l) =>
@@ -103,11 +103,5 @@ export async function GET(request: Request) {
       count: exported.length,
       lessons: exported,
     });
-  } catch (error) {
-    if (error instanceof Error && error.name === "UnauthorizedError") {
-      return fail("الجلسة منتهية — سجّل الدخول من جديد.", "UNAUTHORIZED", 401);
-    }
-    logger.error("reserve export error", { error: String(error) });
-    return fail("تعذّر تصدير الحزمة الاحتياطية.", "INTERNAL_ERROR", 500);
-  }
+  });
 }

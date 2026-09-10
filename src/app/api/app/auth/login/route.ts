@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { fail, parseBody } from "@/lib/api-helpers";
+import { fail, handleRoute, parseBody } from "@/lib/api-helpers";
 import { isSupabaseConfigured } from "@/lib/data/supabase/client";
 import { logger } from "@/lib/logger";
 
@@ -28,7 +28,7 @@ interface SupabaseTokenResponse {
 }
 
 export async function POST(request: Request) {
-  try {
+  return handleRoute(async () => {
     if (!isSupabaseConfigured()) {
       return fail("المصادقة غير مهيأة على هذا الخادم.", "AUTH_NOT_CONFIGURED", 503);
     }
@@ -65,11 +65,5 @@ export async function POST(request: Request) {
       email: session.user.email ?? body.email,
       fullName: session.user.user_metadata?.full_name ?? "",
     });
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return fail(error.issues[0]?.message ?? "بيانات غير صالحة", "VALIDATION", 400);
-    }
-    logger.error("app login error", { error: String(error) });
-    return fail("تعذّر تسجيل الدخول — حاول بعد قليل.", "INTERNAL_ERROR", 500);
-  }
+  });
 }
