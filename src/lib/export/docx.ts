@@ -47,7 +47,7 @@ function rtlText(text: string, opts: { bold?: boolean; size?: number; color?: st
 function rtl(text: string, opts: { bold?: boolean; size?: number; color?: string; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; spacing?: number } = {}) {
   return new Paragraph({
     bidirectional: true,
-    alignment: opts.align ?? AlignmentType.RIGHT,
+    alignment: opts.align ?? AlignmentType.START,
     spacing: { after: opts.spacing ?? 120 },
     children: [rtlText(text, opts)],
   });
@@ -56,7 +56,7 @@ function rtl(text: string, opts: { bold?: boolean; size?: number; color?: string
 function heading(text: string) {
   return new Paragraph({
     bidirectional: true,
-    alignment: AlignmentType.RIGHT,
+    alignment: AlignmentType.START,
     heading: HeadingLevel.HEADING_2,
     spacing: { before: 240, after: 120 },
     children: [rtlText(text, { bold: true, size: 30, color: BRAND })],
@@ -66,7 +66,7 @@ function heading(text: string) {
 function bullet(text: string) {
   return new Paragraph({
     bidirectional: true,
-    alignment: AlignmentType.RIGHT,
+    alignment: AlignmentType.START,
     bullet: { level: 0 },
     spacing: { after: 60 },
     children: [rtlText(text)],
@@ -98,7 +98,7 @@ function cell(text: string, opts: { bold?: boolean; width?: number; header?: boo
     children: [
       new Paragraph({
         bidirectional: true,
-        alignment: AlignmentType.RIGHT,
+        alignment: AlignmentType.START,
         spacing: { after: 0 },
         children: [rtlText(text, { bold: opts.bold ?? opts.header, size: 22 })],
       }),
@@ -192,6 +192,20 @@ function signatureTable(): Table {
 
 function document(children: (Paragraph | Table)[], approvalContent?: unknown) {
   return new Document({
+    /**
+     * الافتراضات العامة RTL — طبقة حماية للقارئات التي تتجاهل <w:bidi/>
+     * المباشر على الفقرات (Word الهاتف، WPS، Google Docs): docDefaults
+     * في styles.xml يجعل اتجاه الكتابة يمينًا-لليسار حتى لو سقط التنسيق
+     * المباشر، فلا تنقلب الأسطر.
+     */
+    styles: {
+      default: {
+        document: {
+          run: { rightToLeft: true, font: "Arial" },
+          paragraph: { bidirectional: true },
+        },
+      },
+    },
     sections: [
       {
         properties: { ...pageProps },
@@ -535,7 +549,7 @@ export function assessmentToDocx(content: AssessmentContent): Document {
       bidirectional: true,
       pageBreakBefore: true,
       children: [rtlText("مفتاح التصحيح والإجابات النموذجية", { bold: true, size: 32, color: BRAND })],
-      alignment: AlignmentType.RIGHT,
+      alignment: AlignmentType.START,
     }),
   );
   for (const [i, q] of content.questions.entries()) {
@@ -803,6 +817,15 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
 
   /* إطار مزدوج يلف كل صفحات الملف — طابع السجل الرسمي المؤلَّف */
   return new Document({
+    /* نفس طبقة حماية RTL العامة — انظر document() */
+    styles: {
+      default: {
+        document: {
+          run: { rightToLeft: true, font: "Arial" },
+          paragraph: { bidirectional: true },
+        },
+      },
+    },
     sections: [
       {
         properties: {
