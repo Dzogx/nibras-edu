@@ -73,9 +73,25 @@ function bullet(text: string) {
   });
 }
 
+/**
+ * عرض المحتوى بالتويب (twips) — A4 (11906) ناقص الهوامش (720×2).
+ * نستعمل DXA الثابتة بدل النسب المئوية النصية («15%») لأن قارئات
+ * الوورد على الهاتف وWPS تسقطها فتنهار الأعمدة ويتكدس النص.
+ */
+const CONTENT_WIDTH_DXA = 10466;
+
 function cell(text: string, opts: { bold?: boolean; width?: number; header?: boolean } = {}) {
+  const pct = opts.width ?? 0;
+  const dxa = pct > 0 ? Math.round((pct / 100) * CONTENT_WIDTH_DXA) : undefined;
   return new TableCell({
-    width: opts.width ? { size: opts.width, type: WidthType.PERCENTAGE } : undefined,
+    width: dxa ? { size: dxa, type: WidthType.DXA } : undefined,
+    margins: {
+      marginUnitType: WidthType.DXA,
+      top: 70,
+      bottom: 70,
+      left: 110,
+      right: 110,
+    },
     shading: opts.header
       ? { type: ShadingType.CLEAR, fill: "e6f5f3", color: "auto" }
       : undefined,
@@ -83,6 +99,7 @@ function cell(text: string, opts: { bold?: boolean; width?: number; header?: boo
       new Paragraph({
         bidirectional: true,
         alignment: AlignmentType.RIGHT,
+        spacing: { after: 0 },
         children: [rtlText(text, { bold: opts.bold ?? opts.header, size: 22 })],
       }),
     ],
@@ -90,9 +107,14 @@ function cell(text: string, opts: { bold?: boolean; width?: number; header?: boo
 }
 
 function table(rows: string[][], widths?: number[]) {
+  // شبكة أعمدة صريحة بالتويب — احتياط لمن يتجاهل عروض الخلايا
+  const columnWidths = widths?.length
+    ? widths.map((w) => Math.round((w / 100) * CONTENT_WIDTH_DXA))
+    : undefined;
   return new Table({
     visuallyRightToLeft: true,
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    width: { size: CONTENT_WIDTH_DXA, type: WidthType.DXA },
+    columnWidths,
     rows: rows.map(
       (row, i) =>
         new TableRow({
@@ -615,16 +637,21 @@ function ornament(size = 22): Paragraph {
 /** لوحة البيانات الرسمية — عمود تسمية مظلل وعمود قيمة، بحدود فيروزية رفيعة */
 function infoPanel(rows: [string, string][]): Table {
   const border = { style: BorderStyle.SINGLE, size: 4, color: BRAND };
+  // عروض DXA ثابتة (68٪ من عرض المحتوى) — نفس منطق table()
+  const panelWidth = Math.round(CONTENT_WIDTH_DXA * 0.68);
+  const labelWidth = Math.round(panelWidth * 0.36);
+  const valueWidth = panelWidth - labelWidth;
   return new Table({
     visuallyRightToLeft: true,
     alignment: AlignmentType.CENTER,
-    width: { size: 68, type: WidthType.PERCENTAGE },
+    width: { size: panelWidth, type: WidthType.DXA },
+    columnWidths: [labelWidth, valueWidth],
     rows: rows.map(
       ([label, value]) =>
         new TableRow({
           children: [
             new TableCell({
-              width: { size: 36, type: WidthType.PERCENTAGE },
+              width: { size: labelWidth, type: WidthType.DXA },
               shading: { type: ShadingType.CLEAR, fill: "e6f5f3", color: "auto" },
               borders: { top: border, bottom: border, start: border, end: border },
               margins: { top: 90, bottom: 90, left: 120, right: 120 },
@@ -637,7 +664,7 @@ function infoPanel(rows: [string, string][]): Table {
               ],
             }),
             new TableCell({
-              width: { size: 64, type: WidthType.PERCENTAGE },
+              width: { size: valueWidth, type: WidthType.DXA },
               borders: { top: border, bottom: border, start: border, end: border },
               margins: { top: 90, bottom: 90, left: 120, right: 120 },
               children: [
