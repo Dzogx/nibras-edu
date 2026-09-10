@@ -34,34 +34,46 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { PwaRegister } from "@/components/layout/pwa-register";
 
 /* الأقسام المفهرسة — راحة العين في قائمة طويلة */
-const navSections: { label: string; items: { href: string; label: string; icon: typeof LayoutDashboard }[] }[] = [
+const navSections: {
+  label: string;
+  collapsed?: boolean;
+  items: { href: string; label: string; icon: typeof LayoutDashboard }[];
+}[] = [
+  /* ── اليوميات — ما يستعمله الأستاذ كل صباح ── */
   {
     label: "اليوم",
     items: [
       { href: "/today", label: "يوم الأستاذ", icon: LayoutDashboard },
-      { href: "/dashboard", label: "الإحصائيات", icon: TrendingUp },
-    ],
-  },
-  {
-    label: "التحضير والتوليد",
-    items: [
       { href: "/generate", label: "إنشاء مورد", icon: Sparkles },
       { href: "/lessons", label: "دروسي", icon: BookOpen },
-      { href: "/reserve", label: "الاحتياطي التربوي", icon: ShieldCheck },
+    ],
+  },
+  /* ── القسم — التسيير اليومي ── */
+  {
+    label: "القسم",
+    items: [
+      { href: "/gradebook", label: "دفتر التنقيط", icon: Users },
+      { href: "/timetable", label: "الجدول الأسبوعي", icon: CalendarDays },
+    ],
+  },
+  /* ── الوثائق الرسمية ── */
+  {
+    label: "الوثائق الرسمية",
+    items: [
       { href: "/inspection", label: "ملف التفتيش", icon: ClipboardCheck },
       { href: "/exam-builder", label: "اختبار الفصل", icon: ClipboardList },
-    ],
-  },
-  {
-    label: "تسيير القسم",
-    items: [
-      { href: "/timetable", label: "الجدول الأسبوعي", icon: CalendarDays },
       { href: "/schedule", label: "التوزيع السنوي", icon: LayoutDashboard },
-      { href: "/gradebook", label: "دفتر التنقيط", icon: Users },
     ],
   },
+  /* ── الأمان ── */
   {
-    label: "المكتبة والمراجع",
+    label: "الأمان",
+    items: [{ href: "/reserve", label: "الاحتياطي التربوي", icon: ShieldCheck }],
+  },
+  /* ── المراجع — مطوية افتراضيًا (تُفتح عند الحاجة) ── */
+  {
+    label: "المراجع والمكتبة",
+    collapsed: true,
     items: [
       { href: "/library", label: "مكتبتي", icon: Library },
       { href: "/community", label: "مكتبة المشاركة", icon: Globe2 },
@@ -71,13 +83,61 @@ const navSections: { label: string; items: { href: string; label: string; icon: 
       { href: "/curriculum", label: "المناهج", icon: GraduationCap },
     ],
   },
+  /* ── الحساب ── */
   {
     label: "الحساب",
-    items: [{ href: "/settings", label: "الإعدادات", icon: Settings }],
+    items: [
+      { href: "/dashboard", label: "الإحصائيات", icon: TrendingUp },
+      { href: "/settings", label: "الإعدادات", icon: Settings },
+    ],
   },
 ];
 
 const navItems = navSections.flatMap((s) => s.items);
+
+/** قسم قابل للطي — المراجع مطوية افتراضيًا لتخفيف القائمة */
+function CollapsibleSection({
+  label,
+  collapsed,
+  pathname,
+  children,
+}: {
+  label: string;
+  collapsed: boolean;
+  pathname: string;
+  children: React.ReactNode;
+}) {
+  /* إن كان المستخدم في صفحة من هذا القسم → مفتوح تلقائيًا */
+  const childrenArray = React.Children.toArray(children) as React.ReactElement<{ href: string }>[];
+  const hasActive = childrenArray.some((child) => pathname.startsWith(child.props.href));
+  const [open, setOpen] = React.useState(!collapsed || hasActive);
+
+  if (!collapsed) {
+    return (
+      <div className="mb-1.5">
+        <p className="px-3.5 pb-1 pt-3 text-[10px] font-black tracking-wider text-ink-500/70">
+          {label}
+        </p>
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-1.5">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between px-3.5 pb-1 pt-3 text-[10px] font-black tracking-wider text-ink-500/70 hover:text-brand-700"
+      >
+        <span>{label}</span>
+        <span className="text-[9px]">{open ? "▲" : "▼"}</span>
+      </button>
+      {open && children}
+    </div>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -127,10 +187,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </Link>
       <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="التنقل الجانبي">
         {navSections.map((section) => (
-          <div key={section.label} className="mb-1.5">
-            <p className="px-3.5 pb-1 pt-3 text-[10px] font-black tracking-wider text-ink-500/70">
-              {section.label}
-            </p>
+          <CollapsibleSection key={section.label} label={section.label} collapsed={section.collapsed ?? false} pathname={pathname}>
             {section.items.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
@@ -150,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
-          </div>
+          </CollapsibleSection>
         ))}
       </nav>
       <div className="border-t border-sand-200 p-3">

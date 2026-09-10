@@ -104,17 +104,38 @@ export function LessonView({
   const support = resources.find((r) => diffVariant(r) === "support") ?? null;
   const enrichment = resources.find((r) => diffVariant(r) === "enrichment") ?? null;
 
-  const tabs = [
-    { value: "lesson_plan", label: "المذكرة", icon: <FileText className="size-4" aria-hidden />, badge: plan ? "" : "!" },
-    { value: "active_card", label: "بطاقة التعلم النشط", icon: <BookOpen className="size-4" aria-hidden />, badge: card ? "" : "!" },
-    { value: "mind_map", label: "الخريطة الذهنية", icon: <GitBranch className="size-4" aria-hidden />, badge: map ? "" : "!" },
-    { value: "activities", label: "الأنشطة", icon: <Lightbulb className="size-4" aria-hidden />, badge: activities ? "" : "!" },
-    { value: "formative", label: "التقويم التكويني", icon: <ClipboardList className="size-4" aria-hidden />, badge: formative ? "" : "!" },
-    { value: "exam", label: "الاختبار", icon: <ListChecks className="size-4" aria-hidden />, badge: exam ? "" : "!" },
-    { value: "rubric", label: "شبكة التقييم", icon: <Table2 className="size-4" aria-hidden />, badge: rubric ? "" : "!" },
-    { value: "correct", label: "✂️ مصحّح الوضعيات", icon: <BookOpenCheck className="size-4" aria-hidden />, badge: "" },
-    { value: "timeline", label: "🗺️ الخط الزمني", icon: <Map className="size-4" aria-hidden />, badge: "" },
-    { value: "challenge", label: "⚡ وضعية التحدي", icon: <Zap className="size-4" aria-hidden />, badge: "" },
+  /* تبويبات مجمّعة في 3 مجموعات منطقية — راحة العين والإدراك */
+  interface TabItem { value: string; label: string; icon: React.ReactNode; badge: string }
+  const tabGroups: { label: string; tabs: TabItem[] }[] = [
+    {
+      label: "الوثائق التعليمية",
+      tabs: [
+        { value: "lesson_plan", label: "المذكرة", icon: <FileText className="size-4" aria-hidden />, badge: plan ? "" : "!" },
+        { value: "active_card", label: "بطاقة النشط", icon: <BookOpen className="size-4" aria-hidden />, badge: card ? "" : "!" },
+        { value: "mind_map", label: "الخريطة", icon: <GitBranch className="size-4" aria-hidden />, badge: map ? "" : "!" },
+        { value: "activities", label: "الأنشطة", icon: <Lightbulb className="size-4" aria-hidden />, badge: activities ? "" : "!" },
+      ],
+    },
+    {
+      label: "التقويم والتصحيح",
+      tabs: [
+        { value: "formative", label: "التكويني", icon: <ClipboardList className="size-4" aria-hidden />, badge: formative ? "" : "!" },
+        { value: "exam", label: "الاختبار", icon: <ListChecks className="size-4" aria-hidden />, badge: exam ? "" : "!" },
+        { value: "rubric", label: "الشبكة", icon: <Table2 className="size-4" aria-hidden />, badge: rubric ? "" : "!" },
+        { value: "correct", label: "✂️ المصحّح", icon: <BookOpenCheck className="size-4" aria-hidden />, badge: "" },
+      ],
+    },
+    {
+      label: "التفاعل والتحدي",
+      tabs: [
+        { value: "timeline", label: "🗺️ الخط الزمني", icon: <Map className="size-4" aria-hidden />, badge: "" },
+        { value: "challenge", label: "⚡ التحدي", icon: <Zap className="size-4" aria-hidden />, badge: "" },
+      ],
+    },
+  ];
+
+  /* التبويبات الشرطية (الدعم/الإثراء) — قبل tabs لأنها تُدمج فيها */
+  const conditionalTabs = [
     ...(support
       ? [{ value: "support", label: `🧡 ${support.type === "assessment" ? "نسخة الدعم" : "دعم الأنشطة"}`, icon: <Heart className="size-4" aria-hidden />, badge: "" }]
       : []),
@@ -122,6 +143,8 @@ export function LessonView({
       ? [{ value: "enrichment", label: `💜 ${enrichment.type === "assessment" ? "نسخة الإثراء" : "إثراء الأنشطة"}`, icon: <Sparkles className="size-4" aria-hidden />, badge: "" }]
       : []),
   ];
+
+  const tabs = [...tabGroups.flatMap((g) => g.tabs), ...conditionalTabs];
 
   async function generateMissing(type: string) {
     const kind = type === "formative" || type === "exam" ? type : undefined;
