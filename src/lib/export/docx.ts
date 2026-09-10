@@ -202,7 +202,6 @@ function document(children: (Paragraph | Table)[], approvalContent?: unknown) {
       default: {
         document: {
           run: { rightToLeft: true, font: "Arial" },
-          paragraph: { bidirectional: true },
         },
       },
     },
@@ -822,7 +821,6 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
       default: {
         document: {
           run: { rightToLeft: true, font: "Arial" },
-          paragraph: { bidirectional: true },
         },
       },
     },
