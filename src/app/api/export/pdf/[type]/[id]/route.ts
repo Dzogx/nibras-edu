@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { fail, handleRoute } from "@/lib/api-helpers";
+import { logger } from "@/lib/logger";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
@@ -36,7 +37,16 @@ export async function GET(
     const plan: LessonPlanContent = lessonPlanContentSchema.parse(planResource.content);
 
     // ولّد الـ PDF
-    const buffer = await renderPdf(plan);
+    let buffer: Buffer;
+    try {
+      buffer = await renderPdf(plan);
+    } catch (pdfError) {
+      logger.error("PDF render failed", {
+        error: String(pdfError),
+        stack: pdfError instanceof Error ? pdfError.stack?.slice(0, 500) : undefined,
+      });
+      throw pdfError;
+    }
     const fileName = `نبراس-${plan.meta.title.replace(/[\\/:*?"<>|]/g, "").slice(0, 40)}.pdf`;
 
     return new NextResponse(new Uint8Array(buffer), {
