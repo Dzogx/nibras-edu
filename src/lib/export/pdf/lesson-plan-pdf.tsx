@@ -1,4 +1,3 @@
-import path from "path";
 import React from "react";
 import {
   Document,
@@ -15,13 +14,13 @@ import type { LessonPlanContent } from "@/schemas/lesson";
  * يعمل خادميًا على Vercel serverless مع خط Cairo مضمّن
  * ============================================================ */
 
-// تسجيل الخطوط مرة واحدة (مسارات الملفات من public/)
-const FONTS_DIR = path.join(process.cwd(), "public", "fonts");
+// تسجيل الخطوط — مضمّنة base64 (موثوقة في serverless)
+import { CAIRO_400_BASE64, CAIRO_700_BASE64 } from "./fonts";
 Font.register({
   family: "Cairo",
   fonts: [
-    { src: path.join(FONTS_DIR, "Cairo-400.ttf"), fontWeight: 400 },
-    { src: path.join(FONTS_DIR, "Cairo-700.ttf"), fontWeight: 700 },
+    { src: `data:font/truetype;base64,${CAIRO_400_BASE64}`, fontWeight: 400 },
+    { src: `data:font/truetype;base64,${CAIRO_700_BASE64}`, fontWeight: 700 },
   ],
 });
 
