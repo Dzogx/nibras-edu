@@ -18,7 +18,9 @@ import {
   NibrasLogout,
   NibrasHelp,
 } from "@/components/icons/nibras";
-import { X } from "lucide-react";
+import { X,
+  TrendingUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -35,13 +37,14 @@ import { PwaRegister } from "@/components/layout/pwa-register";
 const navSections: {
   label: string;
   collapsed?: boolean;
-  items: { href: string; label: string; icon: typeof NibrasToday }[];
+  items: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[];
 }[] = [
   /* ── اليوميات — ما يستعمله الأستاذ كل صباح ── */
   {
     label: "اليوم",
     items: [
       { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
+      { href: "/analytics", label: "تحليلات الفصل", icon: TrendingUp },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
       { href: "/lessons", label: "دروسي", icon: NibrasLessons },
     ],
