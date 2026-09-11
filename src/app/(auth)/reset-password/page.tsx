@@ -15,6 +15,9 @@ export default function ResetPasswordPage() {
   const searchParams = useSearchParams();
   const { push } = useToast();
   const token = searchParams.get("token") ?? "";
+  // Supabase PKCE: رابط البريد يصل بـ ?code= — لا بـ token
+  const code = searchParams.get("code") ?? "";
+  const hasValidLink = Boolean(token || code);
   const [password, setPassword] = React.useState("");
   const [confirm, setConfirm] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
@@ -35,7 +38,7 @@ export default function ResetPasswordPage() {
     try {
       await api("/api/auth/reset", {
         method: "POST",
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ token: token || undefined, code: code || undefined, password }),
       });
       push({ tone: "success", title: "تم تغيير كلمة المرور", description: "سجّل الدخول بكلمة المرور الجديدة." });
       router.push("/login");
@@ -57,7 +60,7 @@ export default function ResetPasswordPage() {
           <p className="text-sm text-ink-500">أدخل كلمة المرور الجديدة لحسابك</p>
         </div>
 
-        {token ? (
+        {hasValidLink ? (
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <div>
               <Label htmlFor="password" required>كلمة المرور الجديدة</Label>

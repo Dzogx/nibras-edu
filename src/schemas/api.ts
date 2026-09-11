@@ -32,10 +32,17 @@ export const forgotInputSchema = z.object({
   email: z.string().email("بريد إلكتروني غير صالح"),
 });
 
-export const resetInputSchema = z.object({
-  token: z.string().min(1),
-  password: z.string().min(8, "كلمة المرور 8 أحرف على الأقل"),
-});
+export const resetInputSchema = z
+  .object({
+    /** الوضع المحلي: رمز الاستعادة */
+    token: z.string().min(1).optional(),
+    /** Supabase PKCE: رمز التبادل من رابط البريد */
+    code: z.string().min(1).optional(),
+    password: z.string().min(8, "كلمة المرور 8 أحرف على الأقل"),
+  })
+  .refine((v) => Boolean(v.token || v.code), {
+    message: "رابط إعادة التعيين غير صالح.",
+  });
 
 export const updateProfileSchema = z.object({
   fullName: z.string().min(3).optional(),

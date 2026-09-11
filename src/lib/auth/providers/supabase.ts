@@ -62,7 +62,25 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
       const { error } = await client.auth.updateUser({ password: newPassword });
       if (error) throw new Error(mapAuthError(error.message));
     },
+
+    /** PKCE: تبادل رمز البريد بجلسة (المتحقق في كوكي الطلب) ثم تعيين كلمة المرور */
+    async exchangeCodeAndSetPassword(code: string, newPassword: string) {
+      const { error: exchangeError } = await client.auth.exchangeCodeForSession(code);
+      if (exchangeError) throw new Error(mapRecoveryError(exchangeError.message));
+      const { error: updateError } = await client.auth.updateUser({ password: newPassword });
+      if (updateError) throw new Error(mapAuthError(updateError.message));
+    },
   };
+}
+
+function mapRecoveryError(message: string): string {
+  if (/code verifier should be non-empty|invalid request: both auth/i.test(message)) {
+    return "انتهت صلاحية الرابط أو فُتح من متصفح مختلف — اطلب رابطًا جديدًا من صفحة الاستعادة.";
+  }
+  if (/invalid grant|expired/i.test(message)) {
+    return "انتهت صلاحية الرابط — اطلب رابطًا جديدًا من صفحة الاستعادة.";
+  }
+  return "تعذّر التحقق من رابط الاستعادة — اطلب رابطًا جديدًا.";
 }
 
 function mapAuthError(message: string): string {
