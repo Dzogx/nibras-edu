@@ -1,4 +1,4 @@
-import { handleRoute, ok, parseBody } from "@/lib/api-helpers";
+import { BadRequestError, handleRoute, ok, parseBody } from "@/lib/api-helpers";
 import { resetInputSchema } from "@/schemas/api";
 import { currentAuthMode, getSupabaseAuth, localAuth } from "@/lib/auth/session";
 
@@ -19,7 +19,14 @@ export async function POST(request: Request) {
 
       if (input.code) {
         // PKCE: تبادل الرمز بجلسة ثم تحديث كلمة المرور
-        await supabaseAuth.exchangeCodeAndSetPassword(input.code, input.password);
+        // (الرسائل العربية تمرّ كخطأ طلب ليصل نصها للأستاذ لا 500 عامًا)
+        try {
+          await supabaseAuth.exchangeCodeAndSetPassword(input.code, input.password);
+        } catch (e) {
+          throw new BadRequestError(
+            e instanceof Error ? e.message : "تعذّر التحقق من رابط الاستعادة — اطلب رابطًا جديدًا.",
+          );
+        }
       } else {
         // مسار قديم/احتياطي: جلسة قائمة بالفعل
         await supabaseAuth.updatePassword(input.password);
