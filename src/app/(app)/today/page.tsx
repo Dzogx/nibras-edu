@@ -201,7 +201,7 @@ export default function TodayPage() {
               {new Date().toLocaleDateString("ar-DZ", { weekday: "long", day: "numeric", month: "long" })}
             </p>
             <h1 className="mt-2 font-['Cairo'] text-2xl font-black leading-tight md:text-3xl">
-              {new Date().getHours() < 12 ? "صباح الخير" : new Date().getHours() < 18 ? "مساء النور" : "مساء الخير"}
+              السلام عليكم
               {user?.fullName ? ` يا ${user.fullName.split(" ")[0]}` : ""} 🌿
             </h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-brand-50/90">

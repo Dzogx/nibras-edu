@@ -26,6 +26,7 @@ import { timeAgoAr } from "@/lib/utils";
 import type { DashboardStats } from "@/lib/data/types";
 import type { SmartSuggestion } from "@/services/suggestions";
 import type { ResourceRecord } from "@/lib/data/types";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import { SetupWarning } from "@/components/dashboard/setup-warning";
 
 interface StatsResponse {
@@ -64,10 +65,13 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <SetupWarning />
 
+      {/* اللمسة الأولى — جولة ترحيب تُعرض مرة واحدة */}
+      <WelcomeTour />
+
       {/* الترحيب */}
       <div>
         <h1 className="text-2xl font-black text-ink-900 md:text-3xl">
-          مرحبًا بك، <span className="text-brand-700">{user?.fullName ?? "أستاذ"}</span> 👋
+          السلام عليكم، <span className="text-brand-700">{user?.fullName ?? "أستاذ"}</span> 🌿
         </h1>
         <p className="mt-1 text-sm text-ink-500">ماذا تريد أن تنشئ اليوم؟</p>
       </div>
