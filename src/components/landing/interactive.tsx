@@ -3,15 +3,19 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  Armchair,
   BookOpen,
   ClipboardCheck,
+  ClipboardList,
   FileText,
   FolderDown,
   GitBranch,
+  GraduationCap,
   Layers,
   Lightbulb,
   ListChecks,
   Map,
+  MessageCircle,
   PenTool,
   Printer,
   Smartphone,
@@ -187,6 +191,37 @@ const FEATURE_TABS: {
     ],
   },
   {
+    id: "classroom",
+    label: "القسم والتقويم",
+    icon: GraduationCap,
+    features: [
+      {
+        icon: ClipboardList,
+        tone: "teal",
+        title: "دفتر التنقيط الوزاري",
+        text: "بنية 2025-2026 الرسمية: استيراد أرقام الرقمنة، علامات شهرية واستيفائيات، وطباعة A4 جاهزة للتفتيش.",
+      },
+      {
+        icon: Armchair,
+        tone: "amber",
+        title: "حضور ومخطط جلوس ذكي",
+        text: "تتبع يومي للحضور والتأخر، ومخطط ثلاثي الأبعاد للأقسام بجلوس ثنائي يحترم الفصل بين الجنسين.",
+      },
+      {
+        icon: MessageCircle,
+        tone: "deep",
+        title: "تذكيرات وتقارير الأولياء",
+        text: "تذكيراتك تظهر في صفحة اليوم، وتقرير ولد جاهز للإرسال عبر واتساب بضغطة واحدة.",
+      },
+      {
+        icon: Smartphone,
+        tone: "bronze",
+        title: "نسخة الهاتف دون إنترنت",
+        text: "زامن حزمتك الاحتياطية مرة واحدة إلى هاتفك — ثم افتح مذكراتك في القسم مهما انقطعت الشبكة.",
+      },
+    ],
+  },
+  {
     id: "export",
     label: "التصدير والطباعة",
     icon: Printer,
@@ -194,8 +229,8 @@ const FEATURE_TABS: {
       {
         icon: Printer,
         tone: "teal",
-        title: "تصدير PDF وDOCX",
-        text: "تصميم A4 جاهز للطباعة باتجاه عربي صحيح، وملفات Word قابلة للتحرير.",
+        title: "تصدير Word وPDF",
+        text: "ملفات Word قابلة للتحرير باتجاه عربي سليم وتصميم A4 جاهز للطباعة — والخرائط الذهنية تُصدَّر PNG.",
       },
       {
         icon: PenTool,

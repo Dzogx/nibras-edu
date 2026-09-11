@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
-import { NibrasLogo, NibrasLogoStage } from "@/components/brand/logo";
+import { NibrasLogo } from "@/components/brand/logo";
 import {
   FeaturesTabs,
   HeroQuickFilter,
@@ -103,10 +103,9 @@ export default async function LandingPage() {
           />
           <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
             <div className="flex flex-col items-start gap-6">
-              <NibrasLogoStage className="w-full max-w-[330px]" />
               <Badge tone="amber" className="px-3 py-1 text-xs">
                 <Sparkles className="size-3.5" aria-hidden />
-                لأستاذ الاجتماعيات — التعليم المتوسط — الجزائر 🇩🇿
+                لأساتذة الاجتماعيات — التعليم المتوسط — الجزائر 🇩🇿
               </Badge>
               <h1 className="text-4xl font-black leading-[1.2] text-ink-900 md:text-5xl">
                 وضعية تعليمية واحدة…
@@ -116,11 +115,12 @@ export default async function LandingPage() {
               </h1>
               <p className="max-w-lg text-base leading-relaxed text-ink-500 md:text-lg">
                 حوِّل <strong className="text-ink-900">وضعيتك التعليمية</strong> في التاريخ أو الجغرافيا أو التربية المدنية إلى
-                <strong className="text-ink-900"> مذكرة بالسندات</strong> و
-                <strong className="text-ink-900"> اختبارات بالوثائق</strong> و
-                <strong className="text-ink-900"> وضعية إدماج كلي</strong> و
-                <strong className="text-ink-900"> شبكات تقييم بالمعايير</strong> — وفق
-                <strong className="text-ink-900"> المقاطع الرسمية</strong> للمخططات السنوية 2022.
+                <strong className="text-ink-900"> حزمة كاملة بالكفاءات الرسمية</strong> —
+                <strong className="text-ink-900"> مذكرة بالسندات</strong>،
+                <strong className="text-ink-900"> تقويمات بالوثائق</strong>،
+                <strong className="text-ink-900"> شبكات تقييم بالمعايير</strong> —
+                وفق <strong className="text-ink-900">المقاطع الرسمية</strong> للمخططات السنوية 2022، ثم اعمل بها
+                <strong className="text-ink-900"> حتى دون إنترنت</strong>.
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Link href={user ? "/generate" : "/register"}>
@@ -242,8 +242,8 @@ export default async function LandingPage() {
                 {
                   step: "3",
                   icon: Printer,
-                  title: "عدّل، صدّر، واطبع",
-                  text: "كل ناتج قابل للتعديل بالكامل والتصدير إلى PDF وDOCX، ويُحفظ في مكتبتك مع تاريخ نسخ يمكنك استرجاعه.",
+                  title: "عدّل، اعتمد، واطبع",
+                  text: "ملفات Word نظيفة باتجاه عربي سليم — راجعها واختمها ✓ ثم اطبعها. كل ناتج يُحفظ في مكتبتك مع تاريخ نسخ يمكنك استرجاعه.",
                 },
               ].map((item) => (
                 <div key={item.step} className="polish-card glass relative overflow-hidden rounded-2xl shadow-sm">
@@ -276,7 +276,7 @@ export default async function LandingPage() {
             <h2 className="text-center text-3xl font-black text-ink-900">أهم <span className="bg-gradient-to-l from-brand-500 to-amber-500 bg-clip-text text-transparent">الميزات</span></h2>
             <OrnamentDivider />
             <p className="mx-auto mt-3 max-w-2xl text-center text-ink-500">
-              ثلاث عائلات أدوات تخدم رحلتك كاملة: من التحضير البيداغوجي إلى سندات القسم ثم الوثيقة المطبوعة
+              أربع عائلات أدوات تخدم رحلتك كاملة: من التحضير البيداغوجي إلى سندات القسم، ثم التقويم والمتابعة، حتى الوثيقة المطبوعة
             </p>
             <FeaturesTabs />
           </div>
@@ -345,18 +345,7 @@ export default async function LandingPage() {
       <footer className="border-t border-sand-200 bg-white py-10">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 md:flex-row md:justify-between">
           <div className="flex items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-brand-700 shadow-soft" aria-hidden>
-              <svg viewBox="0 0 32 32" className="size-5" role="img">
-                <path d="M 8.5 12.5 C 8.5 21.5, 11 26, 15.5 26 C 20 26, 23 21.5, 23 12.5 L 23 28.5"
-                      fill="none" stroke="#f5f2ea" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-                <polygon points="10.8,7.1 14.2,7.1 15.75,3.0" fill="#b45309"/>
-                <polygon points="14.2,7.1 17.3,7.1 15.75,3.0" fill="#d97706"/>
-                <polygon points="17.3,7.1 20.7,7.1 15.75,3.0" fill="#f59e0b"/>
-                <polygon points="14.2,7.1 17.3,7.1 18.9,9.6 12.6,9.6" fill="#d97706"/>
-                <polygon points="10.8,7.1 14.2,7.1 12.6,9.6" fill="#b45309"/>
-                <polygon points="17.3,7.1 20.7,7.1 18.9,9.6" fill="#f59e0b"/>
-              </svg>
-            </span>
+            <NibrasLogo height={30} />
             <div className="leading-tight">
               <p className="font-black text-ink-900">{siteConfig.nameAr}</p>
               <p className="text-xs text-ink-500">{siteConfig.tagline}</p>
@@ -365,6 +354,7 @@ export default async function LandingPage() {
           <nav className="flex flex-wrap items-center justify-center gap-5 text-sm font-semibold text-ink-500" aria-label="روابط التذييل">
             <a href="#features" className="hover:text-brand-700">الميزات</a>
             <a href="#how" className="hover:text-brand-700">كيف تعمل</a>
+            <a href="/app" className="hover:text-brand-700">نسخة الهاتف</a>
             <Link href="/help" className="hover:text-brand-700">دليل الاستخدام</Link>
             <Link href="/login" className="hover:text-brand-700">تسجيل الدخول</Link>
             <Link href="/register" className="hover:text-brand-700">إنشاء حساب</Link>
