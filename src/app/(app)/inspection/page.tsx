@@ -205,7 +205,7 @@ export default function InspectionPage() {
               ) : (
                 <FileDown className="h-4 w-4" aria-hidden />
               )}
-              جهّز ملف التفتيش (DOCX)
+              جهّز ملف التفتيش (ملف Word)
             </Button>
           </div>
         </CardContent>

@@ -289,7 +289,7 @@ export function LessonView({
           <Info className="size-4 shrink-0 text-brand-700" aria-hidden />
           <p>
             كل تعديل يُحفظ كإصدار جديد — يمكنك استرجاع أي نسخة سابقة من «تاريخ النسخ» في شريط الأدوات أعلاه.
-            التصدير متاح PDF (طباعة A4) و DOCX لكل مورد.
+            التصدير متاح PDF للطباعة وملف Word لكل مورد.
           </p>
         </CardContent>
       </Card>

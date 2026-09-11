@@ -345,7 +345,8 @@ export default function GradebookListPage() {
       ) : gradebooks.length === 0 && !tableMissing ? (
         <Card>
           <CardContent className="p-10 text-center text-sm text-ink-500">
-            لا أقسام بعد — أنشئ دفتر قسمك الأول من الأعلى (مثال: 4/1 — الفصل الأول)
+            لم تنشئ أي دفتر بعد.
+اكتب اسم قسمك (مثال: 4/1) واختر المستوى ثم اضغط «إنشاء» — وسيدخل تلاميذك فيه مباشرة.
           </CardContent>
         </Card>
       ) : (

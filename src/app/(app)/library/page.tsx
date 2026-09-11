@@ -262,7 +262,7 @@ export default function LibraryPage() {
                       <a href={`/api/export/docx/${resource.type}/${resource.id}`}>
                         <DropdownItem>
                           <FileText className="size-4" aria-hidden />
-                          تصدير DOCX
+                          تحميل ملف Word
                         </DropdownItem>
                       </a>
                       <DropdownItem onClick={() => duplicate(resource)}>

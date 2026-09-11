@@ -163,7 +163,7 @@ export function WelcomeTour() {
             {isLast ? (
               <Button onClick={finish} className="btn-shimmer">
                 <Sparkles className="size-4" aria-hidden />
-                يالله — لنبدأ
+                تفضّل — لنبدأ
               </Button>
             ) : (
               <Button onClick={() => setStep((s) => s + 1)}>التالي</Button>

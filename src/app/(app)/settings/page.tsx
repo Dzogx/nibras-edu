@@ -88,7 +88,7 @@ function PhoneAppCard() {
               </li>
             </ol>
             <a href="/app" target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="default">
                 <Smartphone className="size-4" aria-hidden />
                 فتح نسخة الهاتف الآن
               </Button>
@@ -324,7 +324,7 @@ function AIProvidersCard() {
                           href={p.setupUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="-my-1 inline-block py-1.5 font-bold text-brand-700 hover:underline"
+                          className="-my-1 inline-block py-2 font-bold text-brand-700 hover:underline"
                         >
                           هنا (مجاني)
                         </a>

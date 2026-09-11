@@ -719,7 +719,7 @@ export default function TodayPage() {
               <Library className="size-5 text-brand-700" aria-hidden />
               المذكرات المعتمدة ({approved.length})
             </h2>
-            <Link href="/library" className="text-xs font-bold text-brand-700 hover:underline">
+            <Link href="/library" className="-my-1 inline-block py-2 text-xs font-bold text-brand-700 hover:underline">
               كل الموارد ←
             </Link>
           </div>

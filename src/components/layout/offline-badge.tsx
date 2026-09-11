@@ -31,7 +31,7 @@ export function OfflineBadge() {
       className="flex items-center justify-center gap-2 bg-amber-100 px-4 py-1.5 text-center text-sm font-medium text-amber-900"
     >
       <WifiOff className="h-4 w-4 shrink-0" aria-hidden />
-      <span>دون اتصال — الدروس التي تصفحتها سابقًا وملفات ZIP المحمّلة تعمل الآن.</span>
+      <span>دون اتصال — الدروس التي تصفحتها سابقًا وحزمة مضغوطة المحمّلة تعمل الآن.</span>
     </div>
   );
 }

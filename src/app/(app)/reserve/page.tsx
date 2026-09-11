@@ -145,7 +145,7 @@ export default function ReservePage() {
         title: total > 0 ? `جهّزنا ${total} وثائق` : "كل الوضعيات مجهّزة سابقًا",
         description:
           total > 0
-            ? "حمّل ملف ZIP الآن واحتفظ به في هاتفك — أقوى ضمانة ضد الانقطاع."
+            ? "حمّل حزمة مضغوطة (تنزيلها وفتحها بعد ذلك) الآن واحتفظ به في هاتفك — أقوى ضمانة ضد الانقطاع."
             : undefined,
       });
       await refreshStatus();
@@ -225,7 +225,7 @@ export default function ReservePage() {
         {[
           { icon: Zap, title: "المحرك المحلي", desc: "توليد كامل حتى بلا ذكاء اصطناعي" },
           { icon: Sparkles, title: "وضعيات مرجعية", desc: "بأسلوب المذكرات الجزائرية الأصيل" },
-          { icon: FolderDown, title: "ملف ZIP", desc: "DOCX يعمل بلا أنترنت نهائيًا" },
+          { icon: FolderDown, title: "حزمة مضغوطة (تنزيلها وفتحها بعد ذلك)", desc: "DOCX يعمل بلا أنترنت نهائيًا" },
           { icon: WifiOff, title: "الموقع دون اتصال", desc: "دروسك المتصفحة تفتح دائمًا" },
         ].map((layer) => (
           <div
@@ -519,7 +519,7 @@ export default function ReservePage() {
               الإدماج الجزئي المضمّن) + <strong>بطاقة تعلم نشط</strong> موسومة «احتياطي».
             </li>
             <li>
-              حمّل ملف ZIP — مجلد لكل مقطع، مذكرة وبطاقة لكل وضعية بصيغة DOCX تفتح في Word
+              حمّل حزمة مضغوطة (تنزيلها وفتحها بعد ذلك) — مجلد لكل مقطع، مذكرة وبطاقة لكل وضعية بصيغة DOCX تفتح في Word
               و WPS و LibreOffice.
             </li>
             <li>

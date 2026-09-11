@@ -68,6 +68,9 @@ export default function DashboardPage() {
       {/* اللمسة الأولى — جولة ترحيب تُعرض مرة واحدة */}
       <WelcomeTour />
 
+      {/* بطاقة «ابدأ هنا» — الطريق الأقصر لأول حزمة */}
+      <StartHereCard hasGenerated={Boolean(stats && Object.values(stats.byType).reduce((a: number, b: number) => a + b, 0) > 0)} />
+
       {/* الترحيب */}
       <div>
         <h1 className="text-2xl font-black text-ink-900 md:text-3xl">
@@ -272,5 +275,31 @@ function RecentResourceRow({ resource }: { resource: ResourceRecord & { lessonTi
         </CardContent>
       </Card>
     </Link>
+  );
+}
+
+/* ═══ بطاقة «ابدأ هنا» — أول شيء يراه الأستاذ الجديد ═══ */
+function StartHereCard({ hasGenerated }: { hasGenerated: boolean }) {
+  if (hasGenerated) return null; // أنتج سابقًا — لا داعي للإرشاد
+  return (
+    <div className="relative overflow-hidden rounded-2xl border-2 border-brand-300 bg-gradient-to-bl from-brand-50 to-sand-50 p-5">
+      <div className="pointer-events-none absolute -bottom-8 -end-8 size-32 rounded-full bg-amber-400/15 blur-2xl" aria-hidden />
+      <div className="relative flex flex-col items-start gap-3 sm:flex-row sm:items-center">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-700 text-white shadow-soft">
+          <Sparkles className="size-6" aria-hidden />
+        </span>
+        <div className="flex-1">
+          <h2 className="text-base font-black text-ink-900">ابدأ بوضعيتك القادمة</h2>
+          <p className="mt-0.5 text-sm leading-relaxed text-ink-500">
+            اختر الوضعية التعليمية لدرسك القادم، ونبراس يجهّز لك المذكرة والتقويم وكل ما تحتاجه — في دقائق.
+          </p>
+        </div>
+        <Link href="/generate">
+          <button className="btn-shimmer shrink-0 rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-soft transition-transform hover:scale-105">
+            ابدأ الآن ←
+          </button>
+        </Link>
+      </div>
+    </div>
   );
 }

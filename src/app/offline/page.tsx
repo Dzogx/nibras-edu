@@ -29,7 +29,7 @@ export default function OfflinePage() {
           <li className="flex items-start gap-3 rounded-xl border border-sand-200 bg-white p-4 shadow-sm">
             <FolderDown className="mt-1 h-5 w-5 shrink-0 text-teal-700" aria-hidden />
             <div>
-              <p className="font-semibold text-teal-900">ملفات ZIP المحمّلة</p>
+              <p className="font-semibold text-teal-900">حزمة مضغوطة المحمّلة</p>
               <p className="mt-1 text-sm text-stone-600">
                 مذكرات وبطاقات التعلم النشط التي صدّرتها سابقًا تعمل دائمًا — افتحها من مجلد
                 التنزيلات في هاتفك بأي معالج نصوص.
