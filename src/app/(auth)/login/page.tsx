@@ -36,11 +36,6 @@ export default function LoginPage() {
     }
   }
 
-  function demoLogin() {
-    setEmail("demo@nibras-edu.local");
-    setPassword("Demo1234!");
-  }
-
   return (
     <Card className="w-full max-w-md">
       <CardContent className="p-8">
@@ -80,19 +75,6 @@ export default function LoginPage() {
             تسجيل الدخول
           </Button>
         </form>
-
-        <div className="mt-4 rounded-xl border border-dashed border-brand-300 bg-brand-50 p-3 text-center">
-          <p className="text-xs font-semibold text-brand-800">
-            للتجربة السريعة: حساب تجريبي جاهز
-          </p>
-          <button
-            type="button"
-            onClick={demoLogin}
-            className="mt-1 text-xs font-bold text-brand-700 underline underline-offset-4 hover:text-brand-900"
-          >
-            demo@nibras-edu.local / Demo1234! — اضغط للتعبئة
-          </button>
-        </div>
 
         <div className="mt-6 flex items-center justify-between text-sm">
           <Link href="/forgot-password" className="font-semibold text-brand-700 hover:underline">
