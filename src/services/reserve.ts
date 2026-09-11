@@ -9,6 +9,7 @@
 import { randomUUID } from "crypto";
 import { getRepository } from "@/lib/data";
 import { SITUATIONS, type Situation } from "@/data/situations";
+import { COMPETENCIES } from "@/data/competencies";
 import {
   objectivesDemo,
   competencyDemo,
@@ -143,6 +144,37 @@ function situationsToItems(segment: string, situations: Situation[]): ReserveIte
 /* ============================================================
  * توليد دفعة الاحتياطي — محلي بالكامل
  * ============================================================ */
+
+/**
+ * الكفاءة الرسمية للدرس الاحتياطي — من المخططات السنوية الرسمية 2022:
+ * الهدف = الكفاءة الختامية للمقطع، والختامية السنوية = الكفاءة الشاملة للمادة.
+ * إن غاب المقطع (خطأ تسمية مستقبلي) نرجع لقالب المحرك المحلي بلا انهيار.
+ */
+function officialCompetency(
+  item: ReserveItem,
+  levelId: string,
+  subject: string,
+): Competency {
+  const demo = competencyDemo({
+    country: "الجزائر",
+    cycle: "التعليم المتوسط",
+    level: levelName(levelId) ?? levelId,
+    subject,
+    unit: item.segment,
+    sequence: item.title,
+    domain: item.segment,
+    title: item.title,
+    durationMin: 55,
+  });
+  const official = COMPETENCIES[levelId]?.[subject];
+  const segmentFinal = official?.segments?.[item.segment]?.final;
+  if (!official || !segmentFinal) return demo;
+  return {
+    ...demo,
+    target: segmentFinal,
+    finals: [official.comprehensive],
+  };
+}
 
 function buildMeta(
   item: ReserveItem,
@@ -319,7 +351,7 @@ export async function generateReserveBatch(
         situationKind: item.situationKind,
       });
       const objectives: ObjectivesSet = objectivesDemo(meta);
-      const competency: Competency = competencyDemo(meta);
+      const competency: Competency = officialCompetency(item, input.level, subject);
 
       /* المذكرة (مع الوضعية الانطلاقية + التعليمات + الإدماج الجزئي المضمّن) */
       const plan = lessonPlanDemo({ meta, objectives, competency, strategy });
