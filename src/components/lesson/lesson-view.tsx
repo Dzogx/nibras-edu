@@ -19,6 +19,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ArabicSpeech } from "@/components/lesson/arabic-speech";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Tabs } from "@/components/ui/tabs";
 import { LessonPlanEditor } from "./lesson-plan-editor";
@@ -205,6 +206,17 @@ export function LessonView({
                 <Badge tone={lesson.status === "complete" ? "default" : "sand"}>
                   {lesson.status === "complete" ? "مكتمل" : "مسودة"}
                 </Badge>
+                {plan && (
+                  <ArabicSpeech
+                    text={
+                      (plan.content as { dailyMemo?: { entrySituation?: string } })?.dailyMemo
+                        ?.entrySituation ??
+                      (plan.content as { competency?: { target?: string } })?.competency?.target ??
+                      lesson.title
+                    }
+                    label="استمع"
+                  />
+                )}
                 {documents.map((doc) => (
                   <Badge key={doc.id} tone="blue" title={`وثيقة مرجعية — ${doc.characters.toLocaleString("ar-DZ")} حرفًا`}>
                     📎 {doc.fileName}
