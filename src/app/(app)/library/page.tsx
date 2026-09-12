@@ -124,7 +124,7 @@ export default function LibraryPage() {
   const resources = data?.resources ?? [];
 
   return (
-    <div className="space-y-5">
+    <div className="overflow-x-clip space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black text-ink-900 md:text-3xl">مكتبتي</h1>
@@ -209,7 +209,7 @@ export default function LibraryPage() {
           {resources.map((resource) => {
             const Icon = typeIcons[resource.type];
             return (
-              <Card key={`${resource.type}:${resource.id}`} className="group flex flex-col transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
+              <Card key={`${resource.type}:${resource.id}`} className="group flex min-w-0 flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
                 <CardContent className="flex flex-1 flex-col gap-2 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <button
