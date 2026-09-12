@@ -31,7 +31,7 @@ export default async function LessonsPage() {
       {lessons.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="size-7" aria-hidden />}
-          title="لا توجد دروس بعد"
+          title="لم تنشئ أي درس بعد"
           description="ابدأ بإنشاء أول حزمة تعليمية"
           action={
             <Link href="/generate">

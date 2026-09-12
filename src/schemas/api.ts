@@ -117,16 +117,16 @@ export const generationStages = [
 export type GenerationStage = (typeof generationStages)[number];
 
 export const stageLabels: Record<GenerationStage, string> = {
-  analyze: "تحليل معلومات الدرس...",
-  objectives: "بناء الأهداف التعليمية...",
-  strategy: "اختيار استراتيجية التدريس...",
-  plan: "إنشاء مذكرة الدرس...",
-  activities: "إنشاء الأنشطة الصفية...",
-  active_card: "إعداد بطاقة التعلم النشط...",
-  mind_map: "رسم الخريطة الذهنية...",
-  assessment: "إعداد التقويم والاختبار...",
-  rubric: "بناء شبكة التقييم...",
-  finalize: "تنسيق الحزمة التعليمية...",
+  analyze: "نبراس يقرأ وضعيتك...",
+  objectives: "يستخرج الأهداف التعليمية...",
+  strategy: "يختار أفضل طريقة تدريس...",
+  plan: "يكتب مذكرة الدرس...",
+  activities: "يجهّز الأنشطة الصفية...",
+  active_card: "يصمّم بطاقة التعلم النشط...",
+  mind_map: "يرسم الخريطة الذهنية...",
+  assessment: "يعدّ التقويم والاختبار...",
+  rubric: "يبني شبكة التقييم...",
+  finalize: "يلمّ الحزمة كاملة...",
 };
 
 export type SSEEvent =

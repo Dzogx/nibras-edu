@@ -144,7 +144,7 @@ export default function LibraryPage() {
             <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-500" aria-hidden />
             <Input
               className="ps-9"
-              placeholder="ابحث بالعنوان أو الدرس أو الوسم..."
+              placeholder="ابحث في مواردك…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="بحث في المكتبة"

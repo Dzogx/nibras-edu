@@ -40,12 +40,12 @@ export function GenerationProgress({ stages, error, onRetry, onCancel }: Generat
           </div>
         </div>
         <h2 className={cn("text-xl font-black", error ? "text-red-700" : "text-ink-900")}>
-          {error ? "تعذّر إكمال التوليد" : "جارٍ بناء حزمتك التعليمية"}
+          {error ? "انقطع التوليد" : "نبراس يجهّز حزمتك"}
         </h2>
         <p className="mt-1 text-sm text-ink-500">
           {error
-            ? "يمكنك إعادة المحاولة — كل ما أُنشئ حتى الآن محفوظ في دروسك."
-            : "تُبنى الموارد واحدة تلو الأخرى وستُحفظ تلقائيًا في مكتبتك"}
+            ? "لا تقلق — كل ما أُنجز محفوظ. جرّب مرة أخرى."
+            : "كل مورد يُحفظ فور جاهزيته — يمكنك مراجعته بعد الاكتمال"}
         </p>
       </div>
 
