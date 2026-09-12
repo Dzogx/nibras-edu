@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   BookOpen,
@@ -13,12 +14,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { NibrasLogo } from "@/components/brand/logo";
-import {
-  FeaturesTabs,
-  HeroQuickFilter,
-  SubjectExamples,
-} from "@/components/landing/interactive";
-import { TryNowSection } from "@/components/landing/try-now";
+import { HeroQuickFilter } from "@/components/landing/interactive";
+
+/* الأقسام الثقيلة تُحمَّل عند ظهورها في الشاشة — لا تحجب العرض الأول */
+const FeaturesTabs = dynamic(
+  () => import("@/components/landing/interactive").then((m) => m.FeaturesTabs),
+  { ssr: true, loading: () => <div className="h-64" aria-hidden /> }
+);
+const SubjectExamples = dynamic(
+  () => import("@/components/landing/interactive").then((m) => m.SubjectExamples),
+  { ssr: true, loading: () => <div className="h-64" aria-hidden /> }
+);
+const TryNowSection = dynamic(
+  () => import("@/components/landing/try-now").then((m) => m.TryNowSection),
+  { ssr: true, loading: () => <div className="h-64" aria-hidden /> }
+);
 import { siteConfig } from "@/config/site";
 import { getSessionUser } from "@/lib/auth/session";
 
