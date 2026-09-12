@@ -339,7 +339,7 @@ export function CurriculumExtractCard() {
                         onChange={(e) =>
                           setCandidates((cs) => cs.map((c, j) => (j === i ? { ...c, title: e.target.value } : c)))
                         }
-                        aria-label="عنوان الوحدة"
+                        aria-label="عنوان المقطع"
                       />
                       {candidate.context ? (
                         <p className="mt-0.5 truncate text-[10px] text-ink-500" dir="auto">{candidate.context}</p>

@@ -232,7 +232,7 @@ export function LessonMetaStep() {
           ) : (
             <Input
               id="unit"
-              placeholder="اسم الوحدة التعلمية"
+              placeholder="اسم المقطع التعلمي"
               value={input.meta?.unit === "__manual__" ? "" : input.meta?.unit}
               onChange={(e) => setMeta({ unit: e.target.value })}
             />
@@ -243,7 +243,7 @@ export function LessonMetaStep() {
               onClick={() => setManualUnit((v) => !v)}
               className="mt-1 text-[11px] font-bold text-brand-700 hover:underline"
             >
-              {manualUnit ? "العودة لقائمة الوحدات" : "إدخال اسم الوحدة يدويًا"}
+              {manualUnit ? "العودة لقائمة المقاطع" : "إدخال اسم المقطع يدويًا"}
             </button>
           ) : null}
         </div>
@@ -447,7 +447,7 @@ export function LessonMetaStep() {
                 {suggestionApplied ? "تم تطبيق الاقتراح — عدّل التفاصيل كما تشاء" : "نقترح الباقي لك"}
               </p>
               <p className="mt-0.5 text-xs text-brand-800/80">
-                يُقترح: الوحدة، المجال، المدة، الأهداف، الكفاءة، والاستراتيجية الأنسب
+                يُقترح: المقطع، المجال، المدة، الأهداف، الكفاءة، والاستراتيجية الأنسب
               </p>
             </div>
             <Button variant="secondary" size="sm" loading={suggesting} onClick={onQuickSuggest}>

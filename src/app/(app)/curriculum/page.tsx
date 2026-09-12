@@ -176,7 +176,7 @@ export default function CurriculumPage() {
             استيراد مناهج
           </h2>
           <p className="mb-4 text-xs text-ink-500">
-            عمود واحد لكل وحدة في CSV: الطور، المستوى، المادة، الوحدة (+ المجال والمقطع اختياريًا).
+            عمود واحد لكل مقطع في CSV: الطور، المستوى، المادة، الوحدة (+ المجال والمقطع اختياريًا).
             المستويات والمواد تُستنتج تلقائيًا، والوحدات الموجودة تُتخطى بلا تكرار.
           </p>
 
@@ -235,7 +235,7 @@ export default function CurriculumPage() {
                 rows={8}
                 dir="ltr"
                 className="font-mono text-xs"
-                placeholder={"الطور,المستوى,المادة,الوحدة,المجال,المقطع\nالتعليم المتوسط,السنة الأولى متوسط,اللغة العربية,الوحدة الأولى,القراءة,المقطع الأول"}
+                placeholder={"الطور,المستوى,المادة,المقطع,المجال,الدرس\nالتعليم المتوسط,السنة الأولى متوسط,اللغة العربية,المقطع الأول,القراءة,المقطع الأول"}
                 value={csvText}
                 onChange={(e) => setCsvText(e.target.value)}
               />
@@ -316,11 +316,11 @@ export default function CurriculumPage() {
           <ol className="space-y-2 text-sm leading-relaxed text-ink-700">
             <li className="flex gap-2">
               <Badge tone="default">1</Badge>
-              <span>افتح وثيقة المنهاج الرسمي (PDF) أو فهرس الكتاب المدرسي، واستخرج قائمة الوحدات لكل مادة ومستوى.</span>
+              <span>افتح وثيقة المنهاج الرسمي (PDF) أو فهرس الكتاب المدرسي، واستخرج قائمة المقاطع لكل مادة ومستوى.</span>
             </li>
             <li className="flex gap-2">
               <Badge tone="default">2</Badge>
-              <span>انقلها إلى جدول Excel/Google Sheets بأعمدة القالب (الطور، المستوى، المادة، الوحدة، المجال، المقطع) — صف واحد لكل وحدة.</span>
+              <span>انقلها إلى جدول Excel/Google Sheets بأعمدة القالب (الطور، المستوى، المادة، المقطع، المجال، المقطع) — صف واحد لكل مقطع.</span>
             </li>
             <li className="flex gap-2">
               <Badge tone="default">3</Badge>

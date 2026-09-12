@@ -197,7 +197,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
               <Input value={content.meta.level} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, level: e.target.value } }))} />
             </div>
             <div>
-              <Label>الوحدة</Label>
+              <Label>المقطع</Label>
               <Input value={content.meta.unit} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, unit: e.target.value } }))} />
             </div>
             <div>
