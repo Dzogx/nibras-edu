@@ -350,7 +350,7 @@ export async function generateReserveBatch(
         situationType: item.situationType,
         situationKind: item.situationKind,
       });
-      const objectives: ObjectivesSet = objectivesDemo(meta);
+      const objectives: ObjectivesSet = objectivesDemo(meta, officialCompetency(item, input.level, subject).target);
       const competency: Competency = officialCompetency(item, input.level, subject);
 
       /* المذكرة (مع الوضعية الانطلاقية + التعليمات + الإدماج الجزئي المضمّن) */

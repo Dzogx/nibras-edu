@@ -28,7 +28,7 @@ import { getCompetencyData } from "@/data/competencies";
 export function LessonMetaStep() {
   const { data } = useCurriculum();
   const { push } = useToast();
-  const { mode, setMode, input, setMeta, applySuggestion, suggestionApplied } = useWizardStore();
+  const { mode, setMode, input, setMeta, applySuggestion, suggestionApplied, patchInput } = useWizardStore();
   const [suggesting, setSuggesting] = React.useState(false);
   const [manualUnit, setManualUnit] = React.useState(false);
 
@@ -273,6 +273,31 @@ export function LessonMetaStep() {
                       : undefined,
                     domain: comp.final || comp.comprehensive || "",
                   });
+                  // ═══ مرّر الكفاءة الرسمية إلى خطوة الكفاءة (لا قالبية) ═══
+                  if (comp.final) {
+                    patchInput({
+                      competency: {
+                        target: comp.final,
+                        finals: [comp.comprehensive].filter(Boolean),
+                        components: [
+                          "الملاءمة: توظيف المورد المعرفي الملائم للوضعية",
+                          "الاستعمال السليم لأدوات المادة: منهجية التعامل مع السندات",
+                          "الانسجام: تنظيم الإنتاج وترتيبه منطقيًا",
+                          "الإتقان: لغة سليمة وعرض واضح",
+                        ],
+                        knowledgeResources: [
+                          "المفاهيم والمصطلحات المرتبطة بالمقطع",
+                          "مكتسبات المتعلم القبلية",
+                          "معطيات الكتاب المدرسي والسندات",
+                        ],
+                        methodologicalResources: [
+                          "منهجية تحليل الوثائق والسندات",
+                          "تنظيم العمل الجماعي وتوزيع الأدوار",
+                          "تقنيات العرض والتقويم الذاتي",
+                        ],
+                      },
+                    });
+                  }
                 }}
               >
                 <option value="">اختر الوضعية…</option>

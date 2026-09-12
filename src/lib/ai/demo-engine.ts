@@ -110,7 +110,7 @@ function suggestDemo(input: QuickSuggestInput): QuickSuggestion {
     domain: `مجال ${input.subject}`,
     durationMin: duration,
     learnerCount: 32,
-    objectives: objectivesDemo(meta),
+    objectives: objectivesDemo(meta, (input as { competency?: { target?: string } }).competency?.target),
     competency: competencyDemo(meta),
     strategy,
     rationale:
@@ -123,8 +123,28 @@ function suggestDemo(input: QuickSuggestInput): QuickSuggestion {
  * الأهداف
  * ============================================================ */
 
-export function objectivesDemo(meta: LessonMeta): ObjectivesSet {
+export function objectivesDemo(meta: LessonMeta, officialCompetency?: string): ObjectivesSet {
   const t = meta.title;
+  const comp = officialCompetency || "";
+  // إن وُجدت كفاءة رسمية — صُغ الأهداف لخدمتها تحديدًا
+  if (comp) {
+    return {
+      cognitive: [
+        { text: `يتعرّف المفاهيم الأساسية في «${t}» المطلوبة لتحقيق: ${comp.slice(0, 80)}…`, bloom: "remember" },
+        { text: `يشرح العلاقة بين عناصر «${t}» موظّفًا المصطلحات المناسبة لمادة ${meta.subject}.`, bloom: "understand" },
+        { text: `يوظّف مكتسباته حول «${t}» في معالجة وضعية دالة من محيطه.`, bloom: "apply" },
+      ],
+      skill: [
+        { text: `يحلّل سندات مرتبطة بـ«${t}» (وثيقة، خريطة، جدول) ويستخلص معطيات منظمة.`, bloom: "analyze" },
+        { text: `ينتج تركيبًا معرفيًا يجيب من خلاله عن مطلوب الوضعية بتنظيم ومنهجية.`, bloom: "synthesize" },
+      ],
+      affective: [
+        { text: `يتعاون مع أقرانه باحترام قواعد العمل الجماعي أثناء إنجاز أنشطة «${t}».`, bloom: "evaluate" },
+        { text: `يقدّر أهمية ما تعلّمه في «${t}» لفهم محيطه المحلي والوطني.`, bloom: "understand" },
+      ],
+    };
+  }
+  // بلا كفاءة رسمية — القالب العام
   return {
     cognitive: [
       { text: `يتعرّف مفهوم «${t}» ويحدّد عناصره الأساسية.`, bloom: "remember" },
@@ -1226,7 +1246,7 @@ export function generateDemoData(task: AITask, input: unknown): unknown {
     case "suggest":
       return suggestDemo(input as QuickSuggestInput);
     case "objectives":
-      return objectivesDemo((input as { meta: LessonMeta }).meta);
+      return objectivesDemo((input as { meta: LessonMeta }).meta, (input as { competency?: { target?: string } }).competency?.target);
     case "strategy": {
       const { meta } = input as { meta: LessonMeta };
       const top = topStrategyForMeta({
