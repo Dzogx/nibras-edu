@@ -17,10 +17,10 @@ import { generationStages, type GenerationStage } from "@/schemas/api";
 import { lessonPackageInputSchema, type LessonPackageInput } from "@/schemas/lesson";
 
 const steps = [
-  { id: "meta", label: "معلومات الدرس" },
+  { id: "meta", label: "وضعيتك" },
   { id: "objectives", label: "الأهداف" },
   { id: "competency", label: "الكفاءة" },
-  { id: "strategy", label: "الاستراتيجية والمخرجات" },
+  { id: "strategy", label: "الاستراتيجية" },
 ];
 
 type Phase = "form" | "generating";
@@ -172,7 +172,7 @@ export function GeneratorWizard() {
             مولد الحزمة التعليمية
           </h1>
           <p className="mt-1 text-sm text-ink-500">
-            {mode === "quick" ? "الوضع السريع — أقل خطوات ممكنة" : "أربع مراحل قصيرة ثم توليد كامل الحزمة"}
+            {mode === "quick" ? "ثلاثة حقول فقط — ونبراس يقترح الباقي" : "أربع خطوات قصيرة — ثم حزمتك جاهزة"}
           </p>
         </div>
       </div>
@@ -203,7 +203,7 @@ export function GeneratorWizard() {
             ) : (
               <Button size="lg" onClick={startGeneration}>
                 <Rocket className="size-4" aria-hidden />
-                ولّد الحزمة التعليمية
+                جهّز الحزمة الكاملة
               </Button>
             )}
           </div>
