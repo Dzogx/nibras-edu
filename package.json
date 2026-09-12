@@ -32,6 +32,7 @@
     "mupdf": "^1.28.1",
     "next": "^15.3.4",
     "pdf-parse": "^2.4.5",
+    "pdfmake": "^0.3.11",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-hook-form": "^7.56.0",

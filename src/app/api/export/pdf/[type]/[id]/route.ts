@@ -1,17 +1,16 @@
 import { NextResponse } from "next/server";
 import { fail, handleRoute } from "@/lib/api-helpers";
-import { logger } from "@/lib/logger";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
-import { renderPdf } from "@/lib/export/pdf/lesson-plan-pdf";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /* ============================================================
  * تصدير PDF مباشر — GET /api/export/pdf/lesson/[id]
- * يعيد ملف PDF جاهزًا للتنزيل (Content-Disposition: attachment)
+ * يعيد ملف PDF جاهزًا للتنزيل عبر pdfmake
  * ============================================================ */
 
 export async function GET(
@@ -21,41 +20,66 @@ export async function GET(
   return handleRoute(async () => {
     const { type, id } = await params;
     if (type !== "lesson") {
-      return fail("نوع التصدير غير مدعوم بعد — حاليًا: lesson فقط.", "UNSUPPORTED", 400);
+      return fail("نوع التصدير غير مدعوم بعد.", "UNSUPPORTED", 400);
     }
 
     const user = await requireUser(request);
     const repo = await getRepository();
 
-    // اجلب الدرس + مذكرته
     const resources = await repo.listResources(user.id, { lessonId: id });
     const planResource = resources.find((r) => r.type === "lesson_plan");
     if (!planResource) {
       return fail("لا توجد مذكرة لهذا الدرس.", "NOT_FOUND", 404);
     }
-
     const plan: LessonPlanContent = lessonPlanContentSchema.parse(planResource.content);
 
-    // ولّد الـ PDF
-    let buffer: Buffer;
     try {
-      buffer = await renderPdf(plan);
-    } catch (pdfError) {
-      logger.error("PDF render failed", {
-        error: String(pdfError),
-        stack: pdfError instanceof Error ? pdfError.stack?.slice(0, 500) : undefined,
-      });
-      throw pdfError;
-    }
-    const fileName = `نبراس-${plan.meta.title.replace(/[\\/:*?"<>|]/g, "").slice(0, 40)}.pdf`;
+      // ولّد الـ PDF عبر pdfmake
+      const pdfBuffer = await generatePdf(plan);
+      const fileName = `نبراس-${plan.meta.title.replace(/[\\/:*?"<>|]/g, "").slice(0, 40)}.pdf`;
 
-    return new NextResponse(new Uint8Array(buffer), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
-        "Cache-Control": "no-store",
-      },
-    });
+      return new NextResponse(new Uint8Array(pdfBuffer), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+          "Cache-Control": "no-store",
+        },
+      });
+    } catch (error) {
+      logger.error("PDF generation failed", {
+        error: String(error),
+        lessonId: id,
+      });
+      return fail("تعذّر توليد ملف PDF — جرّب الطباعة من المتصفح.", "PDF_ERROR", 500);
+    }
+  });
+}
+
+async function generatePdf(plan: LessonPlanContent): Promise<Buffer> {
+  // استيراد ديناميكي — pdfmake يعمل في Node فقط
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const PdfPrinter = (await (import("pdfmake") as Promise<any>)).default;
+  const { buildLessonPdfDoc, getPdfStyles, getPdfFonts } = await import(
+    "@/lib/export/pdf/pdfmake-doc"
+  );
+
+  const fonts = getPdfFonts();
+  const printer = new PdfPrinter(fonts);
+
+  const docDefinition = {
+    ...buildLessonPdfDoc(plan),
+    styles: getPdfStyles(),
+  };
+
+  const doc = printer.createPdfKitDocument(docDefinition);
+
+  // اجمع الـ PDF في Buffer
+  return new Promise<Buffer>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
+    doc.on("end", () => resolve(Buffer.concat(chunks)));
+    doc.on("error", reject);
+    doc.end();
   });
 }

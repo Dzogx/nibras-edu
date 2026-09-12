@@ -59,7 +59,7 @@ export function CurriculumExtractCard() {
   async function handleExtract() {
     const file = fileRef.current?.files?.[0];
     if (!file) {
-      push({ tone: "warning", title: "اختر ملفًا أولًا (PDF أو DOCX أو TXT)" });
+      push({ tone: "warning", title: "اختر ملفًا أولًا (PDF أو ملف Word أو TXT)" });
       return;
     }
     setExtracting(true);
