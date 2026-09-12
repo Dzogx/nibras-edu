@@ -140,7 +140,7 @@ export default function LibraryPage() {
       {/* أدوات الترشيح */}
       <Card>
         <CardContent className="flex flex-wrap items-center gap-2 p-4">
-          <div className="relative min-w-52 flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-500" aria-hidden />
             <Input
               className="ps-9"
@@ -151,7 +151,7 @@ export default function LibraryPage() {
             />
           </div>
           <Select
-            className="w-44"
+            className="w-full sm:w-44"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
             aria-label="ترشيح بالنوع"
