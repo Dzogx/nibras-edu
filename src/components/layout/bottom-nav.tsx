@@ -5,10 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  ClipboardList,
   LayoutDashboard,
+  Layers,
   Menu,
   Sparkles,
-  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -19,9 +20,10 @@ import { cn } from "@/lib/utils";
  * ============================================================ */
 
 const TABS = [
-  { href: "/today", label: "اليوم", icon: LayoutDashboard },
-  { href: "/lessons", label: "دروسي", icon: BookOpen },
-  { href: "/gradebook", label: "الدفتر", icon: Users },
+  { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
+  { href: "/lessons", label: "الدروس", icon: BookOpen },
+  { href: "/library", label: "الموارد", icon: Layers },
+  { href: "/gradebook", label: "النتائج", icon: ClipboardList },
 ];
 
 export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {

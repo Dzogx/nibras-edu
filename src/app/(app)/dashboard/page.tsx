@@ -1,286 +1,330 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  BookOpen,
-  ClipboardList,
-  FileText,
-  GitBranch,
-  Layers,
-  Lightbulb,
-  ListChecks,
-  Sparkles,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import Link from "next/link";
+import { useAuthStore } from "@/stores/auth";
 import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, CardContent, EmptyState, Progress, Skeleton } from "@/components/ui/card";
-import { useAuthStore } from "@/stores/auth";
-import { resourceTypeLabels } from "@/schemas/common";
-import { timeAgoAr } from "@/lib/utils";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  BookOpen,
+  Clock,
+  FileCheck2,
+  Sparkles,
+  ChevronLeft,
+  CheckCircle2,
+  AlertCircle,
+  ClipboardList,
+  Layers,
+} from "lucide-react";
+import { WelcomeTour } from "@/components/onboarding/welcome-tour";
 import type { DashboardStats } from "@/lib/data/types";
 import type { SmartSuggestion } from "@/services/suggestions";
-import type { ResourceRecord } from "@/lib/data/types";
-import { WelcomeTour } from "@/components/onboarding/welcome-tour";
-import { SetupWarning } from "@/components/dashboard/setup-warning";
+
+/* ============================================================
+ * مكتب الأستاذ الذكي — Dashboard يتحور حول «ماذا الآن؟»
+ * 1. السلام عليكم + الحصة القادمة (بطاقة رئيسية واحدة)
+ * 2. إجراءات سريعة (3 أزرار فقط)
+ * 3. آخر أعمالك (آخر 4 موارد)
+ * 4. اقتراح ذكي واحد (لا أربعة)
+ * 5. متابعة سريعة (مؤشرات صغيرة سطرية)
+ * ============================================================ */
+
+interface TodaySession {
+  startTime: string;
+  endTime: string;
+  section: string;
+  subject: string;
+  level: string;
+  hasMemo: boolean;
+  memoLessonId: string | null;
+  suggestion: SmartSuggestion;
+}
+
+interface TodayContext {
+  today: { dayName: string; isWeekend: boolean };
+  sessions: TodaySession[];
+  suggestions: SmartSuggestion[];
+  stats: {
+    totalLessons: number;
+    draftCount: number;
+    completeCount: number;
+    totalGradebooks: number;
+  };
+}
 
 interface StatsResponse {
   stats: DashboardStats;
   suggestions: SmartSuggestion[];
 }
 
-const quickCreate = [
-  { type: "lesson_plan", label: "مذكرة درس", icon: FileText, href: "/generate?resource=lesson_plan" },
-  { type: "active_card", label: "بطاقة تعلم نشط", icon: Users, href: "/generate?resource=active_card" },
-  { type: "mind_map", label: "خريطة ذهنية", icon: GitBranch, href: "/generate?resource=mind_map" },
-  { type: "activities", label: "نشاط", icon: Lightbulb, href: "/generate?resource=activities" },
-  { type: "assessment", label: "تقويم", icon: ClipboardList, href: "/generate?resource=assessment" },
-  { type: "exam", label: "اختبار", icon: ListChecks, href: "/generate?resource=assessment&kind=exam" },
-] as const;
-
 export default function DashboardPage() {
-  const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const { data, isLoading } = useQuery({
+
+  /* بيانات اليوم (الحصص، الاقتراحات) */
+  const { data: todayData } = useQuery<TodayContext>({
+    queryKey: ["today-context"],
+    queryFn: () => api<TodayContext>("/api/today/context"),
+  });
+
+  /* الإحصائيات (آخر الموارد) */
+  const { data: statsData } = useQuery<StatsResponse>({
     queryKey: ["stats"],
     queryFn: () => api<StatsResponse>("/api/stats"),
   });
 
-  const stats = data?.stats;
-  const suggestions = data?.suggestions ?? [];
+  const stats = statsData?.stats;
+  const sessions = todayData?.sessions ?? [];
+  const recentResources = (stats?.recentResources ?? []).slice(0, 4);
+  const hasGenerated =
+    stats && Object.values(stats.byType).reduce((a: number, b: number) => a + b, 0) > 0;
 
-  const statCards = [
-    { label: "المذكرات والدروس", value: stats?.lessons ?? 0, icon: BookOpen },
-    { label: "بطاقات التعلم النشط", value: stats?.byType.active_card ?? 0, icon: Users },
-    { label: "الخرائط الذهنية", value: stats?.byType.mind_map ?? 0, icon: GitBranch },
-    { label: "التقويمات والاختبارات", value: stats?.byType.assessment ?? 0, icon: ListChecks },
-  ];
+  /* الحصة القادمة غير المحضرة — أو الأولى إن كانت كلها جاهزة */
+  const nextSession =
+    sessions.find((s) => !s.hasMemo) ?? sessions[0] ?? null;
+  const allPrepared = sessions.length > 0 && sessions.every((s) => s.hasMemo);
 
   return (
-    <div className="space-y-6">
-      <SetupWarning />
-
-      {/* اللمسة الأولى — جولة ترحيب تُعرض مرة واحدة */}
+    <div className="mx-auto max-w-2xl space-y-6">
       <WelcomeTour />
 
-      {/* بطاقة «ابدأ هنا» — الطريق الأقصر لأول حزمة */}
-      <StartHereCard hasGenerated={Boolean(stats && Object.values(stats.byType).reduce((a: number, b: number) => a + b, 0) > 0)} />
-
-      {/* الترحيب */}
-      <div>
-        <h1 className="text-2xl font-black text-ink-900 md:text-3xl">
-          السلام عليكم، <span className="text-brand-700">{user?.fullName ?? "أستاذ"}</span> 🌿
-        </h1>
-        <p className="mt-1 text-sm text-ink-500">ماذا تريد أن تنشئ اليوم؟</p>
+      {/* ═══ 1. الترحيب — هادئ وبسيط ═══ */}
+      <div className="flex items-baseline justify-between">
+        <div>
+          <p className="text-xs font-bold tracking-wide text-brand-600">
+            {todayData?.today.dayName ?? ""}
+          </p>
+          <h1 className="mt-0.5 font-['Cairo'] text-xl font-black leading-tight text-ink-900">
+            السلام عليكم، <span className="text-brand-700">{user?.fullName?.split(" ")[0] ?? "أستاذ"}</span>
+          </h1>
+        </div>
       </div>
 
-      {/* أزرار الإنشاء السريع */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {quickCreate.map((item) => (
-          <Link key={item.type + item.href} href={item.href}>
-            <Card className="group h-full cursor-pointer transition-all hover:-translate-y-1 hover:border-brand-400 hover:shadow-lg">
-              <CardContent className="flex h-full flex-col items-center gap-2 p-4 text-center">
-                <span className="flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition-colors group-hover:bg-brand-700 group-hover:text-white">
-                  <item.icon className="size-5" aria-hidden />
-                </span>
-                <span className="text-xs font-bold leading-tight text-ink-900">{item.label}</span>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
-
-      {/* الإحصائيات */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {statCards.map((card) => (
-          <Card key={card.label}>
-            <CardContent className="flex items-center gap-3 p-4">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                <card.icon className="size-5" aria-hidden />
-              </span>
-              <div className="min-w-0">
-                {isLoading ? (
-                  <Skeleton className="h-7 w-12" />
+      {/* ═══ 2. الحصة القادمة — البطاقة الرئيسية الوحيدة ═══ */}
+      {nextSession ? (
+        <Card
+          className={`border-2 ${allPrepared ? "border-emerald-200" : "border-brand-300"} bg-gradient-to-bl from-brand-50/80 to-sand-50`}
+        >
+          <CardContent className="p-5">
+            {/* الحالة */}
+            <div className="mb-3 flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-[11px] font-bold">
+                {allPrepared ? (
+                  <>
+                    <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
+                    <span className="text-emerald-700">جاهز ✓</span>
+                  </>
                 ) : (
-                  <p className="text-2xl font-black leading-none text-ink-900">{card.value}</p>
+                  <>
+                    <Clock className="size-4 text-amber-600" aria-hidden />
+                    <span className="text-amber-700">حصتك القادمة</span>
+                  </>
                 )}
-                <p className="mt-1 text-[11px] font-semibold leading-snug text-ink-500">{card.label}</p>
+              </span>
+              <span className="text-[11px] font-bold text-ink-400">
+                {nextSession.startTime} — {nextSession.endTime}
+              </span>
+            </div>
+
+            {/* المعلومات */}
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span className="font-['Cairo'] text-lg font-black text-ink-900">
+                {nextSession.subject}
+              </span>
+              <span className="text-sm font-bold text-ink-500">
+                {nextSession.section}
+              </span>
+              {nextSession.level && (
+                <span className="text-xs font-bold text-brand-600">{nextSession.level}</span>
+              )}
+            </div>
+
+            {/* زر واحد واضح */}
+            <div className="mt-4">
+              {allPrepared && nextSession.memoLessonId ? (
+                <Link href={`/lessons/${nextSession.memoLessonId}`}>
+                  <Button className="w-full bg-emerald-700 hover:bg-emerald-800">
+                    <BookOpen className="size-4" aria-hidden />
+                    افتح المذكرة الجاهزة
+                  </Button>
+                </Link>
+              ) : (
+                <Link href={`/generate?session=${encodeURIComponent(nextSession.subject)}`}>
+                  <Button className="btn-shimmer w-full">
+                    <Sparkles className="size-4" aria-hidden />
+                    حضّر الحصة
+                  </Button>
+                </Link>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="border-dashed border-sand-300 bg-sand-50/50">
+          <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
+            <Clock className="size-8 text-ink-300" aria-hidden />
+            <p className="text-sm font-bold text-ink-500">
+              {todayData?.today.isWeekend
+                ? "يوم راحة — وقت مثالي للتحضير المسبق"
+                : "لا حصص مجدولة اليوم"}
+            </p>
+            <Link href="/generate">
+              <Button variant="outline" size="sm">
+                <Sparkles className="size-4" aria-hidden />
+                حضّر درسًا قادمًا
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ═══ 3. إجراءات سريعة — 3 فقط ═══ */}
+      <div className="grid grid-cols-3 gap-3">
+        <QuickAction
+          href="/generate?resource=lesson_plan"
+          icon={<BookOpen className="size-5" aria-hidden />}
+          label="حضّر حصة"
+          tone="brand"
+        />
+        <QuickAction
+          href="/generate?resource=activities"
+          icon={<Sparkles className="size-5" aria-hidden />}
+          label="أنشئ نشاطًا"
+          tone="brand"
+        />
+        <QuickAction
+          href="/generate?resource=assessment"
+          icon={<ClipboardList className="size-5" aria-hidden />}
+          label="أنشئ تقويمًا"
+          tone="brand"
+        />
+      </div>
+
+      {/* ═══ 4. آخر أعمالك — 4 موارد بشكل مختصر ═══ */}
+      {recentResources.length > 0 && (
+        <div>
+          <h2 className="mb-2 flex items-center justify-between text-sm font-black text-ink-900">
+            آخر أعمالك
+            <Link href="/lessons" className="flex items-center gap-0.5 text-xs font-bold text-brand-600 hover:underline">
+              الكل
+              <ChevronLeft className="size-3.5" aria-hidden />
+            </Link>
+          </h2>
+          <div className="divide-y divide-sand-100 rounded-xl border border-sand-200 bg-white">
+            {recentResources.map(
+              (r: { id: string; title: string; type: string; lessonTitle?: string | null; updatedAt: string }) => (
+                <Link
+                  key={r.id}
+                  href={`/lessons/${(r as { lessonId?: string }).lessonId ?? ""}`}
+                  className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-sand-50"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                    <FileCheck2 className="size-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-ink-900">{r.title}</p>
+                    <p className="truncate text-[11px] text-ink-400">{r.lessonTitle ?? ""}</p>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-bold text-ink-300">
+                    {new Date(r.updatedAt).toLocaleDateString("ar-DZ", { day: "numeric", month: "short" })}
+                  </span>
+                </Link>
+              ),
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ═══ 5. اقتراح نبراس — واحد فقط، مرتبط بالسياق ═══ */}
+      {(() => {
+        const smart = todayData?.suggestions?.[0] ?? statsData?.suggestions?.[0];
+        if (!smart || !smart.message) return null;
+        return (
+          <Card className="border-amber-200 bg-amber-50/60">
+            <CardContent className="flex items-start gap-3 p-4">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                <AlertCircle className="size-5" aria-hidden />
+              </span>
+              <div className="flex-1">
+                <p className="text-sm font-bold text-amber-900">{smart.message}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-amber-700">تحسين مقترح من نبراس بناءً على أعمالك</p>
+                {smart.lessonId && (
+                  <Link href={`/lessons/${smart.lessonId}`} className="mt-2 inline-block">
+                    <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100">
+                      {smart.actionLabel || "افتح"}
+                    </Button>
+                  </Link>
+                )}
               </div>
             </CardContent>
           </Card>
-        ))}
-      </div>
+        );
+      })()}
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        {/* آخر الأعمال */}
-        <div className="space-y-3 lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-lg font-black text-ink-900">
-              <TrendingUp className="size-5 text-brand-700" aria-hidden />
-              آخر أعمالك
-            </h2>
-            <Link href="/library" className="text-sm font-bold text-brand-700 hover:underline">
-              عرض المكتبة كاملة
-            </Link>
-          </div>
-          {isLoading ? (
-            <div className="space-y-2">
-              {[1, 2, 3].map((i) => (
-                <Card key={i}><CardContent className="p-4"><Skeleton className="h-12 w-full" /></CardContent></Card>
-              ))}
-            </div>
-          ) : stats && stats.recentResources.length > 0 ? (
-            <div className="space-y-2">
-              {stats.recentResources.map((resource: ResourceRecord & { lessonTitle: string | null }) => (
-                <RecentResourceRow key={resource.id} resource={resource} />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={<Layers className="size-7" aria-hidden />}
-              title="لا توجد موارد بعد"
-              description="ابدأ بإنشاء أول حزمة تعليمية — درس واحد يولّد لك كل الموارد"
-              action={
-                <Link href="/generate">
-                  <Button>
-                    <Sparkles className="size-4" aria-hidden />
-                    إنشاء حزمة تعليمية
-                  </Button>
-                </Link>
-              }
-            />
+      {/* ═══ 6. متابعة سريعة — مؤشرات سطرية لا بطاقات ═══ */}
+      {stats && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl bg-sand-50 px-4 py-3 text-xs font-bold text-ink-500">
+          <span className="flex items-center gap-1.5">
+            <BookOpen className="size-3.5 text-brand-600" aria-hidden />
+            {todayData?.stats.completeCount ?? 0} درسًا معتمدًا
+          </span>
+          <span className="flex items-center gap-1.5">
+            <Layers className="size-3.5 text-brand-600" aria-hidden />
+            {Object.values(stats.byType).reduce((a: number, b: number) => a + b, 0)} موردًا
+          </span>
+          {(todayData?.stats.draftCount ?? 0) > 0 && (
+            <span className="flex items-center gap-1.5 text-amber-600">
+              <AlertCircle className="size-3.5" aria-hidden />
+              {todayData?.stats.draftCount} مسودة بانتظارك
+            </span>
           )}
         </div>
+      )}
 
-        {/* العمود الجانبي: اقتراحات + استخدام AI */}
-        <div className="space-y-6">
-          <div>
-            <h2 className="mb-3 flex items-center gap-2 text-lg font-black text-ink-900">
-              <Lightbulb className="size-5 text-amber-500" aria-hidden />
-              اقتراحات ذكية
-            </h2>
-            <div className="space-y-2">
-              {isLoading ? (
-                <Card><CardContent className="p-4"><Skeleton className="h-16 w-full" /></CardContent></Card>
-              ) : suggestions.length > 0 ? (
-                suggestions.slice(0, 4).map((suggestion) => (
-                  <Card key={suggestion.id} className="border-amber-200 bg-amber-50/60">
-                    <CardContent className="p-4">
-                      <p className="text-sm leading-relaxed text-ink-700">{suggestion.message}</p>
-                      <Button
-                        variant="link"
-                        size="sm"
-                        className="mt-1 h-auto p-0 text-amber-700"
-                        onClick={() => {
-                          if (suggestion.lessonId) {
-                            router.push(`/lessons/${suggestion.lessonId}`);
-                          } else {
-                            router.push("/generate");
-                          }
-                        }}
-                      >
-                        {suggestion.actionLabel}
-                        <ArrowLeft className="size-3.5 rtl:rotate-0 ltr:rotate-180" aria-hidden />
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))
-              ) : (
-                <p className="rounded-xl border border-dashed border-sand-300 bg-white p-4 text-sm text-ink-500">
-                  لا اقتراحات حاليًا — مكتبتك متكاملة 👌
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* استخدام AI */}
-          <Card>
-            <CardContent className="p-5">
-              <h3 className="flex items-center gap-2 text-sm font-black text-ink-900">
-                <Sparkles className="size-4 text-brand-700" aria-hidden />
-                استخدام الذكاء الاصطناعي
-              </h3>
-              {isLoading ? (
-                <Skeleton className="mt-3 h-16 w-full" />
-              ) : stats ? (
-                <div className="mt-3 space-y-3">
-                  <div className="grid grid-cols-3 gap-2 text-center">
-                    <div className="rounded-xl bg-sand-50 p-2">
-                      <p className="text-lg font-black text-ink-900">{stats.aiUsage.total}</p>
-                      <p className="text-[10px] font-semibold text-ink-500">عملية</p>
-                    </div>
-                    <div className="rounded-xl bg-sand-50 p-2">
-                      <p className="text-lg font-black text-ink-900">{stats.aiUsage.last24h}</p>
-                      <p className="text-[10px] font-semibold text-ink-500">آخر 24 ساعة</p>
-                    </div>
-                    <div className="rounded-xl bg-sand-50 p-2">
-                      <p className="text-lg font-black text-ink-900">{stats.aiUsage.errors}</p>
-                      <p className="text-[10px] font-semibold text-ink-500">أخطاء</p>
-                    </div>
-                  </div>
-                  {stats.aiUsage.total > 0 ? (
-                    <div>
-                      <div className="mb-1 flex justify-between text-xs font-semibold text-ink-500">
-                        <span>نسبة النجاح</span>
-                        <span>
-                          {Math.round(((stats.aiUsage.total - stats.aiUsage.errors) / stats.aiUsage.total) * 100)}%
-                        </span>
-                      </div>
-                      <Progress
-                        value={((stats.aiUsage.total - stats.aiUsage.errors) / stats.aiUsage.total) * 100}
-                        label="نسبة نجاح عمليات التوليد"
-                      />
-                    </div>
-                  ) : null}
-                  <p className="text-[11px] leading-relaxed text-ink-500">
-                    كل عملية توليد تُسجَّل (المزود، النموذج، الرموز، المدة) لأغراض المتابعة والتحسين.
-                  </p>
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      {/* بطاقة «ابدأ هنا» — تظهر فقط للأستاذ الجديد */}
+      {!hasGenerated && <StartHereCard />}
     </div>
   );
 }
 
-function RecentResourceRow({ resource }: { resource: ResourceRecord & { lessonTitle: string | null } }) {
-  const href =
-    resource.type === "lesson_plan" || resource.lessonId
-      ? `/lessons/${resource.lessonId ?? ""}?tab=${resource.type}&rid=${resource.id}`
-      : `/library?open=${resource.type}:${resource.id}`;
+/* ═══ بطاقات مساعدة ═══ */
+
+function QuickAction({
+  href,
+  icon,
+  label,
+  tone = "brand",
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+  tone?: "brand" | "amber";
+}) {
   return (
     <Link href={href}>
-      <Card className="cursor-pointer transition-all hover:border-brand-300 hover:shadow-lg">
-        <CardContent className="flex items-center gap-3 p-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-            <FileText className="size-5" aria-hidden />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-ink-900">{resource.title}</p>
-            <p className="truncate text-xs text-ink-500">
-              {resourceTypeLabels[resource.type]}
-              {resource.lessonTitle ? ` — ${resource.lessonTitle}` : ""}
-              {" — "}
-              {timeAgoAr(resource.updatedAt)}
-            </p>
-          </div>
-          <Badge tone="sand">{resource.version > 1 ? `إصدار ${resource.version}` : "جديد"}</Badge>
-        </CardContent>
-      </Card>
+      <button
+        type="button"
+        className={`flex w-full flex-col items-center gap-2 rounded-2xl border-2 px-3 py-4 transition-all hover:-translate-y-0.5 ${
+          tone === "brand"
+            ? "border-brand-100 bg-white hover:border-brand-300 hover:shadow-soft"
+            : "border-amber-100 bg-white hover:border-amber-300"
+        }`}
+      >
+        <span
+          className={`flex size-10 items-center justify-center rounded-xl ${
+            tone === "brand" ? "bg-brand-50 text-brand-700" : "bg-amber-50 text-amber-700"
+          }`}
+        >
+          {icon}
+        </span>
+        <span className="text-xs font-bold text-ink-900">{label}</span>
+      </button>
     </Link>
   );
 }
 
-/* ═══ بطاقة «ابدأ هنا» — أول شيء يراه الأستاذ الجديد ═══ */
-function StartHereCard({ hasGenerated }: { hasGenerated: boolean }) {
-  if (hasGenerated) return null; // أنتج سابقًا — لا داعي للإرشاد
+function StartHereCard() {
   return (
     <div className="relative overflow-hidden rounded-2xl border-2 border-brand-300 bg-gradient-to-bl from-brand-50 to-sand-50 p-5">
       <div className="pointer-events-none absolute -bottom-8 -end-8 size-32 rounded-full bg-amber-400/15 blur-2xl" aria-hidden />
@@ -294,10 +338,8 @@ function StartHereCard({ hasGenerated }: { hasGenerated: boolean }) {
             اختر الوضعية التعليمية لدرسك القادم، ونبراس يجهّز لك المذكرة والتقويم وكل ما تحتاجه — في دقائق.
           </p>
         </div>
-        <Link href="/generate">
-          <button className="btn-shimmer shrink-0 rounded-xl bg-brand-700 px-5 py-3 text-sm font-bold text-white shadow-soft transition-transform hover:scale-105">
-            ابدأ الآن ←
-          </button>
+        <Link href="/generate" className="shrink-0">
+          <Button className="btn-shimmer">ابدأ الآن ←</Button>
         </Link>
       </div>
     </div>
