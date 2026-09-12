@@ -20,7 +20,7 @@ import {
 } from "@/components/icons/nibras";
 import { X,
   TrendingUp,
-} from "lucide-react";
+  Wrench} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -44,6 +44,7 @@ const navSections: {
     label: "اليوم",
     items: [
       { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
+      { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
       { href: "/analytics", label: "تحليلات الفصل", icon: TrendingUp },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
       { href: "/lessons", label: "دروسي", icon: NibrasLessons },
