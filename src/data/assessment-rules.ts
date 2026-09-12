@@ -112,7 +112,7 @@ export const DOCUMENT_SPECS: Record<string, { type: string; format: string }[]> 
 export const INTEGRATION_RUBRIC: { name: string; indicators: string }[] = [
   { name: "الملاءمة مع الوضعية", indicators: "فهم التعليمة واحترام مضمونها، الكتابة في حدود عدد الأسطر المطلوب" },
   { name: "استعمال أدوات المادة ومفاهيمها", indicators: "توظيف المصطلحات والمفاهيم المحددة" },
-  { name: "المنهجية", indicators: "مقدمة، عرض، خاتمة؛ تسلسل وتراتب الأفكار" },
+  { name: "الانسجام", indicators: "مقدمة، عرض، خاتمة؛ تسلسل وتراتب الأفكار" },
   { name: "الإتقان والتمييز", indicators: "نظافة الورقة، سلامة اللغة، مقروئية الخط، تجنب التشطيب" },
 ];
 

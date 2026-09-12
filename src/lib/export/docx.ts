@@ -241,7 +241,7 @@ export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
     heading("الكفاءة المستهدفة"),
     rtl(plan.competency.target || "—"),
     ...(plan.competency.finals.length > 0
-      ? [rtl("الكفاءات الختامية:", { bold: true }), ...plan.competency.finals.map(bullet)]
+      ? [rtl("الكفاءة الشاملة للمادة:", { bold: true }), ...plan.competency.finals.map(bullet)]
       : []),
     heading("مركبات الكفاءة"),
     ...plan.competency.components.map(bullet),

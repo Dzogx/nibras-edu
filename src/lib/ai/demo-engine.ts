@@ -26,6 +26,13 @@ import {
 import { referenceSituationExamples } from "@/data/reference-situations";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { getRegion } from "@/data/regions";
+import { SITUATIONS, getSituations } from "@/data/situations";
+import { getCompetencyData } from "@/data/competencies";
+import {
+  getAssessmentRule,
+  getCombinedExamStructure,
+  INTEGRATION_RUBRIC,
+} from "@/data/assessment-rules";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 
 export const DEMO_NOTE =
@@ -88,30 +95,71 @@ export function pickStrategy(meta: {
  * التوليد السريع (اقتراح الباقي)
  * ============================================================ */
 
+/** مطابقة عنوان درس مع بنك الوضعيات الرسمي — لاستنتاج المقطع تلقائيًا */
+function matchOfficialSituation(input: {
+  subject?: string;
+  level?: string;
+  title: string;
+}): { segment: string; situation: string } | null {
+  const levelId = levelShortFromName(input.level ?? "");
+  if (!levelId) return null;
+  const subjectKey = /جغراف/i.test(input.subject ?? "")
+    ? "sub-geo"
+    : /مدني/i.test(input.subject ?? "")
+      ? "sub-civ"
+      : "sub-hist";
+  const bySubject = SITUATIONS[levelId]?.[subjectKey];
+  if (!bySubject) return null;
+  const title = input.title.trim();
+  for (const [segment, situations] of Object.entries(bySubject)) {
+    for (const s of situations) {
+      if (s.title === title || s.title.includes(title) || title.includes(s.title)) {
+        return { segment, situation: s.title };
+      }
+    }
+  }
+  return null;
+}
+
 function suggestDemo(input: QuickSuggestInput): QuickSuggestion {
   const duration = isPrimary(input.level) ? 45 : input.cycle.includes("متوسط") ? 55 : 60;
   const top = topStrategyForMeta({ subject: input.subject, level: input.level, title: input.title });
   const strategy = top.strategy;
+  // ابحث عن الوضعية في البرنامج الرسمي — لا نسأل الأستاذ عما نعرفه
+  const match = matchOfficialSituation({ subject: input.subject, level: input.level, title: input.title });
+  const unit = match?.segment ?? "";
+  const comp = match
+    ? getCompetencyData(levelShortFromName(input.level ?? ""), input.subject, unit)
+    : { comprehensive: "", final: "" };
   const meta: LessonMeta = {
     country: input.country,
     systemId: undefined,
     cycle: input.cycle,
     level: input.level,
     subject: input.subject,
-    unit: "",
+    unit,
     sequence: "",
-    domain: "",
+    domain: comp.final || "",
     title: input.title,
     durationMin: duration,
     learnerCount: 32,
   };
   return {
-    unit: `الوحدة المتضمّنة لدرس «${input.title}»`,
-    domain: `مجال ${input.subject}`,
+    unit,
+    domain: comp.final || comp.comprehensive || "",
     durationMin: duration,
     learnerCount: 32,
-    objectives: objectivesDemo(meta, (input as { competency?: { target?: string } }).competency?.target),
-    competency: competencyDemo(meta),
+    objectives: objectivesDemo(
+      meta,
+      comp.final || (input as { competency?: { target?: string } }).competency?.target,
+    ),
+    competency: comp.final
+      ? {
+          ...competencyDemo(meta),
+          target: comp.final,
+          finals: [comp.comprehensive].filter(Boolean),
+        }
+      : competencyDemo(meta),
     strategy,
     rationale:
       top.rationale ||
@@ -501,7 +549,7 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
     competency,
     objectives,
     prerequisites: [
-      `المكتسبات القبلية المرتبطة بوحدة «${meta.unit || t}»`,
+      `المكتسبات القبلية المرتبطة بمقطع «${meta.unit || t}»`,
       "التمكن من القراءة والكتابة بما يناسب المستوى",
       "معرفة قواعد العمل ضمن المجموعات",
     ],
@@ -518,7 +566,7 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
     bankResources: bankResourcesDemo(meta),
     phases,
     assessment: "تقويم تشخيصي في الانطلاق + تقويم تكويني مرحلي + تقويم كتابي ختامي، مع معالجة فورية للأخطاء الشائعة.",
-    summary: `تناول الدرس مفهوم «${t}» ضمن وحدة «${meta.unit || t}» في مادة ${meta.subject} لـ${meta.level}. انطلق من وضعية من محيط المتعلمين، وبُنيت التعلمات عبر ${stratLabel}، ثم استُثمرت في وضعيات تطبيقية وإدماجية قبل التقويم والمعالجة.`,
+    summary: `تناول الدرس مفهوم «${t}» ضمن مقطع «${meta.unit || t}» في مادة ${meta.subject} لـ${meta.level}. انطلق من وضعية من محيط المتعلمين، وبُنيت التعلمات عبر ${stratLabel}، ثم استُثمرت في وضعيات تطبيقية وإدماجية قبل التقويم والمعالجة.`,
     keyTerms: keyTermsDemo(meta),
     meta_info: {
       provider: "demo",
@@ -532,12 +580,33 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
 
 export function keyTermsDemo(meta: LessonMeta): { term: string; definition: string }[] {
   const t = meta.title;
-  return [
-    { term: t, definition: `المفهوم المحوري في هذا الدرس، ويُدرس ضمن وحدة «${meta.unit || t}».` },
-    { term: "الكفاءة المستهدفة", definition: "قدرة المتعلم على توظيف موارده المعرفية والمنهجية في وضعيات دالة." },
-    { term: "وضعية إدماجية", definition: "وضعية مركّبة تُوظَّف فيها عدة موارد لحل مشكلة ذات دلالة." },
-    { term: "التقويم التكويني", definition: "تقويم مرحلي يرافق التعلم بهدف التعديل والمعالجة الفورية." },
+  /* مصطلحات حقيقية من برنامج المقطع: الوضعية + وضعيات المقطع الشقيقة */
+  const levelId = levelShortFromName(meta.level);
+  const subjectKey = /جغراف/i.test(meta.subject)
+    ? "sub-geo"
+    : /مدني/i.test(meta.subject)
+      ? "sub-civ"
+      : "sub-hist";
+  const siblings = getSituations(levelId, subjectKey, meta.unit ?? "")
+    .filter((s) => !s.integration && s.title !== meta.title && s.title !== meta.sequence)
+    .slice(0, 3);
+  const terms: { term: string; definition: string }[] = [
+    {
+      term: t,
+      definition: `المفهوم المحوري في وضعية «${t}» — راجع تعريفه الدقيق في الكتاب المدرسي وأتمِله بأمثلة.`,
+    },
+    ...siblings.map((s) => ({
+      term: s.title,
+      definition: `مفهوم مرتبط بنفس المقطع (وضعية من البرنامج الرسمي) — يُستحضر مكتسبات المتعلمين فيه.`,
+    })),
   ];
+  if (terms.length < 4) {
+    terms.push(
+      { term: "وضعية إدماجية", definition: "وضعية مركّبة تُوظَّف فيها عدة موارد لحل مشكلة ذات دلالة." },
+      { term: "الكفاءة الختامية", definition: "القدرة المستهدفة في نهاية المقطع، تُبنى تدريجيًا عبر وضعياته." },
+    );
+  }
+  return terms.slice(0, 5);
 }
 
 /* ============================================================
@@ -782,7 +851,7 @@ export function mindMapDemo(input: { meta: LessonMeta; objectives?: ObjectivesSe
       },
       {
         title: "الأهمية",
-        children: ["في حياة المتعلم", `في مادة ${input.meta.subject}`, "في الوحدة الدراسية"],
+        children: ["في حياة المتعلم", `في مادة ${input.meta.subject}`, "في المقطع الدراسي"],
       },
       {
         title: "أمثلة وتطبيقات",
@@ -916,23 +985,33 @@ export function assessmentDemo(input: {
   const count = Math.max(3, Math.min(12, options.questionCount));
   const per = Math.round((options.totalPoints / count) * 2) / 2;
 
+  /* الاختبار: البنية الرسمية وحدها تحدد الأسئلة والنقاط (لا القوالب العامة) */
   const questions: Question[] = isExam
-    ? examQuestions(meta, options, count, per)
+    ? examQuestions(meta, options)
     : formativeQuestions(meta, count, per);
 
-  // تصحيح مجموع النقاط ليساوي المجموع المطلوب تمامًا
+  // تصحيح مجموع النقاط ليساوي المجموع المطلوب تمامًا (للتقويم التكويني فقط — الاختبار رسمي البنية)
   const sum = questions.reduce((a, q) => a + q.points, 0);
-  const diff = Math.round((options.totalPoints - sum) * 2) / 2;
-  if (questions.length > 0 && diff !== 0) {
-    const last = questions[questions.length - 1]!;
-    last.points = Math.max(0.5, Math.round((last.points + diff) * 2) / 2);
+  if (!isExam) {
+    const diff = Math.round((options.totalPoints - sum) * 2) / 2;
+    if (questions.length > 0 && diff !== 0) {
+      const last = questions[questions.length - 1]!;
+      last.points = Math.max(0.5, Math.round((last.points + diff) * 2) / 2);
+    }
   }
+
+  const combined = isExam ? getCombinedExamStructure(meta.level, meta.subject) : null;
+  const examTitle = combined
+    ? combined.isCombined
+      ? `اختبار في مادة التاريخ والجغرافيا — «${t}»`
+      : `اختبار في مادة التربية المدنية — «${t}»`
+    : `اختبار في مادة ${meta.subject} — «${t}»`;
 
   return {
     kind: options.kind,
-    title: isExam ? `اختبار في مادة ${meta.subject} — «${t}»` : `تقويم تكويني — «${t}»`,
+    title: isExam ? examTitle : `تقويم تكويني — «${t}»`,
     instructions: isExam
-      ? "أجب عن جميع الأسئلة. الإجابة على ورقة الاختبار نفسها. الدقة والتعليل مطلوبان."
+      ? "أجب عن جميع الوضعيات على ورقة الاختبار نفسها، مع مراعاة التدرج: الوضعيات البسيطة أولًا ثم الوضعية الإدماجية لكل مادة. الدقة والتعليل والتنظيم معايير معتمدة في التصحيح."
       : "أجب عن الأسئلة في دفترك ثم شارك في التصحيح الجماعي.",
     questions,
     totalPoints: Math.round(questions.reduce((a, q) => a + q.points, 0) * 2) / 2,
@@ -973,7 +1052,7 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
       id: rid(),
       type: "short",
       options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `سؤال تطبيقي: وظّف ما تعلمته في «${t}» لحلّ الوضعية التالية: ${meta.unit ? `وضعية من وحدة «${meta.unit}»` : "وضعية من محيطك"} تتطلب هذا المفهوم.`,
+      text: `سؤال تطبيقي: وظّف ما تعلمته في «${t}» لحلّ الوضعية التالية: ${meta.unit ? `وضعية من مقطع «${meta.unit}»` : "وضعية من محيطك"} تتطلب هذا المفهوم.`,
       answer: "تطبيق سليم للمفهوم على الوضعية.",
       points: per,
       bloom: "apply",
@@ -1003,162 +1082,218 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
   return templates.slice(0, count);
 }
 
-function examQuestions(meta: LessonMeta, options: AssessmentInput, count: number, per: number): Question[] {
+function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const t = meta.title;
-  const social = isSocialStudies(meta.subject);
-  const pool: Question[] = [
-    ...(social
-      ? [
-          {
-            id: rid(),
-            type: "analytical" as const,
-            text: `اعتمادًا على الوثيقة أعلاه، حلّل الظاهرة المدروسة في «${t}» وبيّن العوامل المفسرة لها ثم استخلص نتيجة عامة.`,
-            document: `سند (وثيقة/نص): مقتطف ذو صلة بموضوع «${t}» من ${meta.subject} — ${meta.level}. يتضمن معطيات وأرقامًا تستدعي القراءة والتحليل والتفسير.`,
-            options: [], pairs: [], orderItems: [], correctOrder: [],
-            answer: "استخراج المعطيات + تحليلها + تفسيرها + استخلاص نتيجة عامة مرتبطة بالوثيقة.",
-            points: per,
-            bloom: "analyze" as const,
-            difficulty: "medium" as const,
-            part: 1,
-          },
-          {
-            id: rid(),
-            type: "integration" as const,
-            text: `وضعية إدماجية: بالاعتماد على مكتسباتك حول «${t}» وعلى السند المرفق، أنجز المهمة المطلوبة في فقرة من خمسة أسطر على الأقل.`,
-            document: `سند: جدول/مبيان/نص مرتبط بـ«${t}» (يُرفق عند الطباعة أو يُختار من الكتاب المدرسي).`,
-            options: [], pairs: [], orderItems: [], correctOrder: [],
-            answer: "معايير التقويم: فهم الوضعية، توظيف السند والمكتسبات، انسجام الإجابة، سلامة اللغة.",
-            points: per + 2,
-            bloom: "synthesize" as const,
-            difficulty: "hard" as const,
-            part: 2,
-          },
-        ]
-      : []),
-    {
+  const rule = getAssessmentRule(meta.level, meta.subject);
+  const combined = getCombinedExamStructure(meta.level, meta.subject);
+  const levelId = levelShortFromName(meta.level);
+  const subjectKey = /جغراف/i.test(meta.subject) ? "sub-geo" : /مدني/i.test(meta.subject) ? "sub-civ" : "sub-hist";
+  const siblings = getSituations(levelId, subjectKey, meta.unit ?? "").filter((s) => !s.integration);
+  const segLabel = (meta.unit ?? "المقطع")
+    .replace(/المقطع\s+\S+:\s*/, "")
+    .replace(/\s*\(\d+\s*سا\)\s*/, "")
+    .trim() || "المقطع";
+  const rubricText = INTEGRATION_RUBRIC.map((r) => `${r.name} (${r.indicators})`).join(" • ");
+  const secondTerm = siblings[0]?.title ?? siblings[1]?.title ?? `مصطلح أساسي من وضعية «${t}»`;
+
+  const q = (over: { type: Question["type"] } & Partial<Question>): Question =>
+    ({
       id: rid(),
-      type: "mcq",
-      pairs: [], orderItems: [], correctOrder: [],
-      text: `أيُّ العبارات الآتية صحيحة فيما يخصّ درس «${t}»؟`,
-      options: [
-        { text: `يُدرَس «${t}» في مادة ${meta.subject} ضمن ${meta.level}.`, isCorrect: true },
-        { text: `«${t}» خارج نطاق برنامج ${meta.level}.`, isCorrect: false },
-        { text: `لا علاقة لـ«${t}» بوحدة «${meta.unit || t}».`, isCorrect: false },
-        { text: `«${t}» مفهوم يخص الموظفين فقط.`, isCorrect: false },
-      ],
-      answer: "العبارة الأولى.",
-      points: per,
-      bloom: "remember",
-      difficulty: "easy",
+      options: [],
+      pairs: [],
+      orderItems: [],
+      correctOrder: [],
+      answer: "",
+      points: 2,
+      bloom: "understand",
+      difficulty: "medium",
       part: 1,
-    },
-    {
-      id: rid(),
-      type: "mcq",
-      pairs: [], orderItems: [], correctOrder: [],
-      text: `ما الهدف الأساسي من دراسة «${t}» في هذه الوحدة؟`,
-      options: [
-        { text: "بناء موارد معرفية ومنهجية قابلة للتوظيف في وضعيات دالة.", isCorrect: true },
-        { text: "حفظ المعلومات فقط دون توظيفها.", isCorrect: false },
-        { text: "ملء أوراق إدارية.", isCorrect: false },
-        { text: "لا هدف واضح للدراسة.", isCorrect: false },
-      ],
-      answer: "الخيار الأول.",
-      points: per,
-      bloom: "understand",
-      difficulty: "easy",
-    },
-    {
-      id: rid(),
-      type: "true_false",
-      options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `صح أم خطأ مع التعليل: «${t}» من المفاهيم الأساسية في وحدة «${meta.unit || t}».`,
-      answer: "صح — مع تعليل من مضمون الدرس.",
-      points: per,
-      bloom: "understand",
-      difficulty: "easy",
-    },
-    {
-      id: rid(),
-      type: "true_false",
-      options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: "صح أم خطأ مع التعليل: التقويم التكويني يكون في نهاية السنة فقط.",
-      answer: "خطأ — التقويم التكويني مرحلي يرافق التعلم.",
-      points: per,
-      bloom: "understand",
-      difficulty: "easy",
-    },
-    {
-      id: rid(),
-      type: "matching",
-      options: [], orderItems: [], correctOrder: [],
-      text: "طابق بين كل مرحلة من مراحل الحصة ووظيفتها:",
-      pairs: [
-        { left: "وضعية الانطلاق", right: "إثارة الفضول واستحضار المكتسبات" },
-        { left: "بناء التعلمات", right: "إنجاز الأنشطة وبناء المعرفة" },
-        { left: "الاستثمار", right: "توظيف المكتسبات في وضعيات جديدة" },
-        { left: "التقويم", right: "قياس مدى تحقق الأهداف" },
-      ],
-      answer: "1-ب، 2-ج، 3-د، 4-أ (حسب الترتيب المعطى).",
-      points: per,
-      bloom: "understand",
-      difficulty: "medium",
-    },
-    {
-      id: rid(),
-      type: "fill_blank",
-      options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `أكمل: يُدرَس «${t}» ضمن ______ في مادة ______، ويُقوَّم المتعلم بواسطة ______ و________.`,
-      answer: `الوحدة «${meta.unit || "..."}» / ${meta.subject} / التقويم التكويني / الاختبار.`,
-      points: per,
-      bloom: "remember",
-      difficulty: "easy",
-    },
-    {
-      id: rid(),
-      type: "integration",
-      options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `وضعية إدماجية: تواجه زميلك في ${meta.level} مشكلة حقيقية من محيطكم تتطلب توظيف موارده حول «${t}» مع موارد أخرى من الوحدة. صِف المشكلة ثم اقترح حلًا معلّلًا في خمس إلى ثماني أسطر.`,
-      answer: "معايير التقويم: فهم الوضعية، توظيف الموارد الملائمة، انسجام الحل، سلامة اللغة.",
-      points: per + 2,
-      bloom: "synthesize",
-      difficulty: "hard",
-    },
-    {
-      id: rid(),
-      type: "ordering",
-      options: [], pairs: [],
-      text: "رتّب مراحل الحصة الصفية الترتيب الصحيح: (التقويم، وضعية الانطلاق، الاستثمار، بناء التعلمات)",
-      orderItems: ["التقويم", "وضعية الانطلاق", "الاستثمار", "بناء التعلمات"],
-      correctOrder: ["وضعية الانطلاق", "بناء التعلمات", "الاستثمار", "التقويم"],
-      answer: "وضعية الانطلاق ← بناء التعلمات ← الاستثمار ← التقويم.",
-      points: per,
-      bloom: "understand",
-      difficulty: "medium",
-    },
-    {
-      id: rid(),
+      ...over,
+    }) as Question;
+
+  /* ═══ مواد غير اجتماعيات (خارج نطاق المنتوج): بنية عامة بسيطة ═══ */
+  if (!isSocialStudies(meta.subject)) {
+    const count = Math.max(3, Math.min(12, options.questionCount));
+    const per = Math.max(0.5, Math.round((options.totalPoints / (count + 1)) * 2) / 2);
+    const generic = formativeQuestions(meta, count, per);
+    const used = generic.reduce((a, x) => a + x.points, 0);
+    generic.push(
+      q({
+        type: "integration",
+        part: 2,
+        text: `وضعية إدماجية: وظّف ما تعلمته في «${t}» ومكتسباتك السابقة لحل الوضعية المركّبة الآتية: صِف المشكلة ثم اقترح حلًا معللًا في خمس إلى ثماني أسطر.`,
+        answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${INTEGRATION_RUBRIC.map((r) => r.name).join("، ")}`,
+        points: Math.max(0.5, Math.round((options.totalPoints - used) * 2) / 2),
+        bloom: "synthesize",
+        difficulty: "hard",
+      }),
+    );
+    return generic;
+  }
+
+  /* ═══ التربية المدنية: ورقة مستقلة 20ن — جزء أول 12ن + وضعية إدماجية 8ن ═══ */
+  if (!combined.isCombined) {
+    const p1 = rule.blueprint.part1Points;
+    const p2 = rule.blueprint.part2Points;
+    const per1 = p1 / 4;
+    return [
+      q({
+        type: "short",
+        subject: "التربية المدنية",
+        text: `الوضعية الأولى: عرّف المصطلحين الآتيين: «${t}»، «${secondTerm}».`,
+        answer: "التعريفان الدقيقان كما وردا في الكتاب المدرسي (نقطة لكل عنصر صحيح من التعريف).",
+        points: per1,
+        bloom: "remember",
+        difficulty: "easy",
+      }),
+      q({
+        type: "true_false",
+        subject: "التربية المدنية",
+        text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «تمكّن وضعية «${t}» المتعلم من بناء موقف إيجابي من قضايا محيطه ضمن مقطع «${segLabel}».»`,
+        answer: "صح — مع التعليل بمورد واحد على الأقل من موارد الوضعية.",
+        points: per1,
+        bloom: "understand",
+        difficulty: "easy",
+      }),
+      q({
+        type: "matching",
+        subject: "التربية المدنية",
+        text: `الوضعية الثالثة: صنّف العناصر الآتية في الخانة المناسبة من الجدول (حق / واجب / قيمة): «………»، «………»، «………» (عناصر من وضعية «${t}»).`,
+        pairs: [
+          { left: "……… (عنصر من الوضعية)", right: "حق" },
+          { left: "……… (عنصر من الوضعية)", right: "واجب" },
+          { left: "……… (عنصر من الوضعية)", right: "قيمة" },
+        ],
+        answer: "التصنيف السليم وفق مضمون الوضعية في الكتاب المدرسي.",
+        points: per1,
+        bloom: "understand",
+        difficulty: "medium",
+      }),
+      q({
+        type: "short",
+        subject: "التربية المدنية",
+        text: `الوضعية الرابعة: علّل في سطرين أهمية ما تدرسه في وضعية «${t}» لممارستك اليومية في محيطك.`,
+        answer: "تعليل يربط مضمون الوضعية بممارسة واقعية من محيط المتعلم.",
+        points: per1,
+        bloom: "analyze",
+        difficulty: "medium",
+      }),
+      q({
+        type: "integration",
+        subject: "التربية المدنية",
+        part: 2,
+        text: `الوضعية الإدماجية: شاهدتَ في نشرة إخبارية موقفًا من محيطك له صلة بموضوع «${t}»، فطلب منك أستاذك تحرير فقرة من ثمانية أسطر تبين فيها موقفك معللًا بما درسته في مقطع «${segLabel}».`,
+        document: "السند: مادة من الدستور أو نص قانوني له صلة بـ«t» (أرفق نصّه عند الطباعة من الكتاب المدرسي).",
+        answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
+        points: p2,
+        bloom: "synthesize",
+        difficulty: "hard",
+      }),
+    ];
+  }
+
+    /* ═══ ورقة مشتركة: التاريخ + الجغرافيا (بنية دليل 2018 ومواضيع BEM) ═══ */
+  const hist = combined.subjects[0]!;
+  const geo = combined.subjects[1]!;
+  const histBp = hist.rule.blueprint;
+  const geoBp = geo.rule.blueprint;
+  const isBem = histBp.part1Points === 9;
+
+  /* — الجزء الأول: التاريخ (وضعيات بسيطة متدرجة) — */
+  const histPart1: Question[] = [
+    q({
       type: "short",
-      options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `سؤال قصير: اذكر عنصرين فقط من عناصر «${t}» الأساسية.`,
-      answer: "أي عنصرين صحيحين من عناصر الدرس.",
-      points: per,
+      subject: "التاريخ",
+      text: `الوضعية الأولى: عرّف المصطلحين الآتيين: «${t}»، «${secondTerm}».`,
+      answer: "التعريفان الدقيقان كما وردا في الكتاب المدرسي.",
+      points: 2,
       bloom: "remember",
       difficulty: "easy",
-    },
-    {
-      id: rid(),
+    }),
+    q({
+      type: "true_false",
+      subject: "التاريخ",
+      text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «شكّلت وضعية «${t}» موردًا أساسيًا لبلوغ الكفاءة الختامية لمقطع «${segLabel}».»`,
+      answer: "صح — مع الاستدلال بمورد واحد على الأقل من موارد الوضعية.",
+      points: isBem ? 2 : 3,
+      bloom: "understand",
+      difficulty: "easy",
+    }),
+    q({
       type: "analytical",
-      options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `سؤال تحليلي: حلّل العلاقة بين «${t}» والمفاهيم السابقة في الوحدة، وبيّن أثر الفهم الجيد له في نتائج المتعلم.`,
-      answer: "تحليل يبرز الترابط بين المفاهيم وأثره على التعلمات اللاحقة.",
-      points: per,
+      subject: "التاريخ",
+      text: `الوضعية الثالثة: اعتمادًا على الوثيقة، أجب: استخرج معلومتين صريحتين، ثم بيّن العلاقة بينهما وبين موضوع «${t}».`,
+      document: `السند: وثيقة تاريخية لها صلة بوضعية «${t}» (نص/خريطة/مبيان من الكتاب المدرسي — أرفقها عند الطباعة مع الإشارة إلى المصدر والتاريخ).`,
+      answer: "استخراج المعطيات الصريحة + الربط بموضوع الوضعية (قراءة، تحليل، تفسير).",
+      points: isBem ? 2 : 3,
       bloom: "analyze",
-      difficulty: "hard",
-    },
+      difficulty: "medium",
+    }),
   ];
-  return pool.slice(0, count);
+  if (isBem) {
+    histPart1.push(
+      q({
+        type: "short",
+        subject: "التاريخ",
+        text: `الوضعية الرابعة: صنّف الإجراءات/الأحداث الآتية في الجدول حسب الميدان (السياسي، الاقتصادي، الاجتماعي، الثقافي): «………»، «………»، «………» (من مقطع «${segLabel}»).`,
+        answer: `تصنيف سليم وفق ميادين مقطع «${segLabel}» كما في الكتاب المدرسي.`,
+        points: 3,
+        bloom: "understand",
+        difficulty: "medium",
+      }),
+    );
+  }
+
+  /* — الجزء الثاني: وضعية الإدماج في التاريخ — */
+  const histIntegration = q({
+    type: "integration",
+    subject: "التاريخ",
+    part: 2,
+    text: `الوضعية الإدماجية: خلال مناقشة مع زملائك حول «${t}» ظهر اختلاف في المواقف، فاحتكما إليك. اعتمادًا على السندات وعلى مكتسباتك القبلية، حرّر موضوعًا من ثمانية أسطر تُبيّن فيه رأيك معللًا بما درسته في مقطع «${segLabel}».`,
+    document: `السند 1: مقتطف ذو صلة بـ«${t}» (نص تاريخي من الكتاب المدرسي مع إشارة مصدرية). السند 2: خريطة أو مبيان مرتبط بالمقطع (أرفقهما عند الطباعة).`,
+    answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
+    points: histBp.part2Points,
+    bloom: "synthesize",
+    difficulty: "hard",
+  });
+
+  /* — الجغرافيا: وضعيات بسيطة + وضعية إدماجية — */
+  const geoPart1: Question[] = [
+    q({
+      type: "short",
+      subject: "الجغرافيا",
+      text: `الوضعية الأولى: اشرح بمفرداتك الظاهرة المدروسة في «${t}» موضحًا العامل الأساسي المفسِّر لها.`,
+      answer: "شرح سليم يوظف مفردات جغرافية دقيقة والعامل المفسّر من الكتاب المدرسي.",
+      points: geoBp.part1Points / 2,
+      bloom: "understand",
+      difficulty: "easy",
+    }),
+    q({
+      type: "analytical",
+      subject: "الجغرافيا",
+      text: `الوضعية الثانية: اعتمادًا على المعطيات (الجدول/المبيان/الخريطة)، استخرج الخصائص الأساسية ثم استنتج العلاقة بينها وبين موضوع «${t}».`,
+      document: "السند: جدول إحصائي أو مبيان أو خريطة ذات صلة بالوضعية (من الكتاب المدرسي — أرفقها عند الطباعة مع العنوان والمفتاح).",
+      answer: "قراءة السند (العنوان، الوحدة، الاتجاه العام) + استخراج الخصائص + الاستنتاج.",
+      points: geoBp.part1Points / 2,
+      bloom: "analyze",
+      difficulty: "medium",
+    }),
+  ];
+  const geoIntegration = q({
+    type: "integration",
+    subject: "الجغرافيا",
+    part: 2,
+    text: `الوضعية الإدماجية: استغرب أحد أفراد أسرتك ظاهرة لها صلة بـ«${t}» أثناء مشاهدة تقرير، فطلب منك توضيحًا. اعتمادًا على السندات وعلى مكتسباتك، حرّر فقرة من ستة أسطر تشرح فيها الظاهرة والعلاقة بمقطع «${segLabel}».`,
+    document: `السند 1: جدول إحصائي أو معطيات خريطة من الواقع الجزائري ذات صلة بالمقطع. السند 2: نص قصير من الكتاب المدرسي (أرفقهما عند الطباعة).`,
+    answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
+    points: geoBp.part2Points,
+    bloom: "synthesize",
+    difficulty: "hard",
+  });
+
+  return [...histPart1, histIntegration, ...geoPart1, geoIntegration];
 }
+
 
 /* ============================================================
  * شبكة التقييم
@@ -1167,36 +1302,63 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput, count: number
 export function rubricDemo(input: RubricInput): RubricContent {
   const task = input.task;
   const n = Math.max(2, Math.min(6, input.criteriaCount));
-  const pool = [
+  /* المعايير الرسمية الأربعة أولًا (شبكة تقويم الوضعية الإدماجية) ثم معايير تكميلية */
+  const official = [
     {
-      name: "دقة المحتوى العلمي",
+      name: "الملاءمة مع الوضعية",
+      weight: 4,
       levels: {
-        excellent: "المعلومات كلها صحيحة ومستوفاة، والمفاهيم موظَّفة بدقة كاملة.",
-        very_good: "المعلومات صحيحة مع نقص طفيف في الاستيفاء.",
-        good: "المعلومات صحيحة في مجملها مع أخطاء جزئية غير جوهرية.",
-        needs_improvement: "أخطاء جوهرية في المفاهيم أو نقص كبير في المعلومات.",
+        excellent: "يوظّف المعرفة الملائمة للوضعية توظيفًا صحيحًا كاملًا ويحترم الشكل المطلوب.",
+        very_good: "يوظّف المعرفة الملائمة مع سهو بسيط لا يمسّ جوهر المطلوب.",
+        good: "يوظّف معرفة ملائمة جزئيًا ويبتعد قليلًا عن المطلوب.",
+        needs_improvement: "لا يوظّف المعرفة الملائمة أو يخرج عن مطلوب الوضعية.",
       },
     },
     {
-      name: "تنظيم الإجابة ومنهجية العمل",
+      name: "الاستعمال السليم لأدوات المادة",
+      weight: 3,
       levels: {
-        excellent: "إجابة منظمة تمامًا: مقدمة، عرض مراحل، خلاصة، بلغة سليمة.",
-        very_good: "تنظيم واضح مع بعض الارتباك في العرض.",
-        good: "تنظيم مقبول لكن يتطلب تدخلًا لتحسين البنية.",
-        needs_improvement: "إجابة مبعثرة بلا بنية واضحة.",
+        excellent: "يستعمل أدوات المادة ومصطلحاتها استعمالًا سليمًا ومنهجيًا دقيقًا.",
+        very_good: "يستعمل الأدوات والمصطلحات مع أخطاء طفيفة.",
+        good: "يستعمل بعض الأدوات بصفة غير دقيقة.",
+        needs_improvement: "لا يستعمل أدوات المادة أو يستعملها خطأً.",
       },
     },
     {
-      name: "توظيف المفاهيم والمصطلحات",
+      name: "الانسجام",
+      weight: 2,
       levels: {
-        excellent: "توظيف سليم ودال للمصطلحات في سياقات مناسبة كليًا.",
-        very_good: "توظيف جيد مع أخطاء لغوية/مصطلحية قليلة.",
-        good: "توظيف متوسط، بعض المصطلحات مستعملة في غير معناها.",
-        needs_improvement: "مصطلحات غير موظفة أو مستعملة عشوائيًا.",
+        excellent: "إنتاج منسجم كليًا: مقدمة، عرض مرتّب، خاتمة، وتسلسل منطقي للأفكار.",
+        very_good: "إنتاج منظم مع بعض الانقطاعات الطفيفة.",
+        good: "إنتاج متقطع يحتاج تدخلًا لتحسين البنية.",
+        needs_improvement: "إنتاج غير منظم أو مبعثر.",
       },
     },
     {
-      name: "المشاركة والتعاون",
+      name: "الإتقان",
+      weight: 1,
+      levels: {
+        excellent: "لغة سليمة، عرض نظيف، خط مقروء، واحترام للزمن المحدد.",
+        very_good: "لغة سليمة مع أخطاء قليلة لا تعيق الفهم.",
+        good: "أخطاء لغوية أو عرضية تؤثر على الوضوح.",
+        needs_improvement: "أخطاء كثيرة تعيق الفهم وعرض غير مرتب.",
+      },
+    },
+  ];
+  const extra = [
+    {
+      name: "توظيف السندات والوثائق",
+      weight: 2,
+      levels: {
+        excellent: "يستثمر كل السندات المعطاة استثمارًا دقيقًا وموجّهًا.",
+        very_good: "يستثمر معظم السندات مع إغفال جزئي.",
+        good: "يستثمر سندًا واحدًا أو يستشهد دون دقة.",
+        needs_improvement: "لا يستثمر السندات.",
+      },
+    },
+    {
+      name: "التعاون والمشاركة",
+      weight: 1,
       levels: {
         excellent: "مشاركة فاعلة ومبادرة ومسؤولية كاملة داخل المجموعة.",
         very_good: "مشاركة منتظمة مع مبادرة محدودة.",
@@ -1204,30 +1366,13 @@ export function rubricDemo(input: RubricInput): RubricContent {
         needs_improvement: "مشاركة ضعيفة أو سلبية.",
       },
     },
-    {
-      name: "الإبداع والأصالة",
-      levels: {
-        excellent: "أفكار أصيلة وطرق عرض مبتكرة تمامًا.",
-        very_good: "لمسات إبداعية واضحة في المنتج.",
-        good: "التزام بالحد الأدنى دون إضافة إبداعية.",
-        needs_improvement: "عمل منسوخ أو خالٍ من أي لمسة شخصية.",
-      },
-    },
-    {
-      name: "احترام الزمن والتسليم",
-      levels: {
-        excellent: "العمل مسلَّم في الوقت المحدد ومكتمل.",
-        very_good: "تأخير أو نقص طفيف جدًا.",
-        good: "تأخير ملحوظ أو نقص في عنصر واحد.",
-        needs_improvement: "عمل غير مكتمل أو تأخير كبير.",
-      },
-    },
   ];
+  const pool = [...official, ...extra];
   return {
     task,
     level: input.level,
     competency: input.competency,
-    criteria: pool.slice(0, n).map((c) => ({ id: rid(), name: c.name, weight: 1, levels: { ...c.levels } })),
+    criteria: pool.slice(0, n).map((c) => ({ id: rid(), name: c.name, weight: c.weight, levels: { ...c.levels } })),
     meta_info: {
       provider: "demo",
       model: "template-engine-v1",

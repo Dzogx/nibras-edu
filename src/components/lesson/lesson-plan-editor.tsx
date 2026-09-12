@@ -239,7 +239,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             </div>
             {(
               [
-                ["finals", "الكفاءات الختامية"],
+                ["finals", "الكفاءة الشاملة للمادة"],
                 ["components", "مركبات الكفاءة"],
                 ["knowledgeResources", "الموارد المعرفية"],
                 ["methodologicalResources", "الموارد المنهجية"],

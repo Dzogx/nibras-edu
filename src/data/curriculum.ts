@@ -4,6 +4,8 @@
  * المقاطع الثلاثة لكل مادة من المخططات السنوية الرسمية 2022
  * (الأحجام الزمنية وعدد الوضعيات كما في الوثائق الرسمية).
  */
+import { SITUATIONS } from "./situations";
+
 export interface SeedLevel {
   id: string;
   name: string;
@@ -83,29 +85,14 @@ const SEGMENT_NAMES: Record<string, [string, string, string]> = {
   "sub-civ": ["الحياة الجماعية", "الحياة المدنية", "الحياة الديمقراطية ومؤسسات الجمهورية"],
 };
 
-/** عدد الوضعيات + الإدماج لكل مقطع (من المخططات الرسمية حيث سُمّيت) */
-const SEGMENT_SITUATIONS: Record<string, Record<string, [string, string, string]>> = {
-  "lv-1am": {
-    "sub-hist": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
-    "sub-geo": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
-    "sub-civ": ["وضعيتان + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
-  },
-  "lv-2am": {
-    "sub-hist": ["3 وضعيات + إدماج كلي", "وضعيتان + إدماج كلي", "3 وضعيات + إدماج كلي"],
-    "sub-geo": ["وضعيتان + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
-    "sub-civ": ["3 وضعيات + إدماج كلي", "بنود المقطع وفق المخطط الرسمي", "4 وضعيات + إدماج كلي"],
-  },
-  "lv-3am": {
-    "sub-hist": ["3 وضعيات + إدماج كلي", "6 وضعيات + إدماج كلي", "بنود المقطع وفق المخطط الرسمي"],
-    "sub-geo": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
-    "sub-civ": ["3 وضعيات + إدماج كلي", "وضعيتان + إدماج كلي", "وضعية واحدة + إدماج كلي"],
-  },
-  "lv-4am": {
-    "sub-hist": ["بنود المقطع وفق المخطط الرسمي", "بنود المقطع وفق المخطط الرسمي", "بنود المقطع وفق المخطط الرسمي"],
-    "sub-geo": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
-    "sub-civ": ["3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي", "3 وضعيات + إدماج كلي"],
-  },
-};
+/** وصف الوضعيات لكل مقطع — يُحسب من بنك الوضعيات الرسمي (مصدر واحد للحقيقة) */
+function segmentSituationsLabel(levelId: string, subjectId: string, segmentName: string): string {
+  const situations = SITUATIONS[levelId]?.[subjectId]?.[segmentName] ?? [];
+  const learning = situations.filter((s) => !s.integration).length;
+  if (learning === 0) return "وضعيات من المخطط الرسمي";
+  const label = learning === 1 ? "وضعية واحدة" : learning === 2 ? "وضعيتان" : `${learning} وضعيات`;
+  return `${label} + إدماج كلي`;
+}
 
 const ORDINALS = ["الأول", "الثاني", "الثالث"];
 
@@ -113,16 +100,15 @@ export const seedUnits: SeedUnit[] = MIDDLE_LEVELS.flatMap((level) =>
   seedSubjects.flatMap((subject) => {
     const names = SEGMENT_NAMES[subject.id]!;
     const hours = SEGMENT_HOURS[level.id]![subject.id]!;
-    const situations = SEGMENT_SITUATIONS[level.id]![subject.id]!;
     return names.map((name, i) => ({
       id: `unit-${level.id}-${subject.id}-${i + 1}`,
       systemId: "sys-dz",
       levelId: level.id,
       subjectId: subject.id,
       title: `المقطع ${ORDINALS[i]}: ${name} (${hours[i]} سا)`,
-      description: situations[i]!,
+      description: segmentSituationsLabel(level.id, subject.id, name),
       isDemo: false,
-      domain: situations[i]!,
+      domain: segmentSituationsLabel(level.id, subject.id, name),
     }));
   }),
 );

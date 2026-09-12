@@ -88,17 +88,32 @@ describe("محرك القوالب (المزود التجريبي)", () => {
     expect(JSON.stringify(map)).not.toContain("<");
   });
 
-  it("يولّد اختبارًا مجموع نقاطه يطابق المطلوب", () => {
+  it("يولّد اختبارًا اجتماعيات بالبنية الرسمية (سندات + جزءان + وضعية إدماجية)", () => {
     const exam = assessmentContentSchema.parse(
       assessmentDemo({
-        meta,
-        options: { kind: "exam", questionCount: 8, totalPoints: 20, difficulty: "medium", durationMin: 60, bloom: "understand", types: [] },
+        meta: {
+          ...meta,
+          subject: "التاريخ",
+          level: "السنة الثالثة متوسط",
+          unit: "المقطع الثاني: التاريخ الوطني",
+          sequence: "الدولة الجزائرية الحديثة من القرن 16م إلى الاحتلال الفرنسي",
+          title: "الدولة الجزائرية الحديثة من القرن 16م إلى الاحتلال الفرنسي",
+          domain: "",
+        },
+        options: { kind: "exam", questionCount: 8, totalPoints: 20, difficulty: "medium", durationMin: 90, bloom: "understand", types: [] },
       }),
     );
     const sum = exam.questions.reduce((a, q) => a + q.points, 0);
     expect(sum).toBe(exam.totalPoints);
-    expect(exam.questions.some((q) => q.type === "mcq")).toBe(true);
-    expect(exam.questions.some((q) => q.type === "integration")).toBe(true);
+    /* الورقة المشتركة: أسئلة التاريخ والجغرافيا معًا */
+    const subjects = new Set(exam.questions.map((q) => q.subject));
+    expect(subjects.has("التاريخ")).toBe(true);
+    expect(subjects.has("الجغرافيا")).toBe(true);
+    /* جزءان لكل مادة + سندات + وضعية إدماجية لكل مادة */
+    expect(exam.questions.some((q) => q.type === "integration" && q.subject === "التاريخ")).toBe(true);
+    expect(exam.questions.some((q) => q.type === "integration" && q.subject === "الجغرافيا")).toBe(true);
+    expect(exam.questions.some((q) => (q.document ?? "").length > 5)).toBe(true);
+    expect(exam.questions.every((q) => q.part === 1 || q.part === 2)).toBe(true);
   });
 
   it("يولّد أنشطة تجتز المخطط", () => {

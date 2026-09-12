@@ -179,9 +179,12 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
       <Section title="الكفاءة المستهدفة">
         <p className="text-sm leading-relaxed">{content.competency.target || "—"}</p>
         {content.competency.finals.length > 0 ? (
-          <ul className="mt-2 list-inside list-disc text-sm">
-            {content.competency.finals.map((item, i) => <li key={i}>{item}</li>)}
-          </ul>
+          <>
+            <p className="mt-2 text-[10px] font-bold text-gray-600">الكفاءة الشاملة للمادة:</p>
+            <ul className="mt-1 list-inside list-disc text-sm">
+              {content.competency.finals.map((item, i) => <li key={i}>{item}</li>)}
+            </ul>
+          </>
         ) : null}
       </Section>
 

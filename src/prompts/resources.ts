@@ -2,10 +2,24 @@ import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type Prompt
 import { ASSESSMENT_CRITERIA } from "@/data/pedagogy";
 import type { LessonMeta } from "@/schemas/lesson";
 import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessment-rules";
+import { getCompetencyData } from "@/data/competencies";
+import { levelShortFromName } from "@/lib/strategies/recommend";
 import { bemExamplesFor, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
 import type { RubricInput } from "@/schemas/rubric";
+
+/** الكفاءتان الرسميتان من المخطط السنوي — تُلحق بكل مولد ثانوي لضمان الترابط */
+function officialCompetencyLine(meta: LessonMeta): string {
+  const official = getCompetencyData(levelShortFromName(meta.level), meta.subject, meta.unit ?? "");
+  if (!official.comprehensive && !official.final && !meta.domain) return "";
+  const lines = [
+    official.final ? `- الكفاءة الختامية للمقطع (رسمية من المخطط): ${official.final}` : "",
+    !official.final && meta.domain ? `- الكفاءة الختامية للمقطع: ${meta.domain}` : "",
+    official.comprehensive ? `- الكفاءة الشاملة للمادة (رسمية): ${official.comprehensive}` : "",
+  ].filter(Boolean);
+  return `\n## الكفاءات المرجعية (إلزامي ربط كل نشاط/سؤال بها):\n${lines.join("\n")}\n`;
+}
 
 /* ---------- بطاقة التعلم النشط ---------- */
 
@@ -16,11 +30,12 @@ export function buildActiveCardPrompt(input: {
 }): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "active-card-v1",
+    version: "active-card-v2",
     user: `أنشئ بطاقة تعلم نشط مستقلة قابلة للطباعة.
 
 الدرس:
 ${lessonContextText(input.meta)}
+${officialCompetencyLine(input.meta)}
 
 الاستراتيجية: ${input.strategy}
 الهدف من النشاط: ${input.objective || "حدّد هدفًا مناسبًا"}
@@ -49,11 +64,12 @@ ${lessonContextText(input.meta)}
 export function buildMindMapPrompt(input: { meta: LessonMeta }): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "mind-map-v1",
+    version: "mind-map-v2",
     user: `أنشئ خريطة ذهنية لمفاهيم الدرس. ممنوع إرجاع HTML — بنية JSON فقط.
 
 الدرس:
 ${lessonContextText(input.meta)}
+${officialCompetencyLine(input.meta)}
 
 أعد JSON:
 {
@@ -75,11 +91,12 @@ export function buildActivitiesPrompt(input: {
 }): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "activities-v1",
+    version: "activities-v2",
     user: `أنشئ ${input.options.count} أنشطة صفية.
 
 الدرس:
 ${lessonContextText(input.meta)}
+${officialCompetencyLine(input.meta)}
 
 القيود: مستوى الصعوبة ${input.options.difficulty}، الزمن الكلي المتاح ${input.options.durationMin} دقيقة، عدد المتعلمين ${input.options.learnerCount}.
 ${input.options.types.length ? `الأنواع المطلوبة: ${input.options.types.join(", ")}` : "نوّع بين الأنواع."}
@@ -198,13 +215,20 @@ ${options.types.length ? `- أنواع الأسئلة المطلوبة: ${option
 export function buildRubricPrompt(input: RubricInput): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "rubric-v1",
-    user: `أنشئ شبكة تقييم (Rubric).
+    version: "rubric-v2-official",
+    user: `أنشئ شبكة تقييم (شبكة مراقبة الوضعية الإدماجية).
 
 المهمة المقيَّمة: ${input.task}
 المستوى: ${input.level || "عام"}
 الكفاءة: ${input.competency || "غير محددة"}
 عدد المعايير: ${input.criteriaCount}
+
+## المعايير الرسمية الإلزامية (ابدأ بها بالترتيب):
+1. **الملاءمة مع الوضعية** — فهم التعليمة واحترام مضمونها والشكل المطلوب (أسطر/منتج)
+2. **الاستعمال السليم لأدوات المادة ومفاهيمها** — توظيف المصطلحات والأدوات المنهجية للمادة
+3. **الانسجام** — مقدمة، عرض مرتب، خاتمة؛ تسلسل منطقي للأفكار
+4. **الإتقان** — سلامة اللغة، نظافة الورقة، مقروئية الخط، احترام الزمن
+إن كان العدد المطلوب أكبر من 4 فأضف معايير تخدم هذه المادة تحديدًا (توظيف السندات، المشاركة الفاعلة...) — لكن لا تحذف ولا تعدّل أسماء المعايير الأربعة الرسمية.
 
 أعد JSON:
 { "task": "...", "level": "...", "competency": "...", "criteria": [
@@ -215,6 +239,6 @@ export function buildRubricPrompt(input: RubricInput): PromptSpec {
       "needs_improvement": "وصف يحتاج تحسينًا"
   } }
 ] }
-اجعل الأوصاف محددة وقابلة للملاحظة والقياس، ومتدرجة فعليًا في الجودة.`,
+اجعل الأوصاف محددة وقابلة للملاحظة والقياس، ومتدرجة فعليًا في الجودة، ومرتبطة بمهمة الوضعية نفسها (لا أوصافًا عامة).`,
   };
 }

@@ -15,8 +15,8 @@ import type { Objective } from "@/schemas/lesson";
 
 const categories = [
   { key: "cognitive" as const, label: "أهداف معرفية", icon: Brain, hint: "المعرفة والفهم والتطبيق والتحليل" },
-  { key: "skill" as const, label: "أهداف مهارية", icon: Target, hint: "المهارات المنهجية والأدائية" },
-  { key: "affective" as const, label: "أهداف وجدانية", icon: Heart, hint: "القيم والمواقف والاتجاهات" },
+  { key: "skill" as const, label: "أهداف منهجية (مهارية)", icon: Target, hint: "أدوات المادة والمهارات المنهجية والأدائية" },
+  { key: "affective" as const, label: "أهداف قيمية (وجدانية)", icon: Heart, hint: "القيم والمواقف والاتجاهات" },
 ];
 
 export function ObjectivesStep() {
@@ -221,8 +221,8 @@ export function CompetencyStep() {
         />
       </div>
       <ListField
-        label="الكفاءات الختامية"
-        hint="كل كفاءة في عنصر"
+        label="الكفاءة الشاملة للمادة"
+        hint="من المخطط السنوي الرسمي — كل كفاءة في عنصر"
         items={competency.finals}
         onChange={(finals) => setCompetency({ ...competency, finals })}
       />

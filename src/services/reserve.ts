@@ -231,7 +231,7 @@ export function sortLessonsByPlan<
   });
 }
 
-/** توليد التقويم التحصيلي للمقطع — وفق القواعد الوطنية (مدة وبنية) */
+/** توليد التقويم التحصيلي للمقطع — وفق القواعد الوطنية (بنية دليل 2018 ومدته) */
 async function createSegmentExam(
   repo: Awaited<ReturnType<typeof getRepository>>,
   userId: string,
@@ -246,14 +246,16 @@ async function createSegmentExam(
     options: {
       kind: "exam",
       questionCount: 6,
-      totalPoints: 20,
+      totalPoints: rule.subjectPoints,
       durationMin: rule.durationMin,
       difficulty: "medium",
       bloom: "understand",
       types: [],
     },
   });
-  exam.title = `التقويم التحصيلي — مقطع «${segment}» (${subject})`;
+  /* الورقة الرسمية: تاريخ+جغرافيا مشتركة (بنية ونقاط رسمية) أو مدنية مستقلة */
+  const isCivics = /مدني/.test(subject);
+  exam.title = `التقويم التحصيلي — مقطع «${segment}» (${isCivics ? subject : "تاريخ + جغرافيا"})`;
   exam.instructions = `${rule.description} — ${exam.instructions}`;
   const checkedExam = assessmentContentSchema.parse(exam);
   await repo.createResource(userId, {
@@ -340,7 +342,12 @@ export async function generateReserveBatch(
     }
 
     try {
-      const meta = buildMeta(item, level, subject, durationMin, learnerCount);
+      /* الكفاءة الرسمية أولًا — تُلحق بالمذكرة (domain) وتربط الأهداف بالمخطط */
+      const competency: Competency = officialCompetency(item, input.level, subject);
+      const meta: LessonMeta = {
+        ...buildMeta(item, level, subject, durationMin, learnerCount),
+        domain: competency.target,
+      };
       const strategy = pickStrategy({
         subject,
         level,
@@ -350,8 +357,7 @@ export async function generateReserveBatch(
         situationType: item.situationType,
         situationKind: item.situationKind,
       });
-      const objectives: ObjectivesSet = objectivesDemo(meta, officialCompetency(item, input.level, subject).target);
-      const competency: Competency = officialCompetency(item, input.level, subject);
+      const objectives: ObjectivesSet = objectivesDemo(meta, competency.target);
 
       /* المذكرة (مع الوضعية الانطلاقية + التعليمات + الإدماج الجزئي المضمّن) */
       const plan = lessonPlanDemo({ meta, objectives, competency, strategy });

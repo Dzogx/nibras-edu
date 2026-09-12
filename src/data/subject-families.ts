@@ -25,8 +25,8 @@ export const situationTypeLabels: Record<SituationType, string> = {
 export function fieldLabelsFor(subject: string | undefined | null) {
   const social = isSocialStudies(subject);
   return {
-    unit: "المقطع",
-    unitPlaceholder: "اختر المقطع…",
+    unit: social ? "المقطع" : "الوحدة",
+    unitPlaceholder: social ? "اختر المقطع…" : "اختر الوحدة…",
     sequence: social ? "الوضعية (اختياري)" : "المقطع التعلمي",
     sequencePlaceholder: social ? "مثال: الوضعية الأولى" : "اختياري",
     title: social ? "عنوان الوضعية / الدرس" : "عنوان الدرس",

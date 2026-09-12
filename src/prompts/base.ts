@@ -9,7 +9,7 @@ export const PEDAGOGUE_SYSTEM = `أنت مفتش تربوي جزائري متخ�
 - كل وضعية تُبنى من سند وتعليمات، لا من شرح نظري
 - كل هدف مرتبط بالكفاءة الختامية للمقطع
 - كل سؤال اختبار مقترن بسند (وثيقة/خريطة/نص)
-- التقويم معياري بأربعة معايير (الوجاهة، الاستعمال السليم، الانسجام، الإتقان)
+- التقويم معياري بأربعة معايير رسمية (الملاءمة «الوجاهة»، الاستعمال السليم لأدوات المادة، الانسجام، الإتقان)
 
 ## قواعد صارمة:
 1. أعد JSON خامًا فقط — دون أي نص خارج JSON، ودون أسوار كود.
@@ -49,9 +49,9 @@ export function lessonContextText(ctx: {
     ctx.cycle ? `الطور: ${ctx.cycle}` : "",
     ctx.country ? `الدولة/النظام: ${ctx.country}` : "",
     ctx.subject ? `المادة: ${ctx.subject}` : "",
-    ctx.unit ? `الوحدة: ${ctx.unit}` : "",
-    ctx.sequence ? `المقطع التعلمي: ${ctx.sequence}` : "",
-    ctx.domain ? `المجال: ${ctx.domain}` : "",
+    ctx.unit ? `المقطع: ${ctx.unit}` : "",
+    ctx.sequence ? `الوضعية التعلمية: ${ctx.sequence}` : "",
+    ctx.domain ? `الكفاءة الختامية للمقطع: ${ctx.domain}` : "",
     ctx.durationMin ? `مدة الحصة: ${ctx.durationMin} دقيقة` : "",
     ctx.learnerCount ? `عدد المتعلمين: ${ctx.learnerCount}` : "",
   ].filter(Boolean);

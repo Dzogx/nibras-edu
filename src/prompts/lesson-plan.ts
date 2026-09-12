@@ -1,5 +1,6 @@
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
 import { buildPedagogicalPrompt } from "@/data/pedagogy";
+import { getCompetencyData } from "@/data/competencies";
 import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
 import { regionPromptText } from "@/data/regions";
@@ -23,6 +24,9 @@ export function buildLessonPlanPrompt(input: {
 
   const social = socialStudiesGuidance(meta.subject);
 
+  // الكفاءتان الرسميتان من المخططات السنوية — مصدر الحقيقة الدائم (لا يعتمد على حالة المعالج)
+  const official = getCompetencyData(levelShortFromName(meta.level), meta.subject, meta.unit ?? "");
+
   // السياق البيداغوجي الكامل — العقل التربوي
   const pedagogical = buildPedagogicalPrompt({
     subject: meta.subject,
@@ -31,8 +35,8 @@ export function buildLessonPlanPrompt(input: {
     situation: meta.sequence || meta.title,
     situationType: meta.situationType === "integration" ? "integration" : "learning",
     situationKind: meta.situationKind,
-    comprehensiveCompetency: "", // يُملأ من المعالج
-    finalCompetency: meta.domain || "",
+    comprehensiveCompetency: official.comprehensive,
+    finalCompetency: official.final || meta.domain || "",
   });
 
   // ملف استراتيجية التعلم النشط المعتمدة — الأدوار والخطوات

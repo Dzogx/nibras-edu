@@ -17,14 +17,15 @@ vi.mock("@/lib/data", () => ({
 describe("خدمة التوليد — التوليد السريع", () => {
   it("تعيد اقتراحًا كاملًا يجتاز المخطط", async () => {
     const suggestion = await quickSuggest("test-user", {
-      level: "السنة الرابعة ابتدائي",
-      subject: "اللغة العربية",
-      title: "الفعل الماضي",
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      title: "الثورة التحريرية",
       country: "الجزائر",
-      cycle: "التعليم الابتدائي",
+      cycle: "التعليم المتوسط",
     });
 
     const parsed = quickSuggestionSchema.parse(suggestion);
+    /* الوضعية رسمية في البرنامج → المقطع يُستنتج تلقائيًا من المخطط (لا يُخترع) */
     expect(parsed.unit.length).toBeGreaterThan(0);
     expect(parsed.durationMin).toBeGreaterThanOrEqual(30);
     expect(parsed.objectives.cognitive.length).toBeGreaterThan(0);
