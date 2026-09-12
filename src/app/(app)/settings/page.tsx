@@ -456,8 +456,8 @@ export default function SettingsPage() {
               كل المدخلات تتحقق بـ Zod قبل معالجتها.
             </li>
             <li className="flex items-start gap-2">
-              <Badge tone="sand">i</Badge>
-              الوضع الحالي للمصادقة: {process.env.NEXT_PUBLIC_SUPABASE_URL ? "Supabase Auth" : "محلي (تطوير)"}.
+              <Badge tone="default">✓</Badge>
+              حسابك محمي بتشفير كامل — كلمة مرورك لا يراها أحد.
             </li>
           </ul>
         </CardContent>

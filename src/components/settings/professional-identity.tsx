@@ -88,7 +88,11 @@ export function ProfessionalIdentity() {
       /* حفظ الاسم في الملف الشخصي */
       await api("/api/auth/profile", {
         method: "PATCH",
-        body: JSON.stringify({ fullName: identity.fullName.trim() }),
+        body: JSON.stringify({
+          fullName: identity.fullName.trim(),
+          wilaya: identity.wilaya,
+          directorate: identity.wilaya ? `مديرية التربية لولاية ${identity.wilaya}` : "",
+        }),
       });
 
       /* حفظ المؤسسة في الجدول (فشله لا يوقف الحفظ) */
