@@ -8,6 +8,7 @@ import {
   lessonPlanDemo,
   pickStrategy,
 } from "@/lib/ai/demo-engine";
+import { getCompetencyData } from "@/data/competencies";
 import { validateLessonPlan } from "@/lib/validation/pedagogical";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
 import type { LessonMeta } from "@/schemas/lesson";
@@ -89,8 +90,16 @@ export async function POST(request: Request) {
       situationType: "learning",
       situationKind: subject.kind,
     });
-    const objectives = objectivesDemo(meta);
-    const competency = competencyDemo(meta);
+    /* الكفاءة الرسمية من المخطط السنوي — أول ما يراه الزائر يجب أن يكون رسميًا */
+    const official = getCompetencyData("4AM", subject.name, subject.unit);
+    const objectives = objectivesDemo(meta, official.final || undefined);
+    const competency = official.final
+      ? {
+          ...competencyDemo(meta),
+          target: official.final,
+          finals: [official.comprehensive].filter(Boolean),
+        }
+      : competencyDemo(meta);
     const plan = lessonPlanDemo({ meta, objectives, competency, strategy });
     plan.pedagogicalScore = validateLessonPlan(plan);
 
