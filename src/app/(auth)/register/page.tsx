@@ -76,9 +76,9 @@ export default function RegisterPage() {
       push({
         tone: "success",
         title: "تم إنشاء حسابك بنجاح 🎉",
-        description: "هويتك المهنية جاهزة — لنبدأ بإعداد أول حزمة تعليمية.",
+        description: "خطوة أخيرة: دخول المؤسسة — بطاقتك وجدولك ومستوياتك.",
       });
-      router.push("/dashboard");
+      router.push("/onboarding");
       router.refresh();
     } catch (err) {
       setErrors({

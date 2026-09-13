@@ -64,6 +64,10 @@ export const updateProfileSchema = z.object({
   wilaya: z.string().min(2).optional(),
   school: z.string().min(2).optional(),
   phone: z.string().min(9).optional(),
+  /** المستويات المسندة للأستاذ — من مسار دخول المؤسسة */
+  levels: z.array(z.string()).optional(),
+  /** المواد التي يدرّسها */
+  subjects: z.array(z.string()).optional(),
   country: z.string().optional(),
   language: z.enum(["ar", "fr", "en"]).optional(),
   avatarUrl: z.string().url().optional().nullable(),

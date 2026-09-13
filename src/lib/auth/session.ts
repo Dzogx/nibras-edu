@@ -19,6 +19,9 @@ export interface SessionUser {
   wilaya?: string;
   school?: string;
   phone?: string;
+  /** المستويات المسندة والمواد — من مسار دخول المؤسسة */
+  levels?: string[];
+  subjects?: string[];
 }
 
 export type AuthMode = "local" | "supabase";
@@ -50,6 +53,8 @@ export async function getSessionUser(bearerToken?: string | null): Promise<Sessi
       wilaya: (meta.wilaya as string | undefined) ?? undefined,
       school: (meta.school as string | undefined) ?? undefined,
       phone: (meta.phone as string | undefined) ?? undefined,
+      levels: Array.isArray(meta.levels) ? (meta.levels as string[]) : undefined,
+      subjects: Array.isArray(meta.subjects) ? (meta.subjects as string[]) : undefined,
     };
   }
 

@@ -204,6 +204,22 @@ export default function DashboardPage() {
       </section>
 
 
+      {/* ═══ إعداد المؤسسة — لم يكمل الأستاذ بطاقته؟ بطاقة لطيفة تقوده ═══ */}
+      {(!user?.levels || user.levels.length === 0) && (
+        <Link href="/onboarding" className="block">
+          <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/70 p-4 transition-colors hover:bg-brand-50">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-xl shadow-soft">🏫</span>
+            <div className="flex-1">
+              <p className="text-sm font-black text-brand-900">أكمل دخول المؤسسة (دقيقتان)</p>
+              <p className="mt-0.5 text-[11.5px] font-bold leading-relaxed text-brand-700">
+                مستوياتك المسندة وجدولك — حتى تعرض لوحتك حصص يومك وتقترح وضعيات مستوياتك فقط
+              </p>
+            </div>
+            <span className="shrink-0 text-brand-600">←</span>
+          </div>
+        </Link>
+      )}
+
       <div className="rise-in rise-in-2 grid grid-cols-3 gap-3">
         <QuickAction
           href="/generate?resource=lesson_plan"

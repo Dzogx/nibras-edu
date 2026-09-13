@@ -16,6 +16,8 @@ export interface AuthUser {
   wilaya?: string;
   school?: string;
   phone?: string;
+  levels?: string[];
+  subjects?: string[];
 }
 
 interface AuthStore {

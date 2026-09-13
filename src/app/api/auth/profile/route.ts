@@ -41,6 +41,8 @@ export async function PATCH(request: Request) {
         ...(patch.wilaya !== undefined ? { wilaya: patch.wilaya } : {}),
         ...(patch.school !== undefined ? { school: patch.school } : {}),
         ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+        ...(patch.levels !== undefined ? { levels: patch.levels } : {}),
+        ...(patch.subjects !== undefined ? { subjects: patch.subjects } : {}),
       };
       if (Object.keys(extended).length > 0) {
         const supabaseAuth = await getSupabaseAuth();
@@ -61,6 +63,8 @@ export async function PATCH(request: Request) {
         ...(patch.wilaya !== undefined ? { wilaya: patch.wilaya } : {}),
         ...(patch.school !== undefined ? { school: patch.school } : {}),
         ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+        ...(patch.levels !== undefined ? { levels: patch.levels } : {}),
+        ...(patch.subjects !== undefined ? { subjects: patch.subjects } : {}),
       },
     });
   });
