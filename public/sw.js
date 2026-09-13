@@ -7,7 +7,7 @@
  * سياسة حذرة: لا يُخزَّن أي طلب POST ولا صفحات الدخول.
  * ============================================================ */
 
-const VERSION = "nibras-offline-v1";
+const VERSION = "nibras-offline-v2";
 const SHELL_CACHE = `${VERSION}-shell`;
 const PAGES_CACHE = `${VERSION}-pages`;
 const DATA_CACHE = `${VERSION}-data`;
