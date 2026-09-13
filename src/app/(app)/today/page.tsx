@@ -17,6 +17,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { api } from "@/lib/api-client";
+import { dualDateLine } from "@/lib/dates";
+import { teacherTitle } from "@/lib/gender";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Lightbulb, Share2, Users } from "lucide-react";
@@ -192,17 +194,16 @@ export default function TodayPage() {
   return (
     <div className="page-enter space-y-6">
       {/* ═══ الترويسة — تحية شخصية بعمق ═══ */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-brand-700 via-brand-600 to-teal-500 p-6 text-white shadow-[0_8px_32px_rgba(13,148,136,.3)] md:p-8">
-        <div className="pointer-events-none absolute -top-10 -start-10 size-48 rounded-full bg-amber-400/20 blur-3xl" aria-hidden />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-bl from-brand-800 via-brand-700 to-brand-500 p-6 text-white shadow-[0_8px_32px_rgba(26,92,79,.35)] md:p-8">
+        <div className="pointer-events-none absolute -top-10 -start-10 size-48 rounded-full bg-gold-500/20 blur-3xl" aria-hidden />
         <div className="pointer-events-none absolute -bottom-8 -end-8 size-32 rounded-full bg-white/10 blur-2xl" aria-hidden />
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold tracking-wide text-brand-100/80">
-              {new Date().toLocaleDateString("ar-DZ", { weekday: "long", day: "numeric", month: "long" })}
+            <p className="text-xs font-semibold tracking-wide text-gold-200">
+              {dualDateLine()}
             </p>
             <h1 className="mt-2 text-2xl title-illumined leading-tight md:text-3xl">
-              السلام عليكم
-              {user?.fullName ? ` يا ${user.fullName.split(" ")[0]}` : ""} 🌿
+              السلام عليكم، {teacherTitle(user?.fullName)} 🌿
             </h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-brand-50/90">
               {context?.today?.isWeekend

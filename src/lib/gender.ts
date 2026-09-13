@@ -131,3 +131,13 @@ export function isMixedDesk(
   const gb = effectiveGender(b);
   return ga !== undefined && gb !== undefined && ga !== gb;
 }
+
+/**
+ * لقب التحية الرسمية للأستاذ(ة) — «أستاذ محمد» / «أستاذة ليلى».
+ * بلا اسم: «أستاذ/ة». الاسم مجهول الجنس: المذكر افتراضيًا (عرف المخاطبة الرسمية).
+ */
+export function teacherTitle(fullName?: string | null): string {
+  if (!fullName?.trim()) return "أستاذ/ة";
+  const first = fullName.trim().split(/\s+/)[0]!;
+  return detectGender(fullName) === "f" ? `أستاذة ${first}` : `أستاذ ${first}`;
+}
