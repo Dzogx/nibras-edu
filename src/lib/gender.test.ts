@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangeByGender, detectGender, isMixedDesk } from "./gender";
+import { arrangeByGender, detectGender, isMixedDesk, teacherTitle } from "./gender";
 
 /* ============================================================
  * محرك الجنس — كشف الأسماء الجزائرية وتوزيع يحترم الفصل
@@ -30,6 +30,36 @@ describe("كشف جنس الاسم", () => {
   it("الأسماء الملتبسة تبقى غير معروفة (لا تخمين)", () => {
     expect(detectGender("نور")).toBeUndefined();
     expect(detectGender("سلام")).toBeUndefined();
+  });
+
+  it("ألقاب النِّسْبة المنتهية بياء ذكور — خطأ «أستاذة الهاشمي» لن يتكرر", () => {
+    expect(detectGender("الهاشمي")).toBe("m");
+    expect(detectGender("الهاشمي بلقاسم")).toBe("m");
+    expect(detectGender("الهادي")).toBe("m");
+    expect(detectGender("سعيدي السعدي")).toBe("m");
+    expect(detectGender("العابدي عبد الرحمن")).toBe("m");
+    expect(teacherTitle("الهاشمي")).toBe("أستاذ الهاشمي");
+    expect(teacherTitle("الهاشمي بن عيسى")).toBe("أستاذ الهاشمي");
+  });
+
+  it("أسماء التأنيث المكتوبة بالياء تبقى أنثى", () => {
+    expect(detectGender("بن علي سلمي")).toBe("f");
+    expect(detectGender("ليلي")).toBe("f");
+    expect(detectGender("مني")).toBe("f");
+    expect(teacherTitle("حمدي سارة")).toBe("أستاذة حمدي");
+  });
+
+  it("الياء الخام لا تُعد تأنيثًا — المجهول يبقى مجهولًا (والتحية تذكر افتراضيًا)", () => {
+    expect(detectGender("فرحاني")).toBeUndefined();
+    expect(teacherTitle("فرحاني")).toBe("أستاذ فرحاني");
+    expect(teacherTitle(null)).toBe("أستاذ/ة");
+  });
+
+  it("التفضيل الصريح (من الهوية المهنية) يغلب الكشف التلقائي", () => {
+    expect(teacherTitle("حمدي سارة", "m")).toBe("أستاذ حمدي");
+    expect(teacherTitle("الهاشمي", "f")).toBe("أستاذة الهاشمي");
+    expect(teacherTitle(null, "f")).toBe("أستاذة");
+    expect(teacherTitle(null, "m")).toBe("أستاذ");
   });
 });
 

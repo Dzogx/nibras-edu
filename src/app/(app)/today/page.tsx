@@ -19,6 +19,7 @@ import {
 import { api } from "@/lib/api-client";
 import { dualDateLine } from "@/lib/dates";
 import { teacherTitle } from "@/lib/gender";
+import { getGreetingTitlePref } from "@/lib/identity";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Lightbulb, Share2, Users } from "lucide-react";
@@ -203,7 +204,7 @@ export default function TodayPage() {
               {dualDateLine()}
             </p>
             <h1 className="mt-2 text-2xl title-illumined leading-tight md:text-3xl">
-              السلام عليكم، {teacherTitle(user?.fullName)} 🌿
+              السلام عليكم، {teacherTitle(user?.fullName, getGreetingTitlePref())} 🌿
             </h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-brand-50/90">
               {context?.today?.isWeekend

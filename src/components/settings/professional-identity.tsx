@@ -6,6 +6,7 @@ import {
   Building2,
   CheckCircle2,
   GraduationCap,
+  HeartHandshake,
   Landmark,
   Loader2,
   MapPin,
@@ -46,13 +47,21 @@ export function ProfessionalIdentity() {
     directorate: "",
     subjects: ["التاريخ", "الجغرافيا", "التربية المدنية"],
     phone: "",
+    greetingTitle: "auto" as "auto" | "m" | "f",
   });
 
   /* تحميل الهوية المحفوظة */
   React.useEffect(() => {
+    /* تفضيل المناداة محفوظ محليًا */
+    let savedTitle: "auto" | "m" | "f" = "auto";
+    try {
+      const raw = JSON.parse(localStorage.getItem("nibras_identity") ?? "{}");
+      if (raw.greetingTitle === "m" || raw.greetingTitle === "f") savedTitle = raw.greetingTitle;
+    } catch { /* لا شيء محفوظ */ }
     api<{ user: { fullName: string } | null }>("/api/auth/me")
       .then((me) => {
         const name = me.user?.fullName ?? "";
+        setIdentity((prev) => ({ ...prev, greetingTitle: savedTitle }));
         api<{ timetable: { schoolName?: string } }>("/api/timetable")
           .then((tt) => {
             const school = tt.timetable?.schoolName ?? "";
@@ -117,6 +126,7 @@ export function ProfessionalIdentity() {
         directorate: identity.wilaya ? `مديرية التربية لولاية ${identity.wilaya}` : "",
         subjects: identity.subjects,
         phone: identity.phone,
+        greetingTitle: identity.greetingTitle,
       };
       localStorage.setItem("nibras_identity", JSON.stringify(meta));
 
@@ -181,6 +191,27 @@ export function ProfessionalIdentity() {
                 placeholder="مثال: محمد بن عيسى"
                 className="mt-1 border-2 focus:border-brand-500"
               />
+            </div>
+
+            {/* المناداة في التحية */}
+            <div>
+              <Label htmlFor="greetingTitle">
+                <HeartHandshake className="me-1 inline size-4" aria-hidden />
+                المناداة في التحية
+              </Label>
+              <Select
+                id="greetingTitle"
+                value={identity.greetingTitle}
+                onChange={(e) => set("greetingTitle", e.target.value as "auto" | "m" | "f")}
+                className="mt-1 border-2 focus:border-brand-500"
+              >
+                <option value="auto">تلقائي — حسب الاسم (أستاذ/أستاذة)</option>
+                <option value="m">أستاذ</option>
+                <option value="f">أستاذة</option>
+              </Select>
+              <p className="mt-1 text-[11px] text-ink-500">
+                كيف يخاطبك نبراس في «السلام عليكم…»؟ الاختيار اليدوي يغلب الكشف التلقائي.
+              </p>
             </div>
 
             {/* المؤسسة */}
