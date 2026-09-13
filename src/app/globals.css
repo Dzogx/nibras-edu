@@ -137,6 +137,50 @@ a,
 }
 
 /* حركات لطيفة */
+/* ═══ الشعلة الرسمية المستخرجة — تنبض فوق الفن الأصلي ═══ */
+@keyframes nibras-flame-real {
+  0%, 100% { transform: scaleY(1) scaleX(1); opacity: 0.96; filter: brightness(1); }
+  28% { transform: scaleY(1.05) scaleX(0.975) rotate(-1deg); opacity: 1; filter: brightness(1.12); }
+  55% { transform: scaleY(0.965) scaleX(1.02) rotate(0.8deg); opacity: 0.92; }
+  78% { transform: scaleY(1.03) scaleX(0.99); opacity: 1; filter: brightness(1.08); }
+}
+.flame-real { animation: nibras-flame-real 2.4s ease-in-out infinite; }
+
+/* وهج الشعلة حول المقام */
+@keyframes nibras-maqam-glow {
+  0%, 100% { opacity: 0.7; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+.maqam-glow { animation: nibras-maqam-glow 3.6s ease-in-out infinite; }
+
+/* ═══ شهب Aceternity (عبر 21st.dev) — translateX بعد دوران 215 درجة ═══ */
+@keyframes nibras-meteor {
+  0% { transform: rotate(215deg) translateX(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: rotate(215deg) translateX(-500px); opacity: 0; }
+}
+.meteor {
+  position: absolute;
+  height: 1.5px;
+  width: 90px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #fde68a 0%, rgba(251, 191, 36, 0) 100%);
+  transform: rotate(215deg);
+  animation: nibras-meteor 5s linear infinite;
+}
+.meteor::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: #fde68a;
+  box-shadow: 0 0 6px 1.5px rgba(253, 230, 138, 0.7);
+}
+
 /* ═══ نجوم المشهد الليلي — تتلألأ بإيقاعات مختلفة ═══ */
 @keyframes nibras-twinkle {
   0%, 100% { opacity: 0.22; }
@@ -221,7 +265,7 @@ a,
 .rise-in-4 { animation-delay: 0.29s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .flame-live, .flame-core, .flame-ember, .flame-glow, .star, .shooting-star, .dawn-glow, .glow-cta, .chevron-down { animation: none !important; }
+  .flame-live, .flame-core, .flame-ember, .flame-glow, .flame-real, .maqam-glow, .star, .shooting-star, .dawn-glow, .glow-cta, .chevron-down, .meteor { animation: none !important; }
   .rise-in { animation: none !important; }
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { NibrasMark } from "@/components/brand/ornaments";
+import { MaqamArt } from "@/components/brand/maqam-art";
 import { EternalFlame } from "@/components/brand/flame";
 import { dualDateCompact } from "@/lib/dates";
 import { teacherTitle } from "@/lib/gender";
@@ -112,9 +112,9 @@ export default function DashboardPage() {
         {/* توهج الفجر */}
         <div className="flame-glow absolute -top-20 start-1/4 size-64 rounded-full bg-gold-500/25 blur-3xl" aria-hidden="true" />
 
-        {/* المقام — علامة مائية شامخة */}
-        <div className="pointer-events-none absolute -bottom-8 end-3 opacity-[0.15]" aria-hidden="true">
-          <NibrasMark size={190} />
+        {/* المقام الرسمي — علامة مائية شامخة (الفن المعتمد) */}
+        <div className="pointer-events-none absolute -bottom-10 end-2 opacity-[0.22]" aria-hidden="true">
+          <MaqamArt height={210} glow={false} animateFlame={true} />
         </div>
 
         <div className="relative flex items-start gap-4 p-6 pt-6">

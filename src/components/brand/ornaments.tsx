@@ -8,10 +8,8 @@ import * as React from "react";
 
 const GOLD = "#c9a227";
 
-/** الشعار الرسمي المتجهي — مقام الشهيد (نفس هندسة MaqamPainter المعتمدة):
- *  ثلاث شفرات تلتقي بالطوق وتتفتح نحو القاعدة، تعلوها الشعلة الأبدية بهالتها.
- *  الألوان الرسمية: فيروزي عميق للمس الخلفية، فيروزي مضيء للشفرة الأمامية،
- *  كهرماني للشعلة. يعمل على أي أرضية (خلفية شفافة). */
+/** الشعار الرسمي — مقام الشهيد بالفن المعتمد حرفيًا:
+ *  مستخرج آليًا من صورة الشعار (لا رسم يدوي) مع الشعلة الحية فوقه. */
 export function NibrasMark({
   size = 56,
   className,
@@ -19,57 +17,26 @@ export function NibrasMark({
   size?: number;
   className?: string;
 }) {
-  const glowId = React.useId();
+  const w = Math.round((size * 304) / 587);
+  const flameW = Math.round((size * 132) / 587);
+  const flameH = Math.round((size * 225) / 587);
+  const flameX = Math.round((size * 85) / 587);
   return (
-    <svg
-      viewBox="0 0 240 240"
-      width={size}
-      height={size}
-      className={className}
-      role="img"
-      aria-label="شعار نبراس — مقام الشهيد"
-    >
-      <defs>
-        <radialGradient id={glowId} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#f59e0b" stopOpacity="0.38" />
-          <stop offset="55%" stopColor="#f59e0b" stopOpacity="0.14" />
-          <stop offset="100%" stopColor="#f59e0b" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-
-      {/* هالة الشعلة الأبدية */}
-      <circle cx="120" cy="40" r="23.3" fill={`url(#${glowId})`} />
-
-      {/* الشعلة الخارجية */}
-      <path
-        d="M 120,25 C 126.2,32.5 129.6,40.8 125.4,48.7 C 122.9,53.7 117.1,53.7 114.6,48.7 C 110.4,40.8 113.8,32.5 120,25 Z"
-        fill="#f59e0b"
+    <span className={`relative inline-block ${className ?? ""}`} style={{ width: w, height: size }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/brand/maqam-art.png" alt="شعار نبراس" width={w} height={size} className="h-full w-auto select-none" draggable={false} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/maqam-flame-real.png"
+        alt=""
+        aria-hidden
+        width={flameW}
+        height={flameH}
+        className="flame-real absolute select-none"
+        draggable={false}
+        style={{ left: flameX, top: 0, transformOrigin: `50% ${flameH * 0.92}px` }}
       />
-      {/* قلب الشعلة */}
-      <path
-        d="M 120,36.7 C 122.9,41.2 123.7,45 121.7,47.9 C 120,50 117.9,49.6 117.1,47.5 C 115.8,44.6 117.9,40.4 120,36.7 Z"
-        fill="#fde68a"
-      />
-
-      {/* الطوق — حيث تلتقي الشفرات */}
-      <path d="M 114.2,60 L 125.8,60 L 122.5,69.1 L 117.5,69.1 Z" fill="#0f766e" />
-
-      {/* الشفرة اليسرى */}
-      <path
-        d="M 116.7,63.3 C 105,103.3 88.3,157.5 78.3,218.3 L 91.7,218.3 C 98.3,160 108.3,113.3 121.7,70 Z"
-        fill="#0d9488"
-      />
-      {/* الشفرة اليمنى (مرآة) */}
-      <path
-        d="M 123.3,63.3 C 135,103.3 151.7,157.5 161.7,218.3 L 148.3,218.3 C 141.7,160 131.7,113.3 118.3,70 Z"
-        fill="#0d9488"
-      />
-      {/* الشفرة الأمامية — الفيروزية المضيئة */}
-      <path
-        d="M 115,66.7 C 112.5,111.7 113.3,161.7 109.2,218.3 L 130.8,218.3 C 126.7,161.7 127.5,111.7 125,66.7 Z"
-        fill="#14b8a6"
-      />
-    </svg>
+    </span>
   );
 }
 
