@@ -10,24 +10,46 @@ import { DAYS, TIMETABLE_SUBJECTS, type Slot } from "@/schemas/timetable";
 import { getIdentity } from "@/lib/identity";
 
 /* ============================================================
- * دخول المؤسسة — المسار التأسيسي الذي يجعل نبراس «يعرف» أستاذه
- * كما يدخل الأستاذ مؤسسته كل صباح: بطاقة → جدول → مستويات → عمل
- * خطوة بخطوة، بلا تعويم.
+ * دخول المؤسسة — بمنطق أستاذ الاجتماعيات الحقيقي:
+ * كل الأقسام تدرس المواد الثلاث (تاريخ · جغرافيا · مدنية)
+ * ساعة واحدة لكل مادة — فالأستاذ يضيف «قسمًا» لا «حصصًا».
  * ============================================================ */
 
 const LEVELS = [
-  { id: "1AM", name: "السنة الأولى متوسط" },
-  { id: "2AM", name: "السنة الثانية متوسط" },
-  { id: "3AM", name: "السنة الثالثة متوسط" },
-  { id: "4AM", name: "السنة الرابعة متوسط" },
+  { id: "1AM", name: "السنة الأولى متوسط", short: "1" },
+  { id: "2AM", name: "السنة الثانية متوسط", short: "2" },
+  { id: "3AM", name: "السنة الثالثة متوسط", short: "3" },
+  { id: "4AM", name: "السنة الرابعة متوسط", short: "4" },
 ];
 
 const STEPS = [
   { title: "بطاقتك المهنية", desc: "كما في خزانة المؤسسة — نبراس يعرف من يخاطب" },
   { title: "مستوياتك المسندة", desc: "أي سنوات تدرّس هذه السنة؟" },
-  { title: "جدولك الأسبوعي", desc: "حصصك بقسمتها وموادها — مثل ورقة التوقيع" },
+  { title: "جدولك بأقسامك", desc: "أضف أقسامك — لكل قسم 3 حصص (ساعة لكل مادة)" },
   { title: "مكتبك جاهز", desc: "نبراس الآن يفهم يومك" },
 ];
+
+/** قسم = مستوى + رقم — وله 3 حصص (مادة × ساعة) */
+interface SectionModel {
+  id: string;
+  level: string; // "1AM".."4AM"
+  name: string; // رقم القسم: "1"، "2"…
+  /** يوم+وقت كل مادة — فارغ = لم تُجدول بعد */
+  slots: Record<string, { day?: number; start?: string }>; // key = المادة
+}
+
+const newSection = (level: string, name: string): SectionModel => ({
+  id: Math.random().toString(36).slice(2),
+  level,
+  name,
+  slots: Object.fromEntries(TIMETABLE_SUBJECTS.map((s) => [s, {}])),
+});
+
+/** وقت النهاية = البداية + ساعة (ساعة لكل مادة دائمًا) */
+function plusOneHour(t: string): string {
+  const [h = 0, m = 0] = t.split(":").map(Number);
+  return `${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -36,44 +58,73 @@ export default function OnboardingPage() {
   const [step, setStep] = React.useState(0);
   const [saving, setSaving] = React.useState(false);
 
-  /* البطاقة المهنية (مسبأة من التسجيل/الحساب) */
-  const [card, setCard] = React.useState({
-    subjects: ["التاريخ", "الجغرافيا", "التربية المدنية"] as string[],
-  });
-  /* المستويات */
-  const [levels, setLevels] = React.useState<string[]>([]);
-  /* الجدول */
-  const [slots, setSlots] = React.useState<Slot[]>([]);
   const [schoolName, setSchoolName] = React.useState("");
+  const [levels, setLevels] = React.useState<string[]>([]);
+  const [sections, setSections] = React.useState<SectionModel[]>([]);
 
   React.useEffect(() => {
-    /* تحميل موجود */
     setSchoolName(user?.school ?? getIdentity().schoolName ?? "");
-    if (user?.subjects?.length) setCard((c) => ({ ...c, subjects: user.subjects! }));
     if (user?.levels?.length) setLevels(user.levels!);
     api<{ timetable: { slots: Slot[]; schoolName: string } }>("/api/timetable")
       .then((r) => {
-        if (r.timetable?.slots?.length) setSlots(r.timetable.slots);
-        if (r.timetable?.schoolName) setSchoolName((s) => s || r.timetable.schoolName);
+        const tt = r.timetable;
+        if (tt?.schoolName) setSchoolName((s) => s || tt.schoolName);
+        if (tt?.slots?.length) {
+          /* حوّل الحصص القائمة إلى نموذج الأقسام */
+          const bySection = new Map<string, SectionModel>();
+          for (const s of tt.slots) {
+            const key = `${s.day}-${s.startTime}`; /* غير مستعمل */
+            const secKey = s.section;
+            if (!bySection.has(secKey)) {
+              /* استنتج المستوى من اسم القسم إن أمكن */
+              const lvl = LEVELS.find((l) => s.section.startsWith(l.short))?.id ?? "1AM";
+              const nm = s.section.split("/")[1] ?? s.section;
+              bySection.set(secKey, newSection(lvl, nm));
+            }
+            const sec = bySection.get(secKey)!;
+            if (TIMETABLE_SUBJECTS.includes(s.subject as (typeof TIMETABLE_SUBJECTS)[number])) {
+              sec.slots[s.subject] = { day: s.day, start: s.startTime };
+            }
+          }
+          setSections([...bySection.values()]);
+        }
       })
       .catch(() => undefined);
   }, [user]);
 
-  const toggle = (list: string[], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  const toggleLevel = (v: string) =>
+    setLevels((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]));
+
+  const levelName = (id: string) => LEVELS.find((l) => l.id === id)?.name ?? id;
 
   async function finish() {
     setSaving(true);
     try {
-      /* 1) البطاقة + المستويات → الملف */
+      /* المواد الثلاث دائمًا — قاعدة الاجتماعيات */
       await api("/api/auth/profile", {
         method: "PATCH",
-        body: JSON.stringify({ subjects: card.subjects, levels }),
+        body: JSON.stringify({ subjects: [...TIMETABLE_SUBJECTS], levels }),
       });
-      /* 2) المؤسسة + الجدول */
-      const tt = await api<{ timetable: { slots: Slot[] } }>("/api/timetable").catch(() => ({ timetable: { slots: [] } }));
+      /* الجدول من الأقسام: قسم/مواد × ساعة */
+      const slots: Slot[] = [];
+      for (const sec of sections) {
+        for (const subject of TIMETABLE_SUBJECTS) {
+          const s = sec.slots[subject];
+          if (s?.day !== undefined && s?.start) {
+            slots.push({
+              id: Math.random().toString(36).slice(2),
+              day: s.day,
+              startTime: s.start,
+              endTime: plusOneHour(s.start),
+              section: `${sec.level.replace("AM", "")}/${sec.name}`,
+              subject,
+            });
+          }
+        }
+      }
       await api("/api/timetable", {
         method: "PUT",
-        body: JSON.stringify({ slots, schoolName: schoolName || tt.timetable?.slots?.length ? schoolName : "" }),
+        body: JSON.stringify({ slots, schoolName }),
       });
       await init();
       push({ tone: "success", title: "أهلًا بك في مكتبك 🌿", description: "نبراس فهم يومك — انطلق" });
@@ -86,10 +137,11 @@ export default function OnboardingPage() {
     }
   }
 
-  const canNext =
-    step === 0 ? card.subjects.length > 0 :
-    step === 1 ? levels.length > 0 :
-    true;
+  const scheduledCount = sections.reduce(
+    (a, sec) => a + TIMETABLE_SUBJECTS.filter((s) => sec.slots[s]?.day !== undefined && sec.slots[s]?.start).length,
+    0,
+  );
+  const canNext = step === 1 ? levels.length > 0 : true;
 
   return (
     <div dir="rtl" className="min-h-screen bg-[#FAF6EE] px-4 py-8" style={{ fontFamily: "var(--font-tajawal), system-ui" }}>
@@ -111,14 +163,13 @@ export default function OnboardingPage() {
           الخطوة {step + 1} من {STEPS.length} — {STEPS[step]?.title}
         </p>
 
-        {/* ═══ الخطوة 1: البطاقة المهنية ═══ */}
+        {/* ═══ 1: البطاقة المهنية ═══ */}
         {step === 0 && (
           <div className="space-y-4">
             <div className="rounded-3xl bg-white p-5 shadow-[0_8px_24px_rgba(120,53,15,.07)]">
               <p className="text-[12px] font-bold text-ink-500">الاسم واللقب</p>
               <p className="mt-1 text-lg font-black text-ink-900">{user?.fullName || getIdentity().fullName || "…"}</p>
               <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold text-ink-600">
-                <span className="rounded-lg bg-sand-50 px-2.5 py-1">{user?.school || "المؤسسة غير محددة"}</span>
                 {user?.wilaya && <span className="rounded-lg bg-sand-50 px-2.5 py-1">ولاية {user.wilaya}</span>}
                 <span className="rounded-lg bg-sand-50 px-2.5 py-1">{user?.gender === "f" ? "أستاذة" : "أستاذ"}</span>
               </div>
@@ -130,33 +181,25 @@ export default function OnboardingPage() {
               />
             </div>
 
-            <div className="rounded-3xl bg-white p-5 shadow-[0_8px_24px_rgba(120,53,15,.07)]">
-              <p className="mb-3 text-sm font-black text-ink-900">المواد التي تدرّسها</p>
-              <div className="grid grid-cols-1 gap-2">
-                {TIMETABLE_SUBJECTS.map((s) => {
-                  const on = card.subjects.includes(s);
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setCard((c) => ({ ...c, subjects: toggle(c.subjects, s) }))}
-                      className={`flex items-center justify-between rounded-2xl border-2 px-4 py-3.5 text-sm font-black transition-colors ${
-                        on ? "border-brand-700 bg-brand-700 text-white" : "border-sand-200 bg-white text-ink-700"
-                      }`}
-                    >
-                      {s}
-                      <span className={`flex size-6 items-center justify-center rounded-full text-xs ${on ? "bg-white/20" : "bg-sand-100"}`}>
-                        {on ? "✓" : "+"}
-                      </span>
-                    </button>
-                  );
-                })}
+            {/* المواد — قاعدة ثابتة لا سؤال */}
+            <div className="rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50/60 p-5 text-center">
+              <p className="text-sm font-black text-brand-900">موادك — الاجتماعيات الثلاث</p>
+              <div className="mt-3 flex justify-center gap-2">
+                {TIMETABLE_SUBJECTS.map((s) => (
+                  <span key={s} className="rounded-xl bg-white px-3.5 py-2 text-[12.5px] font-black text-brand-800 shadow-soft">
+                    {s}
+                  </span>
+                ))}
               </div>
+              <p className="mt-3 text-[11.5px] font-bold leading-relaxed text-brand-700">
+                قاعدة التعليم المتوسط: ساعة واحدة لكل مادة أسبوعيًا لكل قسم —
+                لذا ستنظم جدولك بالأقسام في الخطوة القادمة
+              </p>
             </div>
           </div>
         )}
 
-        {/* ═══ الخطوة 2: المستويات المسندة ═══ */}
+        {/* ═══ 2: المستويات المسندة ═══ */}
         {step === 1 && (
           <div className="space-y-3">
             <p className="text-center text-[12.5px] font-bold leading-relaxed text-ink-500">
@@ -168,7 +211,7 @@ export default function OnboardingPage() {
                 <button
                   key={l.id}
                   type="button"
-                  onClick={() => setLevels((prev) => toggle(prev, l.id))}
+                  onClick={() => toggleLevel(l.id)}
                   className={`flex w-full items-center justify-between rounded-3xl border-2 px-5 py-4 transition-colors ${
                     on ? "border-brand-700 bg-brand-700 text-white shadow-[0_8px_20px_rgba(26,92,79,.25)]" : "border-sand-200 bg-white text-ink-800"
                   }`}
@@ -188,100 +231,121 @@ export default function OnboardingPage() {
           </div>
         )}
 
-        {/* ═══ الخطوة 3: الجدول الأسبوعي ═══ */}
+        {/* ═══ 3: الجدول بالأقسام ═══ */}
         {step === 2 && (
           <div className="space-y-4">
             <p className="text-center text-[12.5px] font-bold leading-relaxed text-ink-500">
-              مثل ورقة التوقيع: لكل يوم، حصصك بقسمها ومادتها — يمكنك التخطي وتكملته لاحقًا من «الجدول الأسبوعي»
+              أضف أقسامك (مثال: 3/1) — لكل قسم تُفتح 3 حصص تلقائيًا: تاريخ وجغرافيا ومدنية، ساعة لكل مادة — حدّد يومها ووقتها فقط
             </p>
-            {DAYS.map((d) => {
-              const daySlots = slots.filter((s) => s.day === d.id);
-              return (
-                <div key={d.id} className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(120,53,15,.06)]">
-                  <div className="mb-2 flex items-center justify-between">
-                    <p className="text-sm font-black text-ink-900">{d.name}</p>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSlots((prev) => [
-                          ...prev,
-                          {
-                            id: Math.random().toString(36).slice(2),
-                            day: d.id,
-                            startTime: "08:00",
-                            endTime: "09:00",
-                            section: "",
-                            subject: card.subjects[0] ?? "التاريخ",
-                          },
-                        ])
-                      }
-                      className="rounded-xl bg-brand-50 px-3 py-1.5 text-[11.5px] font-black text-brand-800"
-                    >
-                      + حصة
-                    </button>
-                  </div>
-                  {daySlots.length === 0 ? (
-                    <p className="rounded-xl bg-sand-50 py-2.5 text-center text-[11.5px] font-bold text-ink-400">لا حصص — أو أضفها لاحقًا</p>
-                  ) : (
-                    <div className="space-y-2">
-                      {daySlots.map((s) => {
-                        const idx = slots.findIndex((x) => x.id === s.id);
-                        const upd = (patch: Partial<Slot>) =>
-                          setSlots((prev) => prev.map((x, i) => (i === idx ? { ...x, ...patch } : x)));
-                        return (
-                          <div key={s.id} className="flex items-center gap-2">
-                            <input
-                              dir="ltr"
-                              value={s.startTime}
-                              onChange={(e) => upd({ startTime: e.target.value })}
-                              className="w-16 rounded-lg border border-sand-300 px-2 py-2 text-center text-xs font-bold"
-                              placeholder="08:00"
-                            />
-                            <select
-                              value={s.subject}
-                              onChange={(e) => upd({ subject: e.target.value })}
-                              className="min-w-0 flex-1 rounded-lg border border-sand-300 px-2 py-2 text-xs font-bold text-ink-800"
-                            >
-                              {card.subjects.map((sub) => (
-                                <option key={sub}>{sub}</option>
-                              ))}
-                            </select>
-                            <select
-                              value={s.section.includes("AM") ? s.section : ""}
-                              onChange={(e) => upd({ section: e.target.value })}
-                              className="w-20 rounded-lg border border-sand-300 px-1.5 py-2 text-xs font-bold text-ink-800"
-                            >
-                              <option value="">السنة</option>
-                              {levels.map((l) => (
-                                <option key={l} value={l}>{l}</option>
-                              ))}
-                            </select>
-                            <input
-                              value={s.section.includes("AM") ? "" : s.section}
-                              onChange={(e) => upd({ section: e.target.value })}
-                              placeholder="القسم"
-                              className="w-20 rounded-lg border border-sand-300 px-2 py-2 text-xs font-bold"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setSlots((prev) => prev.filter((x) => x.id !== s.id))}
-                              className="rounded-lg p-2 text-red-400 hover:bg-red-50"
-                              aria-label="حذف الحصة"
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
+
+            {/* إضافة قسم */}
+            <div className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(120,53,15,.06)]">
+              <p className="mb-3 text-sm font-black text-ink-900">أضف قسمًا</p>
+              <div className="flex items-center gap-2">
+                <select
+                  id="new-sec-level"
+                  defaultValue=""
+                  className="min-w-0 flex-1 rounded-xl border border-sand-300 px-3 py-3 text-sm font-bold text-ink-800"
+                >
+                  <option value="">المستوى…</option>
+                  {levels.map((l) => (
+                    <option key={l} value={l}>{levelName(l)}</option>
+                  ))}
+                </select>
+                <input
+                  id="new-sec-name"
+                  placeholder="رقم القسم (مثال: 1)"
+                  inputMode="numeric"
+                  className="w-36 rounded-xl border border-sand-300 px-3 py-3 text-sm font-bold"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const lvl = (document.getElementById("new-sec-level") as HTMLSelectElement).value;
+                    const nm = (document.getElementById("new-sec-name") as HTMLInputElement).value.trim();
+                    if (!lvl || !nm) {
+                      push({ tone: "warning", title: "اختر المستوى واكتب رقم القسم" });
+                      return;
+                    }
+                    setSections((prev) => [...prev, newSection(lvl, nm)]);
+                    (document.getElementById("new-sec-name") as HTMLInputElement).value = "";
+                  }}
+                  className="shrink-0 rounded-xl bg-brand-700 px-4 py-3 text-sm font-black text-white"
+                >
+                  +
+                </button>
+              </div>
+              {levels.length === 0 && (
+                <p className="mt-2 text-[11px] font-bold text-amber-700">اختر مستوياتك في الخطوة السابقة أولًا (أو ارجع الآن)</p>
+              )}
+            </div>
+
+            {/* أقسام مضافة */}
+            {sections.map((sec) => (
+              <div key={sec.id} className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(120,53,15,.06)]">
+                <div className="mb-3 flex items-center justify-between">
+                  <p className="text-base font-black text-ink-900">
+                    القسم <span className="rounded-lg bg-brand-50 px-2 py-0.5 text-brand-800" dir="ltr">{sec.level.replace("AM", "")}/{sec.name}</span>
+                    <span className="ms-2 text-[11px] font-bold text-ink-400">{levelName(sec.level)}</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSections((prev) => prev.filter((s) => s.id !== sec.id))}
+                    className="rounded-lg px-2.5 py-1.5 text-xs font-bold text-red-500 hover:bg-red-50"
+                  >
+                    حذف
+                  </button>
                 </div>
-              );
-            })}
+                <div className="space-y-2">
+                  {TIMETABLE_SUBJECTS.map((subject) => {
+                    const s = sec.slots[subject] ?? {};
+                    const setSlot = (patch: Partial<{ day: number; start: string }>) =>
+                      setSections((prev) =>
+                        prev.map((x) =>
+                          x.id === sec.id
+                            ? { ...x, slots: { ...x.slots, [subject]: { ...x.slots[subject], ...patch } } }
+                            : x,
+                        ),
+                      );
+                    return (
+                      <div key={subject} className="flex items-center gap-2 rounded-xl bg-sand-50 px-3 py-2">
+                        <span className="w-20 shrink-0 text-[12px] font-black text-ink-700">{subject}</span>
+                        <select
+                          value={s.day ?? ""}
+                          onChange={(e) => setSlot({ day: e.target.value === "" ? undefined : Number(e.target.value) })}
+                          className="min-w-0 flex-1 rounded-lg border border-sand-300 bg-white px-2 py-2 text-xs font-bold text-ink-800"
+                        >
+                          <option value="">اليوم…</option>
+                          {DAYS.map((d) => (
+                            <option key={d.id} value={d.id}>{d.name}</option>
+                          ))}
+                        </select>
+                        <input
+                          dir="ltr"
+                          value={s.start ?? ""}
+                          onChange={(e) => setSlot({ start: e.target.value })}
+                          placeholder="08:00"
+                          className="w-20 rounded-lg border border-sand-300 bg-white px-2 py-2 text-center text-xs font-bold"
+                        />
+                        <span className="shrink-0 text-[10.5px] font-bold text-ink-400">
+                          {s.start ? `← ${plusOneHour(s.start)}` : "ساعة"}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            {sections.length === 0 && (
+              <p className="rounded-2xl bg-white py-4 text-center text-[12px] font-bold text-ink-400 shadow-[0_8px_24px_rgba(120,53,15,.05)]">
+                لم تضف أقسامًا بعد — أو تابع وأكمل الجدول لاحقًا من «الجدول الأسبوعي»
+              </p>
+            )}
           </div>
         )}
 
-        {/* ═══ الخطوة 4: مكتبك جاهز ═══ */}
+        {/* ═══ 4: مكتبك جاهز ═══ */}
         {step === 3 && (
           <div className="space-y-4">
             <div className="rounded-3xl bg-white p-6 text-center shadow-[0_8px_24px_rgba(120,53,15,.08)]">
@@ -291,14 +355,15 @@ export default function OnboardingPage() {
               </h2>
               <div className="mt-4 space-y-2 text-right">
                 {[
-                  ["المواد", card.subjects.join(" · ")],
-                  ["المستويات المسندة", levels.map((l) => LEVELS.find((x) => x.id === l)?.name).filter(Boolean).join(" · ")],
-                  ["حصص الأسبوع", `${slots.length} حصة`],
+                  ["المواد", "التاريخ · الجغرافيا · التربية المدنية"],
+                  ["المستويات المسندة", levels.map((l) => levelName(l)).join(" · ") || "—"],
+                  ["أقسامك", sections.length > 0 ? `${sections.length} أقسام (${sections.map((s) => s.level.replace("AM", "") + "/" + s.name).join("، ")})` : "لم تُضف بعد"],
+                  ["حصص مجدولة", `${scheduledCount} حصة × ساعة`],
                   ["المؤسسة", schoolName || "—"],
                 ].map(([k, v]) => (
-                  <div key={k} className="flex items-center justify-between rounded-xl bg-sand-50 px-3.5 py-2.5">
-                    <span className="text-[11.5px] font-bold text-ink-500">{k}</span>
-                    <span className="text-[12.5px] font-black text-ink-900">{v}</span>
+                  <div key={k} className="flex items-center justify-between gap-3 rounded-xl bg-sand-50 px-3.5 py-2.5">
+                    <span className="shrink-0 text-[11.5px] font-bold text-ink-500">{k}</span>
+                    <span className="text-left text-[12.5px] font-black text-ink-900">{v}</span>
                   </div>
                 ))}
               </div>
@@ -329,14 +394,9 @@ export default function OnboardingPage() {
               disabled={!canNext}
               className="flex-1 rounded-2xl bg-gradient-to-l from-brand-700 to-brand-600 py-3.5 text-sm font-black text-white shadow-[0_8px_20px_rgba(26,92,79,.25)] disabled:opacity-50"
             >
-              {step === 2 ? "متابعة (يمكن التخطي)" : "متابعة ←"}
+              متابعة ←
             </button>
           </div>
-        )}
-        {step === 2 && slots.length === 0 && (
-          <p className="mt-3 text-center text-[11px] font-bold text-ink-400">
-            لا تقلق إن لم يكن جدولك جاهزًا الآن — تكمله لاحقًا من صفحة «الجدول الأسبوعي»
-          </p>
         )}
       </div>
     </div>
