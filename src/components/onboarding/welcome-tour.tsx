@@ -134,7 +134,7 @@ export function WelcomeTour() {
           >
             {current.icon}
           </span>
-          <h2 className="font-['Cairo'] text-xl font-black text-ink-900">{current.title}</h2>
+          <p className="font-['Cairo'] text-xl font-black text-ink-900">{current.title}</p>
           <div className="space-y-2 text-sm leading-relaxed text-ink-600">{current.lines}</div>
 
           {/* نقاط التقدم */}

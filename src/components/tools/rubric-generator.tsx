@@ -239,7 +239,7 @@ export function RubricGenerator() {
                   <button
                     type="button"
                     onClick={() => removeCriterion(i)}
-                    className="rounded-lg p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600"
+                    className="flex size-11 items-center justify-center rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600 active:scale-90 transition-transform"
                     aria-label="حذف المعيار"
                   >
                     <Trash2 className="size-4" aria-hidden />

@@ -127,7 +127,7 @@ export function LessonMetaStep() {
           <button
             type="button"
             onClick={() => setMode("quick")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${mode === "quick" ? "bg-brand-700 text-white" : "text-ink-700 hover:bg-sand-100"}`}
+            className={`rounded-lg px-4 py-2.5 text-sm font-bold transition-colors ${mode === "quick" ? "bg-brand-700 text-white shadow-soft" : "text-ink-700 hover:bg-sand-100"}`}
             aria-pressed={mode === "quick"}
           >
             <Wand2 className="me-1 inline size-3.5" aria-hidden />
@@ -136,7 +136,7 @@ export function LessonMetaStep() {
           <button
             type="button"
             onClick={() => setMode("detailed")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${mode === "detailed" ? "bg-brand-700 text-white" : "text-ink-700 hover:bg-sand-100"}`}
+            className={`rounded-lg px-4 py-2.5 text-sm font-bold transition-colors ${mode === "detailed" ? "bg-brand-700 text-white shadow-soft" : "text-ink-700 hover:bg-sand-100"}`}
             aria-pressed={mode === "detailed"}
           >
             توليد مفصّل

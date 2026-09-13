@@ -115,7 +115,7 @@ function CollapsibleSection({
   if (!collapsed) {
     return (
       <div className="mb-1.5">
-        <p className="px-3.5 pb-1 pt-3 text-[10px] font-black tracking-wider text-ink-500/70">
+        <p className="px-3.5 pb-1 pt-3 text-[11px] font-black tracking-wider text-ink-500">
           {label}
         </p>
         {children}
@@ -129,10 +129,10 @@ function CollapsibleSection({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between px-3.5 pb-1 pt-3 text-[10px] font-black tracking-wider text-ink-500/70 hover:text-brand-700"
+        className="flex w-full items-center justify-between px-3.5 pb-1 pt-3 text-[11px] font-black tracking-wider text-ink-500 hover:text-brand-700"
       >
         <span>{label}</span>
-        <span className="text-[9px]">{open ? "▲" : "▼"}</span>
+        <span className="text-[11px]">{open ? "▲" : "▼"}</span>
       </button>
       {open && children}
     </div>
@@ -240,7 +240,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-16 items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-2">
             {/* اسم القسم الحالي — يغني عن زر القائمة المكرر (المزيد في الشريط السفلي يفتحها) */}
-            <p className="min-w-0 truncate text-sm font-bold text-ink-700">
+            <p className="min-w-0 truncate text-sm font-black text-ink-900">
               {navItems.find((item) => pathname.startsWith(item.href))?.label ?? siteConfig.tagline}
             </p>
           </div>

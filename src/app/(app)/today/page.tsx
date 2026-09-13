@@ -557,10 +557,10 @@ export default function TodayPage() {
       {/* ترحيب اليوم */}
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-6">
         <p className="text-xs font-bold text-brand-700">{dayName}، {dateStr}</p>
-        <h1 className="mt-1 text-2xl font-black text-ink-900">
+        <p className="mt-1 text-2xl font-black text-ink-900">
           <Flame className="me-2 inline size-7 text-amber-500" aria-hidden />
           يوم الأستاذ
-        </h1>
+        </p>
         <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-600">
           لوحة تشغيلك اليومية: ماذا تعتمد؟ ماذا تصحّح؟ ماذا تولّد؟ — كل مساراتك في شاشة واحدة.
         </p>
@@ -721,7 +721,7 @@ export default function TodayPage() {
               <Library className="size-5 text-brand-700" aria-hidden />
               المذكرات المعتمدة ({approved.length})
             </h2>
-            <Link href="/library" className="-my-1 inline-block py-2 text-xs font-bold text-brand-700 hover:underline">
+            <Link href="/library" className="inline-block py-2.5 text-sm font-bold text-brand-800 hover:underline">
               كل الموارد ←
             </Link>
           </div>

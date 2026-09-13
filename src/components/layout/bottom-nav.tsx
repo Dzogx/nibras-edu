@@ -58,7 +58,7 @@ export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
           >
             <Sparkles className="size-6" />
           </span>
-          <span className="mt-1 text-[10px] font-bold text-brand-700">إنشاء</span>
+          <span className="mt-1 text-[11.5px] font-bold text-brand-800">إنشاء</span>
         </Link>
 
         {TABS.slice(2).map((tab) => (
@@ -74,7 +74,7 @@ export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
         >
           <span className="absolute top-0 h-1 w-6 rounded-full bg-transparent" aria-hidden />
           <Menu className="size-6" aria-hidden />
-          <span className="text-[10px] font-bold">المزيد</span>
+          <span className="text-[11.5px] font-bold">المزيد</span>
         </button>
       </div>
     </nav>
@@ -97,7 +97,7 @@ function BottomLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex flex-col items-center gap-1 pb-2 pt-2.5 transition-colors",
+        "relative flex flex-col items-center gap-1 pb-2.5 pt-3 transition-colors",
         active ? "text-brand-700" : "text-ink-500 hover:text-brand-700",
       )}
     >
@@ -109,7 +109,7 @@ function BottomLink({
         aria-hidden
       />
       <Icon className="size-6" aria-hidden />
-      <span className="text-[10px] font-bold">{label}</span>
+      <span className="text-[11.5px] font-bold">{label}</span>
     </Link>
   );
 }
