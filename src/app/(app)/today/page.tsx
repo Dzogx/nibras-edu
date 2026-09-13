@@ -200,7 +200,7 @@ export default function TodayPage() {
             <p className="text-xs font-semibold tracking-wide text-brand-100/80">
               {new Date().toLocaleDateString("ar-DZ", { weekday: "long", day: "numeric", month: "long" })}
             </p>
-            <h1 className="mt-2 font-['Cairo'] text-2xl font-black leading-tight md:text-3xl">
+            <h1 className="mt-2 text-2xl title-illumined leading-tight md:text-3xl">
               السلام عليكم
               {user?.fullName ? ` يا ${user.fullName.split(" ")[0]}` : ""} 🌿
             </h1>

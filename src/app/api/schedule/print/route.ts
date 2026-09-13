@@ -101,7 +101,7 @@ export async function GET(request: Request) {
           .join("");
         return `<tr style="vertical-align:top">
           <td class="${cell}" style="font-weight:bold">${seg.term}</td>
-          <td class="${cell}" style="font-weight:bold;color:#0f766e">${seg.name}</td>
+          <td class="${cell}" style="font-weight:bold;color:#174a41">${seg.name}</td>
           <td class="${cell}"><ol style="padding:0;margin:0">${situationsList}</ol></td>
           <td class="${cell}" style="text-align:center;font-weight:bold">${seg.hours} سا</td>
           <td class="${cell}" style="text-align:center">${seg.startWeek} ← ${seg.startWeek + seg.weeks - 1}</td>
@@ -129,9 +129,9 @@ th { background: #f0f0f0; font-weight: 800; }
 </style>
 </head>
 <body onload="window.print()">
-<div class="no-print" style="position:sticky;top:0;z-index:9;background:#f0fdfa;border:1.5px solid #0d9488;border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-bottom:4mm">
-  <button id="pbtn" onclick="window.print()" style="background:#0d9488;color:#fff;border:none;border-radius:9px;padding:10px 22px;font-size:12.5pt;font-weight:800;font-family:inherit;cursor:pointer">🖨️ طباعة / حفظ PDF</button>
-  <span style="font-size:9.5pt;color:#0f766e">لم يظهر الحوار تلقائيًا؟ استعمل الزر — أو من قائمة المتصفح ⋮ اختر «طباعة» / «مشاركة ← طباعة»</span>
+<div class="no-print" style="position:sticky;top:0;z-index:9;background:#f3f9f7;border:1.5px solid #1f7060;border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-bottom:4mm">
+  <button id="pbtn" onclick="window.print()" style="background:#1f7060;color:#fff;border:none;border-radius:9px;padding:10px 22px;font-size:12.5pt;font-weight:800;font-family:inherit;cursor:pointer">🖨️ طباعة / حفظ PDF</button>
+  <span style="font-size:9.5pt;color:#174a41">لم يظهر الحوار تلقائيًا؟ استعمل الزر — أو من قائمة المتصفح ⋮ اختر «طباعة» / «مشاركة ← طباعة»</span>
 </div>
 <div class="hdr">
   <div style="text-align:center;font-size:10.5pt;font-weight:bold;width:33%">

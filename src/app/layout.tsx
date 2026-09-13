@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo, Tajawal } from "next/font/google";
+import { Cairo, Tajawal, Amiri } from "next/font/google";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
@@ -8,7 +8,7 @@ import { I18nProvider } from "@/i18n/i18n-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { Toaster } from "@/components/ui/toast";
 
-/* نظام الخطين v1.1: Cairo للعناوين · Tajawal للنصوص والواجهة */
+/* نظام الخطوط v2 «التحرير والتذهيب»: الأميري للعناوين الكبرى (روح المخطوط) · Cairo للعناوين · Tajawal للنصوص */
 const cairo = Cairo({
   subsets: ["arabic", "latin"],
   variable: "--font-cairo",
@@ -18,6 +18,12 @@ const tajawal = Tajawal({
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "700"],
   variable: "--font-tajawal",
+  display: "swap",
+});
+const amiri = Amiri({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "700"],
+  variable: "--font-amiri",
   display: "swap",
 });
 
@@ -42,7 +48,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0d9488",
+  themeColor: "#1a5c4f",
 };
 
 export default async function RootLayout({
@@ -58,7 +64,7 @@ export default async function RootLayout({
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} className={`${cairo.variable} ${tajawal.variable}`}>
+    <html lang={locale} dir={dir} className={`${cairo.variable} ${tajawal.variable} ${amiri.variable}`}>
       <body className="min-h-screen font-sans">
         {/* تفعيل الوضع الداكن قبل أول رسم — بلا وميض */}
         <script

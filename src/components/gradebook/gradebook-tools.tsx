@@ -857,7 +857,7 @@ const SECTIONS = [
 
 const LEVEL_BANDS: { label: string; min: number; color: string }[] = [
   { label: "ممتاز (16-20)", min: 16, color: "bg-emerald-500" },
-  { label: "جيد جدًا (14-16)", min: 14, color: "bg-teal-500" },
+  { label: "جيد جدًا (14-16)", min: 14, color: "bg-brand-500" },
   { label: "جيد (12-14)", min: 12, color: "bg-brand-500" },
   { label: "متوسط (10-12)", min: 10, color: "bg-amber-400" },
   { label: "دون المتوسط (8-10)", min: 8, color: "bg-orange-500" },

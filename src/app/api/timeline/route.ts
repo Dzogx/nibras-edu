@@ -106,25 +106,25 @@ export async function GET(request: Request) {
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,'Noto Naskh Arabic',sans-serif;background:#f5f2ea;color:#1c1917;padding:20px}
-.header{text-align:center;padding:20px 10px;border-bottom:3px solid #0d9488;margin-bottom:30px}
-.header h1{font-size:1.4rem;color:#0f766e}
+.header{text-align:center;padding:20px 10px;border-bottom:3px solid #1f7060;margin-bottom:30px}
+.header h1{font-size:1.4rem;color:#174a41}
 .header p{font-size:0.85rem;color:#57534e;margin-top:5px}
 .timeline{max-width:640px;margin:0 auto;position:relative;padding-right:30px}
-.timeline::before{content:"";position:absolute;right:14px;top:0;bottom:0;width:3px;background:linear-gradient(to bottom,#0d9488,#f59e0b,#0d9488)}
+.timeline::before{content:"";position:absolute;right:14px;top:0;bottom:0;width:3px;background:linear-gradient(to bottom,#1f7060,#c9a227,#1f7060)}
 .station{position:relative;margin-bottom:30px;padding-right:30px}
-.dot{position:absolute;right:-22px;top:8px;width:14px;height:14px;border-radius:50%;background:#0d9488;border:3px solid #fff;box-shadow:0 0 0 3px #0d948840}
-.dot-integration{background:#f59e0b;box-shadow:0 0 0 3px #f59e0b40}
+.dot{position:absolute;right:-22px;top:8px;width:14px;height:14px;border-radius:50%;background:#1f7060;border:3px solid #fff;box-shadow:0 0 0 3px #1f706040}
+.dot-integration{background:#c9a227;box-shadow:0 0 0 3px #c9a22740}
 .card{background:#fff;border-radius:16px;padding:18px;border:1px solid #e7e5e4;box-shadow:0 4px 12px rgba(28,25,23,.08);transition:transform .3s}
-.station-integration .card{border:2px solid #f59e0b;background:#fffbeb}
+.station-integration .card{border:2px solid #c9a227;background:#fffbeb}
 .card:hover{transform:translateY(-3px)}
-.seg{display:inline-block;font-size:0.7rem;font-weight:700;color:#0d9488;background:#f0fdfa;padding:2px 10px;border-radius:99px;margin-bottom:8px}
+.seg{display:inline-block;font-size:0.7rem;font-weight:700;color:#1f7060;background:#f3f9f7;padding:2px 10px;border-radius:99px;margin-bottom:8px}
 h3{font-size:1.05rem;color:#1c1917;margin-bottom:8px}
 .terms{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.term{font-size:0.72rem;font-weight:700;color:#0f766e;background:#ccfbf1;padding:3px 10px;border-radius:99px}
+.term{font-size:0.72rem;font-weight:700;color:#174a41;background:#ccfbf1;padding:3px 10px;border-radius:99px}
 .q{font-size:0.82rem;color:#57534e;line-height:1.6}
 .station-integration .q{color:#92400e;font-weight:600}
 .footer{text-align:center;padding:20px;font-size:0.75rem;color:#a8a29e}
-.footer b{color:#0d9488}
+.footer b{color:#1f7060}
 </style>
 </head>
 <body>

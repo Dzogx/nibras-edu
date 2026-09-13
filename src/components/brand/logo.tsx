@@ -14,7 +14,7 @@ export function NibrasLogo({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-xl bg-[#081524] px-2.5 py-1 shadow-soft ring-1 ring-brand-600/30 ${className}`}
+      className={`inline-flex items-center rounded-xl bg-[#072923] px-2.5 py-1 shadow-soft ring-1 ring-brand-600/30 ${className}`}
     >
       <Image
         src="/brand/logo-dark.png"
@@ -33,7 +33,7 @@ export function NibrasLogo({
 export function NibrasLogoStage({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl bg-[#081524] p-5 ring-1 ring-brand-600/30 shadow-[0_24px_60px_-24px_rgba(13,148,136,.45)] ${className}`}
+      className={`relative overflow-hidden rounded-2xl bg-[#072923] p-5 ring-1 ring-brand-600/30 shadow-[0_24px_60px_-24px_rgba(26,92,79,.45)] ${className}`}
       aria-label="شعار نبراس — الألف مقام الشهيد"
     >
       <div

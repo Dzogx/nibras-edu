@@ -1,18 +1,28 @@
 @import "tailwindcss";
 
 @theme {
-  /* ═══ الهوية اللونية الجديدة — دفء الورق وعمق المحيط ═══ */
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-200: #99f6e4;
-  --color-brand-300: #5eead4;
-  --color-brand-400: #2dd4bf;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
-  --color-brand-950: #042f2e;
+  /* ═══ لوحة «نبراس» الخاصة — حبر زمردي عميق وذهب الإضاءة ═══
+     لا ألوان افتراضية: كل درجة مصوغة يدويًا حول هوية النون المنيرة */
+  --color-brand-50: #f3f9f7;
+  --color-brand-100: #dff0eb;
+  --color-brand-200: #bcdfd5;
+  --color-brand-300: #8fc7b8;
+  --color-brand-400: #5ba895;
+  --color-brand-500: #338b78;
+  --color-brand-600: #1f7060;
+  --color-brand-700: #1a5c4f;
+  --color-brand-800: #174a41;
+  --color-brand-900: #133e37;
+  --color-brand-950: #072923;
+
+  /* ذهب الإضاءة — نقطة النون وشعلة المقام */
+  --color-gold-100: #faf3dd;
+  --color-gold-200: #f3e4b6;
+  --color-gold-300: #e9d28a;
+  --color-gold-400: #dabd5e;
+  --color-gold-500: #c9a227;
+  --color-gold-600: #ab831a;
+  --color-gold-700: #8a6915;
 
   /* sand/ink مرجعية دلالية — تنقلب كاملة في الوضع الداكن */
   --color-sand-50: var(--nb-bg);
@@ -27,10 +37,12 @@
   /* ظلال دافئة متعددة الطبقات — عمق واقعي */
   --shadow-warm: 0 1px 2px rgba(120,53,15,.04), 0 4px 8px rgba(120,53,15,.06), 0 12px 28px rgba(120,53,15,.08);
   --shadow-warm-lg: 0 2px 4px rgba(120,53,15,.06), 0 8px 16px rgba(120,53,15,.1), 0 20px 48px rgba(120,53,15,.12);
-  --shadow-float: 0 4px 12px rgba(13,148,136,.15), 0 12px 32px rgba(13,148,136,.1);
+  --shadow-float: 0 4px 12px rgba(26,92,79,.16), 0 12px 32px rgba(26,92,79,.1);
+  --shadow-illumined: 0 1px 2px rgba(26,92,79,.05), 0 6px 18px rgba(26,92,79,.08), 0 0 0 1px rgba(201,162,39,.35), 0 0 0 5px rgba(201,162,39,.07);
   --shadow-soft: var(--shadow-warm);
 
-  /* نظام الخطين: Tajawal للنص والواجهة · Cairo للعناوين */
+  /* نظام الخطوط v2 «التحرير والتذهيب»: الأميري للعناوين الكبرى (روح المخطوط) · Cairo للعناوين · Tajawal للنص */
+  --font-head: var(--font-amiri), var(--font-cairo), "Noto Naskh Arabic", serif;
   --font-sans: var(--font-tajawal), var(--font-cairo), "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
   --font-display: var(--font-cairo), var(--font-tajawal), "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
 
@@ -125,6 +137,60 @@ a,
 }
 
 /* حركات لطيفة */
+/* ═══════════════════════════════════════════════════════════
+   أدوات «التحرير والتذهيب» — لغة المخطوط المضيء
+   إطار مستدير بذهب، ملمس ورق، خطوط شعر ذهبية
+   ═══════════════════════════════════════════════════════════ */
+
+/* إطار المخطوطة: حلقة ذهبية خارجية رقيقة + ظل زمردي دافئ */
+.frame-illumined {
+  background: #fff;
+  border-radius: 1.1rem;
+  box-shadow: var(--shadow-illumined);
+}
+html.dark .frame-illumined {
+  background: var(--nb-bg-soft);
+}
+
+/* ملمس الورق المسنّن — نقش بالكاد مرئي يكسر التجمد الرقمي */
+.paper-grain {
+  background-image:
+    radial-gradient(rgb(26 92 79 / 0.035) 1px, transparent 1px),
+    radial-gradient(rgb(201 162 39 / 0.03) 1px, transparent 1px);
+  background-size: 22px 22px, 34px 34px;
+  background-position: 0 0, 11px 17px;
+}
+
+/* خط الشعر الذهبي — فاصل رفيع بين الأقسام */
+.hairline-gold {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(201 162 39 / 0.55), transparent);
+}
+
+/* عناوين المخطوط: الأميري بتنفس كامل للتشكيل */
+.title-illumined {
+  font-family: var(--font-head);
+  line-height: 1.6;
+  letter-spacing: 0;
+  font-weight: 700;
+}
+
+/* زخرفة البداية: كلمة أولى بارزة بذهب — كبدايات السطور في المخطوطات */
+.dropcap-illumined::first-letter {
+  font-family: var(--font-head);
+  font-weight: 700;
+  color: var(--color-gold-600);
+  font-size: 1.6em;
+  line-height: 1;
+  padding-inline-end: 0.08em;
+}
+
+/* وميض ذهبي هادئ للبطاقات المميزة (بدل التدرجات الصارخة) */
+.glow-gold-soft {
+  box-shadow: 0 1px 2px rgb(26 92 79 / 0.05), 0 10px 30px rgb(26 92 79 / 0.07), inset 0 1px 0 rgb(255 255 255 / 0.6);
+}
+
+
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -209,9 +275,9 @@ a,
   --nb-bg-soft: #f3efe6;
   --nb-line: #e5dfd2;
   --nb-line-strong: #d4cbb8;
-  --nb-ink: #0f172a;
-  --nb-ink-mid: #334155;
-  --nb-ink-soft: #64748b;
+  --nb-ink: #0e211d;
+  --nb-ink-mid: #2d4a43;
+  --nb-ink-soft: #5b7570;
   color-scheme: light;
 }
 

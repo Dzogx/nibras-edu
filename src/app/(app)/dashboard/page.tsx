@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { NoonMark } from "@/components/brand/ornaments";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useAuthStore } from "@/stores/auth";
@@ -90,15 +91,16 @@ export default function DashboardPage() {
       <WelcomeTour />
 
       {/* ═══ 1. الترحيب — هادئ وبسيط ═══ */}
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-bold tracking-wide text-brand-600">
+          <p className="text-xs font-bold tracking-wide text-gold-600">
             {todayData?.today.dayName ?? ""}
           </p>
-          <h1 className="mt-0.5 font-['Cairo'] text-xl font-black leading-tight text-ink-900">
+          <h1 className="title-illumined mt-0.5 text-2xl leading-snug text-ink-900">
             السلام عليكم، <span className="text-brand-700">{user?.fullName?.split(" ")[0] ?? "أستاذ"}</span>
           </h1>
         </div>
+        <NoonMark size={56} className="shrink-0 opacity-90" />
       </div>
 
       {/* ═══ 2. الحصة القادمة — البطاقة الرئيسية الوحيدة ═══ */}
@@ -129,7 +131,7 @@ export default function DashboardPage() {
 
             {/* المعلومات */}
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-['Cairo'] text-lg font-black text-ink-900">
+              <span className="title-illumined text-xl text-ink-900">
                 {nextSession.subject}
               </span>
               <span className="text-sm font-bold text-ink-500">

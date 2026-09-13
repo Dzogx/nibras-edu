@@ -237,6 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="lg:ms-64">
         {/* Top bar */}
         <header className="no-print sticky top-0 z-20 border-b border-sand-200 bg-sand-50/90 backdrop-blur">
+        <span className="hairline-gold pointer-events-none absolute inset-x-0 -bottom-px" aria-hidden="true" />
         <OfflineBadge />
         <div className="flex h-16 items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-2">

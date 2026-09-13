@@ -57,7 +57,7 @@ export default function RegisterPage() {
       <CardContent className="p-8">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <NibrasLogo height={46} />
-          <h1 className="text-2xl font-black text-ink-900">إنشاء حساب جديد</h1>
+          <h1 className="title-illumined text-3xl text-ink-900">إنشاء حساب جديد</h1>
           <p className="text-sm text-ink-500">ابدأ رحلتك في إعداد الحزم التعليمية</p>
         </div>
 

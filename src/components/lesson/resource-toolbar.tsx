@@ -154,28 +154,28 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         </Button>
       </div>
         {/* شارات المصدر والسياق */}
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-teal-200 bg-teal-50/60 px-4 py-2.5 text-[11px]">
-          <span className="font-black text-teal-800">📚 المصدر:</span>
-          <span className="text-teal-700">المخطط السنوي الرسمي 2022</span>
-          <span className="mx-1 text-teal-400">|</span>
-          <span className="font-black text-teal-800">المقطع:</span>
-          <span className="text-teal-700">{lessonMeta?.unit ?? "—"}</span>
-          <span className="mx-1 text-teal-400">|</span>
-          <span className="font-black text-teal-800">الوضعية:</span>
-          <span className="text-teal-700">{lessonMeta?.sequence ?? lessonMeta?.title ?? "—"}</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50/60 px-4 py-2.5 text-[11px]">
+          <span className="font-black text-brand-800">📚 المصدر:</span>
+          <span className="text-brand-700">المخطط السنوي الرسمي 2022</span>
+          <span className="mx-1 text-brand-400">|</span>
+          <span className="font-black text-brand-800">المقطع:</span>
+          <span className="text-brand-700">{lessonMeta?.unit ?? "—"}</span>
+          <span className="mx-1 text-brand-400">|</span>
+          <span className="font-black text-brand-800">الوضعية:</span>
+          <span className="text-brand-700">{lessonMeta?.sequence ?? lessonMeta?.title ?? "—"}</span>
           {resource.content && typeof resource.content === "object" && "meta_info" in (resource.content as Record<string, unknown>) ? (
             <>
-              <span className="mx-1 text-teal-400">|</span>
-              <span className="font-black text-teal-800">المحرك:</span>
-              <span className="text-teal-700">
+              <span className="mx-1 text-brand-400">|</span>
+              <span className="font-black text-brand-800">المحرك:</span>
+              <span className="text-brand-700">
                 {(resource.content as { meta_info?: { provider?: string; model?: string } }).meta_info?.provider ??
                   (resource.content as { meta_info?: { provider?: string; model?: string } }).meta_info?.model ??
                   "نبراس"}
               </span>
             </>
           ) : null}
-          <span className="mx-1 text-teal-400">|</span>
-          <span className="text-teal-500">{new Date(resource.createdAt).toLocaleDateString("ar-DZ")}</span>
+          <span className="mx-1 text-brand-400">|</span>
+          <span className="text-brand-500">{new Date(resource.createdAt).toLocaleDateString("ar-DZ")}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-soft">

@@ -153,7 +153,7 @@ export default function AnalyticsPage() {
                       contentStyle={{ direction: "rtl", fontFamily: "inherit" }}
                       formatter={(v) => [`${v} تلميذ`, ""]}
                     />
-                    <Bar dataKey="count" fill="#0d9488" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="count" fill="#1f7060" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -173,9 +173,9 @@ export default function AnalyticsPage() {
                     <Line
                       type="monotone"
                       dataKey="avg"
-                      stroke="#0d9488"
+                      stroke="#1f7060"
                       strokeWidth={2.5}
-                      dot={{ fill: "#f59e0b", r: 4 }}
+                      dot={{ fill: "#c9a227", r: 4 }}
                     />
                   </LineChart>
                 </ResponsiveContainer>

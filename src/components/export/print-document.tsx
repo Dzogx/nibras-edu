@@ -35,12 +35,17 @@ function Footer() {
   );
 }
 
-/** عنوان قسم بشرطة جانبية — الإبداع الهادئ */
+/** عنوان قسم — نجمة الإضاءة الذهبية وعنوان أميري (روح الوثيقة الرسمية) */
 function SecH({ children }: { children: React.ReactNode }) {
   return (
     <div className="mb-2 flex items-center gap-2">
-      <span className="inline-block h-4 w-1 rounded bg-teal-700" aria-hidden />
-      <h2 className="text-sm font-extrabold text-gray-900">{children}</h2>
+      <svg viewBox="0 0 14 14" aria-hidden="true" className="size-3 shrink-0">
+        <g fill="#c9a227">
+          <rect x="3.2" y="3.2" width="7.6" height="7.6" />
+          <rect x="3.2" y="3.2" width="7.6" height="7.6" transform="rotate(45 7 7)" />
+        </g>
+      </svg>
+      <h2 className="title-illumined text-base font-bold text-gray-900">{children}</h2>
     </div>
   );
 }
@@ -198,7 +203,7 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
           ].map((grp) =>
             grp.items.map((o, i) => (
               <div key={`${grp.label}${i}`} className="flex items-baseline gap-2.5 border-b border-gray-100 px-3 py-1.5 last:border-b-0">
-                <span className="w-12 shrink-0 text-center text-[9.5px] font-bold text-teal-800 bg-teal-50 border border-teal-200 rounded px-0.5">
+                <span className="w-12 shrink-0 text-center text-[9.5px] font-bold text-brand-800 bg-brand-50 border border-brand-200 rounded px-0.5">
                   {bloomLevelLabels[o.bloom]}
                 </span>
                 <p className="text-[13px] text-gray-800">{o.text}</p>
