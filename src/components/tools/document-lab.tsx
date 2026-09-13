@@ -82,7 +82,7 @@ export function DocumentLab() {
               role="tab"
               aria-selected={s.level === level}
               onClick={() => switchLevel(s.level)}
-              className={`rounded-xl border px-4 py-2 text-sm font-bold transition-colors ${
+              className={`rounded-xl border px-4 py-2.5 text-sm font-bold transition-colors ${
                 s.level === level
                   ? "border-brand-700 bg-brand-700 text-white shadow-soft"
                   : "border-sand-300 bg-white text-ink-700 hover:bg-sand-100"
@@ -240,7 +240,7 @@ export function DocumentLab() {
                         href={bank.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-800 hover:bg-brand-100"
+                        className="inline-flex items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-3 py-2 text-[11.5px] font-bold text-brand-800 hover:bg-brand-100 active:scale-95 transition-transform"
                       >
                         <ExternalLink className="size-3.5" aria-hidden />
                         السند في البنك

@@ -120,7 +120,7 @@ export function WelcomeTour() {
           <button
             onClick={finish}
             aria-label="تخطي الجولة"
-            className="rounded-full p-1.5 text-ink-400 transition-colors hover:bg-sand-100 hover:text-ink-700"
+            className="flex size-10 items-center justify-center rounded-full text-ink-400 transition-colors hover:bg-sand-100 hover:text-ink-700 active:scale-90"
           >
             <X className="size-4" aria-hidden />
           </button>

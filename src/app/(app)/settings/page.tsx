@@ -328,7 +328,7 @@ function AIProvidersCard() {
                           href={p.setupUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="-my-1 inline-block py-2 font-bold text-brand-700 hover:underline"
+                          className="inline-block py-2.5 font-bold text-brand-800 hover:underline"
                         >
                           هنا (مجاني)
                         </a>
