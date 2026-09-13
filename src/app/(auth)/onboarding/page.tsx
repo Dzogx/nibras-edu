@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth";
 import { useToast } from "@/components/ui/toast";
-import { Button } from "@/components/ui/button";
 import { MaqamArt } from "@/components/brand/maqam-art";
 import { DAYS, TIMETABLE_SUBJECTS, type Slot } from "@/schemas/timetable";
 import { getIdentity } from "@/lib/identity";
