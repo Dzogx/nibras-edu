@@ -23,7 +23,15 @@ interface SupabaseTokenResponse {
   user: {
     id: string;
     email?: string;
-    user_metadata?: { full_name?: string };
+    user_metadata?: {
+      full_name?: string;
+      first_name?: string;
+      last_name?: string;
+      gender?: string;
+      wilaya?: string;
+      school?: string;
+      phone?: string;
+    };
   };
 }
 
@@ -59,11 +67,19 @@ export async function POST(request: Request) {
 
     const session = (await res.json()) as SupabaseTokenResponse;
 
+    /* الهوية المهنية الكاملة — لتعرضها شاشة التطبيق الرئيسية */
+    const meta = session.user.user_metadata ?? {};
     return NextResponse.json({
       token: session.access_token,
       refreshToken: session.refresh_token,
       email: session.user.email ?? body.email,
-      fullName: session.user.user_metadata?.full_name ?? "",
+      fullName: meta.full_name ?? "",
+      firstName: meta.first_name ?? "",
+      lastName: meta.last_name ?? "",
+      gender: meta.gender === "f" ? "f" : meta.gender === "m" ? "m" : "",
+      wilaya: meta.wilaya ?? "",
+      school: meta.school ?? "",
+      phone: meta.phone ?? "",
     });
   });
 }
