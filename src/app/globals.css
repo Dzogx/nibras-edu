@@ -137,6 +137,57 @@ a,
 }
 
 /* حركات لطيفة */
+/* ═══════════════════════════════════════════════════════════
+   حركات المشهد الافتتاحي — الشعلة الحية والصعود المتدرج
+   ═══════════════════════════════════════════════════════════ */
+
+/* اللهب الخارجي: يرقص برفق — نبضان مختلفان فلا يتكرر */
+@keyframes nibras-flame {
+  0%, 100% { transform: scaleY(1) scaleX(1) rotate(0deg); }
+  22% { transform: scaleY(1.06) scaleX(0.97) rotate(-1.6deg); }
+  48% { transform: scaleY(0.96) scaleX(1.03) rotate(1.2deg); }
+  74% { transform: scaleY(1.04) scaleX(0.99) rotate(-0.8deg); }
+}
+.flame-live { animation: nibras-flame 2.8s ease-in-out infinite; }
+
+/* قلب اللهب: يخفق أسرع */
+@keyframes nibras-core {
+  0%, 100% { transform: scaleY(1); opacity: 0.95; }
+  35% { transform: scaleY(1.12); opacity: 1; }
+  65% { transform: scaleY(0.92); opacity: 0.85; }
+}
+.flame-core { animation: nibras-core 1.9s ease-in-out infinite; }
+
+/* الجمرة: تتنفس ضوئيًا */
+@keyframes nibras-ember {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.9; }
+}
+.flame-ember { animation: nibras-ember 2.2s ease-in-out infinite; }
+
+/* التوهج المحيط */
+@keyframes nibras-glowpulse {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.15); opacity: 1; }
+}
+.flame-glow { animation: nibras-glowpulse 3.4s ease-in-out infinite; }
+
+/* دخول متدرج للأقسام — صعود رقيق */
+@keyframes nibras-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise-in { animation: nibras-rise 0.5s cubic-bezier(0.21, 0.61, 0.35, 1) both; }
+.rise-in-1 { animation-delay: 0.05s; }
+.rise-in-2 { animation-delay: 0.13s; }
+.rise-in-3 { animation-delay: 0.21s; }
+.rise-in-4 { animation-delay: 0.29s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flame-live, .flame-core, .flame-ember, .flame-glow { animation: none !important; }
+  .rise-in { animation: none !important; }
+}
+
 /* ═══ ارتفاع الشريط السفلي للهاتف — مصدر الحقيقة للخلوص أسفل المحتوى ═══ */
 :root {
   --nb-nav-h: 84px;

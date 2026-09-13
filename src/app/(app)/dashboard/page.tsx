@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { NibrasMark } from "@/components/brand/ornaments";
+import { EternalFlame } from "@/components/brand/flame";
 import { dualDateCompact } from "@/lib/dates";
 import { teacherTitle } from "@/lib/gender";
 import { getGreetingTitlePref } from "@/lib/identity";
@@ -93,99 +94,117 @@ export default function DashboardPage() {
     <div className="mx-auto max-w-2xl space-y-6">
       <WelcomeTour />
 
-      {/* ═══ 1. الترحيب — هادئ وبسيط ═══ */}
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-bold tracking-wide text-gold-600">
-            {todayData?.today.dayName ? `${todayData.today.dayName} · ` : ""}{dualDateCompact()}
-          </p>
-          <h1 className="title-illumined mt-0.5 text-2xl leading-snug text-ink-900">
-            السلام عليكم، <span className="text-brand-700">{teacherTitle(user?.fullName, user?.gender ?? getGreetingTitlePref())}</span>
-          </h1>
+      {/* ═══ المشهد الافتتاحي — فجر نبراس ═══ */}
+      <section className="rise-in relative overflow-hidden rounded-3xl bg-gradient-to-bl from-brand-950 via-brand-800 to-brand-600 text-white shadow-warm-lg">
+        {/* شبكة كنتورية شبه مرئية — بصمة الهوية */}
+        <svg className="absolute inset-0 h-full w-full opacity-[0.13]" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <g fill="none" stroke="#e9d28a" strokeWidth="1.2">
+            <ellipse cx="330" cy="90" rx="70" ry="34" />
+            <ellipse cx="330" cy="90" rx="52" ry="24" />
+            <ellipse cx="330" cy="90" rx="34" ry="15" />
+            <ellipse cx="52" cy="420" rx="60" ry="28" />
+            <ellipse cx="52" cy="420" rx="42" ry="19" />
+            <path d="M 0 240 Q 120 200, 230 245 T 420 235" />
+            <path d="M 0 262 Q 130 224, 240 268 T 420 258" />
+          </g>
+        </svg>
+
+        {/* توهج الفجر */}
+        <div className="flame-glow absolute -top-20 start-1/4 size-64 rounded-full bg-gold-500/25 blur-3xl" aria-hidden="true" />
+
+        {/* المقام — علامة مائية شامخة */}
+        <div className="pointer-events-none absolute -bottom-8 end-3 opacity-[0.15]" aria-hidden="true">
+          <NibrasMark size={190} />
         </div>
-        <NibrasMark size={56} className="shrink-0" />
-      </div>
 
-      {/* ═══ 2. الحصة القادمة — البطاقة الرئيسية الوحيدة ═══ */}
-      {nextSession ? (
-        <Card
-          className={`border-2 ${allPrepared ? "border-emerald-200" : "border-brand-300"} bg-gradient-to-bl from-brand-50/80 to-sand-50`}
-        >
-          <CardContent className="p-5">
-            {/* الحالة */}
-            <div className="mb-3 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-[11px] font-bold">
-                {allPrepared ? (
-                  <>
-                    <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
-                    <span className="text-emerald-700">جاهز ✓</span>
-                  </>
-                ) : (
-                  <>
-                    <Clock className="size-4 text-amber-600" aria-hidden />
-                    <span className="text-amber-700">حصتك القادمة</span>
-                  </>
-                )}
-              </span>
-              <span className="text-[11px] font-bold text-ink-400">
-                {nextSession.startTime} — {nextSession.endTime}
-              </span>
-            </div>
+        <div className="relative flex items-start gap-4 p-6 pt-6">
+          {/* الشعلة الأبدية — تتنفس */}
+          <div className="relative mt-1 shrink-0">
+            <EternalFlame size={84} />
+            <span className="absolute -bottom-1 start-1/2 h-px w-14 -translate-x-1/2 bg-gold-400/60" aria-hidden="true" />
+          </div>
 
-            {/* المعلومات */}
-            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="title-illumined text-xl text-ink-900">
-                {nextSession.subject}
-              </span>
-              <span className="text-sm font-bold text-ink-500">
-                {nextSession.section}
-              </span>
-              {nextSession.level && (
-                <span className="text-xs font-bold text-brand-600">{nextSession.level}</span>
-              )}
-            </div>
-
-            {/* زر واحد واضح */}
-            <div className="mt-4">
-              {allPrepared && nextSession.memoLessonId ? (
-                <Link href={`/lessons/${nextSession.memoLessonId}`}>
-                  <Button className="w-full bg-emerald-700 hover:bg-emerald-800">
-                    <BookOpen className="size-4" aria-hidden />
-                    افتح المذكرة الجاهزة
-                  </Button>
-                </Link>
-              ) : (
-                <Link href={`/generate?session=${encodeURIComponent(nextSession.subject)}`}>
-                  <Button className="btn-shimmer w-full">
-                    <Sparkles className="size-4" aria-hidden />
-                    حضّر الحصة
-                  </Button>
-                </Link>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="border-dashed border-sand-300 bg-sand-50/50">
-          <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
-            <Clock className="size-8 text-ink-300" aria-hidden />
-            <p className="text-sm font-bold text-ink-500">
-              {todayData?.today.isWeekend
-                ? "يوم راحة — وقت مثالي للتحضير المسبق"
-                : "لا حصص مجدولة اليوم"}
+          <div className="min-w-0 flex-1">
+            <p className="text-[12.5px] font-bold tracking-wide text-gold-300">
+              السلام عليكم ورحمة الله
             </p>
-            <Link href="/generate">
-              <Button variant="outline" size="sm">
-                <Sparkles className="size-4" aria-hidden />
-                حضّر درسًا قادمًا
-              </Button>
-            </Link>
-          </CardContent>
-        </Card>
-      )}
+            <h1 className="title-illumined mt-0.5 text-[1.7rem] leading-[1.5] text-white">
+              {teacherTitle(user?.fullName, user?.gender ?? getGreetingTitlePref())}
+            </h1>
+            <p className="mt-1 text-[12.5px] font-bold text-brand-100/90">
+              {todayData?.today.dayName ? `${todayData.today.dayName} · ` : ""}{dualDateCompact()}
+            </p>
+          </div>
+        </div>
 
-      {/* ═══ 3. إجراءات سريعة — 3 فقط ═══ */}
-      <div className="grid grid-cols-3 gap-3">
+        {/* بطاقة الحصة — تذكرة على المشهد */}
+        <div className="relative px-4 pb-5">
+          {nextSession ? (
+            <div className="rise-in rise-in-1 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-[11px] font-bold">
+                  {allPrepared ? (
+                    <>
+                      <CheckCircle2 className="size-4 text-emerald-300" aria-hidden />
+                      <span className="text-emerald-200">جاهز ✓</span>
+                    </>
+                  ) : (
+                    <>
+                      <Clock className="size-4 text-gold-300" aria-hidden />
+                      <span className="text-gold-200">حصتك القادمة</span>
+                    </>
+                  )}
+                </span>
+                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white" dir="ltr">
+                  {nextSession.startTime} — {nextSession.endTime}
+                </span>
+              </div>
+              <div className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className="title-illumined text-xl text-white">{nextSession.subject}</span>
+                <span className="text-sm font-bold text-brand-100/90">{nextSession.section}</span>
+                {nextSession.level && (
+                  <span className="rounded-md bg-gold-500/20 px-1.5 py-0.5 text-[10.5px] font-bold text-gold-200">{nextSession.level}</span>
+                )}
+              </div>
+              <div className="mt-3.5">
+                {allPrepared && nextSession.memoLessonId ? (
+                  <Link href={`/lessons/${nextSession.memoLessonId}`}>
+                    <Button className="w-full border-0 bg-gold-500 text-brand-950 hover:bg-gold-400">
+                      <BookOpen className="size-4" aria-hidden />
+                      افتح المذكرة الجاهزة
+                    </Button>
+                  </Link>
+                ) : (
+                  <Link href={`/generate?session=${encodeURIComponent(nextSession.subject)}`}>
+                    <Button className="btn-shimmer w-full border-0 bg-gold-500 text-brand-950 hover:bg-gold-400">
+                      <Sparkles className="size-4" aria-hidden />
+                      حضّر الحصة الآن
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="rise-in rise-in-1 rounded-2xl border border-dashed border-white/25 bg-white/5 p-5 text-center">
+              <p className="text-sm font-bold text-brand-100">
+                {todayData?.today.isWeekend ? "يوم راحة — وقت مثالي للتحضير المسبق 🌿" : "لا حصص مجدولة اليوم"}
+              </p>
+              <Link href="/generate" className="mt-3 inline-block">
+                <Button variant="outline" className="border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white">
+                  <Sparkles className="size-4" aria-hidden />
+                  حضّر درسًا قادمًا
+                </Button>
+              </Link>
+            </div>
+          )}
+        </div>
+
+        {/* خط الشعر الذهبي — ختام المشهد */}
+        <div className="hairline-gold" aria-hidden="true" />
+      </section>
+
+
+      <div className="rise-in rise-in-2 grid grid-cols-3 gap-3">
         <QuickAction
           href="/generate?resource=lesson_plan"
           icon={<BookOpen className="size-5" aria-hidden />}
@@ -207,6 +226,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ═══ 3.5 حصة التوليد الشهرية — شفافية كاملة ═══ */}
+      <div className="rise-in rise-in-3">
       {(() => {
         const quota = statsData?.stats?.quota;
         if (!quota) return null;
@@ -230,7 +250,10 @@ export default function DashboardPage() {
         );
       })()}
 
+      </div>
+
       {/* ═══ 4. آخر أعمالك — 4 موارد بشكل مختصر ═══ */}
+      <div className="rise-in rise-in-4">
       {recentResources.length > 0 && (
         <div>
           <h2 className="mb-2 flex items-center justify-between text-sm font-black text-ink-900">
@@ -264,6 +287,8 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+
+      </div>
 
       {/* ═══ 5. اقتراح نبراس — واحد فقط، مرتبط بالسياق ═══ */}
       {(() => {
