@@ -1,4 +1,5 @@
 import { checkRateLimit } from "@/lib/rate-limit";
+import { getPackageQuota } from "@/services/quota";
 import { generateLessonPackage, type StageReporter } from "@/services/generation";
 import { requireUser } from "@/lib/auth/session";
 import { fail } from "@/lib/api-helpers";
@@ -23,6 +24,16 @@ export async function POST(request: Request) {
     if (!limited.allowed) {
       const minutes = Math.ceil(limited.resetInMs / 60000);
       return fail(`بلغت حد حزمتك الساعية لهذه الساعة (${minutes} دقيقة متبقية) — حصص الذكاء المجانية مشتركة بين الأساتذة، والحد يحميها للجميع.`, "RATE_LIMITED", 429);
+    }
+
+    /* حصة الشهر — سقف الاستهلاك وحماية حدود الذكاء */
+    const quota = await getPackageQuota(user.id);
+    if (quota.remaining <= 0) {
+      return fail(
+        `بلغت حصة التوليد لشهر ${quota.monthLabel} (${quota.allowance} حزمة مجانًا). الموارد الموجودة تظل مفتوحة للتعديل والطباعة، ويمكنك توليد الموارد الفردية من دروسك القائمة — أما الحزم الجديدة فتعود أول الشهر القادم.`,
+        "MONTHLY_QUOTA_EXCEEDED",
+        429,
+      );
     }
 
     const body = await request.json().catch(() => null);

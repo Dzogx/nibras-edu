@@ -206,6 +206,30 @@ export default function DashboardPage() {
         />
       </div>
 
+      {/* ═══ 3.5 حصة التوليد الشهرية — شفافية كاملة ═══ */}
+      {(() => {
+        const quota = statsData?.stats?.quota;
+        if (!quota) return null;
+        const pct = Math.min(100, Math.round((quota.used / Math.max(1, quota.allowance)) * 100));
+        const low = quota.remaining <= 10;
+        return (
+          <div className="rounded-xl border border-sand-200 bg-white px-4 py-3">
+            <div className="flex items-center justify-between text-[11px] font-bold">
+              <span className="text-ink-500">حصة التوليد — {quota.monthLabel}</span>
+              <span className={low ? "text-amber-700" : "text-brand-700"}>
+                {quota.remaining} متبقية من {quota.allowance}
+              </span>
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-sand-100">
+              <div
+                className={`h-full rounded-full transition-all ${low ? "bg-amber-500" : "bg-brand-600"}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      })()}
+
       {/* ═══ 4. آخر أعمالك — 4 موارد بشكل مختصر ═══ */}
       {recentResources.length > 0 && (
         <div>

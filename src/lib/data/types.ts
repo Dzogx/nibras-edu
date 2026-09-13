@@ -104,6 +104,8 @@ export interface DashboardStats {
   recentResources: (ResourceRecord & { lessonTitle: string | null })[];
   recentLessons: LessonRecord[];
   aiUsage: { total: number; tokens: number; errors: number; last24h: number };
+  /** حصة الحزم الشهرية — تُحسب في مسار الإحصائيات */
+  quota?: { used: number; allowance: number; remaining: number; monthLabel: string };
 }
 
 export interface ResourceFilters {
