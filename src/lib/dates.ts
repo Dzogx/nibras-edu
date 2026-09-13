@@ -17,12 +17,12 @@ export function gregorianDateAr(date: Date = new Date(), withWeekday = true): st
 }
 
 /**
- * التاريخ الهجري (التقويم المدني) — "1 رجب 1446 هـ" (اللاحقة من Intl)
+ * التاريخ الهجري (تقويم أم القرى — الأقرب للرصد الفعلي والمعتمد جزائريًا) — "2 ربيع الآخر 1448 هـ"
  * يعيد null إذا لم تدعم البيئة التقويم الهجري (فلا نُظهر تاريخًا خاطئًا).
  */
 export function hijriDateAr(date: Date = new Date()): string | null {
   try {
-    const fmt = new Intl.DateTimeFormat("ar-u-ca-islamic-civil-nu-latn", {
+    const fmt = new Intl.DateTimeFormat("ar-u-ca-islamic-umalqura-nu-latn", {
       day: "numeric",
       month: "long",
       year: "numeric",

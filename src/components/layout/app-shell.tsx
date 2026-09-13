@@ -18,7 +18,7 @@ import {
 } from "@/components/icons/nibras";
 import { X,
   TrendingUp,
-  Wrench} from "lucide-react";
+  Wrench, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -146,6 +146,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { push } = useToast();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
+  /* ═══ الوضع المبسّط — منصة لا نظام: 5 وجهات فقط للأساتذة ═══ */
+  const SIMPLE_NAV = [
+    { href: "/dashboard", label: "الرئيسية", hint: "لوحتك اليومية", icon: LayoutDashboard },
+    { href: "/generate", label: "حضّر درسًا", hint: "حزمة كاملة في دقائق", icon: NibrasCreate },
+    { href: "/lessons", label: "دروسي", hint: "ما أنشأته وعدّلته", icon: NibrasLessons },
+    { href: "/library", label: "مكتبتي", hint: "مواردك الجاهزة", icon: NibrasLibrary },
+    { href: "/settings", label: "الإعدادات", hint: "بياناتك وحسابك", icon: NibrasSettings },
+  ];
+  const [navMode, setNavMode] = React.useState<"simple" | "full">("simple");
+  React.useEffect(() => {
+    try {
+      const saved = localStorage.getItem("nibras_nav_mode");
+      if (saved === "full" || saved === "simple") setNavMode(saved);
+    } catch { /* لا شيء */ }
+  }, []);
+  const switchNavMode = (mode: "simple" | "full") => {
+    setNavMode(mode);
+    try { localStorage.setItem("nibras_nav_mode", mode); } catch { /* لا شيء */ }
+  };
+
   React.useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -169,10 +189,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Link href="/dashboard" className="flex h-16 items-center border-b border-sand-200 px-4" aria-label="نبراس — لوحة التحكم">
         <NibrasLogo height={32} />
       </Link>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3" aria-label="التنقل الجانبي">
-        {navSections.map((section) => (
-          <CollapsibleSection key={section.label} label={section.label} collapsed={section.collapsed ?? false} pathname={pathname}>
-            {section.items.map((item) => {
+      <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="التنقل الجانبي">
+        {navMode === "simple" ? (
+          <>
+            {SIMPLE_NAV.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
               return (
                 <Link
@@ -180,19 +200,73 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+                    "flex items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors",
                     active
                       ? "bg-brand-700 text-white shadow-soft"
                       : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
                   )}
                 >
-                  <item.icon className="size-5 shrink-0" aria-hidden />
-                  {item.label}
+                  <span className={cn(
+                    "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                    active ? "bg-white/15" : "bg-sand-100",
+                  )}>
+                    <item.icon className="size-5" aria-hidden />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-black">{item.label}</span>
+                    <span className={cn("block text-[11px]", active ? "text-white/75" : "text-ink-500")}>{item.hint}</span>
+                  </span>
                 </Link>
               );
             })}
-          </CollapsibleSection>
-        ))}
+            <div className="mt-5 rounded-2xl border border-dashed border-sand-300 bg-sand-50 p-3.5">
+              <p className="text-[11px] leading-relaxed text-ink-500">
+                هذا هو <b className="text-ink-700">الوضع المبسّط</b> — أساسيات عملك في خمس خطوات.
+                أدوات أكثر (دفتر التنقيط، الجدول، التفتيش، الاحتياطي…) في الوضع الكامل.
+              </p>
+              <button
+                type="button"
+                onClick={() => switchNavMode("full")}
+                className="mt-2.5 w-full rounded-xl border border-brand-300 bg-white py-2.5 text-xs font-bold text-brand-800 transition-colors hover:bg-brand-50"
+              >
+                إظهار كل الأقسام ←
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {navSections.map((section) => (
+              <CollapsibleSection key={section.label} label={section.label} collapsed={section.collapsed ?? false} pathname={pathname}>
+                {section.items.map((item) => {
+                  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+                        active
+                          ? "bg-brand-700 text-white shadow-soft"
+                          : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
+                      )}
+                    >
+                      <item.icon className="size-5 shrink-0" aria-hidden />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </CollapsibleSection>
+            ))}
+            <button
+              type="button"
+              onClick={() => switchNavMode("simple")}
+              className="mt-3 w-full rounded-xl border border-sand-300 bg-white py-2.5 text-xs font-bold text-ink-600 transition-colors hover:bg-sand-50"
+            >
+              العودة إلى الوضع المبسّط
+            </button>
+          </>
+        )}
       </nav>
       <div className="border-t border-sand-200 p-3">
         <Link
