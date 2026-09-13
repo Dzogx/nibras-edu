@@ -14,7 +14,6 @@ import {
   NibrasLibrary,
   NibrasSnapshot,
   NibrasSettings,
-  NibrasMore,
   NibrasLogout,
   NibrasHelp,
 } from "@/components/icons/nibras";
@@ -240,16 +239,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <span className="hairline-gold pointer-events-none absolute inset-x-0 -bottom-px" aria-hidden="true" />
         <OfflineBadge />
         <div className="flex h-16 items-center justify-between gap-3 px-4">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              aria-label="فتح القائمة"
-              className="rounded-xl border border-sand-300 bg-white p-2 text-ink-700 hover:bg-sand-100 lg:hidden"
-            >
-              <NibrasMore className="size-5" aria-hidden />
-            </button>
-            <p className="hidden text-sm font-bold text-ink-700 md:block">
+          <div className="flex min-w-0 items-center gap-2">
+            {/* اسم القسم الحالي — يغني عن زر القائمة المكرر (المزيد في الشريط السفلي يفتحها) */}
+            <p className="min-w-0 truncate text-sm font-bold text-ink-700">
               {navItems.find((item) => pathname.startsWith(item.href))?.label ?? siteConfig.tagline}
             </p>
           </div>

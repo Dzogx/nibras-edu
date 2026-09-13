@@ -38,7 +38,8 @@ export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
       className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-sand-200 bg-sand-50/95 backdrop-blur-md lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", minHeight: "var(--nb-nav-h)" }}
     >
-      <div className="mx-auto grid max-w-md grid-cols-5 items-end px-2">
+      {/* 6 عناصر في 6 أعمدة — صف واحد دائمًا (كانت 6 في 5 أعمدة فتنزل «المزيد» لصف ثانٍ ويتمدد الشريط) */}
+      <div className="mx-auto grid max-w-md grid-cols-6 items-end px-1.5">
         {TABS.slice(0, 2).map((tab) => (
           <BottomLink key={tab.href} {...tab} active={isActive(tab.href)} />
         ))}
