@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { NoonMark } from "@/components/brand/ornaments";
+import { NibrasMark } from "@/components/brand/ornaments";
 import { dualDateCompact } from "@/lib/dates";
 import { teacherTitle } from "@/lib/gender";
 import { getGreetingTitlePref } from "@/lib/identity";
@@ -103,7 +103,7 @@ export default function DashboardPage() {
             السلام عليكم، <span className="text-brand-700">{teacherTitle(user?.fullName, user?.gender ?? getGreetingTitlePref())}</span>
           </h1>
         </div>
-        <NoonMark size={56} className="shrink-0 opacity-90" />
+        <NibrasMark size={56} className="shrink-0" />
       </div>
 
       {/* ═══ 2. الحصة القادمة — البطاقة الرئيسية الوحيدة ═══ */}
