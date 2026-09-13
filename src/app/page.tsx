@@ -1,20 +1,16 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
-  BookOpen,
   Brain,
-  Layers,
   PenTool,
   Printer,
-  ShieldCheck,
   Sparkles,
-  Target,
-  Workflow,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { NibrasLogo } from "@/components/brand/logo";
 import { SectionTitle, StarDivider, GoldSwash } from "@/components/brand/ornaments";
+import { DawnScene } from "@/components/brand/dawn-scene";
 import { HeroQuickFilter } from "@/components/landing/interactive";
 
 /* الأقسام الثقيلة تُحمَّل عند ظهورها في الشاشة — لا تحجب العرض الأول */
@@ -89,124 +85,55 @@ export default async function LandingPage() {
       </header>
 
       <main id="main-content">
-        {/* ===== Hero ===== */}
-        <section className="relative overflow-hidden">
-          {/* إضاءات محيطة: فيروزية خلف العنوان وكهرمانية خلف البطاقة */}
-          <div className="glow glow-teal" style={{ width: 520, height: 520, top: -120, right: -80 }} aria-hidden />
-          <div className="glow glow-amber" style={{ width: 460, height: 460, top: 120, left: -120 }} aria-hidden />
-          <div
-            className="pointer-events-none absolute -top-32 start-1/2 size-[560px] -translate-x-1/2 rounded-full bg-brand-100/60 blur-3xl"
-            aria-hidden
-          />
-          <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
-            <div className="flex flex-col items-start gap-6">
-              <Badge tone="amber" className="px-3 py-1 text-xs">
+        {/* ═══ المشهد الافتتاحي — ليل نبراس وفجره ═══ */}
+        <section className="relative min-h-[100svh] overflow-hidden bg-[#041d18] text-white">
+          <DawnScene className="absolute inset-0 h-full w-full" />
+
+          {/* تدرّج قراءة أسفل المشهد */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#041d18]/85 via-[#041d18]/25 to-transparent" aria-hidden="true" />
+
+          <div className="relative z-10 mx-auto flex min-h-[100svh] max-w-3xl flex-col items-center justify-between px-4 pb-10 pt-24 text-center">
+            <div className="rise-in flex flex-col items-center">
+              <Badge tone="amber" className="border-gold-500/40 bg-gold-500/10 px-4 py-1.5 text-xs text-gold-200">
                 <Sparkles className="size-3.5" aria-hidden />
                 لأساتذة الاجتماعيات — التعليم المتوسط — الجزائر 🇩🇿
               </Badge>
-              <h1 className="title-illumined text-4xl leading-[1.55] text-ink-900 md:text-[3.4rem]">
-                وضعية تعليمية واحدة…
-                <span className="relative mt-1 inline-block text-brand-800">
-                  حزمة اجتماعيات كاملة
-                  <GoldSwash className="absolute -bottom-1.5 start-0 h-3 w-full" />
-                </span>
+              <h1 className="title-illumined mt-5 text-6xl leading-[1.35] text-transparent md:text-7xl" style={{ backgroundImage: "linear-gradient(180deg, #fde68a 15%, #c9a227 85%)", WebkitBackgroundClip: "text", backgroundClip: "text" }}>
+                نبراس
               </h1>
-              <p className="max-w-lg text-base leading-relaxed text-ink-500 md:text-lg">
-                حوِّل <strong className="text-ink-900">وضعيتك التعليمية</strong> في التاريخ أو الجغرافيا أو التربية المدنية إلى
-                <strong className="text-ink-900"> حزمة كاملة بالكفاءات الرسمية</strong> —
-                <strong className="text-ink-900"> مذكرة بالسندات</strong>،
-                <strong className="text-ink-900"> تقويمات بالوثائق</strong>،
-                <strong className="text-ink-900"> شبكات تقييم بالمعايير</strong> —
-                وفق <strong className="text-ink-900">المقاطع الرسمية</strong> للمخططات السنوية 2022، ثم اعمل بها
-                <strong className="text-ink-900"> حتى دون إنترنت</strong>.
+              <p className="mt-3 text-lg font-bold text-brand-50/95 md:text-xl">
+                منظومة ذكية لأساتذة الاجتماعيات — الجزائر
               </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href={user ? "/generate" : "/register"}>
-                  <Button size="lg" className="btn-shimmer">
-                    <Sparkles className="size-4" aria-hidden />
-                    ابدأ مجانًا
-                  </Button>
-                </Link>
-                <a href="#how">
-                  <Button size="lg" variant="outline">
-                    شاهد كيف تعمل
-                  </Button>
-                </a>
-              </div>
-              {/* مصفاة سريعة — انطباع تفاعلي فوري قبل الدخول */}
-              <HeroQuickFilter authenticated={Boolean(user)} />
-
-              <dl className="mt-2 flex flex-wrap gap-6 text-sm">
-                <div className="flex items-center gap-2">
-                  <Layers className="size-5 text-brand-700" aria-hidden />
-                  <span className="font-bold text-ink-900">13 موردًا</span>
-                  <span className="text-ink-500">لكل درس</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="size-5 text-brand-700" aria-hidden />
-                  <span className="font-bold text-ink-900">تحقق تربوي</span>
-                  <span className="text-ink-500">لكل ناتج</span>
-                </div>
-              </dl>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-brand-100/75">
+                من وضعيتك التعليمية إلى حزمة كاملة تليق بتلاميذك — مذكرة بالسندات،
+                تقويم ببنية BEM، وشبكة تقييم بالمعايير الرسمية.
+              </p>
+              <GoldSwash className="mt-4 h-3 w-56 opacity-80" />
             </div>
 
-            {/* بطاقة معاينة */}
-            <div className="relative">
-              <div className="glow glow-teal" style={{ width: 380, height: 380, bottom: -60, right: -40 }} aria-hidden />
-              <div className="rotate-[-1deg]">
-                <div className="polish-card glass idle-float frame-illumined p-6">
-                  <div className="mb-4 flex items-center justify-between">
-                    <Badge>مذكرة درس</Badge>
-                    <span className="text-xs font-bold text-ink-500">السنة 2 متوسط — التاريخ — المقطع الأول</span>
-                  </div>
-                  <h3 className="title-illumined text-2xl text-ink-900">قراءة وثيقة تاريخية</h3>
-                  <div className="mt-4 space-y-2.5 text-sm">
-                    {[
-                      { icon: Target, label: "الكفاءة: توظيف الوثائق في وضعيات دالة" },
-                      { icon: BookOpen, label: "الوضعية: تقديم السند ← بناء ← تركيب ← تقويم" },
-                      { icon: Workflow, label: "الاستراتيجية: استثمار الوثائق والسندات" },
-                    ].map((row, i) => (
-                      <div key={i} className="flex items-center gap-2.5 rounded-xl bg-sand-50 p-2.5">
-                        <row.icon className="size-4 shrink-0 text-brand-700" aria-hidden />
-                        <span className="text-ink-700">{row.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="mt-4 rounded-xl border border-sand-200 p-3">
-                    <p className="mb-2 text-xs font-bold text-ink-900">سير الحصة (55 د)</p>
-                    <div className="flex gap-1">
-                      {[
-                        { w: "15%", label: "انطلاق" },
-                        { w: "50%", label: "بناء" },
-                        { w: "15%", label: "استثمار" },
-                        { w: "10%", label: "تقويم" },
-                        { w: "10%", label: "خلاصة" },
-                      ].map((seg) => (
-                        <div
-                          key={seg.label}
-                          style={{ width: seg.w }}
-                          className="flex flex-col items-center gap-1"
-                        >
-                          <div
-                            className="h-2 w-full rounded-full bg-gradient-to-l from-brand-500 to-brand-700"
-                            aria-hidden
-                          />
-                          <span className="text-[10px] font-bold text-ink-500">{seg.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="mt-4 flex items-center justify-between rounded-xl border border-amber-200/60 bg-amber-50/70 p-3">
-                    <span className="text-xs font-bold text-amber-800">المؤشر التربوي</span>
-                    <span className="font-head text-2xl font-bold text-gold-600">87/100</span>
-                  </div>
-                </div>
-              </div>
+            <div className="rise-in rise-in-2 flex w-full flex-col items-center gap-3">
+              <Link href={user ? "/dashboard" : "/register"} className="w-full max-w-sm">
+                <Button size="lg" className="glow-cta w-full border-0 bg-gold-500 text-lg font-black text-brand-950 hover:bg-gold-400">
+                  <Sparkles className="size-5" aria-hidden />
+                  أشعل شعلتك — ابدأ مجانًا
+                </Button>
+              </Link>
+              <a href="#how" className="text-sm font-bold text-brand-100/80 underline-offset-4 hover:text-gold-200 hover:underline">
+                أو شاهد كيف تعمل ↓
+              </a>
+              <span className="chevron-down mt-1 text-gold-300/70" aria-hidden>
+                <svg viewBox="0 0 24 24" className="size-5"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
+              </span>
             </div>
           </div>
         </section>
 
-        {/* فاصل متموج كنتوري: هيرو ← كيف تعمل */}
+        {/* المصفاة التفاعلية — انطباع فوري بعد المشهد */}
+        <div className="relative z-10 -mt-6 px-4">
+          <HeroQuickFilter authenticated={Boolean(user)} />
+        </div>
+
+
         <div className="divider-wave" aria-hidden="true">
           <svg viewBox="0 0 1440 64" preserveAspectRatio="none">
             <path d="M0,38 C240,6 480,62 720,38 C960,14 1200,56 1440,26 L1440,64 L0,64 Z" fill="var(--nb-section)" />

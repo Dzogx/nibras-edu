@@ -137,6 +137,43 @@ a,
 }
 
 /* حركات لطيفة */
+/* ═══ نجوم المشهد الليلي — تتلألأ بإيقاعات مختلفة ═══ */
+@keyframes nibras-twinkle {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 1; }
+}
+.star { animation: nibras-twinkle var(--tw, 3s) ease-in-out infinite; animation-delay: var(--td, 0s); }
+
+/* الشهاب — يعبر مرة كل تسع ثوانٍ */
+@keyframes nibras-shoot {
+  0% { transform: translate(0, 0); opacity: 0; }
+  2% { opacity: 1; }
+  11% { transform: translate(-170px, 96px); opacity: 0; }
+  100% { transform: translate(-170px, 96px); opacity: 0; }
+}
+.shooting-star { animation: nibras-shoot 9s linear infinite; animation-delay: 2.5s; }
+
+/* توهج الفجر — يتنفس ببطء */
+@keyframes nibras-dawn {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+.dawn-glow { animation: nibras-dawn 7s ease-in-out infinite; }
+
+/* زر الاشتعال — يتوهج ذهبيًا */
+@keyframes nibras-cta {
+  0%, 100% { box-shadow: 0 0 22px rgba(201,162,39,.4), 0 10px 30px rgba(0,0,0,.35); }
+  50% { box-shadow: 0 0 46px rgba(201,162,39,.8), 0 10px 30px rgba(0,0,0,.35); }
+}
+.glow-cta { animation: nibras-cta 2.6s ease-in-out infinite; }
+
+/* سهم التمرير — يدعوك بلطف */
+@keyframes nibras-chevron {
+  0%, 100% { transform: translateY(0); opacity: 0.55; }
+  50% { transform: translateY(6px); opacity: 1; }
+}
+.chevron-down { animation: nibras-chevron 2s ease-in-out infinite; }
+
 /* ═══════════════════════════════════════════════════════════
    حركات المشهد الافتتاحي — الشعلة الحية والصعود المتدرج
    ═══════════════════════════════════════════════════════════ */
@@ -184,7 +221,7 @@ a,
 .rise-in-4 { animation-delay: 0.29s; }
 
 @media (prefers-reduced-motion: reduce) {
-  .flame-live, .flame-core, .flame-ember, .flame-glow { animation: none !important; }
+  .flame-live, .flame-core, .flame-ember, .flame-glow, .star, .shooting-star, .dawn-glow, .glow-cta, .chevron-down { animation: none !important; }
   .rise-in { animation: none !important; }
 }
 
