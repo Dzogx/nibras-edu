@@ -15,7 +15,6 @@ import {
   NibrasSnapshot,
   NibrasSettings,
   NibrasLogout,
-  NibrasHelp,
 } from "@/components/icons/nibras";
 import { X,
   TrendingUp,
@@ -256,10 +255,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <GlobalSearch />
             <ThemeToggle />
-            <a href="/help" target="_blank" rel="noopener noreferrer" aria-label="دليل الاستخدام" title="دليل الاستخدام"
-               className="flex size-10 items-center justify-center rounded-xl text-ink-500 transition-colors hover:bg-sand-100 hover:text-brand-700">
-              <NibrasHelp className="size-5" aria-hidden />
-            </a>
             <Button variant="ghost" size="icon" onClick={handleLogout} aria-label="تسجيل الخروج" title="تسجيل الخروج">
               <NibrasLogout aria-hidden />
             </Button>

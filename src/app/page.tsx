@@ -353,12 +353,11 @@ export default async function LandingPage() {
             <a href="#features" className="hover:text-brand-700">الميزات</a>
             <a href="#how" className="hover:text-brand-700">كيف تعمل</a>
             <a href="/app" className="hover:text-brand-700">نسخة الهاتف</a>
-            <Link href="/help" className="hover:text-brand-700">دليل الاستخدام</Link>
             <Link href="/login" className="hover:text-brand-700">تسجيل الدخول</Link>
             <Link href="/register" className="hover:text-brand-700">إنشاء حساب</Link>
           </nav>
           <p className="text-xs text-ink-500">
-            © {new Date().getFullYear()} {siteConfig.name} — صُنع بشغف للمعلمين
+            © {new Date().getFullYear()} {siteConfig.name} — منصة أساتذة الاجتماعيات · التعليم المتوسط · الجزائر
           </p>
         </div>
       </footer>
