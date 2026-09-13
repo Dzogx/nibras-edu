@@ -73,7 +73,6 @@ export default function OnboardingPage() {
           /* حوّل الحصص القائمة إلى نموذج الأقسام */
           const bySection = new Map<string, SectionModel>();
           for (const s of tt.slots) {
-            const key = `${s.day}-${s.startTime}`; /* غير مستعمل */
             const secKey = s.section;
             if (!bySection.has(secKey)) {
               /* استنتج المستوى من اسم القسم إن أمكن */
