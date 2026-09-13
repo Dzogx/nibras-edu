@@ -2,16 +2,12 @@
 
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { ar } from "./ar";
-import { fr } from "./fr";
-import { en } from "./en";
 import type { Locale } from "./config";
 
 type Dict = Record<string, string>;
 
 const dictionaries: Record<Locale, Dict> = {
   ar: ar as unknown as Dict,
-  fr: fr as unknown as Dict,
-  en: en as unknown as Dict,
 };
 
 interface I18nContextValue {

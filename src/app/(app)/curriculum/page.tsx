@@ -66,7 +66,7 @@ export default function CurriculumPage() {
       push({
         tone: "success",
         title: "تم الاستيراد بنجاح ✅",
-        description: `${result.result.unitsImported} وحدة جديدة`,
+        description: `${result.result.unitsImported} مقطعًا جديدًا`,
       });
       await queryClient.invalidateQueries({ queryKey: ["curriculum"] });
     } catch (err) {
@@ -142,7 +142,7 @@ export default function CurriculumPage() {
                         <div>
                           <p className="text-sm font-bold text-ink-900">{system.name}</p>
                           <p className="text-xs text-ink-500">
-                            {system.country} — {system.cycles.length} أطوار، {system.subjects.length} مادة، {systemUnits.length} وحدة
+                            {system.country} — {system.cycles.length} أطوار، {system.subjects.length} مادة، {systemUnits.length} مقطعًا
                           </p>
                         </div>
                       </div>
@@ -150,7 +150,7 @@ export default function CurriculumPage() {
                         <Badge tone={system.isDemo ? "amber" : "default"}>
                           {system.isDemo ? "بيانات تجريبية" : "رسمي"}
                         </Badge>
-                        {officialUnits > 0 ? <Badge tone="default">{officialUnits} وحدة مستوردة</Badge> : null}
+                        {officialUnits > 0 ? <Badge tone="default">{officialUnits} مقطعًا رسميًا</Badge> : null}
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-1.5">
@@ -176,7 +176,7 @@ export default function CurriculumPage() {
             استيراد مناهج
           </h2>
           <p className="mb-4 text-xs text-ink-500">
-            عمود واحد لكل مقطع في CSV: الطور، المستوى، المادة، الوحدة (+ المجال والمقطع اختياريًا).
+            صف واحد لكل مقطع في CSV — الأعمدة: الطور، المستوى، المادة، الوحدة (= المقطع) + المجال والمقطع التعلمي اختياريًا.
             المستويات والمواد تُستنتج تلقائيًا، والوحدات الموجودة تُتخطى بلا تكرار.
           </p>
 
@@ -278,7 +278,7 @@ export default function CurriculumPage() {
                 <div className="mt-2 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-5">
                   <div className="rounded-lg bg-white p-2">
                     <p className="text-lg font-black text-emerald-700">{lastResult.unitsImported}</p>
-                    <p className="text-ink-500">وحدة جديدة</p>
+                    <p className="text-ink-500">مقطع جديد</p>
                   </div>
                   <div className="rounded-lg bg-white p-2">
                     <p className="text-lg font-black text-ink-900">{lastResult.unitsSkipped}</p>

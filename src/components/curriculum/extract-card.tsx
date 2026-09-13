@@ -133,7 +133,7 @@ export function CurriculumExtractCard() {
           checked: true,
         })),
       );
-      push({ tone: "success", title: `هيكل النموذج ${units.length} وحدة — راجعها ثم استورد` });
+      push({ tone: "success", title: `هيكل النموذج ${units.length} مقطعًا — راجعها ثم استورد` });
     } catch (err) {
       push({
         tone: "error",
@@ -148,7 +148,7 @@ export function CurriculumExtractCard() {
   async function handleImport() {
     const selected = candidates.filter((c) => c.checked && c.title.trim().length >= 3);
     if (selected.length === 0) {
-      push({ tone: "warning", title: "حدد وحدة واحدة على الأقل" });
+      push({ tone: "warning", title: "حدد مقطعًا واحدًا على الأقل" });
       return;
     }
     if (!cycle || !level || !subject) {
@@ -173,7 +173,7 @@ export function CurriculumExtractCard() {
       );
       push({
         tone: "success",
-        title: `استيراد ناجح: ${response.result.unitsImported} وحدة`,
+        title: `استيراد ناجح: ${response.result.unitsImported} مقطعًا`,
         description: `متخطاة (موجودة مسبقًا): ${response.result.unitsSkipped}`,
       });
       await queryClient.invalidateQueries({ queryKey: ["curriculum"] });
