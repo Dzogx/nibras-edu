@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, Progress } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { MyData } from "@/components/settings/my-data";
+import { ShareNibras } from "@/components/settings/share-nibras";
 import type { DashboardStats } from "@/lib/data/types";
 
 interface AIProviderStatusInfo {
@@ -163,6 +164,9 @@ function BackupCard() {
     <div className="space-y-6">
       {/* ═══ بياناتي — الهوية المهنية المسجلة عند الحساب ═══ */}
       <MyData />
+
+      {/* ═══ شارك نبراس — عدّة الانتشار ═══ */}
+      <ShareNibras />
 
       {/* ═══ بقية الإعدادات ═══ */}
       <Card className="border-emerald-200">
