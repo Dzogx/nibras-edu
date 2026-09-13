@@ -6,6 +6,7 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import { Button } from "@/components/ui/button";
 import { useCurriculum, unitsFor } from "@/hooks/use-curriculum";
 import { useWizardStore } from "@/stores/wizard";
+import { useAuthStore } from "@/stores/auth";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
 import { ReferenceDocumentUpload } from "./reference-document-upload";
@@ -29,6 +30,7 @@ export function LessonMetaStep() {
   const { data } = useCurriculum();
   const { push } = useToast();
   const { mode, setMode, input, setMeta, applySuggestion, suggestionApplied, patchInput } = useWizardStore();
+  const userLevels = useAuthStore((s) => s.user?.levels ?? []);
   const [suggesting, setSuggesting] = React.useState(false);
   const [manualUnit, setManualUnit] = React.useState(false);
 
@@ -171,9 +173,24 @@ export function LessonMetaStep() {
             onChange={(e) => setMeta({ level: e.target.value, unit: "" })}
           >
             <option value="">اختر المستوى…</option>
-            {levels.map((l) => (
-              <option key={l.id} value={l.name}>{l.name}</option>
-            ))}
+            {(() => {
+              /* المستويات المسندة أولًا — من دخول المؤسسة (لا يتوه الأستاذ) */
+              const assigned = levels.filter((l) => {
+                const short = l.name.includes("الأولى") ? "1AM" : l.name.includes("الثانية") ? "2AM" : l.name.includes("الثالثة") ? "3AM" : l.name.includes("الرابعة") ? "4AM" : "";
+                return userLevels.includes(short);
+              });
+              const others = levels.filter((l) => !assigned.includes(l));
+              return (
+                <>
+                  {assigned.length > 0 && <optgroup label="— مستوياتك المسندة —">{assigned.map((l) => (
+                    <option key={l.id} value={l.name}>{l.name}</option>
+                  ))}</optgroup>}
+                  {others.length > 0 && <optgroup label={assigned.length > 0 ? "— مستويات أخرى —" : ""}>{others.map((l) => (
+                    <option key={l.id} value={l.name}>{l.name}</option>
+                  ))}</optgroup>}
+                </>
+              );
+            })()}
             {levels.length === 0 && input.meta?.level ? (
               <option value={input.meta.level}>{input.meta.level}</option>
             ) : null}

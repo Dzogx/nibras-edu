@@ -16,6 +16,7 @@ import { api, apiBlob } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { useAuthStore } from "@/stores/auth";
 import { SITUATIONS } from "@/data/situations";
 import type { ReserveBatchResult, ReserveStatus } from "@/services/reserve";
 
@@ -247,20 +248,30 @@ export default function ReservePage() {
           <div>
             <p className="mb-2 text-sm font-bold text-ink-700">المستوى</p>
             <div className="flex flex-wrap gap-2">
-              {LEVELS.map((l) => (
-                <button
-                  key={l.id}
-                  type="button"
-                  onClick={() => setLevel(l.id)}
-                  className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
-                    level === l.id
-                      ? "border-teal-700 bg-teal-700 text-white"
-                      : "border-sand-300 bg-white text-ink-700 hover:bg-sand-100"
-                  }`}
-                >
-                  {l.short} — {l.name}
-                </button>
-              ))}
+              {(() => {
+                const userLevels = useAuthStore.getState().user?.levels ?? [];
+                const assigned = LEVELS.filter((l) => userLevels.includes(l.id));
+                const others = LEVELS.filter((l) => !assigned.includes(l));
+                const ordered = [...assigned, ...others];
+                return ordered.map((l) => {
+                  const mine = userLevels.includes(l.id);
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      onClick={() => setLevel(l.id)}
+                      className={`rounded-full border px-4 py-2 text-sm font-semibold transition-colors ${
+                        level === l.id
+                          ? "border-teal-700 bg-teal-700 text-white"
+                          : "border-sand-300 bg-white text-ink-700 hover:bg-sand-100"
+                      }`}
+                    >
+                      {l.short} — {l.name}
+                      {mine ? <span className={`ms-1.5 rounded-md px-1.5 py-0.5 text-[10px] font-black ${level === l.id ? "bg-white/20" : "bg-brand-50 text-brand-800"}`}>مسند إليك</span> : null}
+                    </button>
+                  );
+                });
+              })()}
             </div>
           </div>
           <div>

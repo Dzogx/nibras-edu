@@ -16,8 +16,17 @@ export interface SmartSuggestion {
 export async function buildSmartSuggestions(
   repo: DataRepository,
   userId: string,
+  /** المستويات المسندة للأستاذ — إن وُجدت رُشِّحت الاقتراحات بها (من دخول المؤسسة) */
+  assignedLevels?: string[],
 ): Promise<SmartSuggestion[]> {
-  const lessons = await repo.listLessons(userId);
+  let lessons = await repo.listLessons(userId);
+  /* رشّح دروس مستوياته المسندة فقط — لا يقترح عليه ما لا يدرّس */
+  if (assignedLevels && assignedLevels.length > 0) {
+    const levelOf = (name?: string | null) =>
+      name?.includes("الأولى") ? "1AM" : name?.includes("الثانية") ? "2AM" : name?.includes("الثالثة") ? "3AM" : name?.includes("الرابعة") ? "4AM" : "";
+    const inScope = lessons.filter((l) => assignedLevels.includes(levelOf(l.meta?.level)));
+    if (inScope.length > 0) lessons = inScope;
+  }
   const resources = await repo.listResources(userId);
   const byLesson = new Map<string, Set<string>>();
   for (const r of resources) {
