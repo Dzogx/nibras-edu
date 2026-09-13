@@ -13,8 +13,20 @@ export const apiErrorSchema = z.object({
 });
 
 /* --- المصادقة --- */
+/* التسجيل الموسع: الهوية المهنية كاملة من البداية — الاسم واللقب والجنس
+   والولاية والمؤسسة والهاتف (تُخزن في user_metadata بلا هجرة قاعدة) */
+export const teacherGenderSchema = z.enum(["m", "f"]);
+
 export const registerInputSchema = z.object({
-  fullName: z.string().min(3, "الاسم الكامل مطلوب"),
+  firstName: z.string().min(2, "الاسم (الشخصي) مطلوب"),
+  lastName: z.string().min(2, "اللقب مطلوب"),
+  gender: teacherGenderSchema,
+  wilaya: z.string().min(2, "الولاية مطلوبة"),
+  school: z.string().min(3, "المؤسسة مطلوبة"),
+  phone: z
+    .string()
+    .transform((v) => v.replace(/[\s-]/g, ""))
+    .pipe(z.string().regex(/^0\d{9}$/, "رقم هاتف جزائري صحيح مطلوب (10 أرقام يبدأ بـ 0)")),
   email: z.string().email("بريد إلكتروني غير صالح"),
   password: z.string().min(8, "كلمة المرور 8 أحرف على الأقل"),
   country: z.string().default("الجزائر"),
@@ -46,6 +58,12 @@ export const resetInputSchema = z
 
 export const updateProfileSchema = z.object({
   fullName: z.string().min(3).optional(),
+  firstName: z.string().min(2).optional(),
+  lastName: z.string().min(2).optional(),
+  gender: teacherGenderSchema.optional(),
+  wilaya: z.string().min(2).optional(),
+  school: z.string().min(2).optional(),
+  phone: z.string().min(9).optional(),
   country: z.string().optional(),
   language: z.enum(["ar", "fr", "en"]).optional(),
   avatarUrl: z.string().url().optional().nullable(),

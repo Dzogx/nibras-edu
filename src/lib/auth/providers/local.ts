@@ -13,6 +13,12 @@ export interface LocalAuthUser {
   id: string;
   email: string;
   fullName: string;
+  firstName?: string;
+  lastName?: string;
+  gender?: "m" | "f";
+  wilaya?: string;
+  school?: string;
+  phone?: string;
 }
 
 function cookieOptions() {
@@ -39,19 +45,36 @@ export const localAuthProvider = {
       throw new Error("هذا البريد الإلكتروني مسجَّل مسبقًا.");
     }
     const userId = randomUUID();
+    const fullName = `${input.firstName} ${input.lastName}`.trim();
     await store.mutate((data) => {
       data.users.push({
         id: userId,
         email,
         passwordHash: hashPassword(input.password),
-        fullName: input.fullName.trim(),
+        fullName,
+        firstName: input.firstName.trim(),
+        lastName: input.lastName.trim(),
+        gender: input.gender,
+        wilaya: input.wilaya,
+        school: input.school,
+        phone: input.phone,
         avatarUrl: null,
         country: input.country,
         language: input.language,
         createdAt: new Date().toISOString(),
       });
     });
-    const user: LocalAuthUser = { id: userId, email, fullName: input.fullName.trim() };
+    const user: LocalAuthUser = {
+      id: userId,
+      email,
+      fullName,
+      firstName: input.firstName.trim(),
+      lastName: input.lastName.trim(),
+      gender: input.gender,
+      wilaya: input.wilaya,
+      school: input.school,
+      phone: input.phone,
+    };
     await this.startSession(userId);
     return user;
   },
@@ -65,7 +88,17 @@ export const localAuthProvider = {
       throw new Error("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
     }
     await this.startSession(user.id);
-    return { id: user.id, email: user.email, fullName: user.fullName };
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      gender: user.gender,
+      wilaya: user.wilaya,
+      school: user.school,
+      phone: user.phone,
+    };
   },
 
   async startSession(userId: string, token?: string): Promise<string> {
@@ -101,7 +134,17 @@ export const localAuthProvider = {
       if (new Date(session.expiresAt) < new Date()) return null;
       const user = data.users.find((u) => u.id === session.userId);
       if (!user) return null;
-      return { id: user.id, email: user.email, fullName: user.fullName };
+      return {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        gender: user.gender,
+        wilaya: user.wilaya,
+        school: user.school,
+        phone: user.phone,
+      };
     });
   },
 

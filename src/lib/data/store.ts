@@ -12,6 +12,13 @@ export interface StoreUser {
   email: string;
   passwordHash: string;
   fullName: string;
+  /** الهوية المهنية الموسعة (التسجيل الموسع) */
+  firstName?: string;
+  lastName?: string;
+  gender?: "m" | "f";
+  wilaya?: string;
+  school?: string;
+  phone?: string;
   avatarUrl: string | null;
   country: string;
   language: "ar" | "fr" | "en";

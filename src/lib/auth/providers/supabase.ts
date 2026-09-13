@@ -8,18 +8,30 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
     kind: "supabase" as const,
 
     async register(input: {
-      fullName: string;
+      firstName: string;
+      lastName: string;
+      gender: "m" | "f";
+      wilaya: string;
+      school: string;
+      phone: string;
       email: string;
       password: string;
       country: string;
       language: "ar" | "fr" | "en";
     }) {
+      const fullName = `${input.firstName} ${input.lastName}`.trim();
       const { data, error } = await client.auth.signUp({
         email: input.email,
         password: input.password,
         options: {
           data: {
-            full_name: input.fullName,
+            full_name: fullName,
+            first_name: input.firstName,
+            last_name: input.lastName,
+            gender: input.gender,
+            wilaya: input.wilaya,
+            school: input.school,
+            phone: input.phone,
             country: input.country,
             language: input.language,
           },
@@ -32,7 +44,13 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
       return {
         id: data.user!.id,
         email: data.user!.email ?? input.email,
-        fullName: input.fullName,
+        fullName,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        gender: input.gender,
+        wilaya: input.wilaya,
+        school: input.school,
+        phone: input.phone,
       };
     },
 
@@ -42,10 +60,17 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
         password: input.password,
       });
       if (error) throw new Error(mapAuthError(error.message));
+      const meta = data.user!.user_metadata as Record<string, unknown>;
       return {
         id: data.user!.id,
         email: data.user!.email ?? input.email,
-        fullName: (data.user!.user_metadata?.full_name as string | undefined) ?? "",
+        fullName: (meta.full_name as string | undefined) ?? "",
+        firstName: (meta.first_name as string | undefined) ?? undefined,
+        lastName: (meta.last_name as string | undefined) ?? undefined,
+        gender: meta.gender === "f" ? "f" : meta.gender === "m" ? "m" : undefined,
+        wilaya: (meta.wilaya as string | undefined) ?? undefined,
+        school: (meta.school as string | undefined) ?? undefined,
+        phone: (meta.phone as string | undefined) ?? undefined,
       };
     },
 
@@ -60,6 +85,28 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
 
     async updatePassword(newPassword: string) {
       const { error } = await client.auth.updateUser({ password: newPassword });
+      if (error) throw new Error(mapAuthError(error.message));
+    },
+
+    /** تحديث بيانات user_metadata (الاسم واللقب والجنس والولاية والمؤسسة والهاتف) */
+    async updateMetadata(data: {
+      fullName?: string;
+      firstName?: string;
+      lastName?: string;
+      gender?: "m" | "f";
+      wilaya?: string;
+      school?: string;
+      phone?: string;
+    }) {
+      const payload: Record<string, unknown> = {};
+      if (data.fullName !== undefined) payload.full_name = data.fullName;
+      if (data.firstName !== undefined) payload.first_name = data.firstName;
+      if (data.lastName !== undefined) payload.last_name = data.lastName;
+      if (data.gender !== undefined) payload.gender = data.gender;
+      if (data.wilaya !== undefined) payload.wilaya = data.wilaya;
+      if (data.school !== undefined) payload.school = data.school;
+      if (data.phone !== undefined) payload.phone = data.phone;
+      const { error } = await client.auth.updateUser({ data: payload });
       if (error) throw new Error(mapAuthError(error.message));
     },
 

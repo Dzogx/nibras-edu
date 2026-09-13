@@ -7,7 +7,7 @@ import { api } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent, Progress } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
-import { ProfessionalIdentity } from "@/components/settings/professional-identity";
+import { MyData } from "@/components/settings/my-data";
 import type { DashboardStats } from "@/lib/data/types";
 
 interface AIProviderStatusInfo {
@@ -161,8 +161,8 @@ function BackupCard() {
 
   return (
     <div className="space-y-6">
-      {/* ═══ الهوية المهنية — أول ما يُملأ ═══ */}
-      <ProfessionalIdentity />
+      {/* ═══ بياناتي — الهوية المهنية المسجلة عند الحساب ═══ */}
+      <MyData />
 
       {/* ═══ بقية الإعدادات ═══ */}
       <Card className="border-emerald-200">

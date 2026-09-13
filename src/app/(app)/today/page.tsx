@@ -204,7 +204,7 @@ export default function TodayPage() {
               {dualDateLine()}
             </p>
             <h1 className="mt-2 text-2xl title-illumined leading-tight md:text-3xl">
-              السلام عليكم، {teacherTitle(user?.fullName, getGreetingTitlePref())} 🌿
+              السلام عليكم، {teacherTitle(user?.fullName, user?.gender ?? getGreetingTitlePref())} 🌿
             </h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-brand-50/90">
               {context?.today?.isWeekend

@@ -100,7 +100,7 @@ export default function DashboardPage() {
             {todayData?.today.dayName ? `${todayData.today.dayName} · ` : ""}{dualDateCompact()}
           </p>
           <h1 className="title-illumined mt-0.5 text-2xl leading-snug text-ink-900">
-            السلام عليكم، <span className="text-brand-700">{teacherTitle(user?.fullName, getGreetingTitlePref())}</span>
+            السلام عليكم، <span className="text-brand-700">{teacherTitle(user?.fullName, user?.gender ?? getGreetingTitlePref())}</span>
           </h1>
         </div>
         <NoonMark size={56} className="shrink-0 opacity-90" />

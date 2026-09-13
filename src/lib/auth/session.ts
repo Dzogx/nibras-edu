@@ -12,6 +12,13 @@ export interface SessionUser {
   id: string;
   email: string | null;
   fullName: string;
+  /** الهوية المهنية من user_metadata (تُجمع عند التسجيل) */
+  firstName?: string;
+  lastName?: string;
+  gender?: "m" | "f";
+  wilaya?: string;
+  school?: string;
+  phone?: string;
 }
 
 export type AuthMode = "local" | "supabase";
@@ -32,10 +39,17 @@ export async function getSessionUser(bearerToken?: string | null): Promise<Sessi
     if (!data.user) return null;
     const repo = await getRepository();
     const profile = await repo.getProfile(data.user.id).catch(() => null);
+    const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
     return {
       id: data.user.id,
       email: data.user.email ?? null,
-      fullName: profile?.fullName ?? (data.user.user_metadata?.full_name as string | undefined) ?? "",
+      fullName: profile?.fullName ?? (meta.full_name as string | undefined) ?? "",
+      firstName: (meta.first_name as string | undefined) ?? undefined,
+      lastName: (meta.last_name as string | undefined) ?? undefined,
+      gender: meta.gender === "f" ? "f" : meta.gender === "m" ? "m" : undefined,
+      wilaya: (meta.wilaya as string | undefined) ?? undefined,
+      school: (meta.school as string | undefined) ?? undefined,
+      phone: (meta.phone as string | undefined) ?? undefined,
     };
   }
 
