@@ -1,3 +1,4 @@
+import { checkRateLimit } from "@/lib/rate-limit";
 import { handleRoute, ok, fail, parseBody } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
@@ -38,6 +39,13 @@ export type ChallengeContent = z.infer<typeof challengeSchema>;
 export async function POST(request: Request) {
   return handleRoute(async () => {
     const user = await requireUser(request);
+    /* حارس الحصص المجانية — حماية من الاستنزاف لا من الاستعمال */
+    const limited = checkRateLimit(`gen:chal:${user.id}`, 12, 3600000);
+    if (!limited.allowed) {
+      const minutes = Math.ceil(limited.resetInMs / 60000);
+      return fail(`بلغت حد تحديات التلاميذ لهذه الساعة (${minutes} دقيقة متبقية) — حصص الذكاء المجانية مشتركة بين الأساتذة، والحد يحميها للجميع.`, "RATE_LIMITED", 429);
+    }
+
     const body = await parseBody(request, bodySchema);
 
     const repo = await getRepository();

@@ -1,3 +1,4 @@
+import { checkRateLimit } from "@/lib/rate-limit";
 import { randomUUID } from "crypto";
 import { z } from "zod";
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
@@ -31,6 +32,13 @@ const CRITERIA: { key: keyof CorrectionRecord["result"]; label: string }[] = [
 export async function POST(request: Request) {
   return handleRoute(async () => {
     const user = await requireUser(request);
+    /* حارس الحصص المجانية — حماية من الاستنزاف لا من الاستعمال */
+    const limited = checkRateLimit(`gen:rem:${user.id}`, 12, 3600000);
+    if (!limited.allowed) {
+      const minutes = Math.ceil(limited.resetInMs / 60000);
+      return fail(`بلغت حد المعالجة لهذه الساعة (${minutes} دقيقة متبقية) — حصص الذكاء المجانية مشتركة بين الأساتذة، والحد يحميها للجميع.`, "RATE_LIMITED", 429);
+    }
+
     const body = await bodySchema.parseAsync(await request.json().catch(() => ({})));
     const repo = await getRepository();
 

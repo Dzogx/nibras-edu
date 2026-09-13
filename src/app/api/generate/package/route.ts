@@ -1,3 +1,4 @@
+import { checkRateLimit } from "@/lib/rate-limit";
 import { generateLessonPackage, type StageReporter } from "@/services/generation";
 import { requireUser } from "@/lib/auth/session";
 import { fail } from "@/lib/api-helpers";
@@ -17,6 +18,13 @@ export const maxDuration = 300;
 export async function POST(request: Request) {
   try {
     const user = await requireUser(request);
+    /* حارس الحصص المجانية — حماية من الاستنزاف لا من الاستعمال */
+    const limited = checkRateLimit(`gen:pkg:${user.id}`, 12, 3600000);
+    if (!limited.allowed) {
+      const minutes = Math.ceil(limited.resetInMs / 60000);
+      return fail(`بلغت حد حزمتك الساعية لهذه الساعة (${minutes} دقيقة متبقية) — حصص الذكاء المجانية مشتركة بين الأساتذة، والحد يحميها للجميع.`, "RATE_LIMITED", 429);
+    }
+
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") {
       return fail("جسم الطلب غير صالح.", "BAD_REQUEST", 400);
