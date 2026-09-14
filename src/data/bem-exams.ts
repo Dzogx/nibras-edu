@@ -6,6 +6,8 @@
  * ═══════════════════════════════════════════════════════════
  */
 
+import { contentWords, normalizeAr } from "@/lib/arabic";
+
 export type BemSubject = "التاريخ" | "الجغرافيا" | "التربية المدنية";
 
 export interface BemSituation {
@@ -230,4 +232,38 @@ export function bemExamplesFor(subject: string, count = 2): BemSituation[] {
 export function bemCoverageYears(): { from: number; to: number; count: number } {
   const years = BEM_SITUATIONS.map((s) => s.year);
   return { from: Math.min(...years), to: Math.max(...years), count: new Set(years).size };
+}
+
+/**
+ * وضعيات BEM ملائمة لعنوان وضعية تعليمية بعينها (نفس المادة + نفس الموضوع).
+ * تعيد فقط المطابقات القوية — وإن لم توجد تعيد قائمة فارغة
+ * حتى لا تُقحم وضعية امتحان عن درس آخر في مذكرة الدرس الحالي.
+ */
+export function bemExamplesForTopic(subject: string, topic: string, count = 2): BemSituation[] {
+  const key: BemSubject | null = /جغراف/.test(subject)
+    ? "الجغرافيا"
+    : /مدني/.test(subject)
+      ? "التربية المدنية"
+      : /تاريخ/.test(subject)
+        ? "التاريخ"
+        : null;
+  const reqWords = contentWords(topic);
+  if (reqWords.length === 0) return [];
+  const candidates = key ? BEM_SITUATIONS.filter((s) => s.subject === key) : [...BEM_SITUATIONS];
+  const scored = candidates
+    .map((b) => {
+      const tagNorm = normalizeAr(b.topics.join(" ، "));
+      const bodyNorm = normalizeAr(`${b.context} ${b.instruction}`);
+      let score = 0;
+      for (const w of reqWords) {
+        if (tagNorm.includes(w)) score += 3;
+        else if (bodyNorm.includes(w)) score += 1;
+      }
+      return { b, score };
+    })
+    .filter((x) => x.score >= 3);
+  return scored
+    .sort((a, b) => b.score - a.score)
+    .slice(0, count)
+    .map((x) => x.b);
 }

@@ -4,7 +4,7 @@ import type { LessonMeta } from "@/schemas/lesson";
 import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessment-rules";
 import { getCompetencyData } from "@/data/competencies";
 import { levelShortFromName } from "@/lib/strategies/recommend";
-import { bemExamplesFor, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
+import { bemExamplesFor, bemExamplesForTopic, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
 import type { RubricInput } from "@/schemas/rubric";
@@ -137,9 +137,14 @@ export function buildAssessmentPrompt(input: {
       situations: input.meta.sequence,
     });
     const combined = getCombinedExamStructure(input.meta.level, input.meta.subject);
-    // وضع BEM: للسنة الرابعة نحقن وضعيات الشهادة الحقيقية والبنية الرسمية
+    // وضع BEM: للسنة الرابعة نحقن وضعيات الشهادة الحقيقية (نفس الموضوع أولًا) والبنية الرسمية
     const isBemLevel = /الرابعة|4/.test(input.meta.level ?? "");
-    const bemExamples = isBemLevel ? bemExamplesFor(input.meta.subject, 2) : [];
+    const bemExamples = isBemLevel
+      ? [
+          ...bemExamplesForTopic(input.meta.subject, input.meta.sequence || input.meta.title, 2),
+          ...bemExamplesFor(input.meta.subject, 2),
+        ].filter((b, i, arr) => arr.findIndex((x) => x.year === b.year && x.subject === b.subject) === i)
+      : [];
     const bemText =
       bemExamples.length > 0
         ? `\n${BEM_STRUCTURE_GUIDE}\n\n## وضعيات إدماجية حقيقية من امتحانات BEM (اقتدِ بأسلوبها وبنيتها — لا تنسخها):\n${bemExamples

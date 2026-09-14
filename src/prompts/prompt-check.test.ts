@@ -20,9 +20,13 @@ describe("حقن الولاية في مطالبة المذكرة", () => {
     expect(spec.user).toContain("ولاية وهران");
     expect(spec.user).toContain("مرجاجو");
     expect(spec.user).toContain("واقع المتعلمين");
-    // إعادة التأطير: البنية لا المحتوى
-    expect(spec.user).toContain("البنية الرسمية للوضعية المشكلة");
-    expect(spec.user).toContain("لا تنسخ محتواها");
+    // أمثلة مرجعية من نفس الدرس (لا بنية عامة من درس آخر) + عدم النسخ
+    expect(spec.user).toContain("وضعيات-مشكلات مرجعية حقيقية لنفس الدرس");
+    expect(spec.user).toContain("«الأرض في الفضاء»");
+    expect(spec.user).toContain("دون نسخ حرفي");
+    // قاعدة منع الخلط مع الوضعيات الشقيقة في المقطع
+    expect(spec.user).toContain("قاعدة صارمة لعدم الخلط");
+    expect(spec.user).toContain("المجموعات الكبرى في العالم");
     // بلا ولاية: لا قسم للمنطقة
     const spec2 = buildLessonPlanPrompt({
       ...{ meta: { ...meta, region: undefined } },

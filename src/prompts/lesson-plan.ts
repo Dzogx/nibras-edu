@@ -3,11 +3,12 @@ import { buildPedagogicalPrompt } from "@/data/pedagogy";
 import { getCompetencyData } from "@/data/competencies";
 import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
+import { getSituations } from "@/data/situations";
 import { regionPromptText } from "@/data/regions";
 import { suggestedBankResources } from "@/data/resource-bank";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 
-const VERSION = "lesson-plan-v3";
+const VERSION = "lesson-plan-v4";
 
 export function buildLessonPlanPrompt(input: {
   meta: LessonMeta;
@@ -23,6 +24,7 @@ export function buildLessonPlanPrompt(input: {
   ].join("\n");
 
   const social = socialStudiesGuidance(meta.subject);
+  const situationTitle = meta.sequence || meta.title;
 
   // الكفاءتان الرسميتان من المخططات السنوية — مصدر الحقيقة الدائم (لا يعتمد على حالة المعالج)
   const official = getCompetencyData(levelShortFromName(meta.level), meta.subject, meta.unit ?? "");
@@ -32,7 +34,7 @@ export function buildLessonPlanPrompt(input: {
     subject: meta.subject,
     level: meta.level,
     segment: meta.unit,
-    situation: meta.sequence || meta.title,
+    situation: situationTitle,
     situationType: meta.situationType === "integration" ? "integration" : "learning",
     situationKind: meta.situationKind,
     comprehensiveCompetency: official.comprehensive,
@@ -42,10 +44,30 @@ export function buildLessonPlanPrompt(input: {
   // ملف استراتيجية التعلم النشط المعتمدة — الأدوار والخطوات
   const strategyText = strategyPromptText(strategy);
 
-  // وضعيات-مشكلات حقيقية من مذكرات الأساتذة — المرجع الأسلوبي
+  // قاعدة عدم الخلط: الوضعيات الشقيقة في نفس المقطع دروس مستقلة
+  const subjectKey = /جغراف/.test(meta.subject)
+    ? "sub-geo"
+    : /مدني/.test(meta.subject)
+      ? "sub-civ"
+      : "sub-hist";
+  const siblingSituations = getSituations(levelShortFromName(meta.level), subjectKey, meta.unit ?? "")
+    .filter((s) => !s.integration && s.title !== situationTitle)
+    .map((s) => s.title);
+  const noMixText =
+    siblingSituations.length > 0
+      ? `\n## قاعدة صارمة لعدم الخلط بين الوضعيات:
+- الوضعية الحالية «${situationTitle}» وضعية تعليمية مستقلة كاملة داخل المقطع، لها مضمونها ومصطلحاتها وسندها.
+- كل مكونات المذكرة (الوضعية الانطلاقية، الوضعيات الجزئية، التعليمات، السندات، المصطلحات) تتعلق بـ«${situationTitle}» حصرًا.
+- يُمنع منعًا باتًا إقحام أي مضمون من الوضعيات الأخرى في نفس المقطع: ${siblingSituations.join("، ")}.
+- مثال: مذكرة «دراسة الآثار» (تعريف الآثار وأنواعها وطرق دراستها وحمايتها) لا تتحدث عن «عصور ما قبل التاريخ» — فكل واحدة منهما وضعية مستقلة تُدرَّس بحصة مستقلة.
+- الفرق بين درسين متتاليين يكون في التقديم والإحالة لا في الخلط: يمكنك فقط أن تذكر أن الوضعية السابقة مهدت لهذه الوضعية في جملة انتقالية واحدة.\n`
+      : "";
+
+  // وضعيات-مشكلات حقيقية من مذكرات الأساتذة — لنفس الدرس تحديدًا إن توفرت
   const styleExamples = referenceSituationExamples({
     subject: meta.subject,
     level: levelShortFromName(meta.level),
+    topic: situationTitle,
     count: 2,
   });
   // سندات حقيقية متاحة في بنك الزملاء (أسماء فقط — الروابط تُرفقها المنصة)
@@ -66,9 +88,9 @@ export function buildLessonPlanPrompt(input: {
   // البنية المرجعية فقط (لا المحتوى): سياق قصير + طلب مساعدة
   const styleText =
     styleExamples.length > 0
-      ? `\n## البنية الرسمية للوضعية المشكلة (من مذكرات مرجعية — خذ البنية فقط لا المحتوى):\n${styleExamples
-          .map((s, i) => `بنية ${i + 1}: «${s.slice(0, 150)}…»`)
-          .join("\n")}\nلا تنسخ محتواها — ولّد وضعية جديدة كليًا من واقع متعلمي الولاية المذكورة أعلاه (أو من المحيط الجزائري إن لم تذكر).\n`
+      ? `\n## وضعيات-مشكلات مرجعية حقيقية لنفس الدرس «${situationTitle}» (من مذكرات الأساتذة — نفس المستوى والمادة):\n${styleExamples
+          .map((s, i) => `نموذج ${i + 1}: «${s.slice(0, 150)}…»`)
+          .join("\n")}\nاستئناسًا بأسلوبها وبنيتها (موقف حياتي جزائري ينتهي بطلب مساعدة)، ولّد وضعية جديدة بنفس المضمون التعليمي لـ«${situationTitle}» — من واقع متعلمي الولاية المذكورة أعلاه (أو من المحيط الجزائري إن لم تذكر)، دون نسخ حرفي.\n`
       : "";
 
   return {
@@ -76,6 +98,7 @@ export function buildLessonPlanPrompt(input: {
     version: VERSION,
     user: `${pedagogical}
 ${regionText}
+${noMixText}
 ${styleText}
 ${bankText}
 أنشئ مذكرة درس كاملة.

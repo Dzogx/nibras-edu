@@ -23,8 +23,8 @@ import {
   topStrategyForMeta,
   buildStrategyProfileContent,
 } from "@/lib/strategies/recommend";
-import { referenceSituationExamples } from "@/data/reference-situations";
-import { bemExamplesFor } from "@/data/bem-exams";
+import { referenceSituationsForTopic } from "@/data/reference-situations";
+import { bemExamplesForTopic } from "@/data/bem-exams";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { getRegion } from "@/data/regions";
 import { SITUATIONS, getSituations } from "@/data/situations";
@@ -414,11 +414,23 @@ function extractInstructions(
 
 /** مذكرة يومية رسمية للوضع التجريبي — بوضعيات حقيقية من مذكرات الأساتذة */
 export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoContent {
-  const [example, partial] = referenceSituationExamples({
+  /* الوضعيات المرجعية لنفس الدرس تحديدًا (نفس المستوى + المادة + العنوان)
+     — لا نأخذ وضعية درس آخر من نفس المقطع (منع الخلط بين الوضعيات المستقلة) */
+  const topicRefs = referenceSituationsForTopic({
     subject: meta.subject,
     level: levelShortFromName(meta.level),
-    count: 2,
+    topic: meta.sequence || meta.title,
+    count: 4,
   });
+  const launchRef = topicRefs.find((r) => r.kind === "launch");
+  const partialRef = topicRefs.find((r) => r.kind === "partial");
+  const example =
+    launchRef && launchRef.text.length > 40
+      ? launchRef.text
+      : topicRefs[0] && topicRefs[0]!.text.length > 40
+        ? topicRefs[0]!.text
+        : undefined;
+  const partial = partialRef?.text;
   const t = meta.title;
   return {
     competencyComponent: `يتمرس على أدوات مادة ${meta.subject} من خلال وضعية «${t}» وفق استراتيجية ${strategy}.`,
@@ -435,14 +447,17 @@ export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoCont
     partialSituations: partial ? [partial] : [],
     /* التعليمات من الوضعية الحقيقية إن وُجدت — بنك المذكرات المرجعية */
     instructions: extractInstructions(example ?? "", partial, t),
-    /* وضعية الإدماج: من وضعية BEM حقيقية إن أمكن */
+    /* وضعية الإدماج: وضعية BEM حقيقية لنفس الموضوع (4AM فقط) — وإلا وضعية
+       إدماج جزئي مبنية على موارد الدرس نفسه (لا تُقحم مواضيع مستوى آخر) */
     integrationSituation: (() => {
-      const bems = bemExamplesFor(meta.subject, 1);
-      if (bems.length > 0) {
-        const b = bems[0]!;
-        return `وضعية إدماج (من دورة BEM ${b.year}): ${b.context.slice(0, 120)}… — ${b.instruction.slice(0, 100)}`;
+      if (levelShortFromName(meta.level) === "4AM") {
+        const bems = bemExamplesForTopic(meta.subject, meta.sequence || t, 1);
+        if (bems.length > 0) {
+          const b = bems[0]!;
+          return `وضعية إدماج (من دورة BEM ${b.year} — موضوعها «${b.topics.join("، ")}»): ${b.context.slice(0, 120)}… — ${b.instruction.slice(0, 100)}`;
+        }
       }
-      return `وضعية إدماج جزئي: وظّف ما تعلمته في «${t}» لحل وضعية بسيطة من محيطك الجزائري.`;
+      return `وضعية إدماج جزئي: بعد معالجة وضعية «${t}»، غاب أحد زملائك عن الحصة فطلب منك الأستاذ مساعدته — أعدّ منتوجًا مركبًا (فقرة موجزة أو خطاطة أو جدول) تلخص فيه أهم المفاهيم والمعطيات المستخلصة من «${t}» موظفًا السندات المدروسة، ليكون مرجعًا لزميلك عند عودته.`;
     })(),
   };
 }
@@ -1078,9 +1093,11 @@ export function assessmentDemo(input: {
 
 function formativeQuestions(meta: LessonMeta, count: number, per: number): Question[] {
   const t = meta.title;
-  /* ═══ الأسئلة من وضعيات BEM الحقيقية أولاً — ثم بنية معيارية ═══ */
-  const bems = bemExamplesFor(meta.subject, Math.max(2, count - 1));
-  if (bems.length > 0) {
+  const isBemLevel = levelShortFromName(meta.level) === "4AM";
+  /* ═══ 4AM فقط: الأسئلة من وضعيات BEM الحقيقية لنفس الموضوع تحديدًا ═══ */
+  if (isBemLevel) {
+    const bems = bemExamplesForTopic(meta.subject, meta.sequence || t, Math.max(2, count - 1));
+    if (bems.length > 0) {
     const bemQuestions: Question[] = bems.map((b, i) => ({
       id: rid(),
       type: i === bems.length - 1 ? ("integration" as const) : ("short" as const),
@@ -1108,7 +1125,36 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
     };
     return [direct, ...bemQuestions].slice(0, count);
   }
-  /* لا وضعيات BEM متاحة — البنية المعيارية المتدرجة */
+  }
+  /* ═══ وضعيات مرجعية من نفس الدرس تحديدًا (مذكرات الأساتذة الحقيقية) ═══ */
+  const refs = referenceSituationsForTopic({
+    subject: meta.subject,
+    level: levelShortFromName(meta.level),
+    topic: meta.sequence || t,
+    count: Math.max(1, count - 1),
+  });
+  const directQuestion: Question = {
+    id: rid(),
+    type: "short",
+    options: [], pairs: [], orderItems: [], correctOrder: [],
+    text: `عرّف «${t}» بأسلوبك الخاص مع ذكر أهميته في ${meta.subject}.`,
+    answer: "تعريف دقيق + إبراز الأهمية.",
+    points: per,
+    bloom: "remember",
+    difficulty: "easy",
+  };
+  const refQuestions: Question[] = refs.map((r) => ({
+    id: rid(),
+    type: "short" as const,
+    options: [], pairs: [], orderItems: [], correctOrder: [],
+    text: `${r.text.slice(0, 170).trim()}${r.text.length > 170 ? "…" : ""} — استعن بالسندات ومكتسباتك القبلية.`,
+    document: "سندات الوضعية من الكتاب المدرسي (الصور، النصوص، الخرائط).",
+    answer: "عناصر الإجابة من سندات الوضعية ومكتسبات الدرس.",
+    points: per,
+    bloom: "analyze" as const,
+    difficulty: "medium" as const,
+  }));
+  /* لا وضعيات كافية — البنية المعيارية المتدرجة */
   const templates: Question[] = [
     {
       id: rid(),
@@ -1151,7 +1197,7 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
       difficulty: "hard",
     },
   ];
-  return templates.slice(0, count);
+  return [directQuestion, ...refQuestions, ...templates].slice(0, count);
 }
 
 function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
