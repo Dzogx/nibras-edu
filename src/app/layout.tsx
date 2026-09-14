@@ -66,11 +66,11 @@ export default async function RootLayout({
   return (
     <html lang={locale} dir={dir} className={`${cairo.variable} ${tajawal.variable} ${amiri.variable}`}>
       <body className="min-h-screen font-sans">
-        {/* تفعيل الوضع الداكن قبل أول رسم — بلا وميض */}
+        {/* تفعيل الوضع الداكن + شخصية «الدفتر» قبل أول رسم — بلا وميض */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){try{var t=localStorage.getItem('nibras-theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();",
+              "(function(){try{var t=localStorage.getItem('nibras-theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');var p=localStorage.getItem('nibras_personality');document.documentElement.dataset.personality=(p==='classic')?'classic':'notebook';}catch(e){}})();",
           }}
         />
         <a

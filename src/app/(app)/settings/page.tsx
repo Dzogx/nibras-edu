@@ -9,6 +9,7 @@ import { Badge, Card, CardContent, Progress } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { MyData } from "@/components/settings/my-data";
 import { ShareNibras } from "@/components/settings/share-nibras";
+import { PersonalityToggle } from "@/components/settings/personality-toggle";
 import type { DashboardStats } from "@/lib/data/types";
 
 interface AIProviderStatusInfo {
@@ -167,6 +168,9 @@ function BackupCard() {
 
       {/* ═══ شارك نبراس — عدّة الانتشار ═══ */}
       <ShareNibras />
+
+      {/* ═══ شخصية المنصة — الدفتر أو الكلاسيكي ═══ */}
+      <PersonalityToggle />
 
       {/* ═══ بقية الإعدادات ═══ */}
       <Card className="border-emerald-200">

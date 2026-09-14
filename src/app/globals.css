@@ -735,3 +735,53 @@ html.dark .icon-badge {
   background: linear-gradient(90deg, var(--color-brand-500), #fbbf24);
   transition: width .7s cubic-bezier(.22,.8,.26,1);
 }
+
+/* ═══════════════════════════════════════════════════════════
+ * شخصية «الدفتر» — الافتراضية: دفء ورقي، رحابة، ثقة
+ * تُفعَّل بـ data-personality="notebook" على <html> (الافتراضي
+ * لكل زائر جديد) وتُعطَّل باختيار «الكلاسيكي» من الإعدادات،
+ * ولا تُطبَّق في الوضع الداكن (له شخصيته الخاصة).
+ * المبدأ: قلب الرموز الدلالية (--nb-*) لا لمس أي مكوّن —
+ * فتعود الكلاسيكية فورًا بسحب السمة.
+ * ═══════════════════════════════════════════════════════════ */
+html:not(.dark)[data-personality="notebook"] {
+  --nb-bg: #faf6ee; /* ورق الدفتر الكريمي */
+  --nb-bg-soft: #f5efe1; /* مساحات داخلية أدفأ */
+  --nb-line: #f3ede0; /* خط دافئ شبه ممحوه — إحساس «بلا حدود» */
+  --nb-line-strong: #e7dcc5;
+  --shadow-soft: 0 1px 2px rgba(120, 53, 15, 0.05), 0 8px 24px rgba(120, 53, 15, 0.07);
+  --shadow-warm: 0 1px 2px rgba(120, 53, 15, 0.05), 0 8px 24px rgba(120, 53, 15, 0.07);
+  --shadow-warm-lg: 0 2px 4px rgba(120, 53, 15, 0.06), 0 12px 32px rgba(120, 53, 15, 0.1);
+}
+
+/* البطاقات البيضاء: زوايا الدفتر الرحبة (24px) */
+html:not(.dark)[data-personality="notebook"] .rounded-2xl.bg-white {
+  border-radius: 1.5rem;
+}
+html:not(.dark)[data-personality="notebook"] .rounded-xl.bg-white {
+  border-radius: 1.125rem;
+}
+
+/* عنصر التنقل النشط: «حبة الدفتر» — تدرج زمردي بظل ناعم */
+html:not(.dark)[data-personality="notebook"] nav a.bg-brand-700,
+html:not(.dark)[data-personality="notebook"] nav button.bg-brand-700 {
+  background: linear-gradient(135deg, #1f7060, #174a41);
+  border-radius: 1.125rem;
+  box-shadow: 0 8px 20px rgba(26, 92, 79, 0.22);
+}
+
+/* بلاطات الأيقونات في التنقل — نعناعي الدفتر الهادئ */
+html:not(.dark)[data-personality="notebook"] nav .rounded-xl.bg-sand-100 {
+  background: #eef6f2;
+}
+
+/* زر «حزمة تعليمية جديدة» — ظل الشعلة الهادئ */
+html:not(.dark)[data-personality="notebook"] aside a.bg-gradient-to-l {
+  border-radius: 1.125rem;
+  box-shadow: 0 8px 20px rgba(26, 92, 79, 0.2);
+}
+
+/* الشريط الجانبي: ورقة بيضاء على الدفتر بلا حد قاس */
+html:not(.dark)[data-personality="notebook"] aside.border-e {
+  border-inline-end-color: #f3ede0;
+}
