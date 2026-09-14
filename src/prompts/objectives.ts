@@ -1,7 +1,7 @@
-import { PEDAGOGUE_SYSTEM, lessonContextText, type PromptSpec } from "./base";
+import { PEDAGOGUE_SYSTEM, lessonContextText, noMixRuleText, type PromptSpec } from "./base";
 import type { LessonMeta } from "@/schemas/lesson";
 
-const VERSION = "objectives-v1";
+const VERSION = "objectives-v2";
 
 export function buildObjectivesPrompt(meta: LessonMeta): PromptSpec {
   return {
@@ -9,6 +9,7 @@ export function buildObjectivesPrompt(meta: LessonMeta): PromptSpec {
     version: VERSION,
     user: `درس:
 ${lessonContextText(meta)}
+${noMixRuleText(meta)}
 
 المطلوب: توليد أهداف تعليمية للدرس مرتبطة بمستويات بلوم.
 أعد JSON وفق البنية:

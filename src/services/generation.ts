@@ -430,6 +430,7 @@ export async function generateLessonPackage(
             competency: parsed.competency.target,
             criteriaCount: 4,
           }),
+          parsed.meta,
         ),
         schema: rubricContentSchema,
         input: {

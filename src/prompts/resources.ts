@@ -1,4 +1,4 @@
-import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
+import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, noMixRuleText, type PromptSpec } from "./base";
 import { ASSESSMENT_CRITERIA } from "@/data/pedagogy";
 import type { LessonMeta } from "@/schemas/lesson";
 import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessment-rules";
@@ -30,12 +30,13 @@ export function buildActiveCardPrompt(input: {
 }): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "active-card-v2",
+    version: "active-card-v3",
     user: `أنشئ بطاقة تعلم نشط مستقلة قابلة للطباعة.
 
 الدرس:
 ${lessonContextText(input.meta)}
 ${officialCompetencyLine(input.meta)}
+${noMixRuleText(input.meta)}
 
 الاستراتيجية: ${input.strategy}
 الهدف من النشاط: ${input.objective || "حدّد هدفًا مناسبًا"}
@@ -64,12 +65,13 @@ ${officialCompetencyLine(input.meta)}
 export function buildMindMapPrompt(input: { meta: LessonMeta }): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "mind-map-v2",
+    version: "mind-map-v3",
     user: `أنشئ خريطة ذهنية لمفاهيم الدرس. ممنوع إرجاع HTML — بنية JSON فقط.
 
 الدرس:
 ${lessonContextText(input.meta)}
 ${officialCompetencyLine(input.meta)}
+${noMixRuleText(input.meta)}
 
 أعد JSON:
 {
@@ -91,12 +93,13 @@ export function buildActivitiesPrompt(input: {
 }): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "activities-v2",
+    version: "activities-v3",
     user: `أنشئ ${input.options.count} أنشطة صفية.
 
 الدرس:
 ${lessonContextText(input.meta)}
 ${officialCompetencyLine(input.meta)}
+${noMixRuleText(input.meta)}
 
 القيود: مستوى الصعوبة ${input.options.difficulty}، الزمن الكلي المتاح ${input.options.durationMin} دقيقة، عدد المتعلمين ${input.options.learnerCount}.
 ${input.options.types.length ? `الأنواع المطلوبة: ${input.options.types.join(", ")}` : "نوّع بين الأنواع."}
@@ -183,11 +186,12 @@ ${combined.isCombined
 
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "assessment-v1",
+    version: "assessment-v2",
     user: `أنشئ تقويمًا تكوينيًا في الدرس.
 
 الدرس:
 ${lessonContextText(input.meta)}
+${noMixRuleText(input.meta)}
 
 القيود:
 - عدد الأسئلة: ${options.questionCount}
@@ -217,16 +221,16 @@ ${options.types.length ? `- أنواع الأسئلة المطلوبة: ${option
 
 /* ---------- شبكة التقييم ---------- */
 
-export function buildRubricPrompt(input: RubricInput): PromptSpec {
+export function buildRubricPrompt(input: RubricInput, meta?: LessonMeta): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "rubric-v2-official",
+    version: "rubric-v3-official",
     user: `أنشئ شبكة تقييم (شبكة مراقبة الوضعية الإدماجية).
 
 المهمة المقيَّمة: ${input.task}
 المستوى: ${input.level || "عام"}
 الكفاءة: ${input.competency || "غير محددة"}
-عدد المعايير: ${input.criteriaCount}
+عدد المعايير: ${input.criteriaCount}${meta ? noMixRuleText(meta) : ""}
 
 ## المعايير الرسمية الإلزامية (ابدأ بها بالترتيب):
 1. **الملاءمة مع الوضعية** — فهم التعليمة واحترام مضمونها والشكل المطلوب (أسطر/منتج)

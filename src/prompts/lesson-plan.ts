@@ -1,9 +1,8 @@
-import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, type PromptSpec } from "./base";
+import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, noMixRuleText, type PromptSpec } from "./base";
 import { buildPedagogicalPrompt } from "@/data/pedagogy";
 import { getCompetencyData } from "@/data/competencies";
 import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
-import { getSituations } from "@/data/situations";
 import { regionPromptText } from "@/data/regions";
 import { suggestedBankResources } from "@/data/resource-bank";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
@@ -45,23 +44,7 @@ export function buildLessonPlanPrompt(input: {
   const strategyText = strategyPromptText(strategy);
 
   // قاعدة عدم الخلط: الوضعيات الشقيقة في نفس المقطع دروس مستقلة
-  const subjectKey = /جغراف/.test(meta.subject)
-    ? "sub-geo"
-    : /مدني/.test(meta.subject)
-      ? "sub-civ"
-      : "sub-hist";
-  const siblingSituations = getSituations(levelShortFromName(meta.level), subjectKey, meta.unit ?? "")
-    .filter((s) => !s.integration && s.title !== situationTitle)
-    .map((s) => s.title);
-  const noMixText =
-    siblingSituations.length > 0
-      ? `\n## قاعدة صارمة لعدم الخلط بين الوضعيات:
-- الوضعية الحالية «${situationTitle}» وضعية تعليمية مستقلة كاملة داخل المقطع، لها مضمونها ومصطلحاتها وسندها.
-- كل مكونات المذكرة (الوضعية الانطلاقية، الوضعيات الجزئية، التعليمات، السندات، المصطلحات) تتعلق بـ«${situationTitle}» حصرًا.
-- يُمنع منعًا باتًا إقحام أي مضمون من الوضعيات الأخرى في نفس المقطع: ${siblingSituations.join("، ")}.
-- مثال: مذكرة «دراسة الآثار» (تعريف الآثار وأنواعها وطرق دراستها وحمايتها) لا تتحدث عن «عصور ما قبل التاريخ» — فكل واحدة منهما وضعية مستقلة تُدرَّس بحصة مستقلة.
-- الفرق بين درسين متتاليين يكون في التقديم والإحالة لا في الخلط: يمكنك فقط أن تذكر أن الوضعية السابقة مهدت لهذه الوضعية في جملة انتقالية واحدة.\n`
-      : "";
+  const noMixText = noMixRuleText(meta);
 
   // وضعيات-مشكلات حقيقية من مذكرات الأساتذة — لنفس الدرس تحديدًا إن توفرت
   const styleExamples = referenceSituationExamples({

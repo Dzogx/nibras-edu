@@ -3,6 +3,9 @@
  * وتُحقن تلقائيًا في توليد المذكرات والتقويمات المتوافقة.
  * ============================================================ */
 
+import { contentWords } from "@/lib/arabic";
+import { SITUATIONS } from "@/data/situations";
+
 export interface BankText {
   id: string;
   title: string;
@@ -33,6 +36,49 @@ const words = (s: string) =>
     .split(/\s+/)
     .filter((w) => w.length >= 3);
 
+/** تقاطع الكلمات الدالة بين عنوانين (بعد التطبيع العربي) */
+function titleOverlap(a: string, b: string): number {
+  const wa = new Set(contentWords(a));
+  const wb = contentWords(b);
+  if (wa.size === 0 || wb.length === 0) return 0;
+  let hits = 0;
+  for (const w of wb) if (wa.has(w)) hits++;
+  return hits;
+}
+
+/** عناوين الوضعيات الرسمية الأخرى لنفس المستوى والمادة (الوضعيات الشقيقة) */
+function siblingSituationTitles(level: string, subject: string, currentTitle: string): string[] {
+  const shortLevel: string | undefined =
+    normalizeLevel(level) === "1"
+      ? "1AM"
+      : normalizeLevel(level) === "2"
+        ? "2AM"
+        : normalizeLevel(level) === "3"
+          ? "3AM"
+          : normalizeLevel(level) === "4"
+            ? "4AM"
+            : undefined;
+  const subjectKey: string | undefined = /جغراف/.test(subject ?? "")
+    ? "sub-geo"
+    : /مدني/.test(subject ?? "")
+      ? "sub-civ"
+      : /تاريخ/.test(subject ?? "")
+        ? "sub-hist"
+        : undefined;
+  if (!shortLevel || !subjectKey) return [];
+  const bySubject = SITUATIONS[shortLevel]?.[subjectKey];
+  if (!bySubject) return [];
+  const titles: string[] = [];
+  for (const situations of Object.values(bySubject)) {
+    for (const s of situations) {
+      if (!s.integration && s.title !== currentTitle && !titles.includes(s.title)) {
+        titles.push(s.title);
+      }
+    }
+  }
+  return titles;
+}
+
 /** درجة الملاءمة: تطابق المستوى والمادة + تقاطع كلمات العنوان مع الوضعية */
 function score(doc: BankText, level: string, subject: string, situationTitle: string): number {
   let score = 0;
@@ -48,17 +94,29 @@ function score(doc: BankText, level: string, subject: string, situationTitle: st
  * انتقاء النصوص الملائمة لتوليد وضعية معينة:
  * مرشّحان صارمان أولًا (المستوى والمادة إن حُدّدا في النص)
  * ثم ترتيب بالملاءمة (تطابق المادة + تقاطع العنوان) ودرجة ≥ 3.
+ * حارس الوضعيات الشقيقة: نص عنوانه أقرب إلى درس آخر من نفس
+ * المستوى والمادة (وضعية مستقلة أخرى) لا يُحقن في هذا الدرس —
+ * فكل وضعية لها مذكرة خاصة.
  */
 export function pickBankTexts(
   docs: BankText[],
   meta: { level: string; subject: string; title?: string; sequence?: string },
 ): BankText[] {
   const situation = `${meta.sequence ?? ""} ${meta.title ?? ""}`;
+  const currentTitle = (meta.sequence || meta.title || "").trim();
+  const siblings = currentTitle ? siblingSituationTitles(meta.level, meta.subject, currentTitle) : [];
   return docs
     .filter((d) => {
       if (d.level && meta.level && normalizeLevel(d.level) !== normalizeLevel(meta.level)) return false;
       if (d.subject && meta.subject && d.subject.trim() !== meta.subject.trim()) return false;
       return true;
+    })
+    .filter((d) => {
+      if (siblings.length === 0) return true;
+      /* النص أقرب لوضعية شقيقة منه للوضعية الحالية → نص درس آخر */
+      const here = titleOverlap(d.title, currentTitle);
+      const there = siblings.reduce((mx, t) => Math.max(mx, titleOverlap(d.title, t)), 0);
+      return here > 0 || there === 0;
     })
     .map((d) => ({ d, s: score(d, meta.level, meta.subject, situation) }))
     .filter((x) => x.s >= 3)

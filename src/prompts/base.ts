@@ -2,6 +2,9 @@
  * أساس مشترك لكل القوالب — هوية الخبير التربوي + قواعد JSON الصارمة.
  */
 
+import { getSituations } from "@/data/situations";
+import { levelShortFromName } from "@/lib/strategies/recommend";
+
 export const PEDAGOGUE_SYSTEM = `أنت مفتش تربوي جزائري متخصص في مواد الاجتماعيات (التاريخ والجغرافيا والتربية المدنية) للتعليم المتوسط، خبير في المقاربة بالكفاءات وفق المنهاج الجزائري الرسمي.
 
 ## هويتك التربوية:
@@ -89,4 +92,40 @@ export function socialStudiesGuidance(subject: string | undefined): string {
 - إن كانت وضعية إدماج كلي: إدماج موارد المقطع كلها في وضعية مركبة ذات دلالة، مع تقويم بالمعايير.
 - الأسئلة والاختبارات في الاجتماعيات تعتمد أساسًا على السندات: أرفق لكل سؤال مهم وثيقته (نص/جدول/مبيان) ثم التعليمات.
 - في التاريخ: وثائق ونصوص ومقاطع من مصادر. في الجغرافيا: خرائط ومبيانات وجداول إحصائية. في المدنية: نصوص قانونية وحالات من الحياة.`;
+}
+
+/**
+ * قاعدة عدم الخلط بين الوضعيات — تُلحق بكل مولدات الحزمة.
+ * كل وضعية تعليمية (تعلمية أو إدماج كلي) درس مستقل له مذكرة خاصة،
+ * فلا يُقحَم مضمون الوضعيات الشقيقة في نفس المقطع.
+ * مثال نموذجي: «دراسة الآثار» مستقلة تمامًا عن «كرونولوجيا عصور ما قبل التاريخ».
+ */
+export function noMixRuleText(meta: {
+  level?: string | null;
+  subject?: string | null;
+  unit?: string | null;
+  sequence?: string | null;
+  title?: string | null;
+  situationType?: string | null;
+}): string {
+  const situationTitle = (meta.sequence || meta.title || "").trim();
+  if (!situationTitle) return "";
+  const levelId = levelShortFromName(meta.level ?? "");
+  const subjectKey = /جغراف/.test(meta.subject ?? "")
+    ? "sub-geo"
+    : /مدني/.test(meta.subject ?? "")
+      ? "sub-civ"
+      : "sub-hist";
+  const siblings = getSituations(levelId, subjectKey, meta.unit ?? "")
+    .filter((s) => !s.integration && s.title !== situationTitle)
+    .map((s) => s.title);
+  if (siblings.length === 0) return "";
+  const kindText =
+    meta.situationType === "integration" ? "وضعية إدماج" : "وضعية تعليمية تعلمية";
+  return `
+## قاعدة صارمة لعدم الخلط بين الوضعيات:
+- الوضعية الحالية «${situationTitle}» (${kindText}) درس مستقل كامل داخل المقطع، له مذكرة خاصة ومضمونه ومصطلحاته وسنده الخاص.
+- كل ما تولّده (أهدافًا، أنشطة، أسئلة، سندات، مصطلحات، شبكة تقييم) يتعلق بـ«${situationTitle}» حصرًا.
+- يُمنع منعًا باتًا إقحام أي مضمون من الوضعيات الأخرى في نفس المقطع: ${siblings.join("، ")}.
+- الربط الوحيد المسموح: جملة انتقالية واحدة تذكر أن الوضعية السابقة مهّدت لهذه الوضعية.`;
 }
