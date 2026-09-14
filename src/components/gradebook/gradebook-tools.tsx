@@ -497,9 +497,15 @@ function SeatingChart({
   }
 
   function printChart() {
+    /* اسم ملف PDF = اسم الوثيقة لا اسم الصفحة (المتصفح يأخذه من عنوان الصفحة) */
+    const prevTitle = document.title;
+    document.title = `خطة القسم - ${sectionName ?? "القسم"}`;
     document.body.classList.add("printing-seating");
     window.print();
-    window.setTimeout(() => document.body.classList.remove("printing-seating"), 400);
+    window.setTimeout(() => {
+      document.body.classList.remove("printing-seating");
+      document.title = prevTitle;
+    }, 400);
   }
 
   const capacity = seating.rows * seating.cols * 2;

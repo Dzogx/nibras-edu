@@ -105,7 +105,7 @@ export function RubricGenerator() {
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>شبكة مراقبة — نبراس</title>
+<title>شبكة تقييم - ${task || "وضعية إدماجية"}${level ? ` - ${level}` : ""}</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: 'Segoe UI', Tahoma, sans-serif; padding: 20px; color: #12302b; }

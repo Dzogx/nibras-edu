@@ -3,7 +3,8 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { PrintDocument } from "@/components/export/print-document";
 import { PrintTrigger } from "@/components/export/print-trigger";
-import { resourceTypeSchema } from "@/schemas/common";
+import { resourceTypeSchema, resourceTypeLabels } from "@/schemas/common";
+import type { Metadata } from "next";
 import { lessonPlanContentSchema } from "@/schemas/lesson";
 import { activeCardContentSchema } from "@/schemas/active-learning";
 import { mindMapContentSchema } from "@/schemas/mind-map";
@@ -11,7 +12,36 @@ import { activitiesContentSchema } from "@/schemas/activities";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { rubricContentSchema } from "@/schemas/rubric";
 
-export const metadata = { title: "طباعة" };
+/** اسم ملف PDF نظيف: بلا رموز يرفضها نظام الملفات وبلا اسم المنصة
+    — المتصفح يعتمد عنوان الصفحة اسمًا افتراضيًا عند «حفظ كـ PDF» */
+function pdfFileName(raw: string): string {
+  return raw
+    .replace(/[:：/\\?*"<>|]/g, " -")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .slice(0, 90);
+}
+
+/** عنوان ديناميكي = اسم الوثيقة نفسها (يتجاوز قالب «| منصة نبراس») */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ type: string; id: string }>;
+}): Promise<Metadata> {
+  const user = await getSessionUser().catch(() => null);
+  if (!user) return { title: "طباعة" };
+  const { type, id } = await params;
+  const parsedType = resourceTypeSchema.safeParse(type);
+  if (!parsedType.success) return { title: "طباعة" };
+  const repo = await getRepository();
+  const resource = await repo.getResource(user.id, parsedType.data, id).catch(() => null);
+  if (!resource) return { title: "طباعة" };
+  return {
+    title: {
+      absolute: pdfFileName(resource.title || resourceTypeLabels[parsedType.data]),
+    },
+  };
+}
 
 import { Amiri } from "next/font/google";
 

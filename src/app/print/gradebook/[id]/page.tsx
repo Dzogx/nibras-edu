@@ -5,6 +5,7 @@ import { PrintTrigger } from "@/components/export/print-trigger";
 import { GradebookPrintSheet } from "@/components/export/gradebook-print-sheet";
 import { MonthlyPrintSheet } from "@/components/export/monthly-print-sheet";
 import { normalizeGradebookContent, parseMonthKey } from "@/schemas/gradebook";
+import type { Metadata } from "next";
 
 import { Amiri } from "next/font/google";
 
@@ -15,7 +16,40 @@ const amiri = Amiri({
   variable: "--font-amiri",
 });
 
-export const metadata = { title: "طباعة دفتر التنقيط" };
+/** اسم ملف PDF نظيف بلا رموز يرفضها نظام الملفات — اسم الوثيقة نفسها */
+function pdfFileName(raw: string): string {
+  return raw
+    .replace(/[:：/\\?*"<>|]/g, " -")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .slice(0, 90);
+}
+
+/** عنوان ديناميكي باسم دفتر التنقيط (يتجاوز قالب «| منصة نبراس») */
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ month?: string }>;
+}): Promise<Metadata> {
+  const user = await getSessionUser().catch(() => null);
+  if (!user) return { title: "طباعة دفتر التنقيط" };
+  const { id } = await params;
+  const { month } = await searchParams;
+  const repo = await getRepository();
+  const record = await repo.getGradebook(user.id, id).catch(() => null);
+  if (!record) return { title: "طباعة دفتر التنقيط" };
+  const base = `دفتر التنقيط - ${record.className} - ${record.level} - الفصل ${record.semester}`;
+  const monthInfo = month ? parseMonthKey(month) : null;
+  return {
+    title: {
+      absolute: pdfFileName(
+        monthInfo ? `${base} - ${monthInfo.label} ${monthInfo.yearLabel}` : base,
+      ),
+    },
+  };
+}
 
 /**
  * صفحة طباعة الدفتر — تبويب جديد:
