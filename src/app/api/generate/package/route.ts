@@ -45,7 +45,11 @@ export async function POST(request: Request) {
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
         const send = (event: SSEEvent) => {
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          } catch {
+            /* انقطع العميل — التوليد يكمل والمكتمل يُحفظ */
+          }
         };
         const report: StageReporter = (stage, status) => {
           send({ type: "stage", stage, status });
