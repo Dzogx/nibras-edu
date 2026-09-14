@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Award, BarChart3, FileSearch, MessageSquareQuote, Target, TrendingUp } from "lucide-react";
+import { Award, BarChart3, CalendarDays, FileSearch, Hourglass, Layers, MapPinned, MessageSquareQuote, Printer, Target, TrendingUp } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +12,42 @@ import {
   type BemSubject,
 } from "@/data/bem-exams";
 import { useRouter } from "next/navigation";
+import { getAvailableSegments } from "@/data/situations";
+
+/* ═══ الرفيق: عدّاد الشهادة ═══
+   الموعد التقديري: أول أسبوع من جوان — يُضبط سنويًا */
+function bemCountdown(): { days: number; week: number | null; year: number } {
+  const now = new Date();
+  const targetYear = now.getMonth() >= 6 ? now.getFullYear() + 1 : now.getFullYear();
+  const bemDate = new Date(targetYear, 5, 7); // 7 جوان (تقديري)
+  const days = Math.max(0, Math.ceil((bemDate.getTime() - now.getTime()) / 86_400_000));
+  /* الأسبوع الدراسي: منذ الدخول التقديري (20 سبتمبر) — من 32 */
+  const rentree = new Date(targetYear - 1, 8, 20);
+  const weeksSince = Math.floor((now.getTime() - rentree.getTime()) / (7 * 86_400_000)) + 1;
+  const week = weeksSince >= 1 && weeksSince <= 32 ? weeksSince : null;
+  return { days, week, year: targetYear };
+}
+
+interface LessonLite { id: string; title: string; meta: { level: string; subject: string; unit: string } | null }
+
+/* ═══ خطة مقاطع الرابعة — من دروس الأستاذ الفعلية ═══ */
+function useSegmentPlan(lessons: LessonLite[]) {
+  return React.useMemo(() => {
+    const bem4 = lessons.filter((l) => /الرابعة|4AM/.test(l.meta?.level ?? ""));
+    return ["sub-hist", "sub-geo", "sub-civ"].map((key) => {
+      const subject = key === "sub-hist" ? "التاريخ" : key === "sub-geo" ? "الجغرافيا" : "التربية المدنية";
+      const segments = getAvailableSegments("4AM", key).map((name) => {
+        const inSegment = bem4.filter(
+          (l) => l.meta?.subject === subject && (l.meta?.unit ?? "").includes(name),
+        );
+        const hasIntegration = inSegment.some((l) => /إدماج/.test(l.title));
+        const status = inSegment.length === 0 ? "empty" : hasIntegration ? "done" : "partial";
+        return { name, count: inSegment.length, status };
+      });
+      return { key, subject, segments };
+    });
+  }, [lessons]);
+}
 
 /* ============================================================
  * مختبر BEM — تحليل 18 سنة من امتحانات الشهادة (2007-2024)
@@ -29,9 +65,21 @@ export default function BemLabPage() {
   const router = useRouter();
   const [subject, setSubject] = React.useState<BemSubject | "all">("all");
   const coverage = bemCoverageYears();
+  const countdown = bemCountdown();
+  const [lessons, setLessons] = React.useState<LessonLite[]>([]);
+  React.useEffect(() => {
+    fetch("/api/lessons", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : { lessons: [] }))
+      .then((d) => setLessons(d.lessons ?? d ?? []))
+      .catch(() => setLessons([]));
+  }, []);
+  const plan = useSegmentPlan(lessons);
 
   const filtered = React.useMemo(
-    () => (subject === "all" ? BEM_SITUATIONS : BEM_SITUATIONS.filter((s) => s.subject === subject)),
+    () =>
+      BEM_SITUATIONS.map((s, globalIndex) => ({ ...s, globalIndex })).filter(
+        (s) => subject === "all" || s.subject === subject,
+      ),
     [subject],
   );
 
@@ -61,6 +109,76 @@ export default function BemLabPage() {
             {BEM_OPENERS.length} صيغة افتتاحية رسمية
           </span>
         </div>
+      </div>
+
+      {/* ═══ الرفيق: عدّاد + خطة المقاطع ═══ */}
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="border-brand-300 bg-gradient-to-b from-brand-50 to-white md:col-span-1">
+          <CardContent className="p-5 text-center">
+            <Hourglass className="mx-auto size-6 text-brand-700" aria-hidden />
+            <p className="mt-1 text-xs font-bold text-ink-500">متبقٍ لشهادة {countdown.year} (تقديري)</p>
+            <p className="text-4xl font-black text-brand-800" style={{ fontFamily: "var(--font-cairo)" }}>
+              {countdown.days}
+            </p>
+            <p className="text-xs font-bold text-ink-600">يومًا</p>
+            <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-bold text-gold-700">
+              <CalendarDays className="size-3.5" aria-hidden />
+              {countdown.week ? `الأسبوع الدراسي ${countdown.week} من 32` : "قبل انطلاق السنة الدراسية"}
+            </p>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-sand-200">
+              <div
+                className="h-full rounded-full bg-gradient-to-l from-brand-600 to-brand-800"
+                style={{ width: `${Math.min(100, Math.max(2, ((32 - (countdown.week ?? 0)) / 32) * 100))}%` }}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="md:col-span-2">
+          <CardContent className="p-5">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+                <MapPinned className="size-5 text-brand-700" aria-hidden />
+                خطة مقاطع السنة الرابعة — من دروسك الفعلية
+              </h2>
+              <button
+                type="button"
+                onClick={() => router.push("/generate/segment")}
+                className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-bold text-white transition-opacity hover:opacity-90"
+              >
+                <Layers className="size-3.5" aria-hidden />
+                أكمل الناقص بسلسلة المقطع
+              </button>
+            </div>
+            <div className="space-y-3">
+              {plan.map((p) => (
+                <div key={p.key}>
+                  <p className="mb-1 text-xs font-black text-ink-700">{p.subject}</p>
+                  <div className="grid gap-1.5 sm:grid-cols-3">
+                    {p.segments.map((seg) => (
+                      <div
+                        key={seg.name}
+                        className={`flex items-center justify-between gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold ${
+                          seg.status === "done"
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                            : seg.status === "partial"
+                              ? "border-amber-200 bg-amber-50 text-amber-800"
+                              : "border-sand-200 bg-sand-50 text-ink-500"
+                        }`}
+                      >
+                        <span className="truncate">{seg.name}</span>
+                        <span>{seg.status === "done" ? "✓ مكتمل" : seg.status === "partial" ? `${seg.count} وضعيات` : "—"}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2.5 text-[10.5px] leading-relaxed text-ink-500">
+              «مكتمل» = درس إدماج موجود للمقطع في دروسك · الأرقام = عدد دروس المقطع — البيانات من حسابك فقط.
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       {/* المواضيع الأكثر تكرارًا */}
@@ -196,6 +314,14 @@ export default function BemLabPage() {
                   <p className="text-[11px] font-black text-emerald-900">✍️ التعليمة:</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{s.instruction}</p>
                 </div>
+                <a
+                  href={`/print/bem/${s.globalIndex}`}
+                  target="_blank"
+                  className="mt-3 flex items-center justify-center gap-2 rounded-xl bg-brand-700 px-4 py-2.5 text-xs font-bold text-white shadow-soft transition-opacity hover:opacity-90"
+                >
+                  <Printer className="size-4" aria-hidden />
+                  ورقة تدريب — تُطبع بالترويسة الرسمية وشبكة التصحيح
+                </a>
               </CardContent>
             </Card>
           ))}

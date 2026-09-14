@@ -1,10 +1,14 @@
 import type { LessonMeta } from "@/schemas/lesson";
 import { siteConfig } from "@/config/site";
+import { INTEGRATION_RUBRIC } from "@/data/assessment-rules";
 
 /* ============================================================
  * الهوية الرسمية للطباعة — ترويسة حكومية + شبكة معلومات + شريط عنوان
  * تُطابق قالب «المذكرة الرسمية»: الأخضر المؤسسي والذهب الهادئ
  * ============================================================ */
+
+/** شبكة المعايير الرسمية الأربعة — للطباعة في أوراق التدريب والتقويم */
+export const INTEGRATION_RUBRIC_PRINT = INTEGRATION_RUBRIC;
 
 /** بيانات الأستاذ من الجلسة — تُملأ تلقائيًا في الترويسة */
 export interface PrintTeacher {
