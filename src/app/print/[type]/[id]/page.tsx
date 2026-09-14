@@ -39,6 +39,12 @@ export default async function PrintPage({
   const resource = await repo.getResource(user.id, parsedType.data, id);
   if (!resource) notFound();
 
+  /* معلومات الدرس المرجعية — تملأ الترويسة الرسمية للموارد المرتبطة بدرس */
+  const lesson = resource.lessonId
+    ? await repo.getLesson(user.id, resource.lessonId).catch(() => null)
+    : null;
+  const lessonMeta = lesson?.meta ?? null;
+
   return (
     <div className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
@@ -51,6 +57,23 @@ export default async function PrintPage({
             type={parsedType.data}
             title={resource.title}
             content={resource.content}
+            teacher={{
+              name: [user.firstName, user.lastName].filter(Boolean).join(" ") || undefined,
+              wilaya: user.wilaya,
+              school: user.school,
+            }}
+            lessonMeta={
+              lessonMeta
+                ? {
+                    subject: lessonMeta.subject,
+                    level: lessonMeta.level,
+                    unit: lessonMeta.unit,
+                    sequence: lessonMeta.sequence,
+                    title: lessonMeta.title,
+                    durationMin: lessonMeta.durationMin,
+                  }
+                : null
+            }
           />
         </div>
       </div>

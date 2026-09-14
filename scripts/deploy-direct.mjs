@@ -77,17 +77,43 @@ console.log(`📦 الملفات المراد نشرها: ${files.size}`);
 const message = process.argv[2] || "تحديث نبراس Edu";
 
 async function main() {
-  // 1) جلب الإيداع الحالي
+  // 1) جلب الإيداع الحالي + شجرته (خريطة مسار → blob sha)
   const ref = await api(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`);
   const parentSha = ref.object.sha;
   console.log(`📌 الفرع الحالي: ${parentSha.slice(0, 8)}`);
+  const parentCommit = await api(`/repos/${OWNER}/${REPO}/git/commits/${parentSha}`);
+  const remoteTree = await api(`/repos/${OWNER}/${REPO}/git/trees/${parentCommit.tree.sha}?recursive=1`);
+  const remoteShas = new Map();
+  for (const item of remoteTree.tree ?? []) {
+    if (item.type === "blob") remoteShas.set(item.path, item.sha);
+  }
 
-  // 2) إنشاء blobs (بالتوازي في دفعات)
+  // 2) حساب sha لكل ملف محلي (خوارزمية git نفسها) — بلا أي طلب شبكة
+  const { createHash } = await import("crypto");
+  const localShas = new Map();
+  for (const [rel, content] of files) {
+    const sha = createHash("sha1")
+      .update(`blob ${content.length}\0`)
+      .update(content)
+      .digest("hex");
+    localShas.set(rel, sha);
+  }
+
+  // 3) المتغيّر فقط: جديد أو مختلف sha
+  const changed = [...files.keys()].filter(
+    (rel) => !remoteShas.has(rel) || remoteShas.get(rel) !== localShas.get(rel),
+  );
+  // ملفات حُذفت محليًا لكنها موجودة عن بُعد
+  const removed = [...remoteShas.keys()].filter(
+    (rel) => !localShas.has(rel) && !rel.startsWith("screenshots/") && !rel.startsWith("latex/"),
+  );
+  console.log(`📦 الملفات: ${files.size} | متغيّر: ${changed.length} | محذوف: ${removed.length}`);
+
+  // 4) رفع blobs المتغيّرة فقط (بالتوازي في دفعات صغيرة)
   const entries = [];
-  const paths = [...files.keys()];
-  const BATCH = 10;
-  for (let i = 0; i < paths.length; i += BATCH) {
-    const batch = paths.slice(i, i + BATCH);
+  const BATCH = 8;
+  for (let i = 0; i < changed.length; i += BATCH) {
+    const batch = changed.slice(i, i + BATCH);
     const blobs = await Promise.all(
       batch.map(async (p) => {
         const content = files.get(p).toString("base64");
@@ -96,16 +122,26 @@ async function main() {
           encoding: "base64",
         });
         return { path: p, mode: "100644", type: "blob", sha: blob.sha };
-      })
+      }),
     );
     entries.push(...blobs);
-    process.stdout.write(`\r⬆️  ${Math.min(i + BATCH, paths.length)}/${paths.length}`);
+    process.stdout.write(`\r⬆️  ${Math.min(i + BATCH, changed.length)}/${changed.length}`);
   }
-  console.log("");
+  if (changed.length > 0) console.log("");
+  // المحذوفة: إدخال sha=null يحذفها من الشجرة
+  for (const rel of removed) entries.push({ path: rel, mode: "100644", type: "blob", sha: null });
 
-  // 3) شجرة + إيداع + تحديث الفرع
-  console.log("🌳 إنشاء الشجرة...");
-  const tree = await api(`/repos/${OWNER}/${REPO}/git/trees`, { tree: entries });
+  if (entries.length === 0) {
+    console.log("✅ لا تغييرات — كل شيء منشور مسبقًا.");
+    return;
+  }
+
+  // 5) شجرة فوق قاعدة الشجرة البعيدة + إيداع + تحديث الفرع
+  console.log("🌳 إنشاء الشجرة (فوق القاعدة البعيدة)...");
+  const tree = await api(`/repos/${OWNER}/${REPO}/git/trees`, {
+    base_tree: parentCommit.tree.sha,
+    tree: entries,
+  });
   console.log("💾 إنشاء الإيداع...");
   const commit = await api(`/repos/${OWNER}/${REPO}/git/commits`, {
     message,
@@ -115,7 +151,7 @@ async function main() {
   console.log("🔄 تحديث الفرع...");
   await api(`/repos/${OWNER}/${REPO}/git/refs/heads/${BRANCH}`, { sha: commit.sha }, "PATCH");
 
-  console.log(`\n✅ نُشر بنجاح!`);
+  console.log(`\n✅ نُشر بنجاح! (${changed.length + removed.length} تغييرًا بدل ${files.size} ملفًا)`);
   console.log(`   الإيداع: ${commit.sha.slice(0, 8)}`);
   console.log(`   الرابط: https://github.com/${OWNER}/${REPO}/commit/${commit.sha}`);
   console.log(`\n🚀 Vercel سيعيد النشر تلقائيًا خلال 1-2 دقيقة`);

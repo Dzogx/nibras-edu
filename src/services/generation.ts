@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { getRepository } from "@/lib/data";
+import { logger } from "@/lib/logger";
 import { generateStructured, strategyChoiceSchema } from "./ai";
 import {
   buildObjectivesPrompt,
@@ -150,313 +151,350 @@ export async function generateLessonPackage(
   }
 
   try {
-    /* الأهداف */
+    /* ══ المرحلة الأولى: الأهداف + الاستراتيجية بالتوازي ══
+       كلتاهما تعتمدان على معطيات الوضعية فقط — لا إحداهما على الأخرى */
     await report("objectives", "running");
-    const objectives = await resolveObjectives(userId, parsed, reference);
-    await repo.updateLesson(userId, lesson.id, { objectives });
-    await report("objectives", "done");
-
-    /* الاستراتيجية */
     await report("strategy", "running");
-    const strategy = await resolveStrategy(userId, parsed);
-    await repo.updateLesson(userId, lesson.id, { strategy });
+    const [objectives, strategy] = await Promise.all([
+      resolveObjectives(userId, parsed, reference),
+      resolveStrategy(userId, parsed),
+    ]);
+    await repo.updateLesson(userId, lesson.id, { objectives, strategy });
+    await report("objectives", "done");
     await report("strategy", "done");
 
     const created: ResourceType[] = [];
     const result: GeneratedPackage = { lessonId: lesson.id, strategy, created };
+    const stageErrors: string[] = [];
+
+    /* ══ المرحلة الثانية: كل موارد الحزمة بالتوازي ══
+       كانت الموارد تُولَّد واحدة تلو الأخرى فيبلغ الزمن الكلي دقائق طويلة
+       وتُنهك مهلة الدالة (Gateway Timeout)؛ الآن يتحدد الزمن الكلي بأبطأ
+       مورد واحد فقط. وكل مورد يُحفظ لحظة اكتماله، وفشل مورد واحد لا
+       يُسقط الحزمة — يُسجَّل وتبقى البقية متاحة للتوليد الفردي. */
+    const runStage = async (stage: GenerationStage, enabled: boolean, run: () => Promise<void>) => {
+      if (!enabled) {
+        await report(stage, "skipped");
+        return;
+      }
+      await report(stage, "running");
+      try {
+        await run();
+        await report(stage, "done");
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        stageErrors.push(`${stage}: ${message}`);
+        logger.error("package stage failed", { stage, message: message.slice(0, 300) });
+        try {
+          await report(stage, "skipped");
+        } catch {
+          /* التقدم إرشادي — لا يوقف المسار */
+        }
+      }
+    };
+
+    const stages: Promise<void>[] = [];
 
     /* المذكرة */
-    if (parsed.resources.lessonPlan) {
-      await report("plan", "running");
-      const planPrompt = buildLessonPlanPrompt({
-        meta: parsed.meta,
-        objectives,
-        competency: parsed.competency,
-        strategy,
-      });
-      if (reference) planPrompt.user += reference;
-      if (bankSection) planPrompt.user += bankSection;
-      const planResult = await generateStructured({
-        task: "lesson_plan",
-        prompt: planPrompt,
-        schema: lessonPlanContentSchema,
-        input: { meta: parsed.meta, objectives, competency: parsed.competency, strategy },
-        userId,
-      });
-      const plan = planResult.data as LessonPlanContent;
-      // أضمن ملف استراتيجية التعلم النشط (الأدوار والخطوات) حتى لو أغفله المزود
-      if (!plan.strategyProfile || !plan.strategyProfile.name) {
-        plan.strategyProfile = buildStrategyProfileContent(strategy, {
-          subject: parsed.meta.subject,
-          level: parsed.meta.level,
-          title: parsed.meta.title,
-          sequence: parsed.meta.sequence,
-          unit: parsed.meta.unit,
+    stages.push(
+      runStage("plan", parsed.resources.lessonPlan, async () => {
+        const planPrompt = buildLessonPlanPrompt({
+          meta: parsed.meta,
+          objectives,
+          competency: parsed.competency,
+          strategy,
         });
-      }
-      // أضمن المذكرة اليومية الرسمية (وضعيات مشكلة + جدول التعليمات) عند إغفالها
-      if (!plan.dailyMemo || (!plan.dailyMemo.entrySituation && plan.dailyMemo.instructions.length === 0)) {
-        const { dailyMemoFallback } = await import("@/lib/ai/demo-engine");
-        plan.dailyMemo = dailyMemoFallback(parsed.meta, strategy);
-      }
-      // إرفاق السندات الحقيقية المقترحة من بنك الزملاء (حتمي — لا يولدها النموذج)
-      plan.bankResources = suggestedBankResources({
-        level: parsed.meta.level,
-        subject: parsed.meta.subject,
-        title: parsed.meta.sequence || parsed.meta.title,
-        count: 5,
-      }).map((r) => ({
-        title: r.title,
-        url: r.url,
-        description: r.description,
-        category: bankCategoryLabels[r.category]?.label ?? "",
-      }));
-      plan.pedagogicalScore = validateLessonPlan(plan);
-      await repo.createResource(userId, {
-        id: randomUUID(),
-        lessonId: lesson.id,
-        userId,
-        type: "lesson_plan",
-        kind: null,
-        title: `مذكرة: ${plan.meta.title}`,
-        content: asDraft(plan),
-        isFavorite: false,
-        tags: [],
-      });
-      result.plan = plan;
-      created.push("lesson_plan");
-      await report("plan", "done");
-    } else {
-      await report("plan", "skipped");
-    }
+        if (reference) planPrompt.user += reference;
+        if (bankSection) planPrompt.user += bankSection;
+        const planResult = await generateStructured({
+          task: "lesson_plan",
+          prompt: planPrompt,
+          schema: lessonPlanContentSchema,
+          input: { meta: parsed.meta, objectives, competency: parsed.competency, strategy },
+          userId,
+        });
+        const plan = planResult.data as LessonPlanContent;
+        // أضمن ملف استراتيجية التعلم النشط (الأدوار والخطوات) حتى لو أغفله المزود
+        if (!plan.strategyProfile || !plan.strategyProfile.name) {
+          plan.strategyProfile = buildStrategyProfileContent(strategy, {
+            subject: parsed.meta.subject,
+            level: parsed.meta.level,
+            title: parsed.meta.title,
+            sequence: parsed.meta.sequence,
+            unit: parsed.meta.unit,
+          });
+        }
+        // أضمن المذكرة اليومية الرسمية (وضعيات مشكلة + جدول التعليمات) عند إغفالها
+        if (!plan.dailyMemo || (!plan.dailyMemo.entrySituation && plan.dailyMemo.instructions.length === 0)) {
+          const { dailyMemoFallback } = await import("@/lib/ai/demo-engine");
+          plan.dailyMemo = dailyMemoFallback(parsed.meta, strategy);
+        }
+        // إرفاق السندات الحقيقية المقترحة من بنك الزملاء (حتمي — لا يولدها النموذج)
+        plan.bankResources = suggestedBankResources({
+          level: parsed.meta.level,
+          subject: parsed.meta.subject,
+          title: parsed.meta.sequence || parsed.meta.title,
+          count: 5,
+        }).map((r) => ({
+          title: r.title,
+          url: r.url,
+          description: r.description,
+          category: bankCategoryLabels[r.category]?.label ?? "",
+        }));
+        plan.pedagogicalScore = validateLessonPlan(plan);
+        await repo.createResource(userId, {
+          id: randomUUID(),
+          lessonId: lesson.id,
+          userId,
+          type: "lesson_plan",
+          kind: null,
+          title: `مذكرة: ${plan.meta.title}`,
+          content: asDraft(plan),
+          isFavorite: false,
+          tags: [],
+        });
+        result.plan = plan;
+        created.push("lesson_plan");
+      }),
+    );
 
     /* الأنشطة */
-    if (parsed.resources.activities) {
-      await report("activities", "running");
-      const activitiesPrompt = buildActivitiesPrompt({
-        meta: parsed.meta,
-        options: activitiesInputSchema.parse({}),
-      });
-      if (reference) activitiesPrompt.user += reference;
-      if (bankSection) activitiesPrompt.user += bankSection;
-      const activitiesResult = await generateStructured({
-        task: "activities",
-        prompt: activitiesPrompt,
-        schema: activitiesContentSchema,
-        input: { meta: parsed.meta, objectives, options: { count: 4, difficulty: "medium" } },
-        userId,
-      });
-      await repo.createResource(userId, {
-        id: randomUUID(),
-        lessonId: lesson.id,
-        userId,
-        type: "activities",
-        kind: null,
-        title: `أنشطة: ${parsed.meta.title}`,
-        content: asDraft(activitiesResult.data),
-        isFavorite: false,
-        tags: [],
-      });
-      result.activities = activitiesResult.data;
-      created.push("activities");
-      await report("activities", "done");
-    } else {
-      await report("activities", "skipped");
-    }
+    stages.push(
+      runStage("activities", parsed.resources.activities, async () => {
+        const activitiesPrompt = buildActivitiesPrompt({
+          meta: parsed.meta,
+          options: activitiesInputSchema.parse({}),
+        });
+        if (reference) activitiesPrompt.user += reference;
+        if (bankSection) activitiesPrompt.user += bankSection;
+        const activitiesResult = await generateStructured({
+          task: "activities",
+          prompt: activitiesPrompt,
+          schema: activitiesContentSchema,
+          input: { meta: parsed.meta, objectives, options: { count: 4, difficulty: "medium" } },
+          userId,
+        });
+        await repo.createResource(userId, {
+          id: randomUUID(),
+          lessonId: lesson.id,
+          userId,
+          type: "activities",
+          kind: null,
+          title: `أنشطة: ${parsed.meta.title}`,
+          content: asDraft(activitiesResult.data),
+          isFavorite: false,
+          tags: [],
+        });
+        result.activities = activitiesResult.data;
+        created.push("activities");
+      }),
+    );
 
     /* بطاقة التعلم النشط */
-    if (parsed.resources.activeCard) {
-      await report("active_card", "running");
-      const cardResult = await generateStructured({
-        task: "active_card",
-        prompt: buildActiveCardPrompt({
-          meta: parsed.meta,
-          strategy,
-          objective: objectives.skill[0]?.text ?? objectives.cognitive[0]?.text ?? "",
-        }),
-        schema: activeCardContentSchema,
-        input: {
-          meta: parsed.meta,
-          strategy,
-          objective: objectives.skill[0]?.text ?? objectives.cognitive[0]?.text ?? "",
-        },
-        userId,
-      });
-      await repo.createResource(userId, {
-        id: randomUUID(),
-        lessonId: lesson.id,
-        userId,
-        type: "active_card",
-        kind: null,
-        title: `بطاقة تعلم نشط: ${parsed.meta.title}`,
-        content: asDraft(cardResult.data),
-        isFavorite: false,
-        tags: [],
-      });
-      result.activeCard = cardResult.data;
-      created.push("active_card");
-      await report("active_card", "done");
-    } else {
-      await report("active_card", "skipped");
-    }
+    stages.push(
+      runStage("active_card", parsed.resources.activeCard, async () => {
+        const cardObjective =
+          objectives.skill[0]?.text ?? objectives.cognitive[0]?.text ?? "";
+        const cardResult = await generateStructured({
+          task: "active_card",
+          prompt: buildActiveCardPrompt({
+            meta: parsed.meta,
+            strategy,
+            objective: cardObjective,
+          }),
+          schema: activeCardContentSchema,
+          input: {
+            meta: parsed.meta,
+            strategy,
+            objective: cardObjective,
+          },
+          userId,
+        });
+        await repo.createResource(userId, {
+          id: randomUUID(),
+          lessonId: lesson.id,
+          userId,
+          type: "active_card",
+          kind: null,
+          title: `بطاقة تعلم نشط: ${parsed.meta.title}`,
+          content: asDraft(cardResult.data),
+          isFavorite: false,
+          tags: [],
+        });
+        result.activeCard = cardResult.data;
+        created.push("active_card");
+      }),
+    );
 
     /* الخريطة الذهنية */
-    if (parsed.resources.mindMap) {
-      await report("mind_map", "running");
-      const mapResult = await generateStructured({
-        task: "mind_map",
-        prompt: buildMindMapPrompt({ meta: parsed.meta }),
-        schema: mindMapContentSchema,
-        input: { meta: parsed.meta, objectives },
-        userId,
-      });
-      await repo.createResource(userId, {
-        id: randomUUID(),
-        lessonId: lesson.id,
-        userId,
-        type: "mind_map",
-        kind: null,
-        title: `خريطة ذهنية: ${parsed.meta.title}`,
-        content: mapResult.data,
-        isFavorite: false,
-        tags: [],
-      });
-      result.mindMap = mapResult.data;
-      created.push("mind_map");
-      await report("mind_map", "done");
-    } else {
-      await report("mind_map", "skipped");
-    }
+    stages.push(
+      runStage("mind_map", parsed.resources.mindMap, async () => {
+        const mapResult = await generateStructured({
+          task: "mind_map",
+          prompt: buildMindMapPrompt({ meta: parsed.meta }),
+          schema: mindMapContentSchema,
+          input: { meta: parsed.meta, objectives },
+          userId,
+        });
+        await repo.createResource(userId, {
+          id: randomUUID(),
+          lessonId: lesson.id,
+          userId,
+          type: "mind_map",
+          kind: null,
+          title: `خريطة ذهنية: ${parsed.meta.title}`,
+          content: mapResult.data,
+          isFavorite: false,
+          tags: [],
+        });
+        result.mindMap = mapResult.data;
+        created.push("mind_map");
+      }),
+    );
 
-    /* التقويم + الاختبار */
-    if (parsed.resources.formative || parsed.resources.exam) {
-      await report("assessment", "running");
-      if (parsed.resources.formative) {
-        const formativePrompt = buildAssessmentPrompt({
-          meta: parsed.meta,
-          options: assessmentInputSchema.parse({
-            kind: "formative",
-            questionCount: 5,
-            totalPoints: 10,
-            durationMin: 15,
-          }),
-        });
-        if (reference) formativePrompt.user += reference;
-        if (bankSection) formativePrompt.user += bankSection;
-        const formativeResult = await generateStructured({
-          task: "assessment",
-          prompt: formativePrompt,
-          schema: assessmentContentSchema,
-          input: {
-            meta: parsed.meta,
-            objectives,
-            options: {
-              kind: "formative",
-              questionCount: 5,
-              totalPoints: 10,
-              durationMin: 15,
-            },
-          },
-          userId,
-        });
-        await repo.createResource(userId, {
-          id: randomUUID(),
-          lessonId: lesson.id,
-          userId,
-          type: "assessment",
-          kind: "formative",
-          title: `تقويم تكويني: ${parsed.meta.title}`,
-          content: asDraft({ ...formativeResult.data, kind: "formative" }),
-          isFavorite: false,
-          tags: [],
-        });
-        result.formative = formativeResult.data;
-        created.push("assessment");
-      }
-      if (parsed.resources.exam) {
-        // التوزيع الرسمي للتقويم التحصيلي (دليل 2018): نقاط المادة داخل الاختبار
-        const examRule = getAssessmentRule(parsed.meta.level, parsed.meta.subject);
-        const examOptions = {
-          kind: "exam" as const,
-          questionCount: examRule.blueprint.part1MaxQuestions + 1,
-          totalPoints: examRule.subjectPoints,
-          durationMin: examRule.durationMin,
-        };
-        const examPrompt = buildAssessmentPrompt({
-          meta: parsed.meta,
-          options: assessmentInputSchema.parse(examOptions),
-        });
-        if (reference) examPrompt.user += reference;
-        if (bankSection) examPrompt.user += bankSection;
-        const examResult = await generateStructured({
-          task: "assessment",
-          prompt: examPrompt,
-          schema: assessmentContentSchema,
-          input: {
-            meta: parsed.meta,
-            objectives,
-            options: examOptions,
-          },
-          userId,
-        });
-        await repo.createResource(userId, {
-          id: randomUUID(),
-          lessonId: lesson.id,
-          userId,
-          type: "assessment",
-          kind: "exam",
-          title: `اختبار: ${parsed.meta.title}`,
-          content: asDraft({ ...examResult.data, kind: "exam" }),
-          isFavorite: false,
-          tags: [],
-        });
-        result.exam = examResult.data;
-        created.push("assessment");
-      }
-      await report("assessment", "done");
-    } else {
-      await report("assessment", "skipped");
-    }
+    /* التقويم التكويني + الاختبار — بالتوازي داخل هذه المرحلة أيضًا */
+    stages.push(
+      runStage("assessment", parsed.resources.formative || parsed.resources.exam, async () => {
+        const inner: Promise<void>[] = [];
+        if (parsed.resources.formative) {
+          inner.push(
+            (async () => {
+              const formativePrompt = buildAssessmentPrompt({
+                meta: parsed.meta,
+                options: assessmentInputSchema.parse({
+                  kind: "formative",
+                  questionCount: 5,
+                  totalPoints: 10,
+                  durationMin: 15,
+                }),
+              });
+              if (reference) formativePrompt.user += reference;
+              if (bankSection) formativePrompt.user += bankSection;
+              const formativeResult = await generateStructured({
+                task: "assessment",
+                prompt: formativePrompt,
+                schema: assessmentContentSchema,
+                input: {
+                  meta: parsed.meta,
+                  objectives,
+                  options: {
+                    kind: "formative",
+                    questionCount: 5,
+                    totalPoints: 10,
+                    durationMin: 15,
+                  },
+                },
+                userId,
+              });
+              await repo.createResource(userId, {
+                id: randomUUID(),
+                lessonId: lesson.id,
+                userId,
+                type: "assessment",
+                kind: "formative",
+                title: `تقويم تكويني: ${parsed.meta.title}`,
+                content: asDraft({ ...formativeResult.data, kind: "formative" }),
+                isFavorite: false,
+                tags: [],
+              });
+              result.formative = formativeResult.data;
+              created.push("assessment");
+            })(),
+          );
+        }
+        if (parsed.resources.exam) {
+          inner.push(
+            (async () => {
+              // التوزيع الرسمي للتقويم التحصيلي (دليل 2018): نقاط المادة داخل الاختبار
+              const examRule = getAssessmentRule(parsed.meta.level, parsed.meta.subject);
+              const examOptions = {
+                kind: "exam" as const,
+                questionCount: examRule.blueprint.part1MaxQuestions + 1,
+                totalPoints: examRule.subjectPoints,
+                durationMin: examRule.durationMin,
+              };
+              const examPrompt = buildAssessmentPrompt({
+                meta: parsed.meta,
+                options: assessmentInputSchema.parse(examOptions),
+              });
+              if (reference) examPrompt.user += reference;
+              if (bankSection) examPrompt.user += bankSection;
+              const examResult = await generateStructured({
+                task: "assessment",
+                prompt: examPrompt,
+                schema: assessmentContentSchema,
+                input: {
+                  meta: parsed.meta,
+                  objectives,
+                  options: examOptions,
+                },
+                userId,
+              });
+              await repo.createResource(userId, {
+                id: randomUUID(),
+                lessonId: lesson.id,
+                userId,
+                type: "assessment",
+                kind: "exam",
+                title: `اختبار: ${parsed.meta.title}`,
+                content: asDraft({ ...examResult.data, kind: "exam" }),
+                isFavorite: false,
+                tags: [],
+              });
+              result.exam = examResult.data;
+              created.push("assessment");
+            })(),
+          );
+        }
+        await Promise.all(inner);
+      }),
+    );
 
     /* شبكة التقييم */
-    if (parsed.resources.rubric) {
-      await report("rubric", "running");
-      const rubricResult = await generateStructured({
-        task: "rubric",
-        prompt: buildRubricPrompt(
-          rubricInputSchema.parse({
-            task: `إنجاز وضعية إدماجية حول «${parsed.meta.title}»`,
+    stages.push(
+      runStage("rubric", parsed.resources.rubric, async () => {
+        const rubricTask = `إنجاز وضعية إدماجية حول «${parsed.meta.title}»`;
+        const rubricResult = await generateStructured({
+          task: "rubric",
+          prompt: buildRubricPrompt(
+            rubricInputSchema.parse({
+              task: rubricTask,
+              level: parsed.meta.level,
+              competency: parsed.competency.target,
+              criteriaCount: 4,
+            }),
+            parsed.meta,
+          ),
+          schema: rubricContentSchema,
+          input: {
+            task: rubricTask,
             level: parsed.meta.level,
             competency: parsed.competency.target,
             criteriaCount: 4,
-          }),
-          parsed.meta,
-        ),
-        schema: rubricContentSchema,
-        input: {
-          task: `إنجاز وضعية إدماجية حول «${parsed.meta.title}»`,
-          level: parsed.meta.level,
-          competency: parsed.competency.target,
-          criteriaCount: 4,
-        },
-        userId,
-      });
-      await repo.createResource(userId, {
-        id: randomUUID(),
-        lessonId: lesson.id,
-        userId,
-        type: "rubric",
-        kind: null,
-        title: `شبكة تقييم: ${parsed.meta.title}`,
-        content: asDraft(rubricResult.data),
-        isFavorite: false,
-        tags: [],
-      });
-      result.rubric = rubricResult.data;
-      created.push("rubric");
-      await report("rubric", "done");
-    } else {
-      await report("rubric", "skipped");
+          },
+          userId,
+        });
+        await repo.createResource(userId, {
+          id: randomUUID(),
+          lessonId: lesson.id,
+          userId,
+          type: "rubric",
+          kind: null,
+          title: `شبكة تقييم: ${parsed.meta.title}`,
+          content: asDraft(rubricResult.data),
+          isFavorite: false,
+          tags: [],
+        });
+        result.rubric = rubricResult.data;
+        created.push("rubric");
+      }),
+    );
+
+    await Promise.all(stages);
+
+    /* كل الموارد فشلت — نرفع أول خطأ لتبقى الحزمة في حالة مسودة */
+    if (stageErrors.length > 0 && created.length === 0) {
+      throw new Error(stageErrors[0] ?? "فشل توليد موارد الحزمة.");
     }
 
     await report("finalize", "running");

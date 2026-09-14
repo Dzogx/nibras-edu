@@ -8,12 +8,18 @@ import { rubricContentSchema, type RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels, type ResourceType } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
 import { difficultyLabels } from "@/schemas/common";
-import { assessmentKindLabels, questionTypeLabels } from "@/schemas/assessment";
+import { questionTypeLabels } from "@/schemas/assessment";
 import { rubricLevelLabels } from "@/schemas/rubric";
-import { siteConfig } from "@/config/site";
+import {
+  FormalSheetHeader,
+  FormalSignature,
+  FormalFooter,
+  type PrintTeacher,
+  type LessonMetaInfo,
+} from "./formal-sheet";
 
 /* ============================================================
- * مستند الطباعة A4 — عربي RTL، تصميم نظيف قابل للطباعة
+ * مستند الطباعة A4 — عربي RTL، الهوية الرسمية للوثائق المدرسية
  * ============================================================ */
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -24,14 +30,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       </h2>
       {children}
     </section>
-  );
-}
-
-function Footer() {
-  return (
-    <p className="mt-8 border-t border-sand-300 pt-3 text-center text-[10px] text-ink-500">
-      أُنشئ بواسطة منصة {siteConfig.nameAr} — {siteConfig.name}
-    </p>
   );
 }
 
@@ -46,22 +44,6 @@ function SecH({ children }: { children: React.ReactNode }) {
         </g>
       </svg>
       <h2 className="title-illumined text-base font-bold text-gray-900">{children}</h2>
-    </div>
-  );
-}
-
-/** سطر التوقيع والتأشير — وثيقة إدارية حقيقية */
-function SignatureLine() {
-  return (
-    <div className="mt-8 grid grid-cols-2 border-t border-dashed border-gray-300 pt-5 text-center text-xs font-bold text-gray-600">
-      <div>
-        <p>توقيع الأستاذ(ة)</p>
-        <p className="mt-10 border-t border-gray-400 pt-1 mx-8" aria-hidden />
-      </div>
-      <div>
-        <p>تأشير المفتش(ة)</p>
-        <p className="mt-10 border-t border-gray-400 pt-1 mx-8" aria-hidden />
-      </div>
     </div>
   );
 }
@@ -114,25 +96,29 @@ export function PrintDocument({
   type,
   title,
   content,
+  teacher,
+  lessonMeta,
 }: {
   type: ResourceType;
   title: string;
   content: unknown;
+  teacher?: PrintTeacher;
+  lessonMeta?: LessonMetaInfo;
 }) {
   try {
     switch (type) {
       case "lesson_plan":
-        return <LessonPlanPrint content={lessonPlanContentSchema.parse(content)} />;
+        return <LessonPlanPrint content={lessonPlanContentSchema.parse(content)} teacher={teacher} />;
       case "active_card":
-        return <ActiveCardPrint content={activeCardContentSchema.parse(content)} />;
+        return <ActiveCardPrint content={activeCardContentSchema.parse(content)} teacher={teacher} lessonMeta={lessonMeta} />;
       case "mind_map":
-        return <MindMapPrint content={mindMapContentSchema.parse(content)} />;
+        return <MindMapPrint content={mindMapContentSchema.parse(content)} teacher={teacher} lessonMeta={lessonMeta} />;
       case "activities":
-        return <ActivitiesPrint content={activitiesContentSchema.parse(content)} />;
+        return <ActivitiesPrint content={activitiesContentSchema.parse(content)} teacher={teacher} lessonMeta={lessonMeta} />;
       case "assessment":
-        return <AssessmentPrint content={assessmentContentSchema.parse(content)} />;
+        return <AssessmentPrint content={assessmentContentSchema.parse(content)} teacher={teacher} lessonMeta={lessonMeta} />;
       case "rubric":
-        return <RubricPrint content={rubricContentSchema.parse(content)} />;
+        return <RubricPrint content={rubricContentSchema.parse(content)} teacher={teacher} lessonMeta={lessonMeta} />;
       default:
         return <p className="text-center text-sm text-ink-500">نوع غير مدعوم للطباعة</p>;
     }
@@ -147,39 +133,28 @@ export function PrintDocument({
 
 /* ---------- مذكرة الدرس ---------- */
 
-function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
+function LessonPlanPrint({ content, teacher }: { content: LessonPlanContent; teacher?: PrintTeacher }) {
   const m = content.meta;
   const strategyName = content.strategyProfile?.name || content.teachingMethods[0] || "";
   return (
     <article>
-      {/* ترويسة هادئة: عنوان مركزي بحد سفلي + شريط معلومات */}
-      <header className="border-b-2 border-gray-800 pb-2.5 text-center">
-        <p className="text-[11px] font-bold tracking-wide text-gray-500">
-          مذكرة درس — {m.situationType === "integration" ? "وضعية إدماج كلي" : "وضعية تعليمية تعلمية"}
-        </p>
-        <h1 className="mt-0.5 text-xl font-extrabold text-gray-900">{m.title}</h1>
-        <p className="mt-1 text-[11.5px] text-gray-600">
-          {m.subject} • {m.level} • {m.unit ? `المقطع: ${m.unit}` : ""} {m.sequence && m.sequence !== m.title ? `• الوضعية: ${m.sequence}` : ""}
-        </p>
-      </header>
-      <div className="grid grid-cols-4 border-b border-gray-300 text-center">
-        <div className="border-l border-gray-200 py-1.5">
-          <span className="block text-[9.5px] text-gray-500">المدة</span>
-          <span className="text-xs font-bold text-gray-900">{m.durationMin} دقيقة</span>
-        </div>
-        <div className="border-l border-gray-200 py-1.5">
-          <span className="block text-[9.5px] text-gray-500">عدد المتعلمين</span>
-          <span className="text-xs font-bold text-gray-900">{m.learnerCount ?? "—"}</span>
-        </div>
-        <div className="border-l border-gray-200 py-1.5">
-          <span className="block text-[9.5px] text-gray-500">الاستراتيجية</span>
-          <span className="text-xs font-bold text-gray-900">{strategyName || "—"}</span>
-        </div>
-        <div className="py-1.5">
-          <span className="block text-[9.5px] text-gray-500">التقويم</span>
-          <span className="text-xs font-bold text-gray-900">معياري رباعي</span>
-        </div>
-      </div>
+      {/* الترويسة الرسمية: حكومية + شبكة معلومات + شريط عنوان — كالمذكرة الورقية */}
+      <FormalSheetHeader
+        teacher={teacher}
+        lessonMeta={m}
+        docTitle={`مذكرة تربوية — ${m.situationType === "integration" ? "وضعية إدماج" : "وضعية تعليمية تعلمية"}`}
+        rows={[
+          { label: "المادة", value: m.subject },
+          { label: "المستوى", value: m.level },
+          { label: "المدة", value: `${m.durationMin} دقيقة` },
+          { label: "المقطع", value: m.unit },
+          { label: "الوضعية", value: m.sequence || m.title },
+          { label: "التاريخ", value: "….... / ….... / 2026" },
+        ]}
+      />
+      <p className="mt-1.5 mb-1 text-center text-[11.5px] font-bold text-gray-600">
+        الاستراتيجية: {strategyName || "—"} · عدد المتعلمين: {m.learnerCount ?? "—"} · التقويم: معياري رباعي
+      </p>
 
       <Section title="الكفاءة المستهدفة">
         <p className="text-sm leading-relaxed">{content.competency.target || "—"}</p>
@@ -377,19 +352,30 @@ function LessonPlanPrint({ content }: { content: LessonPlanContent }) {
 
       <ExitTicket />
       <ApprovalStamp content={content} />
-      <SignatureLine />
-      <Footer />
+      <FormalSignature teacher={teacher} />
+      <FormalFooter />
     </article>
   );
 }
 
 /* ---------- بطاقة التعلم النشط ---------- */
 
-function ActiveCardPrint({ content }: { content: ActiveCardContent }) {
+function ActiveCardPrint({ content, teacher, lessonMeta }: { content: ActiveCardContent; teacher?: PrintTeacher; lessonMeta?: LessonMetaInfo }) {
   return (
     <article>
-      <h1 className="text-center text-2xl font-black text-brand-800">بطاقة تعلّم نشط</h1>
-      <p className="mt-1 text-center text-sm font-bold text-ink-700">{content.strategy}</p>
+      <FormalSheetHeader
+        teacher={teacher}
+        lessonMeta={lessonMeta}
+        docTitle="بطاقة تعلّم نشط"
+        rows={[
+          { label: "المادة", value: lessonMeta?.subject },
+          { label: "المستوى", value: lessonMeta?.level },
+          { label: "المدة", value: `${content.durationMin} دقيقة` },
+          { label: "الاستراتيجية", value: content.strategy },
+          { label: "التجميع", value: content.grouping },
+          { label: "التاريخ", value: "….... / ….... / 2026" },
+        ]}
+      />
       <Section title="بيانات النشاط">
         <table className="w-full text-sm">
           <tbody>
@@ -421,17 +407,30 @@ function ActiveCardPrint({ content }: { content: ActiveCardContent }) {
         <p className="text-sm leading-relaxed">{content.assessment || "—"}</p>
       </Section>
       <ApprovalStamp content={content} />
-      <Footer />
+      <FormalSignature teacher={teacher} />
+      <FormalFooter />
     </article>
   );
 }
 
 /* ---------- الخريطة الذهنية ---------- */
 
-function MindMapPrint({ content }: { content: MindMapContent }) {
+function MindMapPrint({ content, teacher, lessonMeta }: { content: MindMapContent; teacher?: PrintTeacher; lessonMeta?: LessonMetaInfo }) {
   return (
     <article>
-      <h1 className="text-center text-2xl font-black text-brand-800">{content.title || "خريطة ذهنية"}</h1>
+      <FormalSheetHeader
+        teacher={teacher}
+        lessonMeta={lessonMeta}
+        docTitle={content.title || "خريطة ذهنية للوضعية"}
+        rows={[
+          { label: "المادة", value: lessonMeta?.subject },
+          { label: "المستوى", value: lessonMeta?.level },
+          { label: "المقطع", value: lessonMeta?.unit },
+          { label: "الوضعية", value: lessonMeta?.sequence || lessonMeta?.title },
+          { label: "الفكرة المحورية", value: content.root },
+          { label: "التاريخ", value: "….... / ….... / 2026" },
+        ]}
+      />
       <div className="mt-6 text-center">
         <p className="mx-auto w-fit rounded-full bg-brand-700 px-6 py-2 text-base font-black text-white">{content.root}</p>
       </div>
@@ -450,17 +449,29 @@ function MindMapPrint({ content }: { content: MindMapContent }) {
         للخريطة التفاعلية الكاملة عد إلى الدرس وصدّرها PNG من المحرر.
       </p>
       <ApprovalStamp content={content} />
-      <Footer />
+      <FormalFooter />
     </article>
   );
 }
 
 /* ---------- الأنشطة ---------- */
 
-function ActivitiesPrint({ content }: { content: ActivitiesContent }) {
+function ActivitiesPrint({ content, teacher, lessonMeta }: { content: ActivitiesContent; teacher?: PrintTeacher; lessonMeta?: LessonMetaInfo }) {
   return (
     <article>
-      <h1 className="text-center text-2xl font-black text-brand-800">ورقة الأنشطة الصفية</h1>
+      <FormalSheetHeader
+        teacher={teacher}
+        lessonMeta={lessonMeta}
+        docTitle="ورقة الأنشطة الصفية"
+        rows={[
+          { label: "المادة", value: lessonMeta?.subject },
+          { label: "المستوى", value: lessonMeta?.level },
+          { label: "المقطع", value: lessonMeta?.unit },
+          { label: "الوضعية", value: lessonMeta?.sequence || lessonMeta?.title },
+          { label: "عدد الأنشطة", value: content.items.length },
+          { label: "التاريخ", value: "….... / ….... / 2026" },
+        ]}
+      />
       {content.items.map((activity, i) => (
         <section key={activity.id} className="avoid-break mt-5 rounded-xl border border-sand-300 p-4">
           <p className="text-base font-black text-ink-900">
@@ -477,23 +488,34 @@ function ActivitiesPrint({ content }: { content: ActivitiesContent }) {
         </section>
       ))}
       <ApprovalStamp content={content} />
-      <Footer />
+      <FormalSignature teacher={teacher} />
+      <FormalFooter />
     </article>
   );
 }
 
 /* ---------- التقويم / الاختبار ---------- */
 
-function AssessmentPrint({ content }: { content: AssessmentContent }) {
+function AssessmentPrint({ content, teacher, lessonMeta }: { content: AssessmentContent; teacher?: PrintTeacher; lessonMeta?: LessonMetaInfo }) {
   const isExam = content.kind === "exam";
   return (
     <article>
-      <h1 className="text-center text-2xl font-black text-brand-800">
-        {content.title || assessmentKindLabels[content.kind]}
-      </h1>
-      <p className="mt-1 text-center text-sm font-bold text-ink-700">
-        المدة: {content.durationMin} دقيقة — مجموع النقاط: {content.totalPoints}
-      </p>
+      <FormalSheetHeader
+        teacher={teacher}
+        lessonMeta={lessonMeta}
+        docTitle={isExam ? "اختبار — نهاية المقطع" : "تقويم تكويني"}
+        rows={[
+          { label: "المادة", value: lessonMeta?.subject },
+          { label: "المستوى", value: lessonMeta?.level },
+          { label: "المقطع", value: lessonMeta?.unit },
+          { label: "الوضعية", value: lessonMeta?.sequence || lessonMeta?.title },
+          { label: "المدة", value: `${content.durationMin} دقيقة` },
+          { label: "المجموع", value: `${content.totalPoints} نقطة` },
+        ]}
+      />
+      {content.instructions ? (
+        <p className="mt-2 rounded-md bg-sand-100 p-2.5 text-center text-[12px] font-semibold">{content.instructions}</p>
+      ) : null}
       {content.instructions ? (
         <p className="mt-3 rounded-lg bg-sand-100 p-3 text-sm">{content.instructions}</p>
       ) : null}
@@ -583,19 +605,37 @@ function AssessmentPrint({ content }: { content: AssessmentContent }) {
         </div>
       ) : null}
       <ApprovalStamp content={content} />
-      <Footer />
+      <FormalSignature teacher={teacher} />
+      <FormalFooter />
     </article>
   );
 }
 
 /* ---------- شبكة التقييم ---------- */
 
-function RubricPrint({ content }: { content: RubricContent }) {
+function RubricPrint({ content, teacher, lessonMeta }: { content: RubricContent; teacher?: PrintTeacher; lessonMeta?: LessonMetaInfo }) {
   const levelKeys = ["excellent", "very_good", "good", "needs_improvement"] as const;
   return (
     <article>
-      <h1 className="text-center text-2xl font-black text-brand-800">شبكة التقييم</h1>
-      <table className="mt-5 w-full text-sm">
+      <FormalSheetHeader
+        teacher={teacher}
+        lessonMeta={lessonMeta}
+        docTitle="شبكة تقييم وضعية الإدماج"
+        rows={[
+          { label: "المادة", value: lessonMeta?.subject },
+          { label: "المستوى", value: lessonMeta?.level },
+          { label: "المقطع", value: lessonMeta?.unit },
+          { label: "الوضعية", value: lessonMeta?.sequence || lessonMeta?.title },
+          { label: "الكفاءة", value: content.competency },
+          { label: "التاريخ", value: "….... / ….... / 2026" },
+        ]}
+      />
+      {content.task ? (
+        <p className="mt-2 text-center text-[12px] font-semibold text-gray-700">
+          المهمة المقيَّمة: {content.task}
+        </p>
+      ) : null}
+      <table className="mt-3 w-full text-sm">
         <tbody>
           <tr className="border-b border-sand-200"><th className="w-28 p-2 text-start font-bold">المهمة</th><td className="p-2">{content.task || "—"}</td></tr>
           <tr className="border-b border-sand-200"><th className="p-2 text-start font-bold">المستوى</th><td className="p-2">{content.level || "—"}</td></tr>
@@ -627,7 +667,8 @@ function RubricPrint({ content }: { content: RubricContent }) {
         </table>
       </div>
       <ApprovalStamp content={content} />
-      <Footer />
+      <FormalSignature teacher={teacher} />
+      <FormalFooter />
     </article>
   );
 }
