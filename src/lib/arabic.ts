@@ -44,3 +44,23 @@ export function contentWords(input: string): string[] {
     .map(stripArticles)
     .filter((w) => w.length >= 3 && !AR_STOPWORDS.has(w));
 }
+
+/**
+ * تنظيف ضجيج OCR من نصوص الوضعيات المرجعية:
+ * أرقام صفحات مبعثرة («21 إلى 10»)، سلاسل سندات مشوشة
+ * («النصوص –الصور-الخرائط ص السندات:»)، ومراجع صفحات معلقة («ص 12»).
+ */
+export function cleanOcrNoise(s: string): string {
+  return s
+    .replace(/\s*\d+\s*إلى\s*\d+\s*/g, " ")
+    .replace(
+      /\s*[–\-،,\d\s]*(النصوص|الصور|الخرائط)\s*[–\-،,\s]*((النصوص|الصور|الخرائط)\s*[–\-،,\s]*)*(النصوص|الصور|الخرائط)?\s*ص\s*السندات\s*:/g,
+      " السندات:",
+    )
+    .replace(/ص\s*السندات\s*:/g, "السندات:")
+    .replace(/السندات\s*ص\s*من\s*\d+\s*(إلى\s*\d+)?/g, "السندات")
+    .replace(/\(\s*ص\s*\d+[^)]*\)/g, " ")
+    .replace(/\s*ص\s*\d+\s*([-–]\s*\d+)?\s*/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}

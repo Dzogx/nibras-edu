@@ -7,6 +7,7 @@ import {
   taggedSituationsCount,
 } from "./reference-situations";
 import { bemExamplesForTopic } from "@/data/bem-exams";
+import { cleanOcrNoise } from "@/lib/arabic";
 import { dailyMemoDemo } from "@/lib/ai/demo-engine";
 import { lessonPlanContentSchema } from "@/schemas/lesson";
 
@@ -48,7 +49,7 @@ describe("بنك الوضعيات المرجعية", () => {
     expect(examples.length).toBeLessThanOrEqual(3);
     // كلها من التاريخ 1AM (المرجحة)
     for (const text of examples) {
-      const found = REFERENCE_SITUATIONS.find((s) => s.text === text);
+      const found = REFERENCE_SITUATIONS.find((s) => cleanOcrNoise(s.text) === text);
       expect(found?.subject).toBe("history");
     }
   });
@@ -215,7 +216,7 @@ describe("منع الخلط بين الوضعيات المستقلة", () => {
     });
     expect(examples.length).toBeGreaterThan(0);
     for (const text of examples) {
-      const found = REFERENCE_SITUATIONS.find((s) => s.text === text);
+      const found = REFERENCE_SITUATIONS.find((s) => cleanOcrNoise(s.text) === text);
       expect(found?.topic).toBe("ممالك شمال إفريقيا في العصور القديمة");
     }
   });

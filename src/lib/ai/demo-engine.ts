@@ -646,33 +646,30 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
 
 export function keyTermsDemo(meta: LessonMeta): { term: string; definition: string }[] {
   const t = meta.title;
-  /* مصطلحات حقيقية من برنامج المقطع: الوضعية + وضعيات المقطع الشقيقة */
-  const levelId = levelShortFromName(meta.level);
-  const subjectKey = /جغراف/i.test(meta.subject)
-    ? "sub-geo"
-    : /مدني/i.test(meta.subject)
-      ? "sub-civ"
-      : "sub-hist";
-  const siblings = getSituations(levelId, subjectKey, meta.unit ?? "")
-    .filter((s) => !s.integration && s.title !== meta.title && s.title !== meta.sequence)
-    .slice(0, 3);
-  const terms: { term: string; definition: string }[] = [
+  /* مصطلحات الوضعية نفسها فقط — عنوانها + المصطلحات المنهجية للمقاربة
+     (لا تُدرج عناوين الوضعيات الشقيقة: كل وضعية درس مستقل بمصطلحاته) */
+  return [
     {
       term: t,
-      definition: `المفهوم المحوري في وضعية «${t}» — راجع تعريفه الدقيق في الكتاب المدرسي وأتمِله بأمثلة.`,
+      definition: `المفهوم المحوري في وضعية «${t}» — راجع تعريفه الدقيق في الكتاب المدرسي وأتمِله بأمثلة من سندات الوضعية.`,
     },
-    ...siblings.map((s) => ({
-      term: s.title,
-      definition: `مفهوم مرتبط بنفس المقطع (وضعية من البرنامج الرسمي) — يُستحضر مكتسبات المتعلمين فيه.`,
-    })),
+    {
+      term: "الوضعية-المشكلة",
+      definition: "موقف دال من محيط المتعلم يُثير مشكلة تدفعه للبحث عن الحل باستثمار سنداته ومكتسباته القبلية.",
+    },
+    {
+      term: "السند",
+      definition: "كل وثيقة تخدم التعلم (نص، صورة، خريطة، جدول، مبيان، أثر مادي) ترافق الوضعية وتسند تعليماتها.",
+    },
+    {
+      term: "وضعية الإدماج",
+      definition: "وضعية مركّبة تُوظَّف فيها موارد متعددة لحل مشكلة ذات دلالة، وتُقوَّم بالمعايير الأربعة الرسمية.",
+    },
+    {
+      term: "الكفاءة الختامية للمقطع",
+      definition: "القدرة المستهدفة في نهاية المقطع، تُبنى تدريجيًا عبر وضعياته التعليمية المتكاملة.",
+    },
   ];
-  if (terms.length < 4) {
-    terms.push(
-      { term: "وضعية إدماجية", definition: "وضعية مركّبة تُوظَّف فيها عدة موارد لحل مشكلة ذات دلالة." },
-      { term: "الكفاءة الختامية", definition: "القدرة المستهدفة في نهاية المقطع، تُبنى تدريجيًا عبر وضعياته." },
-    );
-  }
-  return terms.slice(0, 5);
 }
 
 /* ============================================================
@@ -1197,7 +1194,11 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
       difficulty: "hard",
     },
   ];
-  return [directQuestion, ...refQuestions, ...templates].slice(0, count);
+  /* نحذف سؤال التعريف المكرر (القالب الأول) لأن السؤال المباشر عرّف الوضعية
+     ونرتب البقية بحيث تصمد وضعية الإدماج ضمن العدد المطلوب:
+     فهم ← إدماج ← مقارنة */
+  const ordered = [templates[1]!, templates[3]!, templates[2]!].filter(Boolean);
+  return [directQuestion, ...refQuestions, ...ordered].slice(0, count);
 }
 
 function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
@@ -1206,13 +1207,38 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const combined = getCombinedExamStructure(meta.level, meta.subject);
   const levelId = levelShortFromName(meta.level);
   const subjectKey = /جغراف/i.test(meta.subject) ? "sub-geo" : /مدني/i.test(meta.subject) ? "sub-civ" : "sub-hist";
-  const siblings = getSituations(levelId, subjectKey, meta.unit ?? "").filter((s) => !s.integration);
+  const siblings = getSituations(levelId, subjectKey, meta.unit ?? "")
+    .filter((s) => !s.integration && s.title !== t && s.title !== (meta.sequence ?? ""));
   const segLabel = (meta.unit ?? "المقطع")
     .replace(/المقطع\s+\S+:\s*/, "")
     .replace(/\s*\(\d+\s*سا\)\s*/, "")
     .trim() || "المقطع";
   const rubricText = INTEGRATION_RUBRIC.map((r) => `${r.name} (${r.indicators})`).join(" • ");
-  const secondTerm = siblings[0]?.title ?? siblings[1]?.title ?? `مصطلح أساسي من وضعية «${t}»`;
+  /* المصطلح الثاني: وضعية شقيقة من نفس المقطع (لا الوضعية الحالية نفسها) */
+  const secondTerm = siblings[0]?.title ?? `مصطلح أساسي من وضعية «${t}»`;
+
+  /* ═══ المادة الموازية في الاختبار المشترك (تاريخ ↔ جغرافيا):
+     جزء المادة الأخرى يسأل عن وضعيات مقطعها الموازي — لا عن درس المادة الحالية ═══ */
+  const isGeoLesson = /جغراف/i.test(meta.subject);
+  const otherKey = isGeoLesson ? "sub-hist" : "sub-geo";
+  const mySegments = Object.keys(SITUATIONS[levelId]?.[subjectKey] ?? {});
+  const otherSegments = Object.keys(SITUATIONS[levelId]?.[otherKey] ?? {});
+  const segIndex = mySegments.findIndex(
+    (name) => (meta.unit ?? "").includes(name) || name.includes(segLabel),
+  );
+  const otherSegName = otherSegments[segIndex >= 0 ? segIndex : 0] ?? "";
+  const otherSituations = otherSegName
+    ? (SITUATIONS[levelId]?.[otherKey]?.[otherSegName] ?? []).filter((s) => !s.integration)
+    : [];
+  const otherSeg = otherSegName || "مقطع المادة الموازية";
+  const otherT = otherSituations[0]?.title ?? "الوضعية المدروسة في المقطع";
+  const otherSecond = otherSituations[1]?.title ?? otherT;
+  /* معطيات جزء التاريخ وجزء الجغرافيا حسب مادة الدرس الحالي */
+  const histT = isGeoLesson ? otherT : t;
+  const histSecond = isGeoLesson ? otherSecond : secondTerm;
+  const histSeg = isGeoLesson ? otherSeg : segLabel;
+  const geoT = isGeoLesson ? t : otherT;
+  const geoSeg = isGeoLesson ? segLabel : otherSeg;
 
   const q = (over: { type: Question["type"] } & Partial<Question>): Question =>
     ({
@@ -1322,7 +1348,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "short",
       subject: "التاريخ",
-      text: `الوضعية الأولى: عرّف المصطلحين الآتيين: «${t}»، «${secondTerm}».`,
+      text: `الوضعية الأولى: عرّف المصطلحين الآتيين: «${histT}»، «${histSecond}».`,
       answer: "التعريفان الدقيقان كما وردا في الكتاب المدرسي.",
       points: 2,
       bloom: "remember",
@@ -1331,7 +1357,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "true_false",
       subject: "التاريخ",
-      text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «شكّلت وضعية «${t}» موردًا أساسيًا لبلوغ الكفاءة الختامية لمقطع «${segLabel}».»`,
+      text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «شكّلت وضعية «${histT}» موردًا أساسيًا لبلوغ الكفاءة الختامية لمقطع «${histSeg}».»`,
       answer: "صح — مع الاستدلال بمورد واحد على الأقل من موارد الوضعية.",
       points: isBem ? 2 : 3,
       bloom: "understand",
@@ -1340,8 +1366,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "analytical",
       subject: "التاريخ",
-      text: `الوضعية الثالثة: اعتمادًا على الوثيقة، أجب: استخرج معلومتين صريحتين، ثم بيّن العلاقة بينهما وبين موضوع «${t}».`,
-      document: `السند: وثيقة تاريخية لها صلة بوضعية «${t}» (نص/خريطة/مبيان من الكتاب المدرسي — أرفقها عند الطباعة مع الإشارة إلى المصدر والتاريخ).`,
+      text: `الوضعية الثالثة: اعتمادًا على الوثيقة، أجب: استخرج معلومتين صريحتين، ثم بيّن العلاقة بينهما وبين موضوع «${histT}».`,
+      document: `السند: وثيقة تاريخية لها صلة بوضعية «${histT}» (نص/خريطة/مبيان من الكتاب المدرسي — أرفقها عند الطباعة مع الإشارة إلى المصدر والتاريخ).`,
       answer: "استخراج المعطيات الصريحة + الربط بموضوع الوضعية (قراءة، تحليل، تفسير).",
       points: isBem ? 2 : 3,
       bloom: "analyze",
@@ -1353,8 +1379,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       q({
         type: "short",
         subject: "التاريخ",
-        text: `الوضعية الرابعة: صنّف الإجراءات/الأحداث الآتية في الجدول حسب الميدان (السياسي، الاقتصادي، الاجتماعي، الثقافي): «………»، «………»، «………» (من مقطع «${segLabel}»).`,
-        answer: `تصنيف سليم وفق ميادين مقطع «${segLabel}» كما في الكتاب المدرسي.`,
+        text: `الوضعية الرابعة: صنّف الإجراءات/الأحداث الآتية في الجدول حسب الميدان (السياسي، الاقتصادي، الاجتماعي، الثقافي): «………»، «………»، «………» (من مقطع «${histSeg}»).`,
+        answer: `تصنيف سليم وفق ميادين مقطع «${histSeg}» كما في الكتاب المدرسي.`,
         points: 3,
         bloom: "understand",
         difficulty: "medium",
@@ -1367,8 +1393,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     type: "integration",
     subject: "التاريخ",
     part: 2,
-    text: `الوضعية الإدماجية: خلال مناقشة مع زملائك حول «${t}» ظهر اختلاف في المواقف، فاحتكما إليك. اعتمادًا على السندات وعلى مكتسباتك القبلية، حرّر موضوعًا من ثمانية أسطر تُبيّن فيه رأيك معللًا بما درسته في مقطع «${segLabel}».`,
-    document: `السند 1: مقتطف ذو صلة بـ«${t}» (نص تاريخي من الكتاب المدرسي مع إشارة مصدرية). السند 2: خريطة أو مبيان مرتبط بالمقطع (أرفقهما عند الطباعة).`,
+    text: `الوضعية الإدماجية: خلال مناقشة مع زملائك حول «${histT}» ظهر اختلاف في المواقف، فاحتكما إليك. اعتمادًا على السندات وعلى مكتسباتك القبلية، حرّر موضوعًا من ثمانية أسطر تُبيّن فيه رأيك معللًا بما درسته في مقطع «${histSeg}».`,
+    document: `السند 1: مقتطف ذو صلة بـ«${histT}» (نص تاريخي من الكتاب المدرسي مع إشارة مصدرية). السند 2: خريطة أو مبيان مرتبط بالمقطع (أرفقهما عند الطباعة).`,
     answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
     points: histBp.part2Points,
     bloom: "synthesize",
@@ -1380,7 +1406,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "short",
       subject: "الجغرافيا",
-      text: `الوضعية الأولى: اشرح بمفرداتك الظاهرة المدروسة في «${t}» موضحًا العامل الأساسي المفسِّر لها.`,
+      text: `الوضعية الأولى: اشرح بمفرداتك الظاهرة المدروسة في «${geoT}» موضحًا العامل الأساسي المفسِّر لها.`,
       answer: "شرح سليم يوظف مفردات جغرافية دقيقة والعامل المفسّر من الكتاب المدرسي.",
       points: geoBp.part1Points / 2,
       bloom: "understand",
@@ -1389,7 +1415,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "analytical",
       subject: "الجغرافيا",
-      text: `الوضعية الثانية: اعتمادًا على المعطيات (الجدول/المبيان/الخريطة)، استخرج الخصائص الأساسية ثم استنتج العلاقة بينها وبين موضوع «${t}».`,
+      text: `الوضعية الثانية: اعتمادًا على المعطيات (الجدول/المبيان/الخريطة)، استخرج الخصائص الأساسية ثم استنتج العلاقة بينها وبين موضوع «${geoT}».`,
       document: "السند: جدول إحصائي أو مبيان أو خريطة ذات صلة بالوضعية (من الكتاب المدرسي — أرفقها عند الطباعة مع العنوان والمفتاح).",
       answer: "قراءة السند (العنوان، الوحدة، الاتجاه العام) + استخراج الخصائص + الاستنتاج.",
       points: geoBp.part1Points / 2,
@@ -1401,7 +1427,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     type: "integration",
     subject: "الجغرافيا",
     part: 2,
-    text: `الوضعية الإدماجية: استغرب أحد أفراد أسرتك ظاهرة لها صلة بـ«${t}» أثناء مشاهدة تقرير، فطلب منك توضيحًا. اعتمادًا على السندات وعلى مكتسباتك، حرّر فقرة من ستة أسطر تشرح فيها الظاهرة والعلاقة بمقطع «${segLabel}».`,
+    text: `الوضعية الإدماجية: استغرب أحد أفراد أسرتك ظاهرة لها صلة بـ«${geoT}» أثناء مشاهدة تقرير، فطلب منك توضيحًا. اعتمادًا على السندات وعلى مكتسباتك، حرّر فقرة من ستة أسطر تشرح فيها الظاهرة والعلاقة بمقطع «${geoSeg}».`,
     document: `السند 1: جدول إحصائي أو معطيات خريطة من الواقع الجزائري ذات صلة بالمقطع. السند 2: نص قصير من الكتاب المدرسي (أرفقهما عند الطباعة).`,
     answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
     points: geoBp.part2Points,

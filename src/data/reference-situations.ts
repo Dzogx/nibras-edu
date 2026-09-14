@@ -13,7 +13,7 @@
  * ═════════════════════════════════════════════════════════
  */
 
-import { contentWords, normalizeAr } from "@/lib/arabic";
+import { contentWords, normalizeAr, cleanOcrNoise } from "@/lib/arabic";
 
 export type ReferenceKind = "launch" | "partial";
 
@@ -1355,7 +1355,8 @@ export function referenceSituationsForTopic(input: {
         Number(isCleanSituationText(b.s.text)) - Number(isCleanSituationText(a.s.text)),
     );
   return scored.slice(0, count).map((x) => ({
-    text: x.s.text,
+    /* نص نظيف من ضجيج OCR قبل أي عرض أو توليد */
+    text: cleanOcrNoise(x.s.text),
     kind: x.s.kind,
     topic: x.s.topic,
   }));
@@ -1388,7 +1389,8 @@ export function referenceSituationExamples(input: {
   const picked: string[] = [];
   for (const s of pool) {
     if (picked.length >= count) break;
-    if (!picked.includes(s.text)) picked.push(s.text);
+    const text = cleanOcrNoise(s.text);
+    if (!picked.includes(text)) picked.push(text);
   }
   return picked;
 }

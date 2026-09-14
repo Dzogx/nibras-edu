@@ -81,11 +81,14 @@ describe("تماسك الحزمة الكاملة للوضعية الواحدة",
       plan.phases.map((p) => `${p.title} ${p.activity}`),
       "مراحل الحصة",
     );
-    /* المصطلحات الأساسية من الوضعية نفسها */
+    /* المصطلحات الأساسية من الوضعية نفسها — لا عناوين الوضعيات الشقيقة */
     assertFreeOfSiblingContent(
       plan.keyTerms.map((k) => `${k.term} ${k.definition}`),
       "المصطلحات",
     );
+    const termsText = plan.keyTerms.map((k) => k.term).join(" ، ");
+    expect(termsText, "المصطلحات تضم عنوان الوضعية الشقيقة").not.toContain("كرونولوجيا عصور ما قبل التاريخ");
+    expect(termsText).not.toContain("الآثار عنوان الفترة التي عاشها الإنسان القديم");
 
     /* 2) الأنشطة */
     const activities = activitiesDemo({
@@ -110,7 +113,8 @@ describe("تماسك الحزمة الكاملة للوضعية الواحدة",
     assertFreeOfSiblingContent([mapText], "الخريطة الذهنية");
     expect(mapText).toContain("دراسة الآثار");
 
-    /* 5) التقويم التكويني — أسئلة عن الوضعية نفسها بلا وضعيات BEM (مستوى 4AM) */
+    /* 5) التقويم التكويني — أسئلة عن الوضعية نفسها بلا وضعيات BEM (مستوى 4AM)
+       وبلا تكرار سؤال التعريف */
     const formative = assessmentDemo({
       meta,
       objectives,
@@ -129,8 +133,11 @@ describe("تماسك الحزمة الكاملة للوضعية الواحدة",
     );
     assertFreeOfSiblingContent(questionsText, "التقويم التكويني");
     expect(questionsText.join(" ")).not.toContain("BEM");
+    const defineCount = formative.questions.filter((q) => /عرّف/.test(q.text)).length;
+    expect(defineCount, "سؤال تعريف واحد لا أكثر").toBeLessThanOrEqual(1);
 
-    /* 6) الاختبار التحصيلي (نهاية المقطع) — يذكر وضعية الدرس الحالي */
+    /* 6) الاختبار التحصيلي (نهاية المقطع) — يذكر وضعية الدرس الحالي
+       والمصطلح الثاني مختلف عنه، وجزء الجغرافيا عن وضعيات الجغرافيا الموازية */
     const exam = assessmentDemo({
       meta,
       objectives,
@@ -146,6 +153,19 @@ describe("تماسك الحزمة الكاملة للوضعية الواحدة",
     });
     const examText = exam.questions.map((q) => q.text).join(" ");
     expect(examText).toContain("دراسة الآثار");
+    expect(
+      examText,
+      "لا يُعرَّف المصطلح نفسه مرتين",
+    ).not.toMatch(/عرّف المصطلحين[^«]*«دراسة الآثار»\s*،\s*«دراسة الآثار»/);
+    const geoQuestions = exam.questions.filter((q) => q.subject === "الجغرافيا");
+    expect(geoQuestions.length, "جزء الجغرافيا موجود").toBeGreaterThan(0);
+    for (const gq of geoQuestions) {
+      expect(
+        gq.text,
+        "جزء الجغرافيا يسأل عن وضعيات الجغرافيا لا عن درس التاريخ",
+      ).not.toContain("دراسة الآثار");
+    }
+    expect(geoQuestions.map((q) => q.text).join(" ")).toContain("الأرض في الفضاء");
 
     /* 7) شبكة التقييم — مهمتها وضعية الدرس نفسه */
     const rubric = rubricDemo({
