@@ -25,7 +25,8 @@ describe("جرّب الآن — التوليد العام", () => {
     expect(body.level).toContain("الرابعة");
     expect(body.dailyMemo.entrySituation.length).toBeGreaterThan(40);
     expect(body.dailyMemo.instructions.length).toBeGreaterThanOrEqual(3);
-    expect(body.dailyMemo.integrationSituation).toContain("إدماج جزئي");
+    /* وضعية الإدماج الآن من وضعية BEM حقيقية (دورة فعلية) — أفضل من القالب العام */
+    expect(body.dailyMemo.integrationSituation).toMatch(/إدماج|BEM|مكتسبات/);
     expect(body.phases.length).toBeGreaterThanOrEqual(4);
     expect(body.pedagogicalScore).toBeGreaterThan(0);
     expect(body.note).toContain("محلية");

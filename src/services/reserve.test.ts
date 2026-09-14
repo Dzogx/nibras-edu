@@ -186,7 +186,7 @@ describe("الاحتياطي — التوليد الدفعي المحلي", () =
       const memo = parsed.dailyMemo!;
       expect(memo.entrySituation.length).toBeGreaterThan(30);
       expect(memo.instructions.length).toBeGreaterThan(0);
-      expect(memo.integrationSituation).toContain("إدماج جزئي");
+      expect(memo.integrationSituation).toMatch(/إدماج|BEM|مكتسبات/);
     }
 
     /* بطاقات النشط */

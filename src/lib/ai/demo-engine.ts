@@ -24,6 +24,7 @@ import {
   buildStrategyProfileContent,
 } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
+import { bemExamplesFor } from "@/data/bem-exams";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { getRegion } from "@/data/regions";
 import { SITUATIONS, getSituations } from "@/data/situations";
@@ -350,6 +351,67 @@ function bankResourcesDemo(meta: LessonMeta): LessonPlanContent["bankResources"]
   }));
 }
 
+
+/* ═══ استخراج التعليمات من الوضعية المرجعية الحقيقية ═══
+   الوضعيات المرجعية تحتوي على تعليمات مرقمة داخل النص
+   (مثال: "1- عرّف... 2- عدد... 3- اذكر...") — نستخرجها مباشرة */
+function extractInstructions(
+  entry: string,
+  partial: string | undefined,
+  title: string,
+): DailyMemoContent["instructions"] {
+  /* جرّب استخراج التعليمات المرقمة (1- xxx 2- xxx أو 1) xxx 2) xxx) */
+  const numbered = entry.match(/\d+[\s)\-–—]*[^\d]{8,120}(?=[.؛]?\s*\d+[\s)\-–—]|$)/g);
+  if (numbered && numbered.length >= 2) {
+    return numbered.slice(0, 4).map((raw, i) => {
+      const clean = raw.replace(/^\d+[\s)\-–—]*/, "").trim().replace(/[.؛]\s*$/, "");
+      return {
+        text: clean.length > 5 ? clean : `استنادًا إلى السندات: ${clean}`,
+        sources: "سندات الكتاب المدرسي + الوثائق المرافقة للوضعية",
+        knowledge: `المعطيات المتعلقة بـ«${title}».`,
+        concepts: [title],
+        indicators: `يحقق التعليمة ${i + 1} بدقة`,
+      };
+    });
+  }
+  /* لا تعليمات مرقمة — الوضعية الجزئية ثم البنية المعيارية */
+  const result: DailyMemoContent["instructions"] = [];
+  if (partial && partial.length > 30) {
+    result.push({
+      text: partial.slice(0, 200),
+      sources: "سندات الوضعية-المشكلة الجزئية",
+      knowledge: `المعطيات الأساسية حول ${title}.`,
+      concepts: [title],
+      indicators: "يستخرج المعطيات من السند",
+    });
+  }
+  const templates = [
+    {
+      text: `استنادًا إلى سندات الكتاب المدرسي الخاصة بـ«${title}»، استخرج المعلومات الأساسية.`,
+      sources: "سندات الكتاب المدرسي للوضعية",
+      knowledge: `المعطيات الأساسية حول ${title}.`,
+      concepts: [title],
+      indicators: "يستخرج المعطيات من السند",
+    },
+    {
+      text: "حلّل المعطيات المستخرجة ونظّمها في جدول أو خطاطة.",
+      sources: "الوثائق والخرائط المرافقة للوضعية",
+      knowledge: "التنظيم والمقارنة والربط بين المعطيات.",
+      concepts: ["التحليل", "التركيب"],
+      indicators: "ينظّم المعطيات ويربط بينها",
+    },
+    {
+      text: "استنتج الخلاصة العامة وقدمها كتابيًا.",
+      sources: "مجموع السندات المدروسة",
+      knowledge: "الاستخلاص والصياغة السليمة.",
+      concepts: ["الاستنتاج"],
+      indicators: "يصوغ استنتاجًا سليمًا",
+    },
+  ];
+  while (result.length < 3) result.push(templates[result.length]!);
+  return result.slice(0, 4);
+}
+
 /** مذكرة يومية رسمية للوضع التجريبي — بوضعيات حقيقية من مذكرات الأساتذة */
 export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoContent {
   const [example, partial] = referenceSituationExamples({
@@ -361,38 +423,27 @@ export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoCont
   return {
     competencyComponent: `يتمرس على أدوات مادة ${meta.subject} من خلال وضعية «${t}» وفق استراتيجية ${strategy}.`,
     product: "أثر كتابي: إجابة منظمة عن التعليمات في الدفتر (تعريفات، تصنيف في جدول، استنتاج).",
+    /* الأولوية: الوضعية الحقيقية من مذكرات الأساتذة ← ثم المحيط ← ثم البنية العامة */
     entrySituation:
-      meta.region
-        ? `بمناسبة دراسة «${t}»، لاحظتم في محيطكم بولاية ${meta.region}${meta.regionNotes ? ` (${meta.regionNotes.slice(0, 110)})` : ` (${getRegion(meta.region)?.context.slice(0, 90) ?? ""}…)`} ظاهرةً لها صلة بالموضوع، فطلب منكم الأستاذ دراستها من واقع محيطكم للتوصل إلى تفسير علمي مقنع.`
-        : meta.regionNotes
-          ? `في محيط مؤسستكم (${meta.regionNotes.slice(0, 120)}…) ظهرت مناقشات حول «${t}» أثارت فضولكم، فطلب منكم الأستاذ دراسة الموضوع من واقع محيطكم للتوصل إلى تفسير علمي.`
-          : (example ||
-            `في نقاش حول «${t}» مع زملائك ظهر اختلاف في الآراء حول أهم جوانبه، فطلب منكم الأستاذ دراسة الموضوع من خلال سندات الكتاب لإيجاد تفسير مقنع.`),
+      (example && example.length > 40)
+        ? example
+        : meta.region
+          ? `بمناسبة دراسة «${t}»، لاحظتم في محيطكم بولاية ${meta.region}${meta.regionNotes ? ` (${meta.regionNotes.slice(0, 110)})` : ` (${getRegion(meta.region)?.context.slice(0, 90) ?? ""}…)`} ظاهرةً لها صلة بالموضوع، فطلب منكم الأستاذ دراستها من واقع محيطكم للتوصل إلى تفسير علمي مقنع.`
+          : meta.regionNotes
+            ? `في محيط مؤسستكم (${meta.regionNotes.slice(0, 120)}…) ظهرت مناقشات حول «${t}» أثارت فضولكم، فطلب منكم الأستاذ دراسة الموضوع من واقع محيطكم للتوصل إلى تفسير علمي.`
+            : `في نقاش حول «${t}» مع زملائك ظهر اختلاف في الآراء حول أهم جوانبه، فطلب منكم الأستاذ دراسة الموضوع من خلال سندات الكتاب لإيجاد تفسير مقنع.`,
     partialSituations: partial ? [partial] : [],
-    instructions: [
-      {
-        text: `استنادًا إلى سندات الكتاب المدرسي الخاصة بـ«${t}»، استخرج المعلومات الأساسية.`,
-        sources: "سندات الكتاب المدرسي للوضعية (راجع صفحاتها في الكتاب)",
-        knowledge: `المعطيات الأساسية حول ${t}.`,
-        concepts: [t],
-        indicators: "يستخرج المعطيات من السند",
-      },
-      {
-        text: "حلّل المعطيات المستخرجة ونظّمها في جدول أو خطاطة.",
-        sources: "الوثائق والخرائط المرافقة للوضعية",
-        knowledge: "التنظيم والمقارنة والربط بين المعطيات.",
-        concepts: ["التحليل", "التركيب"],
-        indicators: "ينظّم المعطيات ويربط بينها",
-      },
-      {
-        text: "استنتج الخلاصة العامة وقدمها كتابيًا.",
-        sources: "مجموع السندات المدروسة",
-        knowledge: "الاستخلاص والصياغة السليمة.",
-        concepts: ["الاستنتاج"],
-        indicators: "يصوغ استنتاجًا سليمًا",
-      },
-    ],
-    integrationSituation: `وضعية إدماج جزئي: وظّف ما تعلمته في «${t}» لحل وضعية بسيطة من محيطك الجزائري.`,
+    /* التعليمات من الوضعية الحقيقية إن وُجدت — بنك المذكرات المرجعية */
+    instructions: extractInstructions(example ?? "", partial, t),
+    /* وضعية الإدماج: من وضعية BEM حقيقية إن أمكن */
+    integrationSituation: (() => {
+      const bems = bemExamplesFor(meta.subject, 1);
+      if (bems.length > 0) {
+        const b = bems[0]!;
+        return `وضعية إدماج (من دورة BEM ${b.year}): ${b.context.slice(0, 120)}… — ${b.instruction.slice(0, 100)}`;
+      }
+      return `وضعية إدماج جزئي: وظّف ما تعلمته في «${t}» لحل وضعية بسيطة من محيطك الجزائري.`;
+    })(),
   };
 }
 
@@ -1027,12 +1078,43 @@ export function assessmentDemo(input: {
 
 function formativeQuestions(meta: LessonMeta, count: number, per: number): Question[] {
   const t = meta.title;
+  /* ═══ الأسئلة من وضعيات BEM الحقيقية أولاً — ثم بنية معيارية ═══ */
+  const bems = bemExamplesFor(meta.subject, Math.max(2, count - 1));
+  if (bems.length > 0) {
+    const bemQuestions: Question[] = bems.map((b, i) => ({
+      id: rid(),
+      type: i === bems.length - 1 ? ("integration" as const) : ("short" as const),
+      options: [], pairs: [], orderItems: [], correctOrder: [],
+      text:
+        i === bems.length - 1
+          ? `اعتمادًا على السندات ومكتسباتك، ${b.instruction}`
+          : `استنادًا إلى مكتسباتك حول «${t}»: ${b.context.slice(0, 120)}… — ${b.instruction.slice(0, 100)}`,
+      document: b.sources.slice(0, 200),
+      answer: `عناصر الإجابة من وضعية BEM دورة ${b.year} (${b.subject}).`,
+      points: per,
+      bloom: i === bems.length - 1 ? ("synthesize" as const) : ("analyze" as const),
+      difficulty: i === bems.length - 1 ? ("hard" as const) : ("medium" as const),
+    }));
+    /* أضف سؤالًا مباشرًا أولًا (تدرج الصعوبة) */
+    const direct: Question = {
+      id: rid(),
+      type: "short",
+      options: [], pairs: [], orderItems: [], correctOrder: [],
+      text: `عرّف «${t}» بأسلوبك الخاص مع ذكر أهميته في ${meta.subject}.`,
+      answer: "تعريف دقيق + إبراز الأهمية.",
+      points: per,
+      bloom: "remember",
+      difficulty: "easy",
+    };
+    return [direct, ...bemQuestions].slice(0, count);
+  }
+  /* لا وضعيات BEM متاحة — البنية المعيارية المتدرجة */
   const templates: Question[] = [
     {
       id: rid(),
       type: "short",
       options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `سؤال مباشر: عرّف «${t}» بأسلوبك الخاص.`,
+      text: `عرّف «${t}» بأسلوبك الخاص.`,
       answer: "تعريف المتعلم الخاص المعبر عن الفهم.",
       points: per,
       bloom: "remember",
@@ -1042,7 +1124,7 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
       id: rid(),
       type: "short",
       options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `سؤال فهم: اشرح بأمثلة من محيطك كيف يظهر «${t}» في الحياة اليومية.`,
+      text: `اشرح بأمثلة من محيطك كيف يظهر «${t}» في الحياة اليومية.`,
       answer: "مثال صحيح مرتبط بالمفهوم مع شرح.",
       points: per,
       bloom: "understand",
@@ -1050,19 +1132,9 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
     },
     {
       id: rid(),
-      type: "short",
-      options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `سؤال تطبيقي: وظّف ما تعلمته في «${t}» لحلّ الوضعية التالية: ${meta.unit ? `وضعية من مقطع «${meta.unit}»` : "وضعية من محيطك"} تتطلب هذا المفهوم.`,
-      answer: "تطبيق سليم للمفهوم على الوضعية.",
-      points: per,
-      bloom: "apply",
-      difficulty: "medium",
-    },
-    {
-      id: rid(),
       type: "analytical",
       options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `سؤال تحليلي: قارن بين وضعيتين تختلف فيهما نتائج توظيف «${t}»، واستنتج العامل المفسِّر.`,
+      text: `قارن بين وضعيتين تختلف فيهما نتائج «${t}»، واستنتج العامل المفسِّر.`,
       answer: "مقارنة منظمة + استنتاج مبرر.",
       points: per,
       bloom: "analyze",
@@ -1070,13 +1142,13 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
     },
     {
       id: rid(),
-      type: "short",
+      type: "integration",
       options: [], pairs: [], orderItems: [], correctOrder: [],
-      text: `سؤال استنتاج: ما القاعدة العامة التي تستخلصها بعد دراسة «${t}»؟`,
-      answer: "صياغة قاعدة عامة سليمة.",
+      text: `وضعية إدماجية: وظّف موارد «${t}» وموارد أخرى من المقطع لحل وضعية مركبة من محيطك.`,
+      answer: "معايير التقويم: الملاءمة، الاستعمال السليم، الانسجام، الإتقان.",
       points: per,
       bloom: "synthesize",
-      difficulty: "medium",
+      difficulty: "hard",
     },
   ];
   return templates.slice(0, count);
