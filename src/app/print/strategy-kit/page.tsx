@@ -10,6 +10,16 @@ const amiri = Amiri({ subsets: ["arabic", "latin"], weight: ["400", "700"], disp
 
 export const metadata: Metadata = { title: "عدة الاستراتيجية" };
 
+/* ═══ الهوية الإبداعية: لكل عائلة جوها اللوني ═══ */
+const FAMILY_THEME: Record<string, { bg: string; border: string; chip: string; accent: string }> = {
+  "لعبية": { bg: "#fff4f1", border: "#e8613c", chip: "#e8613c", accent: "#ffd166" },
+  "تعاونية": { bg: "#f0faf4", border: "#2d6a4f", chip: "#2d6a4f", accent: "#95d5b2" },
+  "حوارية": { bg: "#f0f6ff", border: "#3a6ea5", chip: "#3a6ea5", accent: "#a9d2ff" },
+  "استقصائية": { bg: "#fff9ec", border: "#c9a227", chip: "#8a6915", accent: "#ffe08a" },
+  "تعبيرية": { bg: "#faf3ff", border: "#7c3aed", chip: "#7c3aed", accent: "#d8b4fe" },
+  "تدعيمية": { bg: "#faf8f1", border: "#b08d2e", chip: "#8a6915", accent: "#e9d28a" },
+};
+
 /** عدة توظيف الاستراتيجية — مواد مطبوعة: ملصق سبورة + بطاقات تُقص + ورقة عمل */
 export default async function StrategyKitPage({
   searchParams,
@@ -38,7 +48,7 @@ export default async function StrategyKitPage({
         {/* ═══ 1) بطاقة السبورة — كبيرة وواضحة للتعليق ═══ */}
         <div className="print-sheet rounded-2xl border border-sand-200 bg-white p-8 shadow-soft" style={{ fontFamily: "var(--font-amiri), serif" }}>
           <GovHeader teacher={{ name: [user.firstName, user.lastName].filter(Boolean).join(" ") || undefined, wilaya: user.wilaya, school: user.school }} />
-          <div className="mt-3 rounded-xl bg-[#046a38] px-4 py-3 text-center text-white" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>
+          <div className="mt-3 rounded-xl px-4 py-3 text-center text-white" style={{ fontFamily: "var(--font-cairo), sans-serif", background: FAMILY_THEME[kit.family]?.chip ?? "#046a38" }}>
             <p className="text-[15px] font-black">📌 بطاقة السبورة — {kit.strategyName}</p>
           </div>
           <h1 className="mt-4 text-center text-[22px] font-black leading-relaxed text-[#133e37]">{kit.lesson.title}</h1>
@@ -57,10 +67,10 @@ export default async function StrategyKitPage({
           <p className="text-center text-[13px] font-black text-ink-500">✂️ بطاقات المتعلمين — تُقص على الخط المتقطع وتوزع</p>
           <div className="mt-3 grid grid-cols-2 gap-3">
             {kit.studentCards.map((c, i) => (
-              <div key={i} className="rounded-xl border-2 border-dashed border-[#b08d2e] bg-[#fffdf7] p-3.5">
-                <p className="text-center text-[13px] font-black text-[#046a38]" style={{ fontFamily: "var(--font-cairo), sans-serif" }}>{c.header}</p>
+              <div key={i} className="rounded-xl border-2 border-dashed p-3.5" style={{ borderColor: FAMILY_THEME[kit.family]?.border ?? "#b08d2e", background: FAMILY_THEME[kit.family]?.bg ?? "#fffdf7" }}>
+                <p className="text-center text-[13px] font-black" style={{ fontFamily: "var(--font-cairo), sans-serif", color: FAMILY_THEME[kit.family]?.chip ?? "#046a38" }}>{c.header}</p>
                 <p className="mt-1.5 whitespace-pre-line text-center text-[12.5px] leading-7 text-ink-800">{c.body}</p>
-                <p className="mt-2 border-t border-dotted border-[#c9a227] pt-1.5 text-center text-[10.5px] font-bold text-[#8a6915]">{c.footer}</p>
+                <p className="mt-2 border-t border-dotted pt-1.5 text-center text-[10.5px] font-bold" style={{ borderColor: FAMILY_THEME[kit.family]?.accent ?? "#c9a227", color: FAMILY_THEME[kit.family]?.chip ?? "#8a6915" }}>{c.footer}</p>
               </div>
             ))}
           </div>

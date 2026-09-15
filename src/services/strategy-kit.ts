@@ -9,6 +9,7 @@ import { STRATEGIES_BANK, type StrategyEntry } from "@/data/strategies-bank";
 export interface StrategyKit {
   strategyId: string;
   strategyName: string;
+  family: string;
   lesson: { title: string; subject: string; level: string };
   board: { title: string; mission: string; steps: string[]; criteria: string };
   studentCards: { header: string; body: string; footer: string }[];
@@ -69,6 +70,7 @@ export function buildStrategyKit(input: {
   return {
     strategyId: s.id,
     strategyName: s.name,
+    family: s.family,
     lesson: input.lesson,
     board: {
       title: `${s.name} — ${L}`,
