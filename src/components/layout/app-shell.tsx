@@ -81,6 +81,7 @@ const navSections: {
       { href: "/community", label: "مكتبة المشاركة", icon: NibrasLibrary },
       { href: "/bank", label: "بنك السندات", icon: NibrasLibrary },
       { href: "/strategies", label: "استراتيجيات النشط", icon: NibrasCreate },
+      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },
       { href: "/bem", label: "مختبر BEM", icon: NibrasInspection },
       { href: "/curriculum", label: "المناهج", icon: NibrasInspection },
     ],

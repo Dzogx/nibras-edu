@@ -1,0 +1,133 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { ArrowLeft, Clock, FlaskConical, Users } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { STRATEGIES_BANK, filterStrategies, type StrategyFamily } from "@/data/strategies-bank";
+import { cn } from "@/lib/utils";
+
+/* ============================================================
+ * مختبر الاستراتيجيات (م1) — بنك موثق للتعلم النشط في الاجتماعيات
+ * المرحلة 2 (قادمة): عدة التوظيف — استراتيجية × وضعية بالتوليد
+ * ============================================================ */
+
+const KINDS = [
+  { id: "", name: "كل الأنواع" },
+  { id: "cognitive", name: "معرفية" },
+  { id: "methodological", name: "منهجية" },
+  { id: "affective", name: "قيمية" },
+  { id: "integration", name: "إدماجية" },
+];
+
+const FAMILY_COLORS: Record<StrategyFamily, string> = {
+  "تعاونية": "bg-emerald-100 text-emerald-800 border-emerald-200",
+  "حوارية": "bg-sky-100 text-sky-800 border-sky-200",
+  "استقصائية": "bg-amber-100 text-amber-800 border-amber-200",
+  "تعبيرية": "bg-purple-100 text-purple-800 border-purple-200",
+  "لعبية": "bg-rose-100 text-rose-800 border-rose-200",
+  "تدعيمية": "bg-sand-100 text-ink-700 border-sand-200",
+};
+
+export default function StrategiesLabPage() {
+  const [kind, setKind] = React.useState("");
+  const [minutes, setMinutes] = React.useState<number>(55);
+  const [classSize, setClassSize] = React.useState<number>(40);
+  const [open, setOpen] = React.useState<string | null>(null);
+
+  const filtered = React.useMemo(
+    () => filterStrategies({ kind, availableMinutes: minutes, maxClassSize: classSize }),
+    [kind, minutes, classSize],
+  );
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-4 px-4 py-6">
+      <div className="flex items-center gap-3">
+        <Link href="/dashboard" aria-label="عودة" className="flex size-10 items-center justify-center rounded-xl border border-sand-300 bg-white text-ink-600 hover:bg-sand-50">
+          <ArrowLeft className="size-4" />
+        </Link>
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+            <FlaskConical className="size-6 text-brand-700" aria-hidden />
+            مختبر الاستراتيجيات
+          </h1>
+          <p className="text-xs text-ink-500">
+            {STRATEGIES_BANK.length} استراتيجية تعلم نشط موثقة للاجتماعيات — كيف تنزلها في قسمك غدًا
+          </p>
+        </div>
+      </div>
+
+      {/* الفلاتر */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-3 p-4">
+          <div className="flex flex-wrap gap-1.5">
+            {KINDS.map((k) => (
+              <button
+                key={k.id}
+                type="button"
+                onClick={() => setKind(k.id)}
+                className={cn(
+                  "rounded-xl border px-3 py-1.5 text-xs font-bold transition-colors",
+                  kind === k.id ? "border-brand-700 bg-brand-700 text-white" : "border-sand-300 bg-white text-ink-700 hover:bg-sand-100",
+                )}
+              >
+                {k.name}
+              </button>
+            ))}
+          </div>
+          <label className="flex items-center gap-1.5 text-xs font-bold text-ink-600">
+            <Clock className="size-3.5" aria-hidden /> الزمن
+            <input type="number" min={5} max={120} value={minutes} onChange={(e) => setMinutes(Number(e.target.value) || 55)} className="w-16 rounded-lg border border-sand-300 px-2 py-1" />
+            د
+          </label>
+          <label className="flex items-center gap-1.5 text-xs font-bold text-ink-600">
+            <Users className="size-3.5" aria-hidden /> القسم
+            <input type="number" min={5} max={50} value={classSize} onChange={(e) => setClassSize(Number(e.target.value) || 40)} className="w-16 rounded-lg border border-sand-300 px-2 py-1" />
+          </label>
+          <span className="text-[11px] font-bold text-ink-500">{filtered.length} مناسبة لسياقك</span>
+        </CardContent>
+      </Card>
+
+      {/* البطاقات */}
+      <div className="space-y-2.5">
+        {filtered.map((s) => (
+          <Card key={s.id} className="transition-colors">
+            <CardContent className="p-4">
+              <button type="button" onClick={() => setOpen(open === s.id ? null : s.id)} className="flex w-full items-center justify-between gap-3 text-start">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-black text-ink-900">{s.name}</span>
+                  <span className={cn("rounded-full border px-2 py-0.5 text-[10px] font-bold", FAMILY_COLORS[s.family])}>{s.family}</span>
+                </span>
+                <span className="shrink-0 text-xs font-bold text-brand-700">{open === s.id ? "إغلاق ▲" : "افتح ▼"}</span>
+              </button>
+              {open === s.id && (
+                <div className="mt-3 space-y-3 border-t border-dashed border-sand-300 pt-3 text-[13px] leading-relaxed">
+                  <p className="text-ink-700">{s.definition}</p>
+                  <div>
+                    <p className="mb-1 text-[11px] font-black text-brand-800">خطوات التنفيذ:</p>
+                    <ol className="list-decimal space-y-1 pe-5 text-ink-700">
+                      {s.steps.map((st, i) => <li key={i}>{st}</li>)}
+                    </ol>
+                  </div>
+                  <div className="rounded-xl border border-gold-300 bg-gold-100/50 p-3">
+                    <p className="text-[11px] font-black text-gold-700">🇩🇿 في الاجتماعيات:</p>
+                    <p className="mt-1 text-ink-700">{s.socialAdaptation}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 text-[11px]">
+                    <span className="rounded-lg bg-sand-100 px-2 py-1 font-bold text-ink-600">⏱ {s.minTime}+ دقائق</span>
+                    <span className="rounded-lg bg-sand-100 px-2 py-1 font-bold text-ink-600">👥 حتى {s.maxClassSize}</span>
+                    {s.tools.map((t) => (
+                      <span key={t} className="rounded-lg bg-white border border-sand-200 px-2 py-1 text-ink-600">{t}</span>
+                    ))}
+                  </div>
+                  <p className="text-[11px] text-ink-500"><b className="text-ink-700">التقويم فيها:</b> {s.assessment}</p>
+                  <p className="text-[10px] text-ink-400">عدة التوظيف القابلة للتوليد والطباعة (بطاقات الأدوار وأوراق العمل) — المرحلة 2 من المختبر، قادمة.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
