@@ -30,7 +30,10 @@ export function LessonMetaStep() {
   const { data } = useCurriculum();
   const { push } = useToast();
   const { mode, setMode, input, setMeta, applySuggestion, suggestionApplied, patchInput } = useWizardStore();
-  const userLevels = useAuthStore((s) => s.user?.levels ?? []);
+  /* منتقي مستقر: نختار user نفسه (مرجع ثابت) ثم نشتق المستويات في العرض —
+     المنتقي الذي يعيد [] جديدة كل مرة يفجر حلقة لا نهائية (React #185) */
+  const authUser = useAuthStore((s) => s.user);
+  const userLevels = authUser?.levels ?? [];
   const [suggesting, setSuggesting] = React.useState(false);
   const [manualUnit, setManualUnit] = React.useState(false);
 
