@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, FlaskConical, Users } from "lucide-react";
+import { ArrowLeft, Clock, FlaskConical, Printer, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { STRATEGIES_BANK, filterStrategies, type StrategyFamily } from "@/data/strategies-bank";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,20 @@ export default function StrategiesLabPage() {
   const [minutes, setMinutes] = React.useState<number>(55);
   const [classSize, setClassSize] = React.useState<number>(40);
   const [open, setOpen] = React.useState<string | null>(null);
+  /* عدة التوظيف: اختر درسك → افتح الطباعة */
+  const [kitFor, setKitFor] = React.useState<string | null>(null);
+  const [lessons, setLessons] = React.useState<{ id: string; title: string; subject?: string; level?: string }[]>([]);
+  const [lessonId, setLessonId] = React.useState("");
+  React.useEffect(() => {
+    fetch("/api/lessons", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : { lessons: [] }))
+      .then((d) => setLessons(d.lessons ?? d ?? []))
+      .catch(() => setLessons([]));
+  }, []);
+  const kitLesson = lessons.find((l) => l.id === lessonId);
+  const kitUrl = kitFor && kitLesson
+    ? `/print/strategy-kit?strategy=${kitFor}&title=${encodeURIComponent(kitLesson.title)}&subject=${encodeURIComponent(kitLesson.subject ?? "")}&level=${encodeURIComponent(kitLesson.level ?? "")}`
+    : null;
 
   const filtered = React.useMemo(
     () => filterStrategies({ kind, availableMinutes: minutes, maxClassSize: classSize }),
@@ -121,7 +135,41 @@ export default function StrategiesLabPage() {
                     ))}
                   </div>
                   <p className="text-[11px] text-ink-500"><b className="text-ink-700">التقويم فيها:</b> {s.assessment}</p>
-                  <p className="text-[10px] text-ink-400">عدة التوظيف القابلة للتوليد والطباعة (بطاقات الأدوار وأوراق العمل) — المرحلة 2 من المختبر، قادمة.</p>
+                  {/* عدة التوظيف — مواد مطبوعة جاهزة */}
+                  {kitFor === s.id ? (
+                    <div className="rounded-xl border border-gold-300 bg-gold-100/50 p-3">
+                      {lessons.length === 0 ? (
+                        <p className="text-[11px] font-bold text-ink-600">لا دروس بعد — أولّد وضعية أولًا من المعالج ثم عد للعدة.</p>
+                      ) : (
+                        <>
+                          <p className="mb-1.5 text-[11px] font-black text-gold-700">اختر الوضعية التي ستوظف فيها «{s.name}»:</p>
+                          <select
+                            value={lessonId}
+                            onChange={(e) => setLessonId(e.target.value)}
+                            className="w-full rounded-lg border border-sand-300 bg-white px-2 py-1.5 text-xs font-bold"
+                          >
+                            <option value="">— اختر درسًا —</option>
+                            {lessons.map((l) => (
+                              <option key={l.id} value={l.id}>{l.title} ({l.subject ?? ""})</option>
+                            ))}
+                          </select>
+                          {kitUrl && (
+                            <a href={kitUrl} target="_blank" className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 py-2 text-xs font-bold text-white">
+                              <Printer className="size-3.5" aria-hidden /> اطبع العدة: بطاقة السبورة + بطاقات المتعلمين + ورقة العمل
+                            </a>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => { setKitFor(s.id); setLessonId(""); }}
+                      className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
+                    >
+                      <Printer className="size-3.5" aria-hidden /> جهّز عدة التوظيف — مواد مطبوعة للمتعلمين والسبورة
+                    </button>
+                  )}
                 </div>
               )}
             </CardContent>
