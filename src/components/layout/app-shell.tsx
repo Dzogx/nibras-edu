@@ -42,6 +42,8 @@ const navSections: {
     label: "اليوم",
     items: [
       { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
+      { href: "/weekly", label: "نشرة الأسبوع", icon: NibrasToday },
+      { href: "/backup", label: "حصة احتياطية", icon: Wrench },
       { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
       { href: "/analytics", label: "تحليلات الفصل", icon: TrendingUp },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
