@@ -35,16 +35,13 @@ export async function PUT(request: Request) {
     const settings = { ...((profile as { settings?: Record<string, unknown> }).settings ?? {}) };
     settings[KEY] = body as unknown as Timetable;
     try {
-      const patch: Record<string, unknown> = {
+      await repo.updateProfile(user.id, {
         fullName: profile.fullName,
         avatarUrl: profile.avatarUrl,
         country: profile.country,
         language: profile.language,
-      };
-      for (const [k, v] of Object.entries(settings)) {
-        patch[k] = v;
-      }
-      await repo.updateProfile(user.id, patch as never);
+        settings,
+      } as never);
     } catch (error) {
       if (isMissingTableError(error, "settings")) {
         return fail(

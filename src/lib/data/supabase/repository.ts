@@ -304,6 +304,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         avatarUrl: data.avatar_url ?? null,
         country: data.country ?? "",
         language: (data.language ?? "ar") as Profile["language"],
+        settings: (data.settings ?? {}) as Record<string, unknown>,
         createdAt: data.created_at ?? now(),
       } satisfies Profile;
     },
@@ -314,6 +315,9 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
       if (patch.country !== undefined) update.country = patch.country;
       if (patch.language !== undefined) update.language = patch.language;
       if (patch.avatarUrl !== undefined) update.avatar_url = patch.avatarUrl;
+      /* الإعدادات (الجدول وغيره) — عمود jsonb واحد */
+      const patchWithSettings = patch as Profile & { settings?: Record<string, unknown> };
+      if (patchWithSettings.settings !== undefined) update.settings = patchWithSettings.settings;
       /* لا حقول قياسية (مثل دخول المؤسسة: levels فقط في metadata) — لا تحديث فارغ */
       if (Object.keys(update).length === 0) {
         const { data: current } = await client.from("profiles").select("*").eq("id", userId).maybeSingle();
