@@ -1,9 +1,11 @@
 import { STRATEGIES_BANK, type StrategyEntry } from "@/data/strategies-bank";
 
 /* ============================================================
- * عدة توظيف الاستراتيجية — مواد قابلة للطباعة للمتعلمين والسبورة
- * بطاقة سبورة + بطاقات متعلمين (تُقص) + ورقة عمل + شريط تقويم
- * م1: مولّد محلي احترافي من بنك الاستراتيجيات × سياق الوضعية
+ * عدة توظيف الاستراتيجية — نسخة إبداعية
+ *
+ * التصميم: أشكال بطاقات مميزة حسب الاستراتيجية
+ * + أوراق عمل مخصصة لكل عائلة
+ * + مؤقت بصري على ملصق السبورة
  * ============================================================ */
 
 export interface StrategyKit {
@@ -11,55 +13,257 @@ export interface StrategyKit {
   strategyName: string;
   family: string;
   lesson: { title: string; subject: string; level: string };
-  board: { title: string; mission: string; steps: string[]; criteria: string };
-  studentCards: { header: string; body: string; footer: string }[];
-  worksheet: { title: string; sections: { header: string; hint: string }[] };
+  board: { title: string; mission: string; steps: { text: string; minutes: number }[]; criteria: string };
+  studentCards: { header: string; body: string; footer: string; shape: CardShape }[];
+  worksheet: { title: string; type: WorksheetType; sections: { header: string; hint: string }[] };
   assessmentStrip: string;
 }
 
-/** أدوار جاهزة حسب عائلة الاستراتيجية — تُكيَّف بالوضعية */
+export type CardShape =
+  | "puzzle"      /* جيكسو: قطعة تركيب */
+  | "scroll"      /* الكنز: ورقة مخطوطة */
+  | "station"     /* الترحال: محطة دائرية */
+  | "snowflake"   /* المتساقطة: ورقة مموجة */
+  | "domino"      /* الدومينو: بطاقة مقسمة */
+  | "ladder"      /* السلم: درجة */
+  | "star"        /* المسابقة: نجمة */
+  | "mask"        /* الأدوار: قناع مسرح */
+  | "hexagon"     /* تعاونية: شارة سداسية */
+  | "ticket"      /* الخروج: تذكرة */
+  | "circle"      /* الرؤوس المرقمة: دائرة رقم */
+  | "default";    /* عامة: مستطيل أنيق */
+
+export type WorksheetType =
+  | "expertTable"     /* جدول الخبراء (جيكسو، تعاونية) */
+  | "ideaWeb"         /* شبكة أفكار (عصف، فكّر-زاوج) */
+  | "investigation"   /* سجل تحقيق (حالة، حل مشكلات) */
+  | "characterCard"   /* بطاقة شخصية (أدوار، محاكاة) */
+  | "treasureMap"     /* خريطة أدلة (كنز) */
+  | "dominoGrid"      /* شبكة ربط (دومينو) */
+  | "crossword"       /* شبكة كلمات (مثقوبة) */
+  | "quizSheet"       /* ورقة مسابقة (مليون، سلم) */
+  | "exitTicket"      /* بطاقة خروج */
+  | "standard";       /* عامة: 3 أقسام */
+
+/** شكل البطاقة حسب الاستراتيجية */
+function shapeFor(s: StrategyEntry): CardShape {
+  const map: Record<string, CardShape> = {
+    jigsaw: "puzzle",
+    treasure_hunt: "scroll",
+    stations: "station",
+    snowball: "snowflake",
+    domino: "domino",
+    ladder: "ladder",
+    millionaire: "star",
+    crossword: "default",
+    role_play: "mask",
+    simulation: "mask",
+    cooperative_learning: "hexagon",
+    think_pair_share: "hexagon",
+    numbered_heads: "circle",
+    peer_teaching: "hexagon",
+    exit_ticket: "ticket",
+    talking_stick: "hexagon",
+    case_study: "default",
+    problem_solving: "default",
+    brainstorming: "default",
+  };
+  return map[s.id] ?? "default";
+}
+
+/** نوع ورقة العمل حسب العائلة */
+function worksheetFor(s: StrategyEntry, lesson: string): StrategyKit["worksheet"] {
+  const L = lesson;
+  switch (s.id) {
+    case "jigsaw":
+      return {
+        title: `جدول الخبراء — ${L}`,
+        type: "expertTable",
+        sections: [
+          { header: "سند الخبراء (ما وجدته)", hint: "استخرج أهم 3 معطيات من سندك" },
+          { header: "ما علّمته لزملائك", hint: "دوّن ما شرحته لمجموعتك الأصلية" },
+          { header: "خلاصة المجموعة", hint: "ماذا ركّبنا معًا من كل الخبرات؟" },
+        ],
+      };
+    case "treasure_hunt":
+      return {
+        title: `خريطة الأدلة — ${L}`,
+        type: "treasureMap",
+        sections: [
+          { header: "📍 الدليل 1", hint: "أين وجدتموه؟ ماذا يقول؟" },
+          { header: "📍 الدليل 2", hint: "أين وجدتموه؟ ماذا يقول؟" },
+          { header: "📍 الدليل 3", hint: "أين وجدتموه؟ ماذا يقول؟" },
+          { header: "💎 سؤال الكنز", hint: "اربطوا كل الأدلة — ما الجواب الكامل؟" },
+        ],
+      };
+    case "domino":
+      return {
+        title: `سلسلة الدومينو — ${L}`,
+        type: "dominoGrid",
+        sections: [
+          { header: "المصطلح ← التعريف", hint: "اربطوا البطاقات: كل تعريف يقود لمصطلح جديد" },
+          { header: "التحقق", hint: "هل كل ربط سليم؟ علّلوا أي خطأ" },
+        ],
+      };
+    case "crossword":
+      return {
+        title: `الشبكة المثقوبة — ${L}`,
+        type: "crossword",
+        sections: [
+          { header: "أفقي ←", hint: "أجب عن الأسئلة الأفقية — الحروف تلميح" },
+          { header: "عمودي ↑↓", hint: "أجب عن الأسئلة العمودية — تترابط مع الأفقية" },
+        ],
+      };
+    case "exit_ticket":
+      return {
+        title: `بطاقة الخروج — ${L}`,
+        type: "exitTicket",
+        sections: [
+          { header: "أهم فكرة تعلمتها اليوم", hint: "اكتبها في جملة واحدة" },
+          { header: "ما بقي غامضًا؟", hint: "ما الذي تريد توضيحه في الحصة القادمة؟" },
+        ],
+      };
+    case "role_play":
+    case "simulation":
+      return {
+        title: `بطاقة الشخصية — ${L}`,
+        type: "characterCard",
+        sections: [
+          { header: "اسم الشخصية / الدور", hint: "من أنت في هذه الوضعية؟" },
+          { header: "وجهة نظري", hint: "ما موقفك؟ ولماذا؟ (بدليل من السند)" },
+          { header: "ملاحظاتي عن الأداء", hint: "ماذا شعرت؟ ما المفهوم الذي ظهر؟" },
+        ],
+      };
+    case "millionaire":
+    case "ladder":
+      return {
+        title: `ورقة المسابقة — ${L}`,
+        type: "quizSheet",
+        sections: [
+          { header: "إجابتي وتعليلي", hint: "اكتب إجابتك ثم علّل لماذا اخترتها" },
+          { header: "النتيجة النهائية", hint: "كم نقطة حصلت عليها؟" },
+        ],
+      };
+    case "brainstorming":
+    case "think_pair_share":
+      return {
+        title: `شبكة الأفكار — ${L}`,
+        type: "ideaWeb",
+        sections: [
+          { header: "فكرتي الفردية", hint: "اكتب فكرتك الأولى بسرعة" },
+          { header: "بعد النقاش مع زميلي", hint: "ماذا تغيّر أو أُضيف؟" },
+          { header: "خلاصة القسم", hint: "ما الاستنتاج النهائي؟" },
+        ],
+      };
+    default:
+      if (s.family === "استقصائية") {
+        return {
+          title: `سجل التحقيق — ${L}`,
+          type: "investigation",
+          sections: [
+            { header: "المشكلة", hint: "صِغ المشكلة في سؤال واضح" },
+            { header: "الفرضيات", hint: "ما توقعاتي؟ (قبل السندات)" },
+            { header: "الأدلة من السندات", hint: "ماذا وجدت؟ هل يدعم فرضياتي؟" },
+            { header: "الاستنتاج", hint: "ما الحل المدعوم بالأدلة؟" },
+          ],
+        };
+      }
+      return {
+        title: `ورقة العمل — ${L} (${s.name})`,
+        type: "standard",
+        sections: [
+          { header: "معطيات السند", hint: "استخرج المعطيات الأساسية" },
+          { header: "التحليل والربط", hint: `اربط المعطيات بموضوع «${L}»` },
+          { header: "خلاصة مجموعتنا", hint: "النتيجة النهائية في سطرين" },
+        ],
+      };
+  }
+}
+
+/** أدوار جاهزة حسب عائلة الاستراتيجية */
 function cardsFor(s: StrategyEntry, lesson: { title: string; subject: string }): StrategyKit["studentCards"] {
   const L = lesson.title;
+  const shape = shapeFor(s);
   switch (s.id) {
     case "jigsaw":
       return [
-        { header: "🧠 خبير السند 1", body: `مهمتك: تدرس سندك جيدًا ثم تعلّم ما استخلصته لزملائك في مجموعتك الأصلية عن «${L}».`, footer: "قاعدة: من لم يفهم يسأل — الخبير يتأكد أن الجميع فهم" },
-        { header: "🧠 خبير السند 2", body: `مهمتك: تدرس سندك جيدًا ثم تعلّم ما استخلصته لزملائك في مجموعتك الأصلية عن «${L}».`, footer: "قاعدة: من لم يفهم يسأل — الخبير يتأكد أن الجميع فهم" },
-        { header: "🧠 خبير السند 3", body: `مهمتك: تدرس سندك جيدًا ثم تعلّم ما استخلصته لزملائك في مجموعتك الأصلية عن «${L}».`, footer: "قاعدة: من لم يفهم يسأل — الخبير يتأكد أن الجميع فهم" },
-        { header: "🧩 المركِّب", body: "مهمتك: تجمع ما قدمه الخبراء في خطاطة واحدة على الورقة الكبيرة باسم المجموعة.", footer: "تتحقق: هل الخطاطة كاملة وواضحة ومسمّاة؟" },
+        { header: "🧩 خبير السند 1", body: `تدرس سندك جيدًا ثم تعلّمه لزملائك عن «${L}».`, footer: "من لم يفهم يسأل", shape },
+        { header: "🧩 خبير السند 2", body: `تدرس سندك جيدًا ثم تعلّمه لزملائك عن «${L}».`, footer: "من لم يفهم يسأل", shape },
+        { header: "🧩 خبير السند 3", body: `تدرس سندك جيدًا ثم تعلّمه لزملائك عن «${L}».`, footer: "من لم يفهم يسأل", shape },
+        { header: "🧩 المركِّب", body: "تجمع ما قدّمه الخبراء في خطاطة واحدة.", footer: "الخطاطة تُعلَّق وتُدافع عنها", shape },
+      ];
+    case "treasure_hunt":
+      return [
+        { header: "🗺️ دليل 1", body: `معطى عن «${L}» — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
+        { header: "🗺️ دليل 2", body: `معطى عن «${L}» — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
+        { header: "🗺️ دليل 3", body: `معطى عن «${L}» — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
+        { header: "💎 سؤال الكنز", body: `ربط كل الأدلة: ما الجواب الكامل عن «${L}»؟`, footer: "الأدق تركيبًا يفوز", shape },
+      ];
+    case "stations":
+      return [
+        { header: "🔵 المحطة الزرقاء", body: `سند الخريطة — استخرجوا معطياته في جواز سفركم عن «${L}».`, footer: "الجرس يقرر الانتقال", shape },
+        { header: "🟢 المحطة الخضراء", body: "سند المبيان/الجدول — اقرأوا العنوان ثم سجلوا.", footer: "الجرس يقرر الانتقال", shape },
+        { header: "🟠 المحطة البرتقالية", body: "سند النص/الصور — ماذا يقول؟ وماذا يعني؟", footer: "الجرس يقرر الانتقال", shape },
+        { header: "🎫 جواز السفر", body: `تدوّن فيه مجموعتكم ما جمعته في كل محطة عن «${L}».`, footer: "يُسلَّم عند آخر محطة", shape },
+      ];
+    case "snowball":
+      return [
+        { header: "🍂 الورقة المتساقطة", body: `اكتب فكرة واحدة فقط عن «${L}» — بلا اسم. طوِ الورقة وارمها.`, footer: "فكرتك قد تُقرأ للقسم", shape },
+        { header: "🎲 قارئ الحظ", body: "اسحب ورقة، اقرأها بصوت واضح، وقرر: قريبة/مضافة/مبتكرة.", footer: "نقيّم لا نحكم", shape },
+      ];
+    case "domino":
+      return [
+        { header: "🁣 بداية", body: `المصطلح المحوري لـ«${L}» — منها تنطلق السلسلة.`, footer: "ابحث عن تعريفها", shape },
+        { header: "🁣 دومينو", body: "وجه: مصطلح …… / الآخر: تعريف المصطلح التالي.", footer: "الربط السليم يطيل سلسلتكم", shape },
+        { header: "🏁 نهاية", body: "آخر تعريف يقفل السلسلة — إن وصلتها فقد أكملتم.", footer: "تحققوا من كل ربط", shape },
+      ];
+    case "ladder":
+      return [
+        { header: "🪜 الدرجة 1-2", body: `سؤالا التعريف والمعطيات لـ«${L}».`, footer: "إجابة صحيحة = صعود", shape },
+        { header: "🪜 الدرجة 3-4", body: "سؤالا التحليل والربط — منتصف السلم.", footer: "خطأ = مكانكم", shape },
+        { header: "🪜 الدرجة 5-6", body: "سؤالا التركيب والاستنتاج — القمة.", footer: "علّلوا إجاباتكم", shape },
+      ];
+    case "millionaire":
+      return [
+        { header: "💰 سؤال", body: `سؤال عن «${L}» مع 4 خيارات (أ ب ج د).`, footer: "مساعدة: حذف إجابتين · رأي المجموعة · تصويت القسم", shape },
+        { header: "🏆 سؤال القمة", body: "السؤال الأخير — من يجتزه يفوز.", footer: "علّل قبل كشف الجواب", shape },
       ];
     case "role_play":
     case "simulation":
       return [
-        { header: "🎭 بطاقة دور", body: `أنت: ........................... في وضعية «${L}».\nوجهة نظرك: ...........................\nمهمتك: تدافع عن وجهة نظرك بأدلة من السندات (بدون نص محفوظ).`, footer: "احترم الدور — لا تسخر من أحد" },
-        { header: "👀 ملاحظ", body: "مهمتك: تراقب وتدوّن: من أقنعك أكثر؟ بأي دليل؟ ما المفهوم الذي ظهر؟", footer: "ملاحظتك تُقرأ في التحليل الختامي" },
+        { header: "🎭 بطاقة دور", body: `أنت: ...… في وضعية «${L}».\nوجهة نظرك: ...…\nمهمتك: تدافع بأدلة من السندات.`, footer: "احترم الدور", shape },
+        { header: "👀 ملاحظ", body: "تراقب وتدوّن: من أقنعك؟ بأي دليل؟ ما المفهوم؟", footer: "ملاحظتك تُقرأ في التحليل", shape },
       ];
     case "cooperative_learning":
     case "numbered_heads":
       return [
-        { header: "🎯 المنسّق", body: `توزع المهام على أعضاء مجموعتك في «${L}» وتتأكد أن كل عضو يعرف مهمته.`, footer: "الوقت المخصص معلن على السبورة" },
-        { header: "📝 المقرّر", body: "تدوّن نتائج مجموعتك في ورقة العمل بصياغة واضحة.", footer: "اكتب باسم المجموعة لا باسمك" },
-        { header: "⏱ حارس الوقت", body: "تتابع زمن كل خطوة وتنبه المجموعة قبل نهايته بدقيقة.", footer: "الالتزام بالوقت معيار من معاييركم" },
-        { header: "🎤 العارض", body: "تعرض نتيجة المجموعة في دقيقة واحدة واضحة.", footer: "ابدأ بـ: توصلت مجموعتنا إلى..." },
-        { header: "1️⃣ رقم 1", body: "جاهز دائمًا للإجابة باسم مجموعتك.", footer: "مجموعتك سندك" },
-        { header: "2️⃣ رقم 2", body: "جاهز دائمًا للإجابة باسم مجموعتك.", footer: "مجموعتك سندك" },
-        { header: "3️⃣ رقم 3", body: "جاهز دائمًا للإجابة باسم مجموعتك.", footer: "مجموعتك سندك" },
-        { header: "4️⃣ رقم 4", body: "جاهز دائمًا للإجابة باسم مجموعتك.", footer: "مجموعتك سندك" },
+        { header: "🎯 المنسّق", body: `توزع المهام في «${L}» وتتأكد أن كل عضو يعرف مهمته.`, footer: "الوقت معلن على السبورة", shape },
+        { header: "📝 المقرّر", body: "تدوّن نتائج المجموعة بصياغة واضحة.", footer: "باسم المجموعة", shape },
+        { header: "⏱ حارس الوقت", body: "تتابع زمن كل خطوة وتنبه قبل نهايته.", footer: "الالتزام معيار", shape },
+        { header: "🎤 العارض", body: "تعرض نتيجة المجموعة في دقيقة.", footer: "ابدأ بـ: توصلت مجموعتنا إلى...", shape },
+        { header: "1️⃣ رقم 1", body: "جاهز للإجابة باسم مجموعتك.", footer: "مجموعتك سندك", shape },
+        { header: "2️⃣ رقم 2", body: "جاهز للإجابة باسم مجموعتك.", footer: "مجموعتك سندك", shape },
+        { header: "3️⃣ رقم 3", body: "جاهز للإجابة باسم مجموعتك.", footer: "مجموعتك سندك", shape },
+        { header: "4️⃣ رقم 4", body: "جاهز للإجابة باسم مجموعتك.", footer: "مجموعتك سندك", shape },
       ];
     case "peer_teaching":
       return [
-        { header: "🎓 المعلّم القارين", body: `تشرح لزميلك «${L}» بطريقتك، ثم تتحقق بسؤالين قصيرين.`, footer: "لا تعطه الجواب — أوصله إليه" },
-        { header: "🌱 المتعلم", body: "تنصت وتسأل حتى تفهم، ثم تحل تمرين التحقق وحدك.", footer: "السؤال الذكي نصف الفهم" },
+        { header: "🎓 المعلّم القارين", body: `تشرح لزميلك «${L}» بطريقتك ثم تتحقق بسؤالين.`, footer: "لا تعطه الجواب — أوصله", shape },
+        { header: "🌱 المتعلم", body: "تنصت وتسأل حتى تفهم ثم تحل وحدك.", footer: "السؤال الذكي نصف الفهم", shape },
+      ];
+    case "exit_ticket":
+      return [
+        { header: "🎟️ بطاقة الخروج", body: `قبل مغادرة القسم: أهم فكرة تعلمتها عن «${L}»؟ وما بقي غامضًا؟`, footer: "سطران فقط — بلا اسم", shape },
       ];
     default:
       return [
-        { header: "✍️ بطاقة مهمتي", body: `مهمتي في «${L}»: أقرأ السند، أدوّن فكرتي، أناقش زميلي، أشارك قسمي.`, footer: "لا تمرر بطاقتك قبل إكمال المهمة" },
-        { header: "👂 بطاقة الإنصات", body: "أنصت لمن يتحدث، أدوّن فكرته، أعلّق باحترام.", footer: "الإنصات نصف الحوار" },
+        { header: "✍️ بطاقة مهمتي", body: `مهمتي في «${L}»: أقرأ، أدوّن، أناقش، أشارك.`, footer: "لا تمرر بطاقتك", shape },
+        { header: "👂 الإنصات", body: "أنصت، أدوّن، أعلّق باحترام.", footer: "الإنصات نصف الحوار", shape },
       ];
   }
 }
 
-/** بناء العدة كاملة — استراتيجية × وضعية */
+/** بناء العدة كاملة */
 export function buildStrategyKit(input: {
   strategyId: string;
   lesson: { title: string; subject: string; level: string };
@@ -67,6 +271,15 @@ export function buildStrategyKit(input: {
   const s = STRATEGIES_BANK.find((x) => x.id === input.strategyId);
   if (!s) throw new Error("استراتيجية غير معروفة.");
   const { title: L, subject } = input.lesson;
+
+  /* توزيع الزمن على الخطوات */
+  const totalSteps = s.steps.length;
+  const baseMinutes = Math.max(5, Math.floor((input.lesson.level.includes("متوسط") ? 55 : 45) / (totalSteps + 1)));
+  const steps = s.steps.map((text, i) => ({
+    text,
+    minutes: i === totalSteps - 1 ? baseMinutes + 5 : baseMinutes,
+  }));
+
   return {
     strategyId: s.id,
     strategyName: s.name,
@@ -74,19 +287,12 @@ export function buildStrategyKit(input: {
     lesson: input.lesson,
     board: {
       title: `${s.name} — ${L}`,
-      mission: `${s.definition.split("—")[0]!.trim()} — وظيفتنا اليوم في مادة ${subject}.`,
-      steps: s.steps,
+      mission: `${s.definition.split("—")[0]!.trim()} — وظيفتنا اليوم في ${subject}.`,
+      steps,
       criteria: `معايير النجاح: ${s.assessment}`,
     },
     studentCards: cardsFor(s, { title: L, subject }),
-    worksheet: {
-      title: `ورقة العمل — ${L} (${s.name})`,
-      sections: [
-        { header: "1 · معطيات السند", hint: "استخرج المعطيات الأساسية من السند المخصص لمجموعتك" },
-        { header: "2 · التحليل والربط", hint: `اربط المعطيات بموضوع «${L}» وبلغة مادة ${subject}` },
-        { header: "3 · خلاصة مجموعتنا", hint: "صياغة النتيجة النهائية في سطرين واضحين" },
-      ],
-    },
+    worksheet: worksheetFor(s, L),
     assessmentStrip: s.assessment,
   };
 }
