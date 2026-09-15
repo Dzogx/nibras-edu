@@ -314,13 +314,28 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
       if (patch.country !== undefined) update.country = patch.country;
       if (patch.language !== undefined) update.language = patch.language;
       if (patch.avatarUrl !== undefined) update.avatar_url = patch.avatarUrl;
+      /* لا حقول قياسية (مثل دخول المؤسسة: levels فقط في metadata) — لا تحديث فارغ */
+      if (Object.keys(update).length === 0) {
+        const { data: current } = await client.from("profiles").select("*").eq("id", userId).maybeSingle();
+        if (!current) throw new Error("الملف الشخصي غير موجود.");
+        return {
+          id: current.id,
+          email: null,
+          fullName: current.full_name ?? "",
+          avatarUrl: current.avatar_url ?? null,
+          country: current.country ?? "",
+          language: (current.language ?? "ar") as Profile["language"],
+          createdAt: current.created_at ?? now(),
+        } satisfies Profile;
+      }
       const { data, error } = await client
         .from("profiles")
         .update(update)
         .eq("id", userId)
         .select()
-        .single();
+        .maybeSingle();
       if (error) throw new Error(error.message);
+      if (!data) throw new Error("الملف الشخصي غير موجود.");
       return {
         id: data.id,
         email: null,

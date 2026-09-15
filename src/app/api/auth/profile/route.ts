@@ -24,12 +24,16 @@ export async function PATCH(request: Request) {
             .trim()
         : undefined);
 
-    const profile = await repo.updateProfile(user.id, {
+    const standard = {
       ...(patch.country !== undefined ? { country: patch.country } : {}),
       ...(patch.language !== undefined ? { language: patch.language } : {}),
       ...(patch.avatarUrl !== undefined ? { avatarUrl: patch.avatarUrl } : {}),
       ...(fullName ? { fullName } : {}),
-    });
+    };
+    /* دخول المؤسسة يرسل levels/subjects فقط — لا تحديثًا فارغًا يرفضه Supabase */
+    const profile = Object.keys(standard).length > 0
+      ? await repo.updateProfile(user.id, standard as never)
+      : await repo.getProfile(user.id).catch(() => null);
 
     /* الحقول الموسعة → metadata (Supabase فقط؛ الوضع المحلي يخزنها في متجره) */
     if (currentAuthMode() === "supabase") {
