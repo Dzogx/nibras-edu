@@ -136,3 +136,104 @@ export function checkFacts(text: string): { event: string; expected: string; fou
   }
   return errors;
 }
+
+/* ============================================================
+ * الأساس المعرفي من مراجع الأستاذ — لا اختراع خارجها
+ *
+ * المبدأ: كل توليد يستمد حقائقه من:
+ * 1. وضعيات BEM الرسمية المطابقة للموضوع (تواريخ موثقة)
+ * 2. المذكرات المرجعية الـ179 المطابقة (محتوى حقيقي)
+ * 3. قائمة الحقائق الحرجة (صمام الأمان الأخير فقط)
+ * ============================================================ */
+
+import { BEM_SITUATIONS } from "./bem-exams";
+import { REFERENCE_SITUATIONS } from "./reference-situations";
+import { contentWords, normalizeAr } from "@/lib/arabic";
+
+/** استخراج التواريخ والأرقام من نص */
+function extractDates(text: string): string[] {
+  const matches = text.match(/\b(1[0-9]\d{2}|20[0-2]\d)\b/g);
+  return matches ? [...new Set(matches)] : [];
+}
+
+/** وضعيات BEM المطابقة للموضوع — تواريخها موثقة رسميًا */
+function matchingBem(topic: string, subject?: string): { year: number; context: string; sources: string; dates: string[] }[] {
+  const words = contentWords(topic);
+  if (words.length === 0) return [];
+  const norm = normalizeAr(topic);
+  return BEM_SITUATIONS
+    .filter((b) => {
+      if (subject && !subject.includes(b.subject)) return false;
+      const bNorm = normalizeAr(`${b.topics.join(" ")} ${b.context}`);
+      return words.some((w) => bNorm.includes(w));
+    })
+    .slice(0, 3)
+    .map((b) => ({
+      year: b.year,
+      context: b.context.slice(0, 200),
+      sources: b.sources.slice(0, 200),
+      dates: extractDates(`${b.context} ${b.sources} ${b.instruction}`),
+    }));
+}
+
+/** مذكرات مرجعية مطابقة — محتواها حقيقي من الميدان */
+function matchingReferences(topic: string, subject: string, level: string): string[] {
+  const words = contentWords(topic);
+  const subjectKey = /جغراف/.test(subject) ? "geography" : /مدني/.test(subject) ? "civics" : "history";
+  const levelShort = /أولى|1/.test(level) ? "1AM" : /ثانية|2/.test(level) ? "2AM" : /ثالثة|3/.test(level) ? "3AM" : /الرابعة|4/.test(level) ? "4AM" : "";
+  return REFERENCE_SITUATIONS
+    .filter((r) => r.subject === subjectKey && r.level === levelShort)
+    .filter((r) => {
+      const rNorm = normalizeAr(r.text);
+      return words.some((w) => rNorm.includes(w));
+    })
+    .slice(0, 2)
+    .map((r) => r.text.slice(0, 250));
+}
+
+/**
+ * الأساس المعرفي الكامل للوضعية — من مراجع الأستاذ حصرًا:
+ * وضعيات BEM المطابقة (تواريخ رسمية) + مذكرات مطابقة (محتوى ميداني)
+ * + صمام الحقائق الحرجة (التواريخ التي لا تحتمل الخطأ أبدًا).
+ */
+export function knowledgeGrounding(input: {
+  topic: string;
+  subject: string;
+  level: string;
+}): string {
+  const { topic, subject, level } = input;
+  const bems = matchingBem(topic, subject);
+  const refs = matchingReferences(topic, subject, level);
+  const isHistory = /تاريخ/.test(subject);
+
+  const parts: string[] = [];
+
+  if (bems.length > 0) {
+    const bemText = bems
+      .map((b) => `  دورة ${b.year}: ${b.context}... (التواريخ الموثقة في هذه الوضعية: ${b.dates.join("، ") || "—"})`)
+      .join("\n");
+    parts.push(`### وضعيات BEM الرسمية المطابقة (تواريخها موثقة — استعملها حصرًا):\n${bemText}`);
+  }
+
+  if (refs.length > 0) {
+    parts.push(`### مذكرات مرجعية مطابقة من الميدان:\n${refs.map((r) => `  «${r}...`).join("\n")}`);
+  }
+
+  /* صمام الحقائق الحرجة — فقط للتواريخ التي لا تحتمل الخطأ */
+  const critical = isHistory
+    ? VERIFIED_FACTS.filter((f) =>
+        /الثورة التحريرية|الاحتلال|الاستقلال|الحرب العالمية|بيان أول نوفمبر|مؤتمر الصومام|إيفيان|مجازر|الحركة الوطنية|بلفور|فلسطين/.test(f.event),
+      )
+    : [];
+  if (critical.length > 0) {
+    parts.push(
+      `### تواريخ حرجة (لا تحتمل الخطأ — راجعها دائمًا):\n${critical
+        .map((f) => `  ${f.event}: ${f.value}`)
+        .join("\n")}`,
+    );
+  }
+
+  if (parts.length === 0) return "";
+
+  return `\n## ═══ الأساس المعرفي من مراجعك — لا تخترع خارجها ═══\nكل تاريخ أو حدث أو رقم تكتبه يجب أن يكون من المصادر أدناه حصرًا:\n\n${parts.join("\n\n")}\n\n⚠️ إن لم تجد التاريخ في هذه المراجع: اكتب "…" أو أحِل إلى الكتاب المدرسي — لا تخترع رقمًا من ذاكرتك.\n`;
+}

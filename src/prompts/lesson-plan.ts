@@ -3,7 +3,7 @@ import { buildPedagogicalPrompt } from "@/data/pedagogy";
 import { getCompetencyData } from "@/data/competencies";
 import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
-import { verifiedFactsPromptSection } from "@/data/verified-facts";
+import { verifiedFactsPromptSection, knowledgeGrounding } from "@/data/verified-facts";
 import { regionPromptText } from "@/data/regions";
 import { suggestedBankResources } from "@/data/resource-bank";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
@@ -77,12 +77,19 @@ export function buildLessonPlanPrompt(input: {
           .join("\n")}\nاستئناسًا بأسلوبها وبنيتها (موقف حياتي جزائري ينتهي بطلب مساعدة)، ولّد وضعية جديدة بنفس المضمون التعليمي لـ«${situationTitle}» — من واقع متعلمي الولاية المذكورة أعلاه (أو من المحيط الجزائري إن لم تذكر)، دون نسخ حرفي.\n`
       : "";
 
+  /* الأساس المعرفي: من وضعيات BEM والمذكرات المرجعية المطابقة للوضعية — لا اختراع خارجها */
+  const groundingText = knowledgeGrounding({
+    topic: situationTitle,
+    subject: meta.subject,
+    level: meta.level,
+  });
   const factsText = verifiedFactsPromptSection(meta.subject);
 
   return {
     system: PEDAGOGUE_SYSTEM,
     version: VERSION,
     user: `${pedagogical}
+${groundingText}
 ${factsText}
 ${regionText}
 ${noMixText}
