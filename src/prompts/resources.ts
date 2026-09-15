@@ -5,6 +5,7 @@ import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessme
 import { getCompetencyData } from "@/data/competencies";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 import { bemExamplesFor, bemExamplesForTopic, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
+import { verifiedFactsPromptSection } from "@/data/verified-facts";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
 import type { RubricInput } from "@/schemas/rubric";
@@ -160,10 +161,11 @@ export function buildAssessmentPrompt(input: {
     const examTitle = combined.isCombined
       ? `اختبار الفصل في مادة التاريخ والجغرافيا — ${input.meta.unit || input.meta.title}`
       : `التقويم التحصيلي في مادة التربية المدنية — ${input.meta.unit || input.meta.title}`;
+    const factsText = verifiedFactsPromptSection(input.meta.subject);
     return {
       system: PEDAGOGUE_SYSTEM,
-      version: "assessment-v3-official-combined",
-      user: `أنشئ اختبارًا رسميًا (وثيقة تُقدَّم للإدارة والتلاميذ).
+      version: "assessment-v4-official-facts",
+      user: `أنشئ اختبارًا رسميًا (وثيقة تُقدَّم للإدارة والتلاميذ).\n${factsText}
 
 الدرس:
 ${lessonContextText(input.meta)}
@@ -186,8 +188,8 @@ ${combined.isCombined
 
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "assessment-v2",
-    user: `أنشئ تقويمًا تكوينيًا في الدرس.
+    version: "assessment-v3-facts",
+    user: `أنشئ تقويمًا تكوينيًا في الدرس.\n${verifiedFactsPromptSection(input.meta.subject)}
 
 الدرس:
 ${lessonContextText(input.meta)}

@@ -3,6 +3,7 @@ import { buildPedagogicalPrompt } from "@/data/pedagogy";
 import { getCompetencyData } from "@/data/competencies";
 import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
+import { verifiedFactsPromptSection } from "@/data/verified-facts";
 import { regionPromptText } from "@/data/regions";
 import { suggestedBankResources } from "@/data/resource-bank";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
@@ -76,10 +77,13 @@ export function buildLessonPlanPrompt(input: {
           .join("\n")}\nاستئناسًا بأسلوبها وبنيتها (موقف حياتي جزائري ينتهي بطلب مساعدة)، ولّد وضعية جديدة بنفس المضمون التعليمي لـ«${situationTitle}» — من واقع متعلمي الولاية المذكورة أعلاه (أو من المحيط الجزائري إن لم تذكر)، دون نسخ حرفي.\n`
       : "";
 
+  const factsText = verifiedFactsPromptSection(meta.subject);
+
   return {
     system: PEDAGOGUE_SYSTEM,
     version: VERSION,
     user: `${pedagogical}
+${factsText}
 ${regionText}
 ${noMixText}
 ${styleText}
