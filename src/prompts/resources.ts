@@ -6,6 +6,7 @@ import { getCompetencyData } from "@/data/competencies";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 import { bemExamplesFor, bemExamplesForTopic, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
 import { verifiedFactsPromptSection, knowledgeGrounding } from "@/data/verified-facts";
+import { curriculumContentPrompt } from "@/data/curriculum-content";
 import type { ActivitiesInput } from "@/schemas/activities";
 import type { AssessmentInput } from "@/schemas/assessment";
 import type { RubricInput } from "@/schemas/rubric";
@@ -161,6 +162,11 @@ export function buildAssessmentPrompt(input: {
     const examTitle = combined.isCombined
       ? `اختبار الفصل في مادة التاريخ والجغرافيا — ${input.meta.unit || input.meta.title}`
       : `التقويم التحصيلي في مادة التربية المدنية — ${input.meta.unit || input.meta.title}`;
+    const memoContent = curriculumContentPrompt({
+      topic: input.meta.sequence || input.meta.title,
+      subject: input.meta.subject,
+      level: input.meta.level,
+    });
     const groundingText = knowledgeGrounding({
       topic: input.meta.sequence || input.meta.title,
       subject: input.meta.subject,
@@ -170,7 +176,7 @@ export function buildAssessmentPrompt(input: {
     return {
       system: PEDAGOGUE_SYSTEM,
       version: "assessment-v5-official-grounded",
-      user: `أنشئ اختبارًا رسميًا (وثيقة تُقدَّم للإدارة والتلاميذ).\n${groundingText}\n${factsText}
+      user: `أنشئ اختبارًا رسميًا (وثيقة تُقدَّم للإدارة والتلاميذ).\n${memoContent}\n${groundingText}\n${factsText}
 
 الدرس:
 ${lessonContextText(input.meta)}
