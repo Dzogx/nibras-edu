@@ -16,6 +16,7 @@ import { Checkbox, Label } from "@/components/ui/form-controls";
 import { useWizardStore } from "@/stores/wizard";
 import { teachingStrategies, strategyLabels, strategyDescriptions } from "@/data/strategies";
 import { situationKindShortLabels } from "@/data/strategies";
+import { filterStrategies } from "@/data/strategies-bank";
 import {
   recommendStrategiesForMeta,
   inferSituationKind,
@@ -248,6 +249,35 @@ export function StrategyStep() {
             هذه {situationKindShortLabels[kind]} — الترشيحات أدناه مبنية عليها
           </p>
         ) : null}
+
+        {/* ═══ من مختبر الاستراتيجيات — موظفة بمواد قابلة للطباعة ═══ */}
+        {(() => {
+          const labPicks = kind ? filterStrategies({ kind }).slice(0, 4) : [];
+          if (labPicks.length === 0) return null;
+          const lessonTitle = input.meta?.sequence || input.meta?.title || "وضعيتي";
+          const levelShort = input.meta?.level?.includes("الأولى") ? "1AM" : input.meta?.level?.includes("الثانية") ? "2AM" : input.meta?.level?.includes("الثالثة") ? "3AM" : input.meta?.level?.includes("الرابعة") ? "4AM" : "";
+          const kitUrl = (sid: string) => `/print/strategy-kit?strategy=${sid}&title=${encodeURIComponent(lessonTitle)}&subject=${encodeURIComponent(input.meta?.subject ?? "")}&level=${levelShort}`;
+          return (
+            <div className="mt-3 rounded-2xl border border-gold-300 bg-gradient-to-b from-gold-100/60 to-white p-3.5">
+              <p className="mb-2 text-[11px] font-black text-gold-700">
+                🧪 من مختبر الاستراتيجيات — مع عدة قابلة للطباعة (بطاقات + ورقة عمل + ملصق سبورة)
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {labPicks.map((st) => (
+                  <a
+                    key={st.id}
+                    href={kitUrl(st.id)}
+                    target="_blank"
+                    className="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs font-bold text-ink-700 transition-colors hover:border-brand-400 hover:bg-brand-50"
+                  >
+                    {st.name}
+                    <span className="ms-1 text-[10px] text-ink-400">({st.family})</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* الاختيار التلقائي */}
         <div className="space-y-2">
