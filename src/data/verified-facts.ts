@@ -160,7 +160,7 @@ function extractDates(text: string): string[] {
 function matchingBem(topic: string, subject?: string): { year: number; context: string; sources: string; dates: string[] }[] {
   const words = contentWords(topic);
   if (words.length === 0) return [];
-  const norm = normalizeAr(topic);
+  /* (unused: kept for future matching) */
   return BEM_SITUATIONS
     .filter((b) => {
       if (subject && !subject.includes(b.subject)) return false;
