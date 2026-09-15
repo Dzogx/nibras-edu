@@ -45,6 +45,7 @@ const navSections: {
       { href: "/weekly", label: "نشرة الأسبوع", icon: NibrasToday },
       { href: "/backup", label: "حصة احتياطية", icon: Wrench },
       { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
+      { href: "/pace", label: "ميزان التقدم", icon: TrendingUp },
       { href: "/analytics", label: "تحليلات الفصل", icon: TrendingUp },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
       { href: "/lessons", label: "دروسي", icon: NibrasLessons },
