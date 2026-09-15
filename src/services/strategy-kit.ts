@@ -1,4 +1,4 @@
-import { STRATEGIES_BANK } from "@/data/strategies-bank";
+import { STRATEGIES_BANK, type StrategyEntry } from "@/data/strategies-bank";
 
 /* ============================================================
  * عدة توظيف الاستراتيجية — مواد قابلة للطباعة للمتعلمين والسبورة
