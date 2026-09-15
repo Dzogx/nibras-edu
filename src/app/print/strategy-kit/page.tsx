@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { PrintTrigger } from "@/components/export/print-trigger";
-import { GovHeader, FormalFooter, INTEGRATION_RUBRIC_PRINT } from "@/components/export/formal-sheet";
+import { GovHeader, FormalFooter } from "@/components/export/formal-sheet";
 import { buildStrategyKit, type CardShape, type WorksheetType } from "@/services/strategy-kit";
 import type { Metadata } from "next";
 import { Amiri } from "next/font/google";
