@@ -65,7 +65,7 @@ export function buildStrategyKit(input: {
 }): StrategyKit {
   const s = STRATEGIES_BANK.find((x) => x.id === input.strategyId);
   if (!s) throw new Error("استراتيجية غير معروفة.");
-  const { title: L, subject, level } = input.lesson;
+  const { title: L, subject } = input.lesson;
   return {
     strategyId: s.id,
     strategyName: s.name,
