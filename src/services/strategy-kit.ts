@@ -1,412 +1,1223 @@
-import { STRATEGIES_BANK, type StrategyEntry } from "@/data/strategies-bank";
-import { findCurriculumContent } from "@/data/curriculum-content";
-
-/* ============================================================
- * عدة توظيف الاستراتيجية — نسخة إبداعية
+/**
+ * ═══════════════════════════════════════════════════════════════════════
+ * عدة توظيف الاستراتيجية — النسخة العميقة المربوطة بالمذكرات
  *
- * التصميم: أشكال بطاقات مميزة حسب الاستراتيجية
- * + أوراق عمل مخصصة لكل عائلة
- * + مؤقت بصري على ملصق السبورة
- * ============================================================ */
+ * الفرق الجوهري عن النسخ السابقة:
+ *  • كل بطاقة متعلم تُبنى من معطيات حقيقية استخرجها kit-content من
+ *    مذكرات الأستاذ (تعليمات، تعريفات، مفاهيم، تواريخ موثقة، سندود)
+ *  • ورقة العمل فيها تمارين فعلية بمفتاح تصحيح: إكمال فراغ،
+ *    أصيب/أخطئ (من الأخطاء الشائعة الموثقة!)، اختيار متعدد،
+ *    توصيل، شبكة كلمات، وأسئلة من تعليمات المذكرة نفسها
+ *  • لا قوالب فارغة إطلاقًا: كل نص إما من المراجع أو مشتق مباشرة منها
+ * ═══════════════════════════════════════════════════════════════════════
+ */
+
+import { STRATEGIES_BANK, type StrategyEntry } from "@/data/strategies-bank";
+import { buildKitFacts, type KitFacts } from "./kit-content";
+import { normalizeAr } from "@/lib/arabic";
+
+/* ═════════════════════════════ الأنواع ═════════════════════════════ */
+
+export type CardShape =
+  | "puzzle" | "scroll" | "station" | "snowflake" | "domino" | "ladder"
+  | "star" | "mask" | "hexagon" | "ticket" | "circle" | "default";
+
+export type WorksheetType =
+  | "expertTable" | "ideaWeb" | "investigation" | "characterCard"
+  | "treasureMap" | "dominoGrid" | "crossword" | "quizSheet"
+  | "exitTicket" | "standard";
+
+export interface StudentCard {
+  header: string;
+  tag: string;
+  body: string[];
+  mission: string;
+  check: string;
+  shape: CardShape;
+}
+
+export type WorksheetItem =
+  | { kind: "bank"; words: string[] }
+  | { kind: "fill"; n: number; before: string; after: string; answer: string }
+  | { kind: "tf"; n: number; text: string; answer: boolean; why: string }
+  | { kind: "mcq"; n: number; text: string; options: string[]; answer: number }
+  | { kind: "match"; n: number; left: string[]; right: string[]; answer: string[] }
+  | { kind: "question"; n: number; text: string; lines: number }
+  | { kind: "task"; n: number; text: string; lines: number }
+  | { kind: "clue"; n: number; clue: string; letters: number; answer: string };
+
+export interface WorksheetSection {
+  header: string;
+  hint?: string;
+  items: WorksheetItem[];
+}
+
+export interface Worksheet {
+  title: string;
+  type: WorksheetType;
+  intro: string;
+  sections: WorksheetSection[];
+  answerKey: { label: string; answer: string }[];
+}
 
 export interface StrategyKit {
   strategyId: string;
   strategyName: string;
   family: string;
   lesson: { title: string; subject: string; level: string };
-  board: { title: string; mission: string; steps: { text: string; minutes: number }[]; criteria: string };
-  studentCards: { header: string; body: string; footer: string; shape: CardShape }[];
-  worksheet: { title: string; type: WorksheetType; sections: { header: string; hint: string }[] };
-  assessmentStrip: string;
-}
-
-export type CardShape =
-  | "puzzle"      /* جيكسو: قطعة تركيب */
-  | "scroll"      /* الكنز: ورقة مخطوطة */
-  | "station"     /* الترحال: محطة دائرية */
-  | "snowflake"   /* المتساقطة: ورقة مموجة */
-  | "domino"      /* الدومينو: بطاقة مقسمة */
-  | "ladder"      /* السلم: درجة */
-  | "star"        /* المسابقة: نجمة */
-  | "mask"        /* الأدوار: قناع مسرح */
-  | "hexagon"     /* تعاونية: شارة سداسية */
-  | "ticket"      /* الخروج: تذكرة */
-  | "circle"      /* الرؤوس المرقمة: دائرة رقم */
-  | "default";    /* عامة: مستطيل أنيق */
-
-export type WorksheetType =
-  | "expertTable"     /* جدول الخبراء (جيكسو، تعاونية) */
-  | "ideaWeb"         /* شبكة أفكار (عصف، فكّر-زاوج) */
-  | "investigation"   /* سجل تحقيق (حالة، حل مشكلات) */
-  | "characterCard"   /* بطاقة شخصية (أدوار، محاكاة) */
-  | "treasureMap"     /* خريطة أدلة (كنز) */
-  | "dominoGrid"      /* شبكة ربط (دومينو) */
-  | "crossword"       /* شبكة كلمات (مثقوبة) */
-  | "quizSheet"       /* ورقة مسابقة (مليون، سلم) */
-  | "exitTicket"      /* بطاقة خروج */
-  | "standard";       /* عامة: 3 أقسام */
-
-/** استخراج المعطيات الأساسية من نص مذكرة مطابقة — لملء البطاقات بمحتوى حقيقي */
-function extractKeyPoints(topic: string, subject: string, level: string): string[] {
-  const matches = findCurriculumContent(topic, subject, level);
-  if (matches.length === 0) return [];
-  const text = matches[0]!.fullText;
-  /* استخراج الجمل القصيرة المهمة (تعريفات، تواريخ، أمثلة) */
-  const points: string[] = [];
-  /* التواريخ والأرقام */
-  const dates = text.match(/\b(1[0-9]\d{2}|20[0-2]\d)\b/g);
-  if (dates) points.push(...dates.slice(0, 4).map(d => `سنة ${d}`));
-  /* التعريفات (جمل تبدأ بـ "هي" أو "هو" أو "تعني" أو ":") */
-  const defs = text.match(/[:：]\s*([^\n.]{10,60})[.\n]/g);
-  if (defs) points.push(...defs.slice(0, 3).map(d => d.replace(/^[:：]\s*/, "").replace(/[.\n]$/, "")));
-  /* أمثلة على الآثار/المصطلحات */
-  const terms = text.match(/[«"]([^»"]{3,25})[»"]/g);
-  if (terms) points.push(...terms.slice(0, 4).map(t => t.replace(/[«»"]/g, "")));
-  return [...new Set(points)].slice(0, 6);
-}
-
-/** شكل البطاقة حسب الاستراتيجية */
-function shapeFor(s: StrategyEntry): CardShape {
-  const map: Record<string, CardShape> = {
-    jigsaw: "puzzle",
-    treasure_hunt: "scroll",
-    stations: "station",
-    snowball: "snowflake",
-    domino: "domino",
-    ladder: "ladder",
-    millionaire: "star",
-    crossword: "default",
-    role_play: "mask",
-    simulation: "mask",
-    cooperative_learning: "hexagon",
-    think_pair_share: "hexagon",
-    numbered_heads: "circle",
-    peer_teaching: "hexagon",
-    exit_ticket: "ticket",
-    talking_stick: "hexagon",
-    case_study: "default",
-    problem_solving: "default",
-    brainstorming: "default",
+  sourceLabel: string;
+  board: {
+    title: string;
+    mission: string;
+    steps: { text: string; minutes: number }[];
+    criteria: string;
+    targets: string[];
+    competency: string;
   };
-  return map[s.id] ?? "default";
+  studentCards: StudentCard[];
+  worksheet: Worksheet;
+  assessmentStrip: string;
+  teacherNotes: string[];
 }
 
-/** نوع ورقة العمل حسب العائلة */
-function worksheetFor(s: StrategyEntry, lesson: string, keyPoints: string[] = []): StrategyKit["worksheet"] {
-  const L = lesson;
+/* ═══════════════════════ أدوات مشتركة ═══════════════════════ */
+
+function subjectFlavor(facts: KitFacts): { doc: string; expert: string } {
+  if (facts.subjectKey === "geography") return { doc: "الخريطة/المبيان", expert: "الخبير الجغرافي" };
+  if (facts.subjectKey === "civics") return { doc: "النص القانوني", expert: "الخبير القانوني" };
+  return { doc: "الوثيقة التاريخية", expert: "المؤرخ الخبير" };
+}
+
+/** أعلام مؤرَّضة: وردت في المحتوى المستخرج نفسه لا في بقية نص المذكرة
+ *  (المذكرة الواحدة قد تضم وضعيات عدة — علم وضعية أخرى لا يدخل بطاقاتنا) */
+function groundedFigures(facts: KitFacts): string[] {
+  const content = [
+    ...facts.instructions,
+    ...facts.keyPoints,
+    ...facts.definitions.map((d) => `${d.term} ${d.text}`),
+    facts.sourceExcerpt,
+    ...facts.questions,
+  ].join(" ");
+  return facts.figures.filter((f) => content.includes(f));
+}
+
+/** أسئلة الوضعية مدعومة بأسئلة مشتقة من التواريخ والمفاهيم */
+function provocations(facts: KitFacts): string[] {
+  const out = [...facts.questions];
+  if (out.length < 3 && facts.dates[0]) {
+    out.push(`متى وقع: ${facts.dates[0].event}؟ وما نتائجه؟`);
+  }
+  if (out.length < 3 && facts.concepts[0] && facts.concepts[1]) {
+    out.push(`ما العلاقة بين «${facts.concepts[0]}» و«${facts.concepts[1]}»؟`);
+  }
+  if (out.length < 3 && facts.definitions[0]) {
+    out.push(`اشرح بأسلوبك: ما المقصود بـ«${facts.definitions[0].term}»؟`);
+  }
+  if (out.length === 0) out.push(`ماذا نعني بـ«${facts.topic}»؟ وما أهميته؟`);
+  return out.slice(0, 4);
+}
+
+/** بنك أسئلة الاختيار المتعدد من التواريخ الموثقة (الخيارات من الأخطاء الشائعة!) */
+interface McqSeed { text: string; options: string[]; answer: number; why: string }
+
+function mcqSeeds(facts: KitFacts): McqSeed[] {
+  const seeds: McqSeed[] = [];
+  facts.dates.forEach((d, i) => {
+    const wrongs = d.wrong.filter((w) => w !== d.year).slice(0, 3);
+    if (wrongs.length < 2) return;
+    const options = [d.year, ...wrongs];
+    /* تدوير ثابت حتى لا يكون الصحيح دائمًا أولًا */
+    const pos = i % options.length;
+    const rotated = [...options.slice(pos), ...options.slice(0, pos)];
+    seeds.push({
+      text: `متى ${d.event.startsWith("مدة") ? "امتد" : "وقع"}: ${d.event}؟`,
+      options: rotated,
+      answer: rotated.indexOf(d.year),
+      why: `الصحيح ${d.year}${wrongs[0] ? ` — انتبه: ${wrongs[0]} خطأ شائع` : ""}`,
+    });
+  });
+  if (facts.definitions.length >= 2) {
+    facts.definitions.slice(0, 2).forEach((d, i) => {
+      const others = facts.definitions.filter((o) => o.term !== d.term).map((o) => o.text.slice(0, 45) + "…");
+      if (others.length < 2) return;
+      const options = [d.text.slice(0, 60), ...others.slice(0, 3)];
+      const pos = (i + 1) % options.length;
+      const rotated = [...options.slice(pos), ...options.slice(0, pos)];
+      seeds.push({
+        text: `أي النصوص يعبّر عن «${d.term}»؟`,
+        options: rotated,
+        answer: rotated.indexOf(options[0]!),
+        why: `«${d.term}»: ${d.text.slice(0, 60)}`,
+      });
+    });
+  }
+  return seeds;
+}
+
+/** إكمال الفراغ: جملة المذكرة نفسها مع حجب المفهوم */
+function fillSeeds(facts: KitFacts): { before: string; after: string; answer: string }[] {
+  const out: { before: string; after: string; answer: string }[] = [];
+  const sources = [
+    ...facts.definitions.map((d) => `«${d.term}» يعني: ${d.text}`),
+    ...facts.keyPoints,
+  ];
+  for (const sentence of sources) {
+    if (out.length >= 5) break;
+    const words = sentence.split(/\s+/);
+    const conceptNorms = facts.concepts.map((c) => normalizeAr(c));
+    for (let i = 0; i < words.length; i += 1) {
+      const w = words[i]!.replace(/[«»:،؛.]/g, "");
+      if (w.length < 4) continue;
+      const wNorm = normalizeAr(w);
+      if (!conceptNorms.some((c) => c === wNorm || (c.length >= 5 && wNorm === c))) continue;
+      const before = words.slice(0, i).join(" ");
+      const after = words.slice(i + 1).join(" ");
+      if (before.length + after.length < 25) continue;
+      if (out.some((f) => f.answer === w)) break;
+      out.push({ before, after, answer: w });
+      break;
+    }
+  }
+  /* احتياط: تعريف معطى والمصطلح محجوب */
+  if (out.length < 2) {
+    for (const d of facts.definitions) {
+      if (out.length >= 3) break;
+      out.push({ before: `المفهوم الذي يعني: ${d.text.slice(0, 70)}`, after: "… هو:", answer: d.term });
+    }
+  }
+  return out;
+}
+
+/** أصيب أم أخطئ: عبارات حقيقية وعبارات بالأخطاء الشائعة الموثقة */
+function tfSeeds(facts: KitFacts): { text: string; answer: boolean; why: string }[] {
+  const out: { text: string; answer: boolean; why: string }[] = [];
+  facts.dates.forEach((d) => {
+    if (out.length >= 4) return;
+    if (!d.wrong[0]) return;
+    /* عبارة صحيحة */
+    out.push({
+      text: `${d.event} — كان ذلك في ${d.year}.`,
+      answer: true,
+      why: `صحيح: ${d.year}.`,
+    });
+    /* عبارة خاطئة بالخطأ الشائع */
+    out.push({
+      text: `${d.event} — كان ذلك في ${d.wrong[0]}.`,
+      answer: false,
+      why: `خطأ شائع! الصحيح: ${d.year}.`,
+    });
+  });
+  /* تعريفات متقاطعة: مصطلح مع تعريف مصطلح آخر */
+  if (facts.definitions.length >= 2 && out.length < 3) {
+    const [a, b] = facts.definitions;
+    out.push({
+      text: `«${a!.term}» ${b!.text.slice(0, 60)}…`,
+      answer: false,
+      why: `هذا تعريف «${b!.term}». أما «${a!.term}» فتعني: ${a!.text.slice(0, 60)}`,
+    });
+    out.push({
+      text: `«${a!.term}» ${a!.text.slice(0, 60)}…`,
+      answer: true,
+      why: `صحيح.`,
+    });
+  }
+  if (out.length === 0 && facts.keyPoints[0]) {
+    out.push({ text: facts.keyPoints[0]!.slice(0, 90), answer: true, why: "ورد في مذكرة الدرس." });
+  }
+  return out.slice(0, 4);
+}
+
+/** شبكة الكلمات: تلميح = التعريف الحقيقي، الجواب = المصطلح */
+function clueSeeds(facts: KitFacts): { clue: string; answer: string }[] {
+  return facts.definitions
+    .filter((d) => d.term.length >= 4 && d.term.length <= 16)
+    .slice(0, 4)
+    .map((d) => ({ clue: d.text.slice(0, 80), answer: d.term }));
+}
+
+/** مهمة الإنتاج: من وضعية BEM الرسمية أو من تعليمات المذكرة */
+function productionTask(facts: KitFacts): string {
+  if (facts.bem[0]) return facts.bem[0].instruction;
+  if (facts.instructions.length > 1) return facts.instructions[facts.instructions.length - 1]!;
+  const cs = facts.concepts.slice(0, 3).join("، ");
+  return `اكتب فقرة من 5 إلى 7 أسطر تشرح فيها «${facts.topic}» موظفًا المفاهيم: ${cs}.`;
+}
+
+/* ═══════════════════════ ورقة العمل ═══════════════════════ */
+
+function buildWorksheet(s: StrategyEntry, facts: KitFacts, lessonTitle: string): Worksheet {
+  const L = lessonTitle;
+  const counter = { n: 0 };
+  const key: { label: string; answer: string }[] = [];
+  const next = () => (counter.n += 1);
+
+  const fill = (count = 5) =>
+    fillSeeds(facts).slice(0, count).map((f) => {
+      const n = next();
+      key.push({ label: `${n}`, answer: f.answer });
+      return { kind: "fill", n, ...f } as WorksheetItem;
+    });
+  const tf = (count = 4) =>
+    tfSeeds(facts).slice(0, count).map((t) => {
+      const n = next();
+      key.push({ label: `${n}`, answer: t.answer ? "صح ✓" : `خطأ ✗ — ${t.why}` });
+      return { kind: "tf", n, text: t.text, answer: t.answer, why: "" } as WorksheetItem;
+    });
+  const mcq = (count = 4) =>
+    mcqSeeds(facts).slice(0, count).map((m) => {
+      const n = next();
+      key.push({ label: `${n}`, answer: `${["أ", "ب", "ج", "د"][m.answer]} — ${m.why}` });
+      return { kind: "mcq", n, text: m.text, options: m.options, answer: m.answer } as WorksheetItem;
+    });
+  const match = (): WorksheetItem[] => {
+    let left: string[] = [];
+    let right: string[] = [];
+    let mapping: string[] = [];
+    if (facts.definitions.length >= 3) {
+      const defs = facts.definitions.slice(0, 4);
+      left = defs.map((d) => d.term);
+      right = [...defs.map((d) => d.text.slice(0, 40) + "…")].reverse();
+      /* العمود الثاني معكوس: مصطلح i يربط العنصر n-1-i */
+      mapping = left.map((_, i) => right[right.length - 1 - i]!);
+    } else if (facts.dates.length >= 3) {
+      const ds = facts.dates.slice(0, 4);
+      left = ds.map((d) => d.event.slice(0, 45));
+      right = [...ds.map((d) => d.year)].reverse();
+      mapping = left.map((_, i) => right[right.length - 1 - i]!);
+    } else if (facts.concepts.length >= 3 && facts.keyPoints.length >= 3) {
+      left = facts.concepts.slice(0, 4);
+      right = facts.keyPoints.slice(0, 4).map((k) => k.slice(0, 40) + "…");
+      mapping = [...right];
+    } else {
+      return [];
+    }
+    const n = next();
+    key.push({
+      label: `${n}`,
+      answer: left.map((l, i) => `${l} ← ${mapping[i]}`).join(" | "),
+    });
+    return [{ kind: "match", n, left, right, answer: mapping }];
+  };
+  const question = (count = 2, prefix = "") =>
+    facts.instructions.slice(0, count).map((inst) => {
+      const n = next();
+      return { kind: "question", n, text: `${prefix}${inst}`, lines: 2 } as WorksheetItem;
+    });
+  const openQuestion = (texts: string[], lines = 2) =>
+    texts.map((t) => {
+      const n = next();
+      return { kind: "question", n, text: t, lines } as WorksheetItem;
+    });
+  const bank = (): WorksheetItem[] =>
+    facts.concepts.length >= 3 ? [{ kind: "bank", words: facts.concepts.slice(0, 6) }] : [];
+  const task = (text?: string) => {
+    const n = next();
+    return [{ kind: "task", n, text: text ?? productionTask(facts), lines: 4 } as WorksheetItem];
+  };
+  const clues = () =>
+    clueSeeds(facts).map((c) => {
+      const n = next();
+      key.push({ label: `${n}`, answer: c.answer });
+      return { kind: "clue", n, clue: c.clue, letters: c.answer.replace(/\s/g, "").length, answer: c.answer } as WorksheetItem;
+    });
+
+  const intro = `أنا أتعلم «${L}» باستعمال استراتيجية «${s.name}» — أعتمد على السندات وأعلل إجاباتي.`;
+
+  /* ══ توزيع التمارين حسب الاستراتيجية ══ */
+  let type: WorksheetType = "standard";
+  let sections: WorksheetSection[] = [];
+
   switch (s.id) {
     case "jigsaw":
-      return {
-        title: `جدول الخبراء — ${L}`,
-        type: "expertTable",
-        sections: [
-          { header: "سند الخبراء (ما وجدته)", hint: "استخرج أهم 3 معطيات من سندك" },
-          { header: "ما علّمته لزملائك", hint: "دوّن ما شرحته لمجموعتك الأصلية" },
-          { header: "خلاصة المجموعة", hint: "ماذا ركّبنا معًا من كل الخبرات؟" },
-        ],
-      };
+      type = "expertTable";
+      sections = [
+        {
+          header: "① في مجموعة الخبراء: أستخرج",
+          hint: "أدوّن أهم ما وجدته في سند خبرتي",
+          items: [
+            ...bank(),
+            { kind: "question", n: next(), text: `سند خبرتي يطلب: ${facts.instructions[0] ?? `أستخرج معطيات عن «${L}»`}`, lines: 2 } as WorksheetItem,
+            { kind: "question", n: next(), text: `أهم مصطلح في سندي ومعناه: ${facts.concepts.slice(0, 2).join("، ") || "……"}`, lines: 2 } as WorksheetItem,
+          ],
+        },
+        {
+          header: "② في مجموعتي الأصلية: أعلم زملائي",
+          hint: "أشرح ما جمعته في دقيقة واحدة لكل معطى",
+          items: question(2, ""),
+        },
+        {
+          header: "③ خلاصة المجموعة بعد تركيب كل الخبرات",
+          items: task(),
+        },
+        {
+          header: "④ تحقق سريع قبل التسليم",
+          hint: "إجابة واحدة باسم المجموعة — الخبير المعني بالسؤال يقود",
+          items: [...tf(2), ...mcq(2)],
+        },
+      ];
+      break;
+
     case "treasure_hunt":
-      return {
-        title: `خريطة الأدلة — ${L}`,
-        type: "treasureMap",
-        sections: [
-          { header: "📍 الدليل 1", hint: "أين وجدتموه؟ ماذا يقول؟" },
-          { header: "📍 الدليل 2", hint: "أين وجدتموه؟ ماذا يقول؟" },
-          { header: "📍 الدليل 3", hint: "أين وجدتموه؟ ماذا يقول؟" },
-          { header: "💎 سؤال الكنز", hint: "اربطوا كل الأدلة — ما الجواب الكامل؟" },
-        ],
-      };
+      type = "treasureMap";
+      sections = [
+        {
+          header: "📍 محطات الأدلة",
+          hint: "أجب في كل محطة قبل الانتقال إلى التالية",
+          items: [...mcq(3), ...tf(4)],
+        },
+        {
+          header: "💎 سؤال الكنز — أربط كل الأدلة",
+          items: task(),
+        },
+      ];
+      break;
+
     case "domino":
-      return {
-        title: `سلسلة الدومينو — ${L}`,
-        type: "dominoGrid",
-        sections: [
-          { header: "المصطلح ← التعريف", hint: "اربطوا البطاقات: كل تعريف يقود لمصطلح جديد" },
-          { header: "التحقق", hint: "هل كل ربط سليم؟ علّلوا أي خطأ" },
-        ],
-      };
+      type = "dominoGrid";
+      sections = [
+        {
+          header: "🁣 أرتب الدومينو: المصطلح ← تعريفه",
+          hint: "أصل كل بطاقة بما يناسبها من العمود المقابل",
+          items: [...match(), ...fill(5), ...tf(2)],
+        },
+        {
+          header: "أبني دومينو جديد: مصطلح ← تعريف من عندي",
+          items: [
+            { kind: "question", n: next(), text: `أصوغ بطاقة دومينو جديدة عن «${L}» (مصطلح + تعريف)`, lines: 2 } as WorksheetItem,
+          ],
+        },
+      ];
+      break;
+
     case "crossword":
-      return {
-        title: `الشبكة المثقوبة — ${L}`,
-        type: "crossword",
-        sections: [
-          { header: "أفقي ←", hint: "أجب عن الأسئلة الأفقية — الحروف تلميح" },
-          { header: "عمودي ↑↓", hint: "أجب عن الأسئلة العمودية — تترابط مع الأفقية" },
-        ],
-      };
-    case "exit_ticket":
-      return {
-        title: `بطاقة الخروج — ${L}`,
-        type: "exitTicket",
-        sections: [
-          { header: "أهم فكرة تعلمتها اليوم", hint: "اكتبها في جملة واحدة" },
-          { header: "ما بقي غامضًا؟", hint: "ما الذي تريد توضيحه في الحصة القادمة؟" },
-        ],
-      };
-    case "role_play":
-    case "simulation":
-      return {
-        title: `بطاقة الشخصية — ${L}`,
-        type: "characterCard",
-        sections: [
-          { header: "اسم الشخصية / الدور", hint: "من أنت في هذه الوضعية؟" },
-          { header: "وجهة نظري", hint: "ما موقفك؟ ولماذا؟ (بدليل من السند)" },
-          { header: "ملاحظاتي عن الأداء", hint: "ماذا شعرت؟ ما المفهوم الذي ظهر؟" },
-        ],
-      };
+      type = "crossword";
+      sections = [
+        {
+          header: "🔤 شبكة المفاهيم — أكتب الحروف في المربعات",
+          hint: "كل تلميح يقود إلى مفهوم من الدرس",
+          items: clueSeeds(facts).length >= 2
+            ? [...clues(), ...bank()]
+            : [...clues(), ...bank(), ...tf(2), ...fill(2)],
+        },
+        {
+          header: "أستعمل الشبكة: جملة مفيدة",
+          items: [
+            { kind: "question", n: next(), text: `أوظف مفهومين من الشبكة في جملتين مفيدتين عن «${L}»`, lines: 2 } as WorksheetItem,
+          ],
+        },
+      ];
+      break;
+
     case "millionaire":
     case "ladder":
-      return {
-        title: `ورقة المسابقة — ${L}`,
-        type: "quizSheet",
-        sections: [
-          { header: "إجابتي وتعليلي", hint: "اكتب إجابتك ثم علّل لماذا اخترتها" },
-          { header: "النتيجة النهائية", hint: "كم نقطة حصلت عليها؟" },
-        ],
-      };
+      type = "quizSheet";
+      sections = [
+        {
+          header: "⭐ الأسئلة المتدرجة — علل اختيارك",
+          hint: "من الأسهل إلى الأصعب: معرفة ← فهم ← تحليل",
+          items:
+            mcqSeeds(facts).length >= 2
+              ? mcq(4)
+              : [...openQuestion(provocations(facts).slice(0, 2), 1), ...fill(2)],
+        },
+        {
+          header: "سؤال القمة",
+          items: [...tf(2), ...task()],
+        },
+      ];
+      break;
+
+    case "exit_ticket":
+      type = "exitTicket";
+      sections = [
+        {
+          header: "🎟️ قبل أن أغادر القسم",
+          items: [
+            ...openQuestion([`أهم فكرة فهمتها اليوم عن «${L}»:`], 2),
+            { kind: "question", n: next(), text: `أتحقق من نفسي: هل أستطيع تعريف «${facts.concepts.slice(0, 2).join("» و«") || L}»؟`, lines: 2 } as WorksheetItem,
+            ...openQuestion(["ما الذي بقي غامضًا وأريد توضيحه في الحصة القادمة:"], 1),
+          ],
+        },
+        {
+          header: "تحدٍّ سريع (اختياري)",
+          items: [...tf(2)],
+        },
+      ];
+      break;
+
+    case "role_play":
+    case "simulation":
+    case "hot_seat":
+    case "historical_interview":
+      type = "characterCard";
+      sections = [
+        {
+          header: "🎭 بطاقة شخصيتي",
+          hint: "أملأها قبل بدء التمثيل — بدليل من السند",
+          items: [
+            { kind: "question", n: next(), text: `اسم شخصيتي/دوري في وضعية «${L}»، وموقفي منها:`, lines: 1 } as WorksheetItem,
+            { kind: "question", n: next(), text: facts.sourceExcerpt ? `السند الذي أحتج به (من الوضعية): ${facts.sourceExcerpt.slice(0, 120)}` : `أهم حجتي وأستدل بمعطى من الدرس (${facts.concepts.slice(0, 2).join("، ") || L}):`, lines: 2 } as WorksheetItem,
+          ],
+        },
+        {
+          header: "أراجع أدائي",
+          items: [
+            { kind: "question", n: next(), text: "أقوى حجة سمعتها اليوم (من زملائي) ولماذا أقنعتني:", lines: 2 } as WorksheetItem,
+            ...tf(2),
+          ],
+        },
+      ];
+      break;
+
     case "brainstorming":
     case "think_pair_share":
-      return {
-        title: `شبكة الأفكار — ${L}`,
-        type: "ideaWeb",
-        sections: [
-          { header: "فكرتي الفردية", hint: "اكتب فكرتك الأولى بسرعة" },
-          { header: "بعد النقاش مع زميلي", hint: "ماذا تغيّر أو أُضيف؟" },
-          { header: "خلاصة القسم", hint: "ما الاستنتاج النهائي؟" },
-        ],
-      };
+    case "silent_wall":
+    case "fishbowl":
+    case "talking_stick":
+      type = "ideaWeb";
+      sections = [
+        {
+          header: "💭 فكرتي الفردية (بسرعة ودون تردد)",
+          items: openQuestion(provocations(facts).slice(0, 2), 2),
+        },
+        {
+          header: "🤝 بعد النقاش مع زميلي",
+          hint: "ما الجديد الذي أضافه؟",
+          items: [
+            { kind: "question", n: next(), text: "أفكار زميلي التي لم تخطر لي:", lines: 2 } as WorksheetItem,
+          ],
+        },
+        {
+          header: "🏆 خلاصة القسم",
+          items: [...tf(2), ...fill(2)],
+        },
+      ];
+      break;
+
+    case "case_study":
+    case "problem_solving":
+      type = "investigation";
+      sections = [
+        {
+          header: "🔍 المشكلة (من الوضعية-المشكلة)",
+          items: [
+            { kind: "question", n: next(), text: facts.sourceExcerpt ? facts.sourceExcerpt.slice(0, 180) : provocations(facts)[0]!, lines: 1 } as WorksheetItem,
+            { kind: "question", n: next(), text: "صياغتي للمشكلة في سؤال واضح:", lines: 1 } as WorksheetItem,
+          ],
+        },
+        {
+          header: "فرضياتي (قبل النظر في الأدلة)",
+          items: [
+            { kind: "question", n: next(), text: "أتوقع أن… (فرضيتان معللتان)", lines: 2 } as WorksheetItem,
+          ],
+        },
+        {
+          header: "الأدلة من السندات",
+          items: [...bank(), ...mcq(3)],
+        },
+        {
+          header: "الاستنتاج المدعوم بالأدلة",
+          items: task(),
+        },
+      ];
+      break;
+
+    case "stations":
+    case "knowledge_journey":
+      type = "standard";
+      sections = [
+        {
+          header: "🎫 محطة 1: أقرأ وأستخرج",
+          items: [...bank(), ...question(1, "")],
+        },
+        {
+          header: "🎫 محطة 2: أفهم وأحلل",
+          items: [...tf(2), ...fill(2)],
+        },
+        {
+          header: "🎫 محطة 3: أركب وأنتج",
+          items: task(),
+        },
+      ];
+      break;
+
     default:
       if (s.family === "استقصائية") {
-        return {
-          title: `سجل التحقيق — ${L}`,
-          type: "investigation",
-          sections: [
-            { header: "المشكلة", hint: "صِغ المشكلة في سؤال واضح" },
-            { header: "الفرضيات", hint: "ما توقعاتي؟ (قبل السندات)" },
-            { header: "الأدلة من السندات", hint: "ماذا وجدت؟ هل يدعم فرضياتي؟" },
-            { header: "الاستنتاج", hint: "ما الحل المدعوم بالأدلة؟" },
-          ],
-        };
+        type = "investigation";
+        sections = [
+          { header: "المشكلة", items: openQuestion([provocations(facts)[0]!], 1) },
+          { header: "فرضياتي", items: [{ kind: "question", n: next(), text: "أتوقع أن… (فرضيتان):", lines: 2 } as WorksheetItem] },
+          { header: "الأدلة", items: [...mcq(3), ...tf(2)] },
+          { header: "الاستنتاج", items: task() },
+        ];
+      } else {
+        type = "standard";
+        sections = [
+          { header: "① أثري معجمي", hint: "رصيد مفاهيم اليوم", items: [...bank(), ...clues().slice(0, 2)] },
+          { header: "② أفهم وأتحقق", items: [...tf(4), ...fill(5)] },
+          { header: "③ أعالج السندات", items: question(2, "") },
+          { header: "④ أنتج", items: task() },
+        ];
       }
-      return {
-        title: `ورقة العمل — ${L} (${s.name})`,
-        type: "standard",
-        sections: keyPoints.length > 0
-          ? [
-              { header: "معطيات السند", hint: `ابحث عن: ${keyPoints.slice(0, 3).join("، ")}` },
-              { header: "التحليل والربط", hint: `اربط المعطيات بموضوع «${L}» — ماذا تعني؟` },
-              { header: "خلاصة مجموعتنا", hint: "النتيجة النهائية في سطرين" },
-            ]
-          : [
-              { header: "معطيات السند", hint: "استخرج المعطيات الأساسية" },
-              { header: "التحليل والربط", hint: `اربط المعطيات بموضوع «${L}»` },
-              { header: "خلاصة مجموعتنا", hint: "النتيجة النهائية في سطرين" },
-            ],
-      };
+      break;
   }
+
+  /* شبكة أمان: أي ورقة عمل تحمل 3 تمارين على الأقل (بأسئلة الوضعية الحقيقية) */
+  const totalItems = sections.reduce((n, s) => n + s.items.length, 0);
+  if (totalItems < 3) {
+    sections.push({
+      header: "📌 أسئلة الوضعية — من مذكرة الدرس",
+      items: [
+        ...openQuestion(provocations(facts).slice(0, 2), 2),
+        { kind: "task", n: next(), text: productionTask(facts), lines: 3 } as WorksheetItem,
+      ],
+    });
+  }
+
+  return { title: `ورقة عمل — ${L}`, type, intro, sections, answerKey: key };
 }
 
-/** أدوار جاهزة حسب عائلة الاستراتيجية */
-function cardsFor(s: StrategyEntry, lesson: { title: string; subject: string }, keyPoints: string[] = []): StrategyKit["studentCards"] {
-  const L = lesson.title;
-  const shape = shapeFor(s);
+/* ═══════════════════════ بطاقات المتعلمين ═══════════════════════ */
+
+function cardsFor(s: StrategyEntry, facts: KitFacts, lessonTitle: string): StudentCard[] {
+  const L = lessonTitle;
+  const { doc, expert } = subjectFlavor(facts);
+  const qs = provocations(facts);
+  const inst = facts.instructions;
+  const kp = facts.keyPoints;
+  const defs = facts.definitions;
+  const dates = facts.dates;
+  const concepts = facts.concepts;
+  const mk = (header: string, tag: string, body: string[], mission: string, check: string, shape: CardShape): StudentCard =>
+    ({ header, tag, body, mission, check, shape });
+
   switch (s.id) {
-    case "jigsaw":
-      return [
-        { header: "🧩 خبير السند 1", body: `درس سندك (ص10-12) عن «${L}»${keyPoints[0] ? ` — ركّز على: ${keyPoints[0]}` : ""}.`, footer: "من لم يفهم يسأل", shape },
-        { header: "🧩 خبير السند 2", body: `درس سندك (ص12-14) عن «${L}»${keyPoints[1] ? ` — ركّز على: ${keyPoints[1]}` : ""}.`, footer: "من لم يفهم يسأل", shape },
-        { header: "🧩 خبير السند 3", body: `درس سندك (ص14-16) عن «${L}»${keyPoints[2] ? ` — ركّز على: ${keyPoints[2]}` : ""}.`, footer: "من لم يفهم يسأل", shape },
-        { header: "🧩 المركِّب", body: `اجمع ما قدّمه الخبراء في خطاطة عن «${L}» — يجب أن تشمل: ${keyPoints.slice(0, 3).join("، ") || "كل المحاور"}.`, footer: "الخطاطة تُعلَّق وتُدافع عنها", shape },
-      ];
-    case "treasure_hunt":
-      return [
-        { header: "🗺️ دليل 1", body: `${keyPoints[0] ?? `معطى عن «${L}»`} — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
-        { header: "🗺️ دليل 2", body: `${keyPoints[1] ?? `معطى إضافي عن «${L}»`} — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
-        { header: "🗺️ دليل 3", body: `${keyPoints[2] ?? `معلومة مكملة عن «${L}»`} — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
-        { header: "💎 سؤال الكنز", body: `ربط كل الأدلة: ما الجواب الكامل عن «${L}»؟`, footer: "الأدق تركيبًا يفوز", shape },
-      ];
-    case "stations":
-      return [
-        { header: "🔵 المحطة الزرقاء", body: `سند الخريطة — استخرجوا معطياته في جواز سفركم عن «${L}».`, footer: "الجرس يقرر الانتقال", shape },
-        { header: "🟢 المحطة الخضراء", body: "سند المبيان/الجدول — اقرأوا العنوان ثم سجلوا.", footer: "الجرس يقرر الانتقال", shape },
-        { header: "🟠 المحطة البرتقالية", body: "سند النص/الصور — ماذا يقول؟ وماذا يعني؟", footer: "الجرس يقرر الانتقال", shape },
-        { header: "🎫 جواز السفر", body: `تدوّن فيه مجموعتكم ما جمعته في كل محطة عن «${L}».`, footer: "يُسلَّم عند آخر محطة", shape },
-      ];
-    case "snowball":
-      return [
-        { header: "🍂 الورقة المتساقطة", body: `اكتب فكرة واحدة فقط عن «${L}» — بلا اسم. طوِ الورقة وارمها.`, footer: "فكرتك قد تُقرأ للقسم", shape },
-        { header: "🎲 قارئ الحظ", body: "اسحب ورقة، اقرأها بصوت واضح، وقرر: قريبة/مضافة/مبتكرة.", footer: "نقيّم لا نحكم", shape },
-      ];
-    case "domino":
-      return [
-        { header: "🁣 بداية", body: `المصطلح المحوري لـ«${L}» — منها تنطلق السلسلة.`, footer: "ابحث عن تعريفها", shape },
-        { header: "🁣 دومينو", body: "وجه: مصطلح …… / الآخر: تعريف المصطلح التالي.", footer: "الربط السليم يطيل سلسلتكم", shape },
-        { header: "🏁 نهاية", body: "آخر تعريف يقفل السلسلة — إن وصلتها فقد أكملتم.", footer: "تحققوا من كل ربط", shape },
-      ];
-    case "ladder":
-      return [
-        { header: "🪜 الدرجة 1-2", body: `سؤالا التعريف والمعطيات لـ«${L}».`, footer: "إجابة صحيحة = صعود", shape },
-        { header: "🪜 الدرجة 3-4", body: "سؤالا التحليل والربط — منتصف السلم.", footer: "خطأ = مكانكم", shape },
-        { header: "🪜 الدرجة 5-6", body: "سؤالا التركيب والاستنتاج — القمة.", footer: "علّلوا إجاباتكم", shape },
-      ];
-    case "millionaire":
-      return [
-        { header: "💰 سؤال", body: `سؤال عن «${L}» مع 4 خيارات (أ ب ج د).`, footer: "مساعدة: حذف إجابتين · رأي المجموعة · تصويت القسم", shape },
-        { header: "🏆 سؤال القمة", body: "السؤال الأخير — من يجتزه يفوز.", footer: "علّل قبل كشف الجواب", shape },
-      ];
-    case "role_play":
-    case "simulation":
-      return [
-        { header: "🎭 بطاقة دور", body: `أنت: ...… في وضعية «${L}».\nوجهة نظرك: ...…\nمهمتك: تدافع بأدلة من السندات.`, footer: "احترم الدور", shape },
-        { header: "👀 ملاحظ", body: "تراقب وتدوّن: من أقنعك؟ بأي دليل؟ ما المفهوم؟", footer: "ملاحظتك تُقرأ في التحليل", shape },
-      ];
+    /* ═══ تعاونية ═══ */
+    case "jigsaw": {
+      const expertFocus = concepts.length >= 3 ? concepts : [L, `${L} — المعطى الأول`, `${L} — المعطى الثاني`];
+      return expertFocus.slice(0, 3).map((c, i) =>
+        mk(
+          `🧩 خبير ${doc} ${i + 1}`,
+          "مجموعة الخبراء",
+          [
+            `سندك يتناول: «${c}».`,
+            inst[i] ? `مهمتك من المذكرة: ${inst[i]}` : `استخرج كل ما يتصل بـ«${c}» من السند.`,
+            kp[i] ? `معطى تبدأ منه: ${kp[i]!.slice(0, 70)}` : "",
+          ].filter(Boolean),
+          `كن قادرًا على تعليم زملائك «${c}» في دقيقة واحدة.`,
+          "شرح واضح + مثال من السند",
+          "puzzle",
+        ),
+      ).concat([
+        mk(
+          "🧩 المركِّب",
+          "المجموعة الأصلية",
+          [
+            `اجمع معطيات الخبراء الثلاثة في خطاطة واحدة عن «${L}».`,
+            `لا تنسَ: ${concepts.slice(0, 3).join("، ") || "المفاهيم الأساسية"}.`,
+          ],
+          "خطاطة تجيب عن سؤال الوضعية وتُدافع عنها أمام القسم.",
+          "كل معطى له صاحبه",
+          "puzzle",
+        ),
+      ]);
+    }
+
     case "cooperative_learning":
-    case "numbered_heads":
-      return [
-        { header: "🎯 المنسّق", body: `توزع المهام في «${L}» وتتأكد أن كل عضو يعرف مهمته.`, footer: "الوقت معلن على السبورة", shape },
-        { header: "📝 المقرّر", body: "تدوّن نتائج المجموعة بصياغة واضحة.", footer: "باسم المجموعة", shape },
-        { header: "⏱ حارس الوقت", body: "تتابع زمن كل خطوة وتنبه قبل نهايته.", footer: "الالتزام معيار", shape },
-        { header: "🎤 العارض", body: "تعرض نتيجة المجموعة في دقيقة.", footer: "ابدأ بـ: توصلت مجموعتنا إلى...", shape },
-        { header: "1️⃣ رقم 1", body: "جاهز للإجابة باسم مجموعتك.", footer: "مجموعتك سندك", shape },
-        { header: "2️⃣ رقم 2", body: "جاهز للإجابة باسم مجموعتك.", footer: "مجموعتك سندك", shape },
-        { header: "3️⃣ رقم 3", body: "جاهز للإجابة باسم مجموعتك.", footer: "مجموعتك سندك", shape },
-        { header: "4️⃣ رقم 4", body: "جاهز للإجابة باسم مجموعتك.", footer: "مجموعتك سندك", shape },
+    case "numbered_heads": {
+      const roles = [
+        { h: "🎯 المنسِّق", m: `توزعوا المهام حول «${L}» وتأكدوا أن كل عضو يتقن جزأه.` },
+        { h: "📝 المقرر", m: `دوّنوا النتائج بصياغة سليمة — ستُقرأ على القسم.` },
+        { h: "⏱ حارس الوقت", m: "التزموا بزمن كل خطوة المعلن على السبورة." },
+        { h: "🎤 العارض", m: "اعرضوا الخلاصة في دقيقة: توصلنا إلى…" },
       ];
+      const subTasks = inst.length > 0 ? inst : [`معالجة معطيات «${L}»`];
+      return roles.map((r, i) =>
+        mk(
+          r.h,
+          `دور ${i + 1}`,
+          [
+            subTasks[i % subTasks.length] ? `مهمة مجموعتكم: ${subTasks[i % subTasks.length]}` : "",
+            concepts[i] ? `انتبهوا لاستعمال: «${concepts[i]}»` : "",
+          ].filter(Boolean),
+          r.m,
+          "نجاح المجموعة نجاحي",
+          "hexagon",
+        ),
+      ).concat(
+        (s.id === "numbered_heads" ? ["1️⃣", "2️⃣", "3️⃣", "4️⃣"] : []).map((num, i) =>
+          mk(
+            `${num} الرقم ${i + 1}`,
+            "جاهزية",
+            [
+              `قد يُسأل رقمك باسم المجموعة عن «${L}».`,
+              qs[i % qs.length] ? `استعد لسؤال مثل: ${qs[i % qs.length]}` : "",
+            ].filter(Boolean),
+            "مجموعتك سندك — تأكد أنك فهمت كل النتائج.",
+            "أجيب باسم الجميع",
+            "circle",
+          ),
+        ),
+      );
+    }
+
     case "peer_teaching":
       return [
-        { header: "🎓 المعلّم القارين", body: `تشرح لزميلك «${L}» بطريقتك ثم تتحقق بسؤالين.`, footer: "لا تعطه الجواب — أوصله", shape },
-        { header: "🌱 المتعلم", body: "تنصت وتسأل حتى تفهم ثم تحل وحدك.", footer: "السؤال الذكي نصف الفهم", shape },
-      ];
-    case "exit_ticket":
-      return [
-        { header: "🎟️ بطاقة الخروج", body: `قبل مغادرة القسم: أهم فكرة تعلمتها عن «${L}»؟ وما بقي غامضًا؟`, footer: "سطران فقط — بلا اسم", shape },
-      ];
-    case "mind_notebook":
-      return [
-        { header: "🧠 مركز الكشكول", body: `اكتب «${L}» في مركز الورقة ودائرة حولها${keyPoints[0] ? ` — فرعك الأول: ${keyPoints[0]}` : ""}.`, footer: "المركز واضح وكبير", shape },
-        { header: "🌿 فرع جديد", body: `أضف فرعًا جديدًا${keyPoints[1] ? ` — مثلاً: ${keyPoints[1]}` : " — لكل فكرة فرع"}.`, footer: "كلمة + رمز", shape },
-        { header: "🎨 لوّن!", body: "كل فرع بلون — والعلاقات بأسهم.", footer: "الألوان تساعد الذاكرة", shape },
-        { header: "🔁 تبادل", body: "بدّل كشكولك مع زميلك — أضف أفكاره بلون مختلف.", footer: "ماذا تعلمت منه؟", shape },
-      ];
-    case "silent_wall":
-      return [
-        { header: "📝 ورقتي", body: `اكتب فكرة واحدة عن «${L}» — بلا اسم.`, footer: "تُقرأ للقسم", shape },
-        { header: "📋 المصنّف", body: "اسحب ورقة، اقرأها، الصقها: قريبة/مضافة/مبتكرة.", footer: "نقيّم لا نحكم", shape },
-      ];
-    case "hot_seat":
-      return [
-        { header: "🔥 الشخصية", body: `أنت شخصية من «${L}». أجب عن أسئلة الصحفيين.`, footer: "ابقَ في الدور", shape },
-        { header: "🎤 الصحفي", body: `جهّز 3 أسئلة للشخصية عن «${L}».`, footer: "اسأل بذكاء", shape },
-      ];
-    case "fishbowl":
-      return [
-        { header: "🐟 المتناقش", body: `تناقش حول «${L}» — استشهد بالسندات.`, footer: "حججك من الوثائق", shape },
-        { header: "🔍 المراقب", body: "دوّن: من أقنعك؟ بأي حجة؟", footer: "ملاحظتك تُقرأ", shape },
-      ];
-    case "readers_theater":
-      return [
-        { header: "🎭 القارئ", body: `اقرأ دورك من النص بوضوح وتعبير.`, footer: "الصوت يحكي", shape },
-        { header: "👂 المستمع", body: "ماذا شعرت؟ ماذا أضاف الصوت؟", footer: "التحليل بعد", shape },
-      ];
-    case "classroom_museum":
-      return [
-        { header: "🏛️ المرشد", body: `قدّم لزوارك محتوى «${L}».`, footer: "اشرح بوضوح", shape },
-        { header: "🚶 الزائر", body: "تجول، اكتب، اسأل المرشدين.", footer: "زور كل الأجنحة", shape },
-      ];
-    case "human_timeline":
-      return [
-        { header: "📅 الحدث", body: `أنت حدث من «${L}»${keyPoints[0] ? ` — عاملك: ${keyPoints[0]}` : ""}.`, footer: "اعرف تاريخك", shape },
-        { header: "🔍 المرتب", body: "تفاوض للترتيب الزمني الصحيح.", footer: "التسلسل أهم", shape },
-      ];
-    case "historical_interview":
-      return [
-        { header: "🎤 الصحفي", body: `جهّز أسئلتك عن «${L}».`, footer: "أحداث ودوافع", shape },
-        { header: "👤 الشخصية", body: "أجب من واقع دورك التاريخي.", footer: "ابقَ في الدور", shape },
-      ];
-    case "classroom_trial":
-      return [
-        { header: "⚖️ القاضي", body: "أدر الجلسة بعدالة.", footer: "العدل أساس", shape },
-        { header: "🛡️ الدفاع", body: `دافع بأدلة من «${L}».`, footer: "الحجة تنقذ", shape },
-        { header: "⚖️ النيابة", body: `أثبت الإدانة بأدلة من «${L}».`, footer: "الدليل أولاً", shape },
-      ];
-    case "reciprocal_summary":
-      return [
-        { header: "📝 ملخصي", body: `اكتب 3 نقاط عن «${L}».`, footer: "باختصار", shape },
-        { header: "🔄 قارن", body: "ماذا اختلف بين ملخصك وملخص زميلك؟", footer: "الاختلاف يكشف", shape },
-      ];
-    case "sorting_cards":
-      return [
-        { header: "🗂️ المصنّف", body: `صنّف البطاقات في خانات «${L}».`, footer: "سمِّ كل خانة", shape },
-        { header: "✅ المتحقق", body: "تحقق من تصنيف زميلك — علّل.", footer: "السليم يصمد", shape },
-      ];
-    case "knowledge_journey":
-      return [
-        { header: "🧭 المسافر", body: `أجب عن كل محطة من «${L}».`, footer: "جوازك يُختتم", shape },
-        { header: "🏁 الغاية", body: "اربط الجوابات = الخلاصة.", footer: "بلا جوابات = ضياع", shape },
-      ];
-    case "storytelling":
-      return [
-        { header: "📖 الراوي", body: `احكِ قصة من «${L}».`, footer: "تُحكى لا تُقرأ", shape },
-        { header: "💭 المستمع", body: "ما المفهوم المستخلص؟", footer: "القصة تحمل المفهوم", shape },
-      ];
-    case "mini_project":
-      return [
-        { header: "🏗️ المدير", body: `وزّع مهام مشروع «${L}».`, footer: "الخطة أولاً", shape },
-        { header: "🎨 المنفّذ", body: "اعمل على جزئك بدقة.", footer: "اسم الفريق", shape },
-        { header: "🎤 العارض", body: "قدّم في 3 دقائق.", footer: "الفكرة ثم التفاصيل", shape },
-      ];
-    case "three_cards":
-      return [
-        { header: "🟩 أعرف؟", body: `ماذا تعرف عن «${L}»؟`, footer: "قبل البدء", shape },
-        { header: "🟦 تعلمت؟", body: "أهم ما استخلصته اليوم.", footer: "قارن بالخضراء", shape },
-        { header: "🟧 أريد؟", body: "ما الذي يثير فضولك؟", footer: "الفضول محرك", shape },
-      ];
-    case "talking_stick":
-      return [
-        { header: "🪶 المتحدث", body: `تحدث عن «${L}» — أنت الوحيد الآن.`, footer: "أنصت بعدك", shape },
-        { header: "👂 المنصت", body: "سجّل فكرته في ورقتك.", footer: "قد تُسأل عنها", shape },
+        mk("🎓 المعلّم القارين", "دور 1", [
+          `تشرح لزميلك: ${concepts.slice(0, 2).join("، ") || L} بالاعتماد على ${doc}.`,
+          defs[0] ? `ابدأ بتعريف: «${defs[0].term}» — ${defs[0].text.slice(0, 60)}` : "",
+        ].filter(Boolean), "لا تعطه الجواب جاهزًا — أوصله إليه بسؤالين.", "سؤالان قبل الجواب", "hexagon"),
+        mk("🌱 المتعلم", "دور 2", [
+          qs[0] ? `استعد لسؤال مثل: ${qs[0]}` : `اسأل حتى تفهم «${L}».`,
+        ], "ثم حل وحدك ليتأكد زميلك أنك فهمت.", "السؤال نصف الفهم", "hexagon"),
       ];
 
-    default:
-      return [
-        { header: "✍️ بطاقة مهمتي", body: `مهمتي في «${L}»:${keyPoints.length > 0 ? `\nأستخرج: ${keyPoints.slice(0, 3).join("، ")}` : "\nأقرأ السند، أدوّن، أناقش، أشارك."}`, footer: "لا تمرر بطاقتك", shape },
-        { header: "👂 الإنصات", body: "أنصت، أدوّن، أعلّق باحترام.", footer: "الإنصات نصف الحوار", shape },
+    /* ═══ استقصائية ═══ */
+    case "case_study":
+    case "problem_solving": {
+      const cards: StudentCard[] = [
+        mk("🔍 ملف القضية", "الوضعية", [
+          facts.sourceExcerpt ? facts.sourceExcerpt.slice(0, 160) : `القضية: ${qs[0]}`,
+          inst[0] ? `المطلوب: ${inst[0]}` : "",
+        ].filter(Boolean), "حدد المشكلة في سؤال واحد قبل فتح الأدلة.", "سؤال واحد واضح", "default"),
       ];
+      const evidences = (kp.length > 0 ? kp : concepts).slice(0, 3);
+      evidences.forEach((e, i) =>
+        cards.push(
+          mk(
+            `🗂 الدليل ${i + 1}`,
+            "سند",
+            [`من ${doc}: ${e.length > 90 ? e.slice(0, 90) + "…" : e}`],
+            "هل يدعم هذا الدليل فرضيتك أم ينقضها؟ علل.",
+            "دليل + تعليل",
+            "default",
+          ),
+        ),
+      );
+      cards.push(
+        mk("⚖️ الحكم", "استنتاج", [
+          dates[0] ? `تذكر: ${dates[0].event} (${dates[0].year})` : `وظف: ${concepts.slice(0, 3).join("، ") || L}`,
+        ], "اكتب استنتاجك مدعومًا بأدلة مرقمة.", "الحجة قبل الرأي", "default"),
+      );
+      return cards;
+    }
+
+    /* ═══ حوارية ═══ */
+    case "brainstorming":
+    case "think_pair_share":
+      return qs.slice(0, 3).map((q, i) =>
+        mk(
+          `💡 بطاقة إثارة ${i + 1}`,
+          "عصف ذهني",
+          [
+            q,
+            concepts[i] ? `تلميح — فكر في: «${concepts[i]}»` : "",
+            dates[i] ? `تلميح — المعطى: ${dates[i].event} (${dates[i].year})` : "",
+          ].filter(Boolean),
+          "اقترح إجابة أولية ثم حسّنها بعد سماع زملائك.",
+          "كل فكرة مرحب بها",
+          i % 2 === 0 ? "hexagon" : "default",
+        ),
+      );
+
+    case "silent_wall":
+    case "snowball":
+      return [
+        mk("📝 ورقتي الصامتة", "فكرة فردية", [
+          qs[0] ?? `أهم فكرة عن «${L}»`,
+          "اكتب فكرة واحدة دقيقة — بلا اسم.",
+        ], "فكرتك ستُصنف مع أفكار القسم كله.", "فكرة + كلمة مفتاحية", "snowflake"),
+        mk("📋 المصنِّف", "دور القسم", [
+          `صنف الأفكار في خانات مثل: ${concepts.slice(0, 3).join(" / ") || "مرتبطة / مضافة / مبتكرة"}.`,
+        ], "سمِّ كل خانة بعنوان يعبّر عنها.", "نقيّم لا نحكم", "snowflake"),
+      ];
+
+    case "fishbowl":
+      return [
+        mk("🐟 المتناقش", "داخل الدائرة", [
+          qs[0] ?? `ناقش: ${L}`,
+          `استشهد بـ${doc} في كل تدخل.`,
+        ], "حجتك من السند لا من الرأي فقط.", "دليل + تعليل", "default"),
+        mk("🔍 المراقب", "خارج الدائرة", [
+          "دوّن: من أقنعك؟ بأي حجة؟",
+          concepts.length > 0 ? `تابع استعمال المفاهيم: ${concepts.slice(0, 3).join("، ")}` : "",
+        ].filter(Boolean), "ملاحظتك تُقرأ في التحليل النهائي.", "أصف ولا أحكم", "default"),
+      ];
+
+    case "talking_stick":
+      return [
+        mk("🪶 المتحدث", "صاحب العصا", [
+          `تحدث عن: ${qs[0] ?? L}`,
+          kp[0] ? `معطى يعينك: ${kp[0].slice(0, 70)}` : "",
+        ].filter(Boolean), "دقيقة واحدة بتمهّل وترتيب.", "فكرة → دليل → خلاصة", "hexagon"),
+        mk("👂 المنصت", "البقية", [
+          "سجل فكرة المتحدث بكلماتك أنت.",
+          concepts.length > 1 ? `هل وظف «${concepts[1]}» توظيفًا سليمًا؟` : "",
+        ].filter(Boolean), "قد تُسأل عن فكرته.", "الإنصات نصف الحوار", "hexagon"),
+      ];
+
+    /* ═══ تعبيرية / لعب أدوار ═══ */
+    case "role_play":
+    case "simulation": {
+      const roleCards: StudentCard[] = [];
+      const figures = groundedFigures(facts).slice(0, 2);
+      if (figures.length > 0) {
+        figures.forEach((f, i) =>
+          roleCards.push(
+            mk(`🎭 أنت: ${f}`, `دور ${i + 1}`, [
+              `تعيش وضعية «${L}» من موقعك.`,
+              kp[i] ? `معطى تعرفه: ${kp[i].slice(0, 70)}` : dates[i] ? `تذكر جيدًا: ${dates[i].event} (${dates[i].year})` : "",
+              inst[i] ? `مهمتك تدافع عنها: ${inst[i]}` : "",
+            ].filter(Boolean), "ادافع عن موقفك بأدلة من السندات — وابقَ في الدور.", "حجة + التزام الدور", "mask"),
+          ),
+        );
+      } else {
+        const roles = [
+          { name: expert, stance: kp[0] ?? `تعرف معطيات «${L}» جيدًا` },
+          { name: facts.subjectKey === "civics" ? "المواطن المعني" : "صاحب الرأي المخالف", stance: kp[1] ?? `تنظر إلى «${L}» من زاوية أخرى` },
+        ];
+        roles.forEach((r, i) =>
+          roleCards.push(
+            mk(`🎭 أنت: ${r.name}`, `دور ${i + 1}`, [
+              `${r.stance.length > 80 ? r.stance.slice(0, 80) + "…" : r.stance}.`,
+              inst[i] ? `مهمة الحصة: ${inst[i]}` : "",
+            ].filter(Boolean), "ادافع عن موقفك بأدلة — ثم لخّص ما تغيّر في رأيك.", "حجة + احترام", "mask"),
+          ),
+        );
+      }
+      roleCards.push(
+        mk("👀 الملاحِظ", "خارج التمثيل", [
+          "دوّن: من أقنعك؟ بأي دليل؟",
+          concepts.length > 0 ? `تابع حضور المفاهيم: ${concepts.slice(0, 3).join("، ")}` : "",
+        ].filter(Boolean), "ملاحظتك تفتح مرحلة التحليل.", "أصف الأدلة", "mask"),
+      );
+      return roleCards;
+    }
+
+    case "hot_seat":
+    case "historical_interview": {
+      const character = groundedFigures(facts)[0] ?? (facts.subjectKey === "history" ? "شاهد على العصر" : expert);
+      return [
+        mk(`🔥 الشخصية: ${character}`, "على الكرسي", [
+          `أنت في قلب وضعية «${L}».`,
+          `أسرارك الثلاثة (استعملها في أجوبتك):`,
+          ...[kp[0], dates[0] ? `${dates[0].event} — ${dates[0].year}` : kp[1], defs[0] ? `تعرف «${defs[0].term}» جيدًا` : kp[2]]
+            .filter(Boolean)
+            .map((x) => `• ${typeof x === "string" ? x.slice(0, 70) : x}`),
+        ], "أجب عن أسئلة الصحفيين من واقع دورك — لا تخرج عنه.", "ابقَ في الدور", "mask"),
+        mk("🎤 الصحفي", "أسئلة القسم", [
+          `جهّز 3 أسئلة ذكية عن «${L}».`,
+          qs[0] ? `ابدأ بـ: ${qs[0]}` : "",
+          dates[1] ? `اسأل عن: ${dates[1].event}؟` : "",
+        ].filter(Boolean), "اسأل عمّا لا تعرف إجابته من الدرس.", "سؤال + تعليل", "mask"),
+      ];
+    }
+
+    case "classroom_trial":
+      return [
+        mk("⚖️ القاضي", "إدارة الجلسة", [
+          `القضية المطروحة: ${qs[0] ?? L}`,
+          "افتح الجلسة، امنح الطرفين نفس الزمن، وعلّق الحكم في النهاية.",
+        ], "العدل أساس الحكم — استمع للطرفين.", "حياد تام", "mask"),
+        mk("🛡️ محامي الدفاع", "فريق 1", [
+          `دافع عن موقفك في «${L}».`,
+          kp[0] ? `حجتك الأولى: ${kp[0].slice(0, 80)}` : "",
+          dates[0] ? `معطى تاريخي: ${dates[0].event} (${dates[0].year})` : "",
+        ].filter(Boolean), "مرافعة من دليلين على الأقل.", "الحجة تنقذ موكلك", "mask"),
+        mk("⚖️ النيابة العامة", "فريق 2", [
+          `أثبت نقيض الموقف في «${L}».`,
+          kp[1] ? `حجتك الأولى: ${kp[1].slice(0, 80)}` : "",
+          dates[1] ? `معطى تاريخي: ${dates[1].event} (${dates[1].year})` : "",
+        ].filter(Boolean), "مرافعة مضادة بأدلة موثقة.", "الدليل قبل الرأي", "mask"),
+        mk("👥 هيئة المحلفين", "القسم", [
+          "دوّنوا أدلة كل فريق، ثم صوّتوا بالنتيجة.",
+          concepts.length > 0 ? `معيار الحكم: توظيف سليم لـ${concepts.slice(0, 3).join("، ")}` : "",
+        ].filter(Boolean), "الحكم يعلل كتابة.", "قرار + تعليل", "mask"),
+      ];
+
+    case "readers_theater":
+      return [
+        mk("📖 الراوي", "صوت القصة", [
+          facts.sourceExcerpt ? `اقرأ بتعبيـر: ${facts.sourceExcerpt.slice(0, 110)}…` : `اقرأ نص وضعية «${L}» بتعبيـر.`,
+        ], "صوتك يحكي المعنى — تمهّل عند المعطيات المهمة.", "نطق + تعبير", "default"),
+        mk("👂 المستمع", "القسم", [
+          "ماذا أضاف الصوت إلى النص؟",
+          concepts.length > 0 ? `تابع: هل ظهرت المفاهيم (${concepts.slice(0, 3).join("، ")}) في القراءة؟` : "",
+        ].filter(Boolean), "استنتاجك يُكتب على السبورة.", "استنتاج مسموع", "default"),
+      ];
+
+    case "classroom_museum":
+      return concepts.slice(0, 3).map((c, i) =>
+        mk(
+          `🏛 جناح ${i + 1}: ${c}`,
+          "مرشدو الجناح",
+          [
+            `قدّموا لزواركم «${c}».`,
+            defs.find((d) => d.term.includes(c.replace(/^ال/, "")) || c.includes(d.term))?.text
+              ? `معطى جاهز: ${defs.find((d) => d.term.includes(c.replace(/^ال/, "")) || c.includes(d.term))!.text.slice(0, 70)}`
+              : kp[i]
+                ? `معطى من المذكرة: ${kp[i]!.slice(0, 70)}`
+                : "",
+          ].filter(Boolean),
+          "كل زائر يجب أن يفهم جناحكم في دقيقتين.",
+          "عرض + سؤال للزوار",
+          "default",
+        ),
+      ).concat([
+        mk("🚶 الزائر", "بطاقة تجوال", [
+          "زور كل الأجنحة ودوّن: أعجبني… تعلمت… أتساءل عن…",
+        ], "اطرح سؤالًا واحدًا على كل جناح.", "سؤال في كل جناح", "ticket"),
+      ]);
+
+    case "storytelling":
+      return [
+        mk("📖 الراوي", "يحكي لا يقرأ", [
+          `احكِ قصة «${L}» ببطولة: ${groundedFigures(facts)[0] ?? "أهل المنطقة"}${groundedFigures(facts)[1] ? ` و${groundedFigures(facts)[1]}` : ""}.`,
+          dates[0] ? `أحداثك تبدأ من: ${dates[0].event} (${dates[0].year})` : "",
+          `أماكن الحكاية: ${facts.places.slice(0, 2).join("، ") || "من موقع الوضعية"}.`,
+        ], "قصة من 5 جمل تحمل معطى درسًا واحدًا على الأقل.", "قصة + معطى", "scroll"),
+        mk("💭 المستمع", "يستخلص", [
+          "ما المفهوم الذي تحمله القصة؟",
+          concepts[0] ? `هل ظهر «${concepts[0]}» في الحكاية؟` : "",
+        ].filter(Boolean), "كل قصة تخفي درسًا — اكتشفه.", "استخلص المفهوم", "scroll"),
+      ];
+
+    case "mini_project":
+      return [
+        mk("🏗️ بطاقة المشروع", "المهمة الكبرى", [
+          `مشروعكم: ${facts.bem[0] ? facts.bem[0].instruction : productionTask(facts).slice(0, 110)}`,
+          facts.bem[0] ? `(وضعية رسمية من BEM دورة ${facts.bem[0].year})` : "",
+        ].filter(Boolean), "قسموا العمل: بحث → تحضير → عرض في 3 دقائق.", "خطة قبل التنفيذ", "scroll"),
+        mk("🎨 المنفذون", "أدوار الفريق", [
+          `الباحث عن المعطيات (${doc})، المصمم، العارض.`,
+          concepts.length > 0 ? `المشروع يجب أن يوظف: ${concepts.slice(0, 3).join("، ")}` : "",
+        ].filter(Boolean), "كل دور له سقف زمني.", "اسم على كل جزء", "hexagon"),
+        mk("🎤 معيار العرض", "التقويم", [
+          "وضوح الفكرة (2ن) · دقة المعطيات (2ن) · توظيف المفاهيم (2ن) · الإقناع (2ن).",
+        ], "تدربوا مرتين قبل العرض.", "عرض = فكرة ثم تفاصيل", "ticket"),
+      ];
+
+    /* ═══ لعبية ═══ */
+    case "treasure_hunt": {
+      const clues = (kp.length >= 3 ? kp : [...defs.map((d) => `${d.term}: ${d.text}`), ...concepts]).slice(0, 3);
+      const cards = clues.map((c, i) =>
+        mk(
+          `🗺 الدليل ${i + 1}`,
+          "محطة مخفية",
+          [
+            `ابحث في ${doc} عن: ${c.length > 80 ? c.slice(0, 80) + "…" : c}`,
+            "خذه لمجموعتك — ولا تكشف مكانه!",
+          ],
+          "الدليل وحده لا يكفي — اجمعها كلها.",
+          "معطى + مكانه",
+          "scroll",
+        ),
+      );
+      cards.push(
+        mk("💎 سؤال الكنز", "التركيب النهائي", [
+          qs[0] ?? `ما الجواب الكامل عن «${L}»؟`,
+          `اربطوا الأدلة الثلاثة: ${concepts.slice(0, 3).join("، ") || "المعطيات"}.`,
+        ], "أدق تركيب للأدلة يفوز بالكنز.", "كل دليل موظف", "scroll"),
+      );
+      return cards;
+    }
+
+    case "stations":
+      return [
+        mk("🔵 المحطة 1: القراءة", doc, [
+          inst[0] ? `مهمة المحطة: ${inst[0]}` : `اقرأوا ${doc} عن «${L}» واستخرجوا المعطيات.`,
+        ], "سجلوا في جواز السفر معطى واحدًا على الأقل.", "معطى + مصدره", "station"),
+        mk("🟢 المحطة 2: التحليل", "جدول/مبيان", [
+          inst[1] ? `مهمة المحطة: ${inst[1]}` : kp[0] ? `حللوا: ${kp[0].slice(0, 70)}` : `اربطوا المعطيات بالمطلوب.`,
+          dates[0] ? `تحققوا: ${dates[0].event} — ${dates[0].year}` : "",
+        ].filter(Boolean), "ماذا يعني المعطى؟ ولماذا ورد هنا؟", "تفسير لا نقل", "station"),
+        mk("🟠 المحطة 3: التركيب", "إنتاج", [
+          inst[2] ? `مهمة المحطة: ${inst[2]}` : `اجمعوا خلاصة «${L}» في سطرين.`,
+        ], "جوازكم يُسلَّم عند آخر محطة.", "خلاصة موقعة", "station"),
+        mk("🎫 جواز السفر", "وثيقة المجموعة", [
+          "في كل محطة: المعطى + معناه + سؤال لم يُجب بعد.",
+        ], "الجواز الكامل = مشاركة كاملة.", "ثلاثة أختام", "ticket"),
+      ];
+
+    case "domino": {
+      const pairs = defs.length >= 2 ? defs : concepts.slice(0, 3).map((c) => ({ term: c, text: kp[0] ?? `مفهوم من «${L}»` }));
+      return pairs.slice(0, 3).map((p, i) =>
+        mk(
+          `🁣 دومينو ${i + 1}`,
+          i === 0 ? "البداية" : "سلسلة",
+          [
+            `الوجه الأول: «${p.term}»`,
+            `الوجه الثاني: ${p.text.slice(0, 60)}…`,
+          ],
+          "ابحث عن البطاقة التي يكملها هذا الوجه — السلسلة تقفل الدائرة.",
+          "ربط سليم = سلسلة أطول",
+          "domino",
+        ),
+      );
+    }
+
+    case "crossword":
+      return [
+        mk("🔤 بطاقة التلميحات", "من المذكرة", [
+          ...clueSeeds(facts).slice(0, 3).map((c, i) => `${i + 1}. ${c.clue}… (${c.answer.replace(/\s/g, "").length} حروف)`),
+          concepts.length > 0 ? `رصيدك: ${concepts.slice(0, 4).join("، ")}` : "",
+        ].filter(Boolean), "املأ شبكة الحروف في ورقة العمل.", "كل مربى حرف", "default"),
+        mk("✅ المتحقق", "رقيب القسم", [
+          "بعد ملء الشبكة: اقرأ الكلمات عموديًا — هل تترابط؟",
+        ], "اكتشف الكلمة العمودية المخفية إن وُجدت.", "تدقيق قبل التسليم", "default"),
+      ];
+
+    case "ladder":
+      return [
+        mk("🪜 درجات السلم", "من الأسهل إلى الأصعب", [
+          `الدرجة 1: عرّف — ${defs[0] ? defs[0].term : concepts[0] ?? L}.`,
+          `الدرجة 2: متى/أين — ${dates[0] ? `${dates[0].event}؟` : `معطى عن «${L}»؟`}`,
+          `الدرجة 3: علل — ${qs[0] ?? `لماذا «${L}»؟`}`,
+          `الدرجة 4: ركّب — ${inst[0] ?? `أنتج فقرة عن «${L}»`}`,
+        ], "إجابة صحيحة = صعود درجة. خطأ = مكانكم.", "تعليل قبل الصعود", "ladder"),
+        mk("🏆 قمة السلم", "التحدي", [
+          dates[1] ? `سؤال القمة: اربط ${dates[1].event} بما قبله وبعده.` : `سؤال القمة: اربط «${L}» بما درسناه قبله.`,
+        ], "من يجيب عن القمة يختار سؤال المجموعة التالية.", "القمة لمن علل", "ladder"),
+      ];
+
+    case "millionaire": {
+      const seeds = mcqSeeds(facts).slice(0, 4);
+      if (seeds.length < 2) {
+        /* بلا تواريخ/تعريفات كافية: صح/خطأ من نقاط المذكرة، وإلا أسئلة الوضعية نفسها */
+        const tfs = tfSeeds(facts).slice(0, 3);
+        const cards = tfs.map((t, i) =>
+          mk(
+            `💰 صح أم خطأ — بقيمة ${(i + 1) * 25} نقطة`,
+            `مستوى ${i + 1}`,
+            [t.text],
+            "قرار جماعي في 30 ثانية ثم تعليل.",
+            "علّلوا قراركم",
+            "star",
+          ),
+        );
+        const openCards = (tfs.length === 0 ? provocations(facts).slice(0, 3) : []).map((q, i) =>
+          mk(
+            `💰 سؤال بقيمة ${(i + 1) * 25} نقطة`,
+            `مستوى ${i + 1}`,
+            [
+              q,
+              concepts.length >= 3
+                ? `خيارات مقترحة للنقاش: ${[...concepts].sort((a, b) => a.length - b.length).slice(0, 3).join(" / ")}`
+                : "",
+            ].filter(Boolean),
+            "الأستاذ(ة) يفتح التصويت بعد سماع التعليلات.",
+            "تعليل = نصف النقطة",
+            "star",
+          ),
+        );
+        return [...cards, ...openCards].concat([
+          mk("💰 سؤال القمة", "المليون", [
+            qs[0] ?? `سؤال القمة عن «${L}»`,
+            `خياراتك: ${concepts.slice(0, 4).join(" / ") || "صح / خطأ"}.`,
+          ], "علل قبل كشف الجواب.", "تعليل = نصف النقطة", "star"),
+        ]).slice(0, 5);
+      }
+      return seeds.map((m, i) => {
+        const letters = ["أ", "ب", "ج", "د"];
+        return mk(
+          `💰 سؤال بقيمة ${(i + 1) * 25} نقطة`,
+          `مستوى ${i + 1}`,
+          [
+            m.text,
+            m.options.map((o, j) => `${letters[j]}) ${o}`).join("  "),
+          ],
+          "مساعداتك: حذف خيارين · رأي المجموعة · تصويت القسم.",
+          "علّل اختيارك",
+          "star",
+        );
+      });
+    }
+
+    /* ═══ تدعيمية ═══ */
+    case "exit_ticket":
+      return [
+        mk("🎟️ بطاقة الخروج", "قبل المغادرة", [
+          qs[0] ? `أجب في سطر: ${qs[0]}` : `أهم فكرة تعلمتها عن «${L}»؟`,
+          `أتحقق: هل أستطيع تعريف «${concepts.slice(0, 2).join("» و«") || L}»؟`,
+        ], "سطران فقط — بلا اسم. سأقرأها لأعرف ماذا أوضح غدًا.", "صدق لا مجاملة", "ticket"),
+        mk("🎯 سلم المغادرة", "تحقق ذاتي", [
+          "ضع علامة ✔ أمام ما تتقنه اليوم:",
+          ...[`${concepts[0] ?? L} — أعرفه وأعرّفه`, `معطى من ${doc} — أستخرجه وأفسره`, dates[0] ? `${dates[0].event} — أحفظ تاريخه (${dates[0].year})` : "أشارك زميلي ما تعلمته"].map((x) => `☐ ${x}`),
+        ], "ما لم تأخذ ✔ سأعيد شرحه في الحصة القادمة.", "تقييم صادق", "ticket"),
+      ];
+
+    case "mind_notebook":
+      return [
+        mk("🧠 مركز الكشكول", "الفكرة الأم", [
+          `اكتب «${L}» في المركز ودائرة كبيرة حولها.`,
+          concepts[0] ? `فرعك الأول: «${concepts[0]}»` : "",
+        ].filter(Boolean), "لكل فرع كلمة مفتاحية + رمز.", "المركز كبير وواضح", "default"),
+        ...concepts.slice(1, 4).map((c, i) =>
+          mk(`🌿 فرع ${i + 2}: ${c}`, "فكرة", [
+            defs.find((d) => d.term === c)?.text ? `معطى الفرع: ${defs.find((d) => d.term === c)!.text.slice(0, 60)}` : `اربط «${c}» بمركزك بسهم ومعطى.`,
+          ], "كلمة + رمز + لون — بلا جمل طويلة.", "لون لكل فرع", "default"),
+        ),
+        mk("🔁 تبادل الكشاكيل", "إثراء", [
+          "بدّل كشكولك — أضف فكرة زميلك بلون مختلف.",
+        ], "ماذا تعلمت من كشكول زميلك؟", "فكرة مضافة بلون", "default"),
+      ];
+
+    case "human_timeline":
+      return dates.slice(0, 5).map((d, i) =>
+        mk(
+          `📅 ${d.year}`,
+          `حدث ${i + 1}`,
+          [
+            d.event,
+            i === 0 ? "أنت بداية الخط — طالب من يليك." : "",
+          ].filter(Boolean),
+          "اعرف تاريخك جيدًا: تفاوض مع رفاقك لترتيب الخط زمنيًا.",
+          "الترتيب الصحيح أهم",
+          "circle",
+        ),
+      ).concat(
+        dates.length === 0
+          ? [mk("📅 خط المعالم", "ترتيب", [
+              `رتّبوا مراحل «${L}» من البداية إلى النتيجة.`,
+              kp[0] ? `ابدأوا من: ${kp[0].slice(0, 60)}` : "",
+            ].filter(Boolean), "كل متعلم معلم — ورتبوا أنفسكم.", "تسلسل منطقي", "circle")]
+          : [],
+      );
+
+    case "sorting_cards": {
+      const cats = concepts.slice(0, 3);
+      const items = (kp.length > 0 ? kp : cats).slice(0, 4);
+      return [
+        mk("🗂 خانات التصنيف", "البنية", [
+          ...cats.map((c, i) => `خانة ${i + 1}: ${c}`),
+          cats.length === 0 ? `صنفوا معطيات «${L}» في خانات تختارونها` : "",
+        ].filter(Boolean), "سموا كل خانة قبل إلصاق البطاقات.", "خانة = عنوان دال", "default"),
+        ...items.map((it, i) =>
+          mk(`🃏 بطاقة ${i + 1}`, "معطى", [
+            it.length > 85 ? it.slice(0, 85) + "…" : it,
+          ], "قرروا معًا: في أي خانة تُلصق؟ ولماذا؟", "تعليل الإلصاق", "default"),
+        ),
+      ];
+    }
+
+    case "three_cards":
+      return [
+        mk("🟩 أعرف", "قبل البدء", [
+          `ماذا أعرف أصلًا عن «${L}»؟ (كلمة/جملة)`,
+        ], "لا تحتقر معرفتك السابقة — سنقارنها لاحقًا.", "صدق مع النفس", "default"),
+        mk("🟦 تعلمت", "خلال الحصة", [
+          `دوّن أهم 3 معطيات:`,
+          ...[kp[0] ?? concepts[0] ?? "المعطى الأول", kp[1] ?? concepts[1] ?? "المعطى الثاني", dates[0] ? `${dates[0].event} (${dates[0].year})` : kp[2] ?? concepts[2] ?? "المعطى الثالث"]
+            .map((x) => `• ${x}`),
+        ], "قارن بالبطاقة الخضراء: ما الجديد فعلًا؟", "معطى + مصدره", "default"),
+        mk("🟧 أريد", "الفضول", [
+          `ما الذي ما زال يثير فضولك حول «${L}»؟`,
+        ], "سؤالك قد يكون موضوع حصة قادمة.", "سؤال دقيق", "default"),
+      ];
+
+    case "reciprocal_summary":
+      return [
+        mk("📝 ملخصي", "فردي", [
+          `3 نقاط إجبارية عن «${L}»:`,
+          ...[kp[0] ?? concepts[0] ?? L, dates[0] ? `${dates[0].event} (${dates[0].year})` : concepts[1] ?? "", defs[0] ? `تعريف «${defs[0].term}»` : concepts[2] ?? ""]
+            .filter(Boolean)
+            .slice(0, 3)
+            .map((x) => `• ${x}`),
+        ], "اكتب ثم قارن مع زميلك.", "3 نقاط مرقمة", "default"),
+        mk("🔄 المقارنة", "ثنائي", [
+          "ماذا سقط من ملخص زميلك وماذا زاد؟",
+          "الأهم: أي النقاط أدق؟",
+        ], "ادمجا الملخصين في ملخص واحد أدق.", "ملخص مدمج", "default"),
+      ];
+
+    case "knowledge_journey":
+      return [
+        mk("🧭 جواز المسافر", "وثيقتك", [
+          `رحلتك اليوم: «${L}» عبر 3 محطات.`,
+          `في كل محطة: أجب → ختم → انتقل.`,
+        ], "الجواز المختوم كاملًا = رحلة ناجحة.", "3 أختام", "ticket"),
+        ...[inst[0] ?? `محطة 1: معطيات ${doc}`, inst[1] ?? "محطة 2: تحليل وربط", inst[2] ?? "محطة 3: تركيب وإنتاج"].slice(0, 3).map((t, i) =>
+          mk(`🚩 محطة ${i + 1}`, "توقف", [t], "أجب في ورقتك قبل الانتقال.", "إجابة + ختم", "station"),
+        ),
+      ];
+
+    default: {
+      /* أي استراتيجية أخرى: بطاقة مهمة مربوطة بالتعليمة + بطاقة معطيات */
+      return [
+        mk("✍️ بطاقة مهمتي", "مهمة اليوم", [
+          inst[0] ?? `أعالج وضعية «${L}» بالاعتماد على ${doc}.`,
+          concepts.length > 0 ? `أوظف المفاهيم: ${concepts.slice(0, 3).join("، ")}` : "",
+          dates[0] ? `أتحقق من: ${dates[0].event} — ${dates[0].year}` : "",
+        ].filter(Boolean), "أنجز ما في بطاقتي ثم أساعد من بجانبي.", "مهمتي لا تُمرَّر", "default"),
+        mk("👂 بطاقة الإنصات", "قواعد العمل", [
+          "أنصت لزميلي حتى ينهي فكرته قبل التعليق.",
+          qs[0] ? `أستعد لسؤال الحصة: ${qs[0]}` : "",
+        ].filter(Boolean), "تعليقي: إضافة أو سؤال — لا تكرار.", "إضافة لا تكرار", "default"),
+      ];
+    }
   }
 }
 
-/** بناء العدة كاملة */
+/* ═══════════════════════ بناء العدة ═══════════════════════ */
+
 export function buildStrategyKit(input: {
   strategyId: string;
   lesson: { title: string; subject: string; level: string };
+  segment?: string;
 }): StrategyKit {
   const s = STRATEGIES_BANK.find((x) => x.id === input.strategyId);
   if (!s) throw new Error("استراتيجية غير معروفة.");
   const { title: L, subject, level } = input.lesson;
-  /* المعطيات الحقيقية من مذكرات الأستاذ — تُملأ بها البطاقات */
-  const keyPoints = extractKeyPoints(L, subject, level);
+
+  /* المعطيات الحقيقية من مراجع الأستاذ */
+  const facts = buildKitFacts(level, subject, L, input.segment);
 
   /* توزيع الزمن على الخطوات */
   const totalSteps = s.steps.length;
-  const baseMinutes = Math.max(5, Math.floor((input.lesson.level.includes("متوسط") ? 55 : 45) / (totalSteps + 1)));
+  const baseMinutes = Math.max(5, Math.floor((level.includes("متوسط") ? 55 : 45) / (totalSteps + 1)));
   const steps = s.steps.map((text, i) => ({
     text,
     minutes: i === totalSteps - 1 ? baseMinutes + 5 : baseMinutes,
   }));
+
+  /* المعطيات المستهدفة لملصق السبورة */
+  const targets = (facts.keyPoints.length > 0 ? facts.keyPoints : facts.definitions.map((d) => `${d.term}: ${d.text}`))
+    .slice(0, 3)
+    .map((t) => (t.length > 90 ? t.slice(0, 90) + "…" : t));
+
+  /* المهمة: من فعل الكفاءة الختامية في المذكرة (نبدأ من الفعل حتى لا تظهر بدايات مبتورة) */
+  const mission = (() => {
+    const fallback = `${s.definition.split("—")[0]!.trim()} — في وضعية «${L}».`;
+    const comp = facts.competency.replace(/^[)»(\[،.;:\s]+/, "").trim();
+    if (comp.length < 30 || !/[\u0600-\u06FF]/.test(comp)) return fallback;
+    const verbs = ["يوظف", "يقارن", "يبرز", "يستخلص", "يعرف", "يحدد", "يبين", "يوضح", "يستنتج", "يقترح", "يتمرس", "يكتشف", "يميز", "يصنف", "يربط", "يحلل", "يشارك", "يلتزم", "يعبر", "يستعمل"];
+    let start = -1;
+    for (const v of verbs) {
+      const i = comp.indexOf(v);
+      if (i >= 0 && (start < 0 || i < start)) start = i;
+    }
+    const phrase = start >= 0 ? comp.slice(start) : comp.replace(/^بعد[^،.]*[،.]\s*/, "");
+    const trimmed = phrase.length > 130 ? phrase.slice(0, 130).trimEnd().replace(/\s\S*$/, "") + "…" : phrase;
+    return `هدفنا اليوم: ${trimmed}`;
+  })();
 
   return {
     strategyId: s.id,
     strategyName: s.name,
     family: s.family,
     lesson: input.lesson,
+    sourceLabel: facts.sourceLabel,
     board: {
       title: `${s.name} — ${L}`,
-      mission: `${s.definition.split("—")[0]!.trim()} — وظيفتنا اليوم في ${subject}.`,
+      mission,
       steps,
       criteria: `معايير النجاح: ${s.assessment}`,
+      targets,
+      competency: facts.competency,
     },
-    studentCards: cardsFor(s, { title: L, subject }, keyPoints),
-    worksheet: worksheetFor(s, L, keyPoints),
+    studentCards: cardsFor(s, facts, L),
+    worksheet: buildWorksheet(s, facts, L),
     assessmentStrip: s.assessment,
+    teacherNotes: (s.tips ?? []).slice(0, 3),
   };
 }

@@ -333,7 +333,7 @@ export default function StrategiesLabPage() {
                                 )}
                                 {/* زر الطباعة المباشر */}
                                 <a
-                                  href={`/print/strategy-kit?strategy=${s.id}&title=${encodeURIComponent(sit.title)}&subject=${encodeURIComponent(subjectName)}&level=${encodeURIComponent(levelName)}`}
+                                  href={`/print/strategy-kit?strategy=${s.id}&title=${encodeURIComponent(sit.title)}&subject=${encodeURIComponent(subjectName)}&level=${encodeURIComponent(levelName)}&segment=${encodeURIComponent(sit.segment)}`}
                                   target="_blank"
                                   onClick={(e) => e.stopPropagation()}
                                   className="mt-2 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[10px] font-black text-white shadow-soft transition-opacity hover:opacity-90"
