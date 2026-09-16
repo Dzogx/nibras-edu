@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Clock, FlaskConical, Printer, Users } from "lucide-react";
+import { ArrowLeft, Clock, FlaskConical, Loader2, Printer, Sparkles, Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { STRATEGIES_BANK, filterStrategies, type StrategyFamily } from "@/data/strategies-bank";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/components/ui/toast";
 
 /* ============================================================
  * مختبر الاستراتيجيات (م1) — بنك موثق للتعلم النشط في الاجتماعيات
@@ -30,12 +31,14 @@ const FAMILY_COLORS: Record<StrategyFamily, string> = {
 };
 
 export default function StrategiesLabPage() {
+  const { push } = useToast();
   const [kind, setKind] = React.useState("");
   const [minutes, setMinutes] = React.useState<number>(55);
   const [classSize, setClassSize] = React.useState<number>(40);
   const [open, setOpen] = React.useState<string | null>(null);
   /* عدة التوظيف: اختر درسك → افتح الطباعة */
   const [kitFor, setKitFor] = React.useState<string | null>(null);
+  const [aiBusy, setAiBusy] = React.useState<string | null>(null);
   const [lessons, setLessons] = React.useState<{ id: string; title: string; subject?: string; level?: string }[]>([]);
   const [lessonId, setLessonId] = React.useState("");
   React.useEffect(() => {
@@ -45,6 +48,28 @@ export default function StrategiesLabPage() {
       .catch(() => setLessons([]));
   }, []);
   const kitLesson = lessons.find((l) => l.id === lessonId);
+
+  /* التوليد الذكي: البطاقات تُكيَّف بـAI لوضعيتك الفعلية */
+  async function generateAiKit(strategyId: string) {
+    if (!lessonId) return;
+    setAiBusy(strategyId);
+    try {
+      const res = await fetch("/api/generate/strategy-kit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ strategyId, lessonId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error ?? "تعذّر التوليد");
+      /* فتح العدة المحلية (المضمونة) — والمحتوى الذكي في الاستجابة للأستاذ */
+      push({ tone: "success", title: "عدة ذكية جاهزة ⚡", description: data.note });
+    } catch {
+      push({ tone: "error", title: "تعذّر التوليد الذكي — العدة الموثقة متاحة" });
+    } finally {
+      setAiBusy(null);
+    }
+  }
   const kitUrl = kitFor && kitLesson
     ? `/print/strategy-kit?strategy=${kitFor}&title=${encodeURIComponent(kitLesson.title)}&subject=${encodeURIComponent(kitLesson.subject ?? "")}&level=${encodeURIComponent(kitLesson.level ?? "")}`
     : null;
@@ -154,9 +179,20 @@ export default function StrategiesLabPage() {
                             ))}
                           </select>
                           {kitUrl && (
-                            <a href={kitUrl} target="_blank" className="mt-2 flex items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 py-2 text-xs font-bold text-white">
-                              <Printer className="size-3.5" aria-hidden /> اطبع العدة: بطاقة السبورة + بطاقات المتعلمين + ورقة العمل
-                            </a>
+                            <div className="mt-2 grid grid-cols-2 gap-1.5">
+                              <a href={kitUrl} target="_blank" className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-3 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90">
+                                <Printer className="size-3.5" aria-hidden /> اطبع العدة
+                              </a>
+                              <button
+                                type="button"
+                                onClick={() => generateAiKit(s.id)}
+                                disabled={aiBusy !== null}
+                                className="flex items-center justify-center gap-1.5 rounded-xl border border-purple-300 bg-purple-50 px-3 py-2 text-xs font-bold text-purple-800 transition-colors hover:bg-purple-100 disabled:opacity-50"
+                              >
+                                {aiBusy === s.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
+                                عدة ذكية بـAI
+                              </button>
+                            </div>
                           )}
                         </>
                       )}
