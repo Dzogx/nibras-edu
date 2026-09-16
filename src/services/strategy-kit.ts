@@ -92,7 +92,7 @@ function shapeFor(s: StrategyEntry): CardShape {
 }
 
 /** نوع ورقة العمل حسب العائلة */
-function worksheetFor(s: StrategyEntry, lesson: string): StrategyKit["worksheet"] {
+function worksheetFor(s: StrategyEntry, lesson: string, keyPoints: string[] = []): StrategyKit["worksheet"] {
   const L = lesson;
   switch (s.id) {
     case "jigsaw":
@@ -320,7 +320,7 @@ export function buildStrategyKit(input: {
       criteria: `معايير النجاح: ${s.assessment}`,
     },
     studentCards: cardsFor(s, { title: L, subject }, keyPoints),
-    worksheet: worksheetFor(s, L),
+    worksheet: worksheetFor(s, L, keyPoints),
     assessmentStrip: s.assessment,
   };
 }
