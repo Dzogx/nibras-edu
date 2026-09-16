@@ -67,6 +67,8 @@ export default function CorrectPage() {
   const [markKindOverride, setMarkKindOverride] = React.useState<MarkKind | null>(null);
   const [savingMark, setSavingMark] = React.useState(false);
   const [remediating, setRemediating] = React.useState(false);
+  const [bulkSaving, setBulkSaving] = React.useState(false);
+  const [gbStudents, setGbStudents] = React.useState<string[]>([]);
 
   React.useEffect(() => {
     api<{ gradebooks: { id: string; className: string; level: string; semester: number }[] }>(
@@ -78,6 +80,17 @@ export default function CorrectPage() {
       })
       .catch(() => undefined);
   }, []);
+
+  /* قائمة تلاميذ الدفتر المختار — لاختيار الاسم لا كتابته */
+  React.useEffect(() => {
+    if (!gbId) {
+      setGbStudents([]);
+      return;
+    }
+    api<{ gradebook: { content?: { students?: { name: string }[] } } }>(`/api/gradebooks/${gbId}`)
+      .then((d) => setGbStudents((d.gradebook?.content?.students ?? []).map((s) => s.name)))
+      .catch(() => setGbStudents([]));
+  }, [gbId]);
 
   React.useEffect(() => {
     api<LessonResponse>(`/api/lessons/${params.id}`)
@@ -195,6 +208,54 @@ export default function CorrectPage() {
     }
   }
 
+  /* ═══ التسجيل الجماعي: كل أوراق التقويم ← عمود واحد في الدفتر ═══ */
+  async function bulkToGradebook() {
+    if (!gbId || !assessmentId) return;
+    const forAssessment = corrections.filter((c) => c.assessmentId === assessmentId);
+    if (forAssessment.length === 0) {
+      push({
+        tone: "warning",
+        title: "لا تصحيحات محفوظة لهذا التقويم بعد",
+        description: "صحّح أوراق القسم أولًا — ثم سجّلها كلها هنا بنقرة واحدة",
+      });
+      return;
+    }
+    setBulkSaving(true);
+    try {
+      const res = await api<{
+        recorded: number;
+        addedStudents: string[];
+        columnLabel: string;
+      }>(`/api/gradebooks/${gbId}/bulk`, {
+        method: "POST",
+        body: JSON.stringify({
+          kind: effectiveMarkKind,
+          label: selectedAssessment?.title.slice(0, 60),
+          entries: forAssessment.map((c) => ({
+            studentName: c.studentName,
+            score: toScale((c.result.totalScore as number) ?? 0, c.maxPoints || 20, markTargetMax),
+          })),
+        }),
+      });
+      push({
+        tone: "success",
+        title: `سُجّلت ${res.recorded} نتيجة في عمود «${res.columnLabel}» ✓`,
+        description:
+          res.addedStudents.length > 0
+            ? `أُضيفوا لقائمة القسم (لم يكونوا في الدفتر): ${res.addedStudents.join("، ")}`
+            : "كل الأسماء موجودة في قائمة القسم — لا أخطاء إملائية ✓",
+      });
+    } catch (e) {
+      push({
+        tone: "error",
+        title: "تعذّر التسجيل الجماعي",
+        description: e instanceof Error ? e.message : undefined,
+      });
+    } finally {
+      setBulkSaving(false);
+    }
+  }
+
   /* ═══ مذكرة المعالجة — من التشخيص إلى العلاج ═══ */
   async function generateRemediation() {
     if (remediating) return;
@@ -277,7 +338,18 @@ export default function CorrectPage() {
                 value={studentName}
                 onChange={(e) => setStudentName(e.target.value)}
                 placeholder="مثال: محمد بن عيسى"
+                list="nibras-gb-students"
               />
+              <datalist id="nibras-gb-students">
+                {gbStudents.map((n) => (
+                  <option key={n} value={n} />
+                ))}
+              </datalist>
+              {gbStudents.length > 0 && (
+                <p className="mt-1 text-[10px] font-bold text-ink-400">
+                  📋 {gbStudents.length} اسمًا من قائمة دفترك — اكتب أول حروف الاسم واختر
+                </p>
+              )}
             </div>
           </div>
 
@@ -459,6 +531,47 @@ export default function CorrectPage() {
             <p className="mb-4 text-xs text-ink-500">
               {classStats.count} تصحيحًا محفوظًا في هذا الدرس — تُبنى منها المعالجة تلقائيًا
             </p>
+
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-300 bg-violet-50 p-3.5">
+              <div className="min-w-0">
+                <p className="text-sm font-black text-violet-900">
+                  <ClipboardCheck className="me-1 inline size-4" aria-hidden />
+                  دفعة واحدة إلى دفتر التنقيط
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-violet-800">
+                  {"سجّل كل تصحيحات «"}
+                  {(selectedAssessment?.title ?? "التقويم المحدد").slice(0, 40)}
+                  {"» في عمود واحد — "}
+                  {corrections.filter((c) => c.assessmentId === assessmentId).length} نتيجة محفوظة
+                  (آخر تصحيح لكل تلميذ هو المعتمد).
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {gradebooks.length > 1 && (
+                  <Select
+                    value={gbId}
+                    onChange={(e) => setGbId(e.target.value)}
+                    className="!w-40"
+                    title="القسم"
+                  >
+                    {gradebooks.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.className || "قسم"} — {g.semester === 1 ? "ف1" : g.semester === 2 ? "ف2" : "ف3"}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+                <Button
+                  size="sm"
+                  className="bg-violet-700 hover:bg-violet-800"
+                  loading={bulkSaving}
+                  disabled={bulkSaving}
+                  onClick={() => void bulkToGradebook()}
+                >
+                  📊 سجّل الكل في الدفتر
+                </Button>
+              </div>
+            </div>
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
               <div className="min-w-0">
