@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  FlaskConical, GraduationCap, Landmark, Layers, Loader2, MapPin,
-  Printer, Search, Sparkles, Timer, Users, LayoutGrid, ChevronRight, BookOpen
+  FlaskConical, GraduationCap, Landmark, MapPin,
+  Printer, Search, Sparkles, ChevronRight
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
