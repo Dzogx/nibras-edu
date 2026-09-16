@@ -7,7 +7,6 @@ import {
   Printer, Search, Sparkles, ChevronRight
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { useToast } from "@/components/ui/toast";
 import {
   STRATEGIES_BANK, filterStrategies, type StrategyFamily,
 } from "@/data/strategies-bank";
@@ -65,7 +64,6 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 export default function StrategiesLabPage() {
-  const { push } = useToast();
   const [mode, setMode] = React.useState<"curriculum" | "browse">("curriculum");
   const [query, setQuery] = React.useState("");
   const [level, setLevel] = React.useState("1AM");
