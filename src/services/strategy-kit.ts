@@ -281,6 +281,92 @@ function cardsFor(s: StrategyEntry, lesson: { title: string; subject: string }, 
       return [
         { header: "🎟️ بطاقة الخروج", body: `قبل مغادرة القسم: أهم فكرة تعلمتها عن «${L}»؟ وما بقي غامضًا؟`, footer: "سطران فقط — بلا اسم", shape },
       ];
+    case "mind_notebook":
+      return [
+        { header: "🧠 مركز الكشكول", body: `اكتب «${L}» في مركز الورقة ودائرة حولها${keyPoints[0] ? ` — فرعك الأول: ${keyPoints[0]}` : ""}.`, footer: "المركز واضح وكبير", shape },
+        { header: "🌿 فرع جديد", body: `أضف فرعًا جديدًا${keyPoints[1] ? ` — مثلاً: ${keyPoints[1]}` : " — لكل فكرة فرع"}.`, footer: "كلمة + رمز", shape },
+        { header: "🎨 لوّن!", body: "كل فرع بلون — والعلاقات بأسهم.", footer: "الألوان تساعد الذاكرة", shape },
+        { header: "🔁 تبادل", body: "بدّل كشكولك مع زميلك — أضف أفكاره بلون مختلف.", footer: "ماذا تعلمت منه؟", shape },
+      ];
+    case "silent_wall":
+      return [
+        { header: "📝 ورقتي", body: `اكتب فكرة واحدة عن «${L}» — بلا اسم.`, footer: "تُقرأ للقسم", shape },
+        { header: "📋 المصنّف", body: "اسحب ورقة، اقرأها، الصقها: قريبة/مضافة/مبتكرة.", footer: "نقيّم لا نحكم", shape },
+      ];
+    case "hot_seat":
+      return [
+        { header: "🔥 الشخصية", body: `أنت شخصية من «${L}». أجب عن أسئلة الصحفيين.`, footer: "ابقَ في الدور", shape },
+        { header: "🎤 الصحفي", body: `جهّز 3 أسئلة للشخصية عن «${L}».`, footer: "اسأل بذكاء", shape },
+      ];
+    case "fishbowl":
+      return [
+        { header: "🐟 المتناقش", body: `تناقش حول «${L}» — استشهد بالسندات.`, footer: "حججك من الوثائق", shape },
+        { header: "🔍 المراقب", body: "دوّن: من أقنعك؟ بأي حجة؟", footer: "ملاحظتك تُقرأ", shape },
+      ];
+    case "readers_theater":
+      return [
+        { header: "🎭 القارئ", body: `اقرأ دورك من النص بوضوح وتعبير.`, footer: "الصوت يحكي", shape },
+        { header: "👂 المستمع", body: "ماذا شعرت؟ ماذا أضاف الصوت؟", footer: "التحليل بعد", shape },
+      ];
+    case "classroom_museum":
+      return [
+        { header: "🏛️ المرشد", body: `قدّم لزوارك محتوى «${L}».`, footer: "اشرح بوضوح", shape },
+        { header: "🚶 الزائر", body: "تجول، اكتب، اسأل المرشدين.", footer: "زور كل الأجنحة", shape },
+      ];
+    case "human_timeline":
+      return [
+        { header: "📅 الحدث", body: `أنت حدث من «${L}»${keyPoints[0] ? ` — عاملك: ${keyPoints[0]}` : ""}.`, footer: "اعرف تاريخك", shape },
+        { header: "🔍 المرتب", body: "تفاوض للترتيب الزمني الصحيح.", footer: "التسلسل أهم", shape },
+      ];
+    case "historical_interview":
+      return [
+        { header: "🎤 الصحفي", body: `جهّز أسئلتك عن «${L}».`, footer: "أحداث ودوافع", shape },
+        { header: "👤 الشخصية", body: "أجب من واقع دورك التاريخي.", footer: "ابقَ في الدور", shape },
+      ];
+    case "classroom_trial":
+      return [
+        { header: "⚖️ القاضي", body: "أدر الجلسة بعدالة.", footer: "العدل أساس", shape },
+        { header: "🛡️ الدفاع", body: `دافع بأدلة من «${L}».`, footer: "الحجة تنقذ", shape },
+        { header: "⚖️ النيابة", body: `أثبت الإدانة بأدلة من «${L}».`, footer: "الدليل أولاً", shape },
+      ];
+    case "reciprocal_summary":
+      return [
+        { header: "📝 ملخصي", body: `اكتب 3 نقاط عن «${L}».`, footer: "باختصار", shape },
+        { header: "🔄 قارن", body: "ماذا اختلف بين ملخصك وملخص زميلك؟", footer: "الاختلاف يكشف", shape },
+      ];
+    case "sorting_cards":
+      return [
+        { header: "🗂️ المصنّف", body: `صنّف البطاقات في خانات «${L}».`, footer: "سمِّ كل خانة", shape },
+        { header: "✅ المتحقق", body: "تحقق من تصنيف زميلك — علّل.", footer: "السليم يصمد", shape },
+      ];
+    case "knowledge_journey":
+      return [
+        { header: "🧭 المسافر", body: `أجب عن كل محطة من «${L}».`, footer: "جوازك يُختتم", shape },
+        { header: "🏁 الغاية", body: "اربط الجوابات = الخلاصة.", footer: "بلا جوابات = ضياع", shape },
+      ];
+    case "storytelling":
+      return [
+        { header: "📖 الراوي", body: `احكِ قصة من «${L}».`, footer: "تُحكى لا تُقرأ", shape },
+        { header: "💭 المستمع", body: "ما المفهوم المستخلص؟", footer: "القصة تحمل المفهوم", shape },
+      ];
+    case "mini_project":
+      return [
+        { header: "🏗️ المدير", body: `وزّع مهام مشروع «${L}».`, footer: "الخطة أولاً", shape },
+        { header: "🎨 المنفّذ", body: "اعمل على جزئك بدقة.", footer: "اسم الفريق", shape },
+        { header: "🎤 العارض", body: "قدّم في 3 دقائق.", footer: "الفكرة ثم التفاصيل", shape },
+      ];
+    case "three_cards":
+      return [
+        { header: "🟩 أعرف؟", body: `ماذا تعرف عن «${L}»؟`, footer: "قبل البدء", shape },
+        { header: "🟦 تعلمت؟", body: "أهم ما استخلصته اليوم.", footer: "قارن بالخضراء", shape },
+        { header: "🟧 أريد؟", body: "ما الذي يثير فضولك؟", footer: "الفضول محرك", shape },
+      ];
+    case "talking_stick":
+      return [
+        { header: "🪶 المتحدث", body: `تحدث عن «${L}» — أنت الوحيد الآن.`, footer: "أنصت بعدك", shape },
+        { header: "👂 المنصت", body: "سجّل فكرته في ورقتك.", footer: "قد تُسأل عنها", shape },
+      ];
+
     default:
       return [
         { header: "✍️ بطاقة مهمتي", body: `مهمتي في «${L}»:${keyPoints.length > 0 ? `\nأستخرج: ${keyPoints.slice(0, 3).join("، ")}` : "\nأقرأ السند، أدوّن، أناقش، أشارك."}`, footer: "لا تمرر بطاقتك", shape },
