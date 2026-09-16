@@ -950,3 +950,53 @@ export function filterStrategies(input: {
       (!input.maxClassSize || s.maxClassSize >= input.maxClassSize),
   );
 }
+
+/* ═══════════════════════════════════════════════════════════
+ * محرك ترشيح موحّد على البنك — بديل خفيف للمحرك القديم
+ * (كان يعيش في strategies.ts الثقيلة ويُشحن للمتصفح كاملًا)
+ * ═══════════════════════════════════════════════════════════ */
+
+export interface BankRecommendation {
+  entry: StrategyEntry;
+  score: number; // 0..100
+  reason: string;
+}
+
+const KIND_FAMILY_AFFINITY: Record<string, Partial<Record<StrategyFamily, number>>> = {
+  cognitive: { حوارية: 6, تدعيمية: 5, تعاونية: 3 },
+  methodological: { استقصائية: 6, تعاونية: 4, تدعيمية: 2 },
+  affective: { تعبيرية: 6, لعبية: 5, حوارية: 3 },
+  integration: { تعاونية: 6, لعبية: 4, استقصائية: 2 },
+};
+
+/** ترشيح الاستراتيجيات من بنك الـ34 حسب نوع الوضعية والمادة */
+export function recommendFromBank(kind: string, subject?: string): BankRecommendation[] {
+  const subjectKey = /جغراف/.test(subject ?? "") ? "geography" : /مدني/.test(subject ?? "") ? "civics" : "history";
+  const subjectLabel = subjectKey === "geography" ? "الجغرافيا" : subjectKey === "civics" ? "التربية المدنية" : "التاريخ";
+  return STRATEGIES_BANK.map((s) => {
+    let score = 30;
+    const reasons: string[] = [];
+    if (s.fits.includes(kind as StrategyEntry["fits"][number])) {
+      score += 30;
+      reasons.push(`ملائمة لنوع الوضعية (${s.family})`);
+    }
+    const affinity = KIND_FAMILY_AFFINITY[kind]?.[s.family] ?? 0;
+    if (affinity > 0) {
+      score += affinity * 2;
+      if (reasons.length === 0) reasons.push(`عائلة ${s.family} نشطة في هذا النوع من الوضعيات`);
+    }
+    if (s.subjectAdaptations) {
+      score += 8;
+      reasons.push(`لها تكييف جاهز في ${subjectLabel}`);
+    }
+    /* نطاق زمني واقعي لحصة اجتماعيات (45-60د) */
+    if (s.minTime <= 45) score += 4;
+    return {
+      entry: s,
+      score: Math.min(98, score),
+      reason: reasons.slice(0, 2).join(" · ") || `استراتيجية ${s.family} متعددة الاستعمالات`,
+    };
+  })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+}

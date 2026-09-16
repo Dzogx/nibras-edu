@@ -40,7 +40,8 @@ import {
 } from "@/schemas/assessment";
 import { rubricContentSchema, rubricInputSchema, type RubricContent } from "@/schemas/rubric";
 import { validateLessonPlan } from "@/lib/validation/pedagogical";
-import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
+import { strategyLabels } from "@/data/strategies";
+import { STRATEGIES_BANK } from "@/data/strategies-bank";
 import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { getAssessmentRule } from "@/data/assessment-rules";
@@ -73,8 +74,10 @@ async function resolveStrategy(
     input: { meta: input.meta },
     userId,
   });
-  const choice = result.data.strategy as TeachingStrategy;
-  return choice in strategyLabels ? choice : "cooperative_learning";
+  const choice = result.data.strategy as string;
+  /* نقبل المعرفات القديمة ومعرفات بنك الـ34 معًا */
+  const bankIds = new Set(STRATEGIES_BANK.map((s) => s.id));
+  return choice in strategyLabels || bankIds.has(choice) ? choice : "cooperative_learning";
 }
 
 async function resolveObjectives(

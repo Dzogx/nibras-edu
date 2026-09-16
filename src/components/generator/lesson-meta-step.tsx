@@ -18,8 +18,7 @@ import {
   isSocialStudies,
   situationTypeLabels,
 } from "@/data/subject-families";
-import { situationKindFromIndex } from "@/lib/strategies/recommend";
-import { situationKindShortLabels } from "@/data/strategies";
+import { situationKindFromIndex, situationKindShortLabels } from "@/data/strategy-labels";
 import { REGIONS } from "@/data/regions";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
 import { getSituations, SITUATIONS } from "@/data/situations";

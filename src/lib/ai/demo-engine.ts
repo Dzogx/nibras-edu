@@ -18,6 +18,7 @@ import type { ActivitiesContent, Activity, ActivitiesInput, ActivityType } from 
 import type { AssessmentContent, AssessmentInput, Question } from "@/schemas/assessment";
 import type { RubricContent, RubricInput } from "@/schemas/rubric";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
+import { strategyDisplayName } from "@/data/strategy-labels";
 import { isSocialStudies } from "@/data/subject-families";
 import {
   topStrategyForMeta,
@@ -464,7 +465,7 @@ export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoCont
 
 export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
   const { meta, objectives, competency, strategy } = input;
-  const stratLabel = strategyLabels[(strategy as TeachingStrategy) in strategyLabels ? (strategy as TeachingStrategy) : "cooperative_learning"];
+  const stratLabel = strategyDisplayName(strategy) || strategyLabels.cooperative_learning!;
   const t = meta.title;
 
   /* قوالب خاصة بالاجتماعيات: بنية الوضعيات والسندات */
@@ -871,7 +872,7 @@ export function activeCardDemo(input: {
 }): ActiveCardContent {
   const strat = input.strategy in strategyCards ? input.strategy : "cooperative_learning";
   const card = strategyCards[strat]!;
-  const label = strategyLabels[strat as TeachingStrategy] ?? strat;
+  const label = strategyDisplayName(strat) || strat;
   return {
     strategy: label,
     objective: input.objective || `تفعيل هدف الدرس عبر استراتيجية «${label}».`,

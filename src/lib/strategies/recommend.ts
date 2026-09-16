@@ -18,6 +18,7 @@ import {
 } from "@/data/strategies";
 import { SITUATIONS } from "@/data/situations";
 import type { StrategyProfileContent } from "@/schemas/lesson";
+import { STRATEGIES_BANK } from "@/data/strategies-bank";
 
 /* ─── تحويل أسماء المستويات والمواد ─── */
 
@@ -248,6 +249,23 @@ export function buildStrategyProfileContent(
 ): StrategyProfileContent {
   const profile = strategyProfileFor(strategyId);
   if (!profile) {
+    /* معرف من بنك الـ34 (المعالج الجديد): نبني المحتوى من حقول البنك الغنية */
+    const bank = STRATEGIES_BANK.find((s) => s.id === strategyId);
+    if (bank) {
+      return {
+        name: bank.name,
+        rationale: bank.definition,
+        teacherRole: bank.tips && bank.tips.length > 0 ? bank.tips : [bank.socialAdaptation],
+        learnerRole: [
+          bank.peerAssessment && bank.peerAssessment.length > 0
+            ? bank.peerAssessment[0]!.question
+            : bank.assessment,
+        ],
+        implementationSteps: bank.steps.map((s, i) => ({ title: `خطوة ${i + 1}`, description: s })),
+        techniques: bank.tools,
+        grouping: `${bank.family} — ${bank.name}`,
+      };
+    }
     return {
       name: strategyId,
       rationale: "",
@@ -288,7 +306,24 @@ export function buildStrategyProfileContent(
 /** نص جاهز لحقنه في مطالبات الذكاء الاصطناعي — العقل الاستراتيجي */
 export function strategyPromptText(strategyId: string): string {
   const profile = strategyProfileFor(strategyId);
-  if (!profile) return "";
+  if (!profile) {
+    /* بنك الـ34: نص موجّهات من حقول البنك */
+    const bank = STRATEGIES_BANK.find((s) => s.id === strategyId);
+    if (!bank) return "";
+    return `
+## الاستراتيجية المعتمدة: ${bank.name} — ${bank.definition}
+العائلة: ${bank.family} | الزمن الأدنى: ${bank.minTime} دقيقة
+
+### التكييف في الاجتماعيات الجزائرية:
+- ${bank.socialAdaptation}
+
+### خطوات التنفيذ:
+${bank.steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}
+
+### الوسائل: ${bank.tools.join("، ")}
+### معايير التقويم: ${bank.assessment}
+`;
+  }
   return `
 ## الاستراتيجية المعتمدة: ${profile.label} — ${profile.tagline}
 التنظيم: ${profile.grouping} | الزمن الأنسب: ${profile.durationHint} | الأساس: ${profile.family}

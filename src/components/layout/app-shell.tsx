@@ -43,10 +43,9 @@ const navSections: {
     items: [
       { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
       { href: "/weekly", label: "نشرة الأسبوع", icon: NibrasToday },
-      { href: "/backup", label: "حصة احتياطية", icon: Wrench },
+      { href: "/backup", label: "حصة طارئة", icon: Wrench },
       { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
       { href: "/pace", label: "ميزان التقدم", icon: TrendingUp },
-      { href: "/analytics", label: "تحليلات الفصل", icon: TrendingUp },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
       { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },
       { href: "/lessons", label: "دروسي", icon: NibrasLessons },
@@ -57,6 +56,7 @@ const navSections: {
     label: "القسم",
     items: [
       { href: "/gradebook", label: "دفتر التنقيط", icon: NibrasGradebook },
+      { href: "/analytics", label: "تحليلات الفصل", icon: TrendingUp },
       { href: "/timetable", label: "الجدول الأسبوعي", icon: NibrasTimetable },
     ],
   },
@@ -72,7 +72,7 @@ const navSections: {
   /* ── الأمان ── */
   {
     label: "الأمان",
-    items: [{ href: "/reserve", label: "الاحتياطي التربوي", icon: NibrasReserve }],
+    items: [{ href: "/reserve", label: "حقيبة بلا أنترنت", icon: NibrasReserve }],
   },
   /* ── المراجع — مطوية افتراضيًا (تُفتح عند الحاجة) ── */
   {
@@ -82,7 +82,6 @@ const navSections: {
       { href: "/library", label: "مكتبتي", icon: NibrasLibrary },
       { href: "/community", label: "مكتبة المشاركة", icon: NibrasLibrary },
       { href: "/bank", label: "بنك السندات", icon: NibrasLibrary },
-      { href: "/strategies", label: "استراتيجيات النشط", icon: NibrasCreate },
 
       { href: "/bem", label: "مختبر BEM", icon: NibrasInspection },
       { href: "/curriculum", label: "المناهج", icon: NibrasInspection },
@@ -92,7 +91,7 @@ const navSections: {
   {
     label: "الحساب",
     items: [
-      { href: "/dashboard", label: "الإحصائيات", icon: NibrasSnapshot },
+      { href: "/dashboard", label: "لوحتي", icon: NibrasSnapshot },
       { href: "/settings", label: "الإعدادات", icon: NibrasSettings },
     ],
   },

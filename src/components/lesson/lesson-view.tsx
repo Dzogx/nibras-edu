@@ -33,7 +33,7 @@ import { SituationCorrector } from "./situation-corrector";
 import { TimelinePanel, ChallengePanel } from "./timeline-challenge";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
-import { strategyLabels } from "@/data/strategies";
+import { strategyDisplayName } from "@/data/strategy-labels";
 import type { LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 import type { ResourceType } from "@/schemas/common";
 
@@ -235,7 +235,7 @@ export function LessonView({
                   <>
                     <span aria-hidden>•</span>
                     <span className="font-semibold text-brand-700">
-                      {strategyLabels[lesson.strategy as keyof typeof strategyLabels] ?? lesson.strategy}
+                      {strategyDisplayName(lesson.strategy) || lesson.strategy}
                     </span>
                   </>
                 ) : null}
