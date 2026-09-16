@@ -3,6 +3,7 @@ import { z } from "zod";
 import { fail, handleRoute, parseBody } from "@/lib/api-helpers";
 import { isSupabaseConfigured } from "@/lib/data/supabase/client";
 import { logger } from "@/lib/logger";
+import { clientKeyFromRequest, guardLoginAttempts } from "@/lib/auth/guards";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,12 @@ export async function POST(request: Request) {
     }
 
     const body = await parseBody(request, bodySchema);
+
+    /* حماية من التخمين: 10 محاولات لكل بريد/IP خلال ربع ساعة */
+    const guard = guardLoginAttempts(clientKeyFromRequest(request, body.email));
+    if (!guard.allowed) {
+      return fail(guard.message ?? "محاولات كثيرة — حاول لاحقًا.", "RATE_LIMITED", 429);
+    }
 
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_SUPABASE_URL!}/auth/v1/token?grant_type=password`,

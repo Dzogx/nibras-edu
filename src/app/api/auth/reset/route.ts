@@ -1,4 +1,4 @@
-import { BadRequestError, handleRoute, ok, parseBody } from "@/lib/api-helpers";
+import { BadRequestError, fail, handleRoute, ok, parseBody } from "@/lib/api-helpers";
 import { resetInputSchema } from "@/schemas/api";
 import { currentAuthMode, getSupabaseAuth, localAuth } from "@/lib/auth/session";
 
@@ -10,8 +10,14 @@ import { currentAuthMode, getSupabaseAuth, localAuth } from "@/lib/auth/session"
  * (المتحقق مخزّن في كوكي متصفح الأستاذ من لحظة طلب الاستعادة)
  * ثم نحدّث كلمة المرور في نفس الطلب.
  */
+import { clientKeyFromRequest, guardPasswordResets } from "@/lib/auth/guards";
+
 export async function POST(request: Request) {
   return handleRoute(async () => {
+    const resetGuard = guardPasswordResets(clientKeyFromRequest(request));
+    if (!resetGuard.allowed) {
+      return fail(resetGuard.message ?? "طلبات كثيرة — حاول لاحقًا.", "RATE_LIMITED", 429);
+    }
     const input = await parseBody(request, resetInputSchema);
     if (currentAuthMode() === "supabase") {
       const supabaseAuth = await getSupabaseAuth();
