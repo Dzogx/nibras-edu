@@ -1,4 +1,5 @@
 import { STRATEGIES_BANK, type StrategyEntry } from "@/data/strategies-bank";
+import { findCurriculumContent } from "@/data/curriculum-content";
 
 /* ============================================================
  * عدة توظيف الاستراتيجية — نسخة إبداعية
@@ -44,6 +45,25 @@ export type WorksheetType =
   | "quizSheet"       /* ورقة مسابقة (مليون، سلم) */
   | "exitTicket"      /* بطاقة خروج */
   | "standard";       /* عامة: 3 أقسام */
+
+/** استخراج المعطيات الأساسية من نص مذكرة مطابقة — لملء البطاقات بمحتوى حقيقي */
+function extractKeyPoints(topic: string, subject: string, level: string): string[] {
+  const matches = findCurriculumContent(topic, subject, level);
+  if (matches.length === 0) return [];
+  const text = matches[0]!.fullText;
+  /* استخراج الجمل القصيرة المهمة (تعريفات، تواريخ، أمثلة) */
+  const points: string[] = [];
+  /* التواريخ والأرقام */
+  const dates = text.match(/\b(1[0-9]\d{2}|20[0-2]\d)\b/g);
+  if (dates) points.push(...dates.slice(0, 4).map(d => `سنة ${d}`));
+  /* التعريفات (جمل تبدأ بـ "هي" أو "هو" أو "تعني" أو ":") */
+  const defs = text.match(/[:：]\s*([^\n.]{10,60})[.\n]/g);
+  if (defs) points.push(...defs.slice(0, 3).map(d => d.replace(/^[:：]\s*/, "").replace(/[.\n]$/, "")));
+  /* أمثلة على الآثار/المصطلحات */
+  const terms = text.match(/[«"]([^»"]{3,25})[»"]/g);
+  if (terms) points.push(...terms.slice(0, 4).map(t => t.replace(/[«»"]/g, "")));
+  return [...new Set(points)].slice(0, 6);
+}
 
 /** شكل البطاقة حسب الاستراتيجية */
 function shapeFor(s: StrategyEntry): CardShape {
@@ -171,32 +191,38 @@ function worksheetFor(s: StrategyEntry, lesson: string): StrategyKit["worksheet"
       return {
         title: `ورقة العمل — ${L} (${s.name})`,
         type: "standard",
-        sections: [
-          { header: "معطيات السند", hint: "استخرج المعطيات الأساسية" },
-          { header: "التحليل والربط", hint: `اربط المعطيات بموضوع «${L}»` },
-          { header: "خلاصة مجموعتنا", hint: "النتيجة النهائية في سطرين" },
-        ],
+        sections: keyPoints.length > 0
+          ? [
+              { header: "معطيات السند", hint: `ابحث عن: ${keyPoints.slice(0, 3).join("، ")}` },
+              { header: "التحليل والربط", hint: `اربط المعطيات بموضوع «${L}» — ماذا تعني؟` },
+              { header: "خلاصة مجموعتنا", hint: "النتيجة النهائية في سطرين" },
+            ]
+          : [
+              { header: "معطيات السند", hint: "استخرج المعطيات الأساسية" },
+              { header: "التحليل والربط", hint: `اربط المعطيات بموضوع «${L}»` },
+              { header: "خلاصة مجموعتنا", hint: "النتيجة النهائية في سطرين" },
+            ],
       };
   }
 }
 
 /** أدوار جاهزة حسب عائلة الاستراتيجية */
-function cardsFor(s: StrategyEntry, lesson: { title: string; subject: string }): StrategyKit["studentCards"] {
+function cardsFor(s: StrategyEntry, lesson: { title: string; subject: string }, keyPoints: string[] = []): StrategyKit["studentCards"] {
   const L = lesson.title;
   const shape = shapeFor(s);
   switch (s.id) {
     case "jigsaw":
       return [
-        { header: "🧩 خبير السند 1", body: `تدرس سندك جيدًا ثم تعلّمه لزملائك عن «${L}».`, footer: "من لم يفهم يسأل", shape },
-        { header: "🧩 خبير السند 2", body: `تدرس سندك جيدًا ثم تعلّمه لزملائك عن «${L}».`, footer: "من لم يفهم يسأل", shape },
-        { header: "🧩 خبير السند 3", body: `تدرس سندك جيدًا ثم تعلّمه لزملائك عن «${L}».`, footer: "من لم يفهم يسأل", shape },
-        { header: "🧩 المركِّب", body: "تجمع ما قدّمه الخبراء في خطاطة واحدة.", footer: "الخطاطة تُعلَّق وتُدافع عنها", shape },
+        { header: "🧩 خبير السند 1", body: `درس سندك (ص10-12) عن «${L}»${keyPoints[0] ? ` — ركّز على: ${keyPoints[0]}` : ""}.`, footer: "من لم يفهم يسأل", shape },
+        { header: "🧩 خبير السند 2", body: `درس سندك (ص12-14) عن «${L}»${keyPoints[1] ? ` — ركّز على: ${keyPoints[1]}` : ""}.`, footer: "من لم يفهم يسأل", shape },
+        { header: "🧩 خبير السند 3", body: `درس سندك (ص14-16) عن «${L}»${keyPoints[2] ? ` — ركّز على: ${keyPoints[2]}` : ""}.`, footer: "من لم يفهم يسأل", shape },
+        { header: "🧩 المركِّب", body: `اجمع ما قدّمه الخبراء في خطاطة عن «${L}» — يجب أن تشمل: ${keyPoints.slice(0, 3).join("، ") || "كل المحاور"}.`, footer: "الخطاطة تُعلَّق وتُدافع عنها", shape },
       ];
     case "treasure_hunt":
       return [
-        { header: "🗺️ دليل 1", body: `معطى عن «${L}» — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
-        { header: "🗺️ دليل 2", body: `معطى عن «${L}» — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
-        { header: "🗺️ دليل 3", body: `معطى عن «${L}» — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
+        { header: "🗺️ دليل 1", body: `${keyPoints[0] ?? `معطى عن «${L}»`} — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
+        { header: "🗺️ دليل 2", body: `${keyPoints[1] ?? `معطى إضافي عن «${L}»`} — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
+        { header: "🗺️ دليل 3", body: `${keyPoints[2] ?? `معلومة مكملة عن «${L}»`} — خذه لمجموعتك ولا تكشف مكانه.`, footer: "الدليل وحده لا يكفي", shape },
         { header: "💎 سؤال الكنز", body: `ربط كل الأدلة: ما الجواب الكامل عن «${L}»؟`, footer: "الأدق تركيبًا يفوز", shape },
       ];
     case "stations":
@@ -257,7 +283,7 @@ function cardsFor(s: StrategyEntry, lesson: { title: string; subject: string }):
       ];
     default:
       return [
-        { header: "✍️ بطاقة مهمتي", body: `مهمتي في «${L}»: أقرأ، أدوّن، أناقش، أشارك.`, footer: "لا تمرر بطاقتك", shape },
+        { header: "✍️ بطاقة مهمتي", body: `مهمتي في «${L}»:${keyPoints.length > 0 ? `\nأستخرج: ${keyPoints.slice(0, 3).join("، ")}` : "\nأقرأ السند، أدوّن، أناقش، أشارك."}`, footer: "لا تمرر بطاقتك", shape },
         { header: "👂 الإنصات", body: "أنصت، أدوّن، أعلّق باحترام.", footer: "الإنصات نصف الحوار", shape },
       ];
   }
@@ -270,7 +296,9 @@ export function buildStrategyKit(input: {
 }): StrategyKit {
   const s = STRATEGIES_BANK.find((x) => x.id === input.strategyId);
   if (!s) throw new Error("استراتيجية غير معروفة.");
-  const { title: L, subject } = input.lesson;
+  const { title: L, subject, level } = input.lesson;
+  /* المعطيات الحقيقية من مذكرات الأستاذ — تُملأ بها البطاقات */
+  const keyPoints = extractKeyPoints(L, subject, level);
 
   /* توزيع الزمن على الخطوات */
   const totalSteps = s.steps.length;
@@ -291,7 +319,7 @@ export function buildStrategyKit(input: {
       steps,
       criteria: `معايير النجاح: ${s.assessment}`,
     },
-    studentCards: cardsFor(s, { title: L, subject }),
+    studentCards: cardsFor(s, { title: L, subject }, keyPoints),
     worksheet: worksheetFor(s, L),
     assessmentStrip: s.assessment,
   };
