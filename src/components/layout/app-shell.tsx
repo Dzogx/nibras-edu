@@ -48,6 +48,7 @@ const navSections: {
       { href: "/pace", label: "ميزان التقدم", icon: TrendingUp },
       { href: "/analytics", label: "تحليلات الفصل", icon: TrendingUp },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
+      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },
       { href: "/lessons", label: "دروسي", icon: NibrasLessons },
     ],
   },
@@ -82,7 +83,7 @@ const navSections: {
       { href: "/community", label: "مكتبة المشاركة", icon: NibrasLibrary },
       { href: "/bank", label: "بنك السندات", icon: NibrasLibrary },
       { href: "/strategies", label: "استراتيجيات النشط", icon: NibrasCreate },
-      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },
+
       { href: "/bem", label: "مختبر BEM", icon: NibrasInspection },
       { href: "/curriculum", label: "المناهج", icon: NibrasInspection },
     ],

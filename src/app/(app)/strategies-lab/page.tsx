@@ -160,6 +160,32 @@ export default function StrategiesLabPage() {
                     ))}
                   </div>
                   <p className="text-[11px] text-ink-500"><b className="text-ink-700">التقويم فيها:</b> {s.assessment}</p>
+                  {s.subjectAdaptations && (
+                    <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
+                      <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-2.5">
+                        <p className="text-[10px] font-black text-amber-800">📜 في التاريخ</p>
+                        <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-700">{s.subjectAdaptations.history}</p>
+                      </div>
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-2.5">
+                        <p className="text-[10px] font-black text-emerald-800">🗺️ في الجغرافيا</p>
+                        <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-700">{s.subjectAdaptations.geography}</p>
+                      </div>
+                      <div className="rounded-xl border border-sky-200 bg-sky-50/60 p-2.5">
+                        <p className="text-[10px] font-black text-sky-800">⚖️ في المدنية</p>
+                        <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-700">{s.subjectAdaptations.civics}</p>
+                      </div>
+                    </div>
+                  )}
+                  {s.tips && s.tips.length > 0 && (
+                    <div className="mt-2 rounded-xl border border-purple-200 bg-purple-50/50 p-2.5">
+                      <p className="text-[10px] font-black text-purple-800">💡 تلميحات الأستاذ:</p>
+                      <ul className="mt-1 space-y-0.5">
+                        {s.tips.map((t, ti) => (
+                          <li key={ti} className="text-[10.5px] leading-relaxed text-ink-700">• {t}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   {/* عدة التوظيف — مواد مطبوعة جاهزة */}
                   {kitFor === s.id ? (
                     <div className="rounded-xl border border-gold-300 bg-gold-100/50 p-3">
