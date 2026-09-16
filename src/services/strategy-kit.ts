@@ -58,6 +58,207 @@ export interface Worksheet {
   intro: string;
   sections: WorksheetSection[];
   answerKey: { label: string; answer: string }[];
+  /** شبكة متقاطعة حقيقية (للاستراتيجية المناسبة إن توفرت تعريفات قابلة للتشابك) */
+  puzzle?: CrosswordPuzzle | null;
+}
+
+/* ═══════════════════════ الشبكة المتقاطعة المتشابكة ═══════════════════════ */
+
+export interface CrosswordEntry {
+  num: number;
+  clue: string;
+  answer: string;
+  dir: "across" | "down";
+}
+
+export interface CrosswordPuzzle {
+  rows: number;
+  cols: number;
+  /** حروف الحل (والمسافة داخل المصطلح خلية معتمة) — null = خارج الكلمات */
+  cells: (string | null)[][];
+  /** أرقام بدايات الكلمات (0 = بلا رقم) */
+  numbers: number[][];
+  entries: CrosswordEntry[];
+}
+
+/**
+ * مولّد الشبكة المتقاطعة — يبني شبكة تتقاطع فيها مصطلحات الدرس
+ * عند حروفها المشتركة (من تعريفات المذكرة)، بترقيم قياسي
+ * يُقرأ من اليمين (العرضي) ومن الأعلى (الطولي).
+ */
+export function buildCrossword(facts: KitFacts): CrosswordPuzzle | null {
+  /* مصادر الشبكة: التعريفات القصيرة + المفاهيم ذات جملة دالة من المذكرة
+     (التلميح يُحجب فيه المصطلح حتى لا يكشف الجواب) */
+  const pairs: { term: string; clue: string }[] = [];
+  const mask = (clue: string, term: string) => clue.split(term).join("……");
+  /* أدوات تلتصق بمطلع التعريف فتفسد المصطلح */
+  const GLUED_STOPWORDS = /^(?:هي|هو|كل|كم|من|في|إلى|الى|عن|مع|ذي|ذو|ثم|قد|لا|ما|وأن|إن|أن|بعد|قبل|عند|حين|حيث)$/;
+  const cleanTerm = (t: string): boolean =>
+    /^[\u0621-\u064A\s]+$/.test(t) &&
+    t.split(/\s+/).every((w) => w.length >= 3 && !GLUED_STOPWORDS.test(w));
+  for (const d of facts.definitions) {
+    const t = d.term.trim();
+    if (t.split(/\s+/).length <= 2 && t.replace(/\s/g, "").length >= 3 && t.length <= 12 && cleanTerm(t)) {
+      pairs.push({ term: t, clue: mask(d.text, t) });
+    }
+  }
+  for (const c of facts.concepts) {
+    if (pairs.some((p) => p.term === c)) continue;
+    if (/\s/.test(c) || c.length < 3 || c.length > 10 || /\d/.test(c)) continue;
+    /* كلمة سليمة: حروف عربية فقط + تكرار في موضعين على الأقل من محتوى الوضعية */
+    if (!/^[\u0621-\u064A]+$/.test(c)) continue;
+    const corpus = [...facts.keyPoints, facts.sourceExcerpt, ...facts.instructions, ...facts.questions].join(" ");
+    const occurrences = corpus.split(c).length - 1;
+    if (occurrences < 2) continue;
+    const kp = facts.keyPoints.find((k) => k.includes(c));
+    if (!kp) continue;
+    pairs.push({ term: c, clue: mask(kp, c) });
+  }
+  const topicNorm = normalizeAr(facts.topic);
+  const seenTerms = new Set<string>();
+  const words = pairs
+    .filter((p) => {
+      const key = normalizeAr(p.term);
+      if (seenTerms.has(key)) return false;
+      seenTerms.add(key);
+      /* لا مكاشفة: المصطلح الظاهر في عنوان الوضعية حله جاهز أمام التلميذ */
+      if (topicNorm.includes(key)) return false;
+      /* كل كلمة في المصطلح سليمة والتلميح وافٍ بعد الحجب */
+      if (p.term.split(/\s+/).some((w) => w.replace(/^ال/, "").length < 2)) return false;
+      if (p.clue.replace(/……/g, "").trim().length < 25) return false;
+      return true;
+    })
+    .sort((a, b) => b.term.replace(/\s/g, "").length - a.term.replace(/\s/g, "").length)
+    .slice(0, 6);
+  if (words.length < 2) return null;
+
+  const SIZE = 25;
+  const cells: (string | null)[][] = Array.from({ length: SIZE }, () =>
+    Array<string | null>(SIZE).fill(null),
+  );
+  interface Placement {
+    term: string;
+    clue: string;
+    row: number;
+    col: number;
+    dir: "across" | "down";
+  }
+  const placed: Placement[] = [];
+
+  const fits = (p: Placement): boolean => {
+    const dr = p.dir === "down" ? 1 : 0;
+    const dc = p.dir === "across" ? 1 : 0;
+    const endR = p.row + dr * (p.term.length - 1);
+    const endC = p.col + dc * (p.term.length - 1);
+    if (p.row < 1 || p.col < 1 || endR >= SIZE - 1 || endC >= SIZE - 1) return false;
+    /* فراغ قبل البداية وبعد النهاية (حدود الكلمة) */
+    if (cells[p.row - dr]![p.col - dc] !== null) return false;
+    if (cells[endR + dr]![endC + dc] !== null) return false;
+    for (let i = 0; i < p.term.length; i++) {
+      const r = p.row + dr * i;
+      const c = p.col + dc * i;
+      const existing = cells[r]![c];
+      if (existing !== null && existing !== p.term[i]) return false;
+      if (existing === null) {
+        /* منع الالتصاق الموازي غير المتقاطع */
+        if (dc === 1) {
+          if (cells[r - 1]![c] !== null || cells[r + 1]![c] !== null) return false;
+        } else {
+          if (cells[r]![c - 1] !== null || cells[r]![c + 1] !== null) return false;
+        }
+      }
+    }
+    return true;
+  };
+
+  const write = (p: Placement) => {
+    const dr = p.dir === "down" ? 1 : 0;
+    const dc = p.dir === "across" ? 1 : 0;
+    for (let i = 0; i < p.term.length; i++) cells[p.row + dr * i]![p.col + dc * i] = p.term[i]!;
+    placed.push(p);
+  };
+
+  write({ ...words[0]!, row: 12, col: 12, dir: "across" });
+
+  for (const w of words.slice(1)) {
+    let best: { p: Placement; crossings: number } | null = null;
+    for (const q of placed) {
+      const qDr = q.dir === "down" ? 1 : 0;
+      const qDc = q.dir === "across" ? 1 : 0;
+      for (let qi = 0; qi < q.term.length; qi++) {
+        const r = q.row + qDr * qi;
+        const c = q.col + qDc * qi;
+        const ch = q.term[qi]!;
+        if (ch === " ") continue; /* التقاطع عند حرف لا عند فراغ */
+        for (let wi = 0; wi < w.term.length; wi++) {
+          if (w.term[wi] !== ch) continue;
+          const dir: "across" | "down" = q.dir === "across" ? "down" : "across";
+          const row = dir === "down" ? r - wi : r;
+          const col = dir === "across" ? c - wi : c;
+          const p: Placement = { ...w, row, col, dir };
+          if (!fits(p)) continue;
+          let crossings = 0;
+          const dr = dir === "down" ? 1 : 0;
+          const dc = dir === "across" ? 1 : 0;
+          for (let i = 0; i < w.term.length; i++) {
+            if (cells[row + dr * i]![col + dc * i] !== null) crossings += 1;
+          }
+          if (!best || crossings > best.crossings) best = { p, crossings };
+        }
+      }
+    }
+    if (best) write(best.p);
+  }
+  if (placed.length < 2) return null;
+
+  /* اقتصاص الشبكة وتحديد أبعادها */
+  let minR = SIZE;
+  let maxR = -1;
+  let minC = SIZE;
+  let maxC = -1;
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (cells[r]![c] !== null) {
+        if (r < minR) minR = r;
+        if (r > maxR) maxR = r;
+        if (c < minC) minC = c;
+        if (c > maxC) maxC = c;
+      }
+    }
+  }
+  const rows = maxR - minR + 1;
+  const cols = maxC - minC + 1;
+  if (rows > 13 || cols > 13) return null;
+
+  const cropped: (string | null)[][] = [];
+  const numbers: number[][] = [];
+  for (let r = minR; r <= maxR; r++) {
+    cropped.push(cells[r]!.slice(minC, maxC + 1));
+    numbers.push(Array<number>(cols).fill(0));
+  }
+
+  /* الترقيم القياسي: صفًا صفًا — والعمود المنطقي 0 يُعرض يمينًا (RTL) */
+  let num = 0;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const startsHere = placed.some((p) => p.row - minR === r && p.col - minC === c);
+      if (startsHere) {
+        num += 1;
+        numbers[r]![c] = num;
+      }
+    }
+  }
+  /* قد تتشارك كلمتان رقم البداية نفسه إذا بدأتا من الخلية ذاتها */
+  const entries: CrosswordEntry[] = placed
+    .map((p) => ({
+      num: numbers[p.row - minR]![p.col - minC]!,
+      clue: p.clue,
+      answer: p.term,
+      dir: p.dir,
+    }))
+    .sort((a, b) => a.num - b.num);
+
+  return { rows, cols, cells: cropped, numbers, entries };
 }
 
 export interface StrategyKit {
@@ -78,6 +279,14 @@ export interface StrategyKit {
   worksheet: Worksheet;
   assessmentStrip: string;
   teacherNotes: string[];
+  /** بطاقة جيب الأستاذ: التواريخ الحرجة والتعريفات والأخطاء الشائعة للدرس */
+  pocket: {
+    dates: { year: string; event: string }[];
+    definitions: { term: string; text: string }[];
+    warnings: string[];
+  };
+  /** شريط الخط الزمني القابل للتعليق (للاستراتيجيات الزمنية) */
+  timeline: { year: string; event: string }[];
 }
 
 /* ═══════════════════════ أدوات مشتركة ═══════════════════════ */
@@ -326,6 +535,7 @@ function buildWorksheet(s: StrategyEntry, facts: KitFacts, lessonTitle: string):
   /* ══ توزيع التمارين حسب الاستراتيجية ══ */
   let type: WorksheetType = "standard";
   let sections: WorksheetSection[] = [];
+  let puzzle: CrosswordPuzzle | null = null;
 
   switch (s.id) {
     case "jigsaw":
@@ -389,24 +599,46 @@ function buildWorksheet(s: StrategyEntry, facts: KitFacts, lessonTitle: string):
       ];
       break;
 
-    case "crossword":
+    case "crossword": {
       type = "crossword";
-      sections = [
-        {
-          header: "🔤 شبكة المفاهيم — أكتب الحروف في المربعات",
-          hint: "كل تلميح يقود إلى مفهوم من الدرس",
-          items: clueSeeds(facts).length >= 2
-            ? [...clues(), ...bank()]
-            : [...clues(), ...bank(), ...tf(2), ...fill(2)],
-        },
-        {
-          header: "أستعمل الشبكة: جملة مفيدة",
-          items: [
-            { kind: "question", n: next(), text: `أوظف مفهومين من الشبكة في جملتين مفيدتين عن «${L}»`, lines: 2 } as WorksheetItem,
-          ],
-        },
-      ];
+      /* الشبكة المتشابكة الحقيقية إن أمكن — وإلا مربعات الحروف */
+      puzzle = buildCrossword(facts);
+      if (puzzle) {
+        for (const e of puzzle.entries) {
+          key.push({ label: `${e.dir === "across" ? "أفقي" : "عمودي"} ${e.num}`, answer: e.answer });
+        }
+        sections = [
+          {
+            header: "🔤 الشبكة المتقاطعة — املأ الحروف وفق الأرقام",
+            hint: "الأفقي يُقرأ من اليمين إلى اليسار · العمودي من الأعلى إلى الأسفل",
+            items: [...bank(), ...fill(2)],
+          },
+          {
+            header: "أستعمل الشبكة: جملة مفيدة",
+            items: [
+              { kind: "question", n: next(), text: `أوظف مفهومين من الشبكة في جملتين مفيدتين عن «${L}»`, lines: 2 } as WorksheetItem,
+            ],
+          },
+        ];
+      } else {
+        sections = [
+          {
+            header: "🔤 شبكة المفاهيم — أكتب الحروف في المربعات",
+            hint: "كل تلميح يقود إلى مفهوم من الدرس",
+            items: clueSeeds(facts).length >= 2
+              ? [...clues(), ...bank()]
+              : [...clues(), ...bank(), ...tf(2), ...fill(2)],
+          },
+          {
+            header: "أستعمل الشبكة: جملة مفيدة",
+            items: [
+              { kind: "question", n: next(), text: `أوظف مفهومين من الشبكة في جملتين مفيدتين عن «${L}»`, lines: 2 } as WorksheetItem,
+            ],
+          },
+        ];
+      }
       break;
+    }
 
     case "millionaire":
     case "ladder":
@@ -574,7 +806,7 @@ function buildWorksheet(s: StrategyEntry, facts: KitFacts, lessonTitle: string):
     });
   }
 
-  return { title: `ورقة عمل — ${L}`, type, intro, sections, answerKey: key };
+  return { title: `ورقة عمل — ${L}`, type, intro, sections, answerKey: key, puzzle };
 }
 
 /* ═══════════════════════ بطاقات المتعلمين ═══════════════════════ */
@@ -1219,5 +1451,15 @@ export function buildStrategyKit(input: {
     worksheet: buildWorksheet(s, facts, L),
     assessmentStrip: s.assessment,
     teacherNotes: (s.tips ?? []).slice(0, 3),
+    /* بطاقة جيب الأستاذ — التواريخ الحرجة والتعريفات من مراجع الوضعية */
+    pocket: {
+      dates: facts.dates.slice(0, 3).map((d) => ({ year: d.year, event: d.event })),
+      definitions: facts.definitions.slice(0, 2).map((d) => ({ term: d.term, text: d.text })),
+      warnings: facts.dates
+        .filter((d) => d.wrong.length > 0)
+        .slice(0, 2)
+        .map((d) => `«${d.event}» سنة ${d.year} — لا تقع في خطأ ${d.wrong[0]}`),
+    },
+    timeline: facts.dates.slice(0, 6).map((d) => ({ year: d.year, event: d.event })),
   };
 }

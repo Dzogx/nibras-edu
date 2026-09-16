@@ -89,9 +89,10 @@ describe("عدة الاستراتيجية — التغطية الشاملة", ()
           }
           if (item.kind === "tf") expect(item.text.length).toBeGreaterThanOrEqual(15);
         }
-        /* سلم التصحيح يغطي التمارين ذات المفتاح */
+        /* سلم التصحيح يغطي التمارين ذات المفتاح + مداخل الشبكة المتقاطعة */
         const keyable = items.filter((i) => ["fill", "tf", "mcq", "match", "clue"].includes(i.kind));
-        expect(kit.worksheet.answerKey.length, `${sit.title}/${sid}: مفتاح`).toBe(keyable.length);
+        const puzzleKeys = kit.worksheet.puzzle ? kit.worksheet.puzzle.entries.length : 0;
+        expect(kit.worksheet.answerKey.length, `${sit.title}/${sid}: مفتاح`).toBe(keyable.length + puzzleKeys);
 
         /* لا ضجيج OCR في النص كله */
         expect(OCR_JUNK.test(kitText(kit)), `${sit.title}/${sid}: ضجيج OCR`).toBe(false);
@@ -181,5 +182,71 @@ describe("عدة الاستراتيجية — التأريض المعرفي", ()
     });
     expect(kit.studentCards.length).toBeGreaterThanOrEqual(3);
     expect(kitText(kit)).toContain("1954");
+  });
+});
+
+describe("الطبقة الإبداعية الثانية", () => {
+  it("الشبكة المتقاطعة المتشابكة: تُبنى من تعريفات المذكرة وكل حرف في موضعه", () => {
+    const kit = buildStrategyKit({
+      strategyId: "crossword",
+      lesson: { title: "تقبل الآخر", subject: "التربية المدنية", level: "السنة الأولى متوسط" },
+      segment: "الحياة الجماعية",
+    });
+    const puzzle = kit.worksheet.puzzle;
+    expect(puzzle).not.toBeNull();
+    if (!puzzle) return;
+    expect(puzzle.entries.length).toBeGreaterThanOrEqual(2);
+    expect(puzzle.rows).toBeLessThanOrEqual(13);
+    expect(puzzle.cols).toBeLessThanOrEqual(13);
+    /* كل إجابة تُطابق حروف الشبكة في اتجاهها */
+    const findStart = (num: number) => {
+      for (let r = 0; r < puzzle.rows; r++) {
+        for (let c = 0; c < puzzle.cols; c++) {
+          if (puzzle.numbers[r]![c] === num) return { r, c };
+        }
+      }
+      throw new Error(`بداية رقم ${num} غير موجودة`);
+    };
+    const covered = new Set<string>();
+    for (const e of puzzle.entries) {
+      const { r, c } = findStart(e.num);
+      for (let i = 0; i < e.answer.length; i++) {
+        const rr = e.dir === "down" ? r + i : r;
+        const cc = e.dir === "across" ? c + i : c;
+        expect(puzzle.cells[rr]?.[cc] ?? null, `خانة (${rr},${cc}) من «${e.answer}»`).toBe(e.answer[i]);
+        covered.add(`${rr},${cc}`);
+      }
+    }
+    /* لا خلية مكتوبة خارج الكلمات */
+    for (let r = 0; r < puzzle.rows; r++) {
+      for (let c = 0; c < puzzle.cols; c++) {
+        if (puzzle.cells[r]![c] !== null) expect(covered.has(`${r},${c}`)).toBe(true);
+      }
+    }
+    /* الإجابات ضمن مفاتيح السلم */
+    const keyAnswers = kit.worksheet.answerKey.map((k) => k.answer);
+    for (const e of puzzle.entries) expect(keyAnswers).toContain(e.answer);
+  });
+
+  it("بطاقة جيب الأستاذ: التواريخ الحرجة والتحذيرات من الأخطاء الشائعة", () => {
+    const kit = buildStrategyKit({
+      strategyId: "jigsaw",
+      lesson: { title: "الثورة التحريرية", subject: "التاريخ", level: "السنة الرابعة متوسط" },
+      segment: "التاريخ الوطني",
+    });
+    expect(kit.pocket.dates.some((d) => d.year === "1954")).toBe(true);
+    expect(kit.pocket.warnings.length).toBeGreaterThanOrEqual(1);
+    expect(kit.pocket.warnings[0]).toContain("1954");
+  });
+
+  it("شريط الخط الزمني: تواريخ موثقة للاستراتيجية الزمنية", () => {
+    const kit = buildStrategyKit({
+      strategyId: "human_timeline",
+      lesson: { title: "الثورة التحريرية", subject: "التاريخ", level: "السنة الرابعة متوسط" },
+      segment: "التاريخ الوطني",
+    });
+    expect(kit.timeline.length).toBeGreaterThanOrEqual(3);
+    expect(kit.timeline.some((t) => t.year === "1954")).toBe(true);
+    expect(kit.timeline.some((t) => t.year === "1962")).toBe(true);
   });
 });
