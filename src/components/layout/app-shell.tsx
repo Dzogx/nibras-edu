@@ -155,6 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const SIMPLE_NAV = [
     { href: "/dashboard", label: "الرئيسية", hint: "لوحتك اليومية", icon: LayoutDashboard },
     { href: "/generate", label: "حضّر درسًا", hint: "حزمة كاملة في دقائق", icon: NibrasCreate },
+    { href: "/strategies-lab", label: "الاستراتيجيات", hint: "34 استراتيجية بعدة جاهزة", icon: NibrasCreate },
     { href: "/lessons", label: "دروسي", hint: "ما أنشأته وعدّلته", icon: NibrasLessons },
     { href: "/library", label: "مكتبتي", hint: "مواردك الجاهزة", icon: NibrasLibrary },
     { href: "/settings", label: "الإعدادات", hint: "بياناتك وحسابك", icon: NibrasSettings },
