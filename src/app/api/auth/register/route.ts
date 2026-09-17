@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const input = await parseBody(request, registerInputSchema);
 
     // حماية من إنشاء الحسابات الآلي
-    const guard = guardRegistrations(clientKeyFromRequest(request));
+    const guard = await guardRegistrations(clientKeyFromRequest(request));
     if (!guard.allowed) {
       return ok({ error: guard.message, code: "TOO_MANY_REGISTRATIONS" }, { status: 429 });
     }

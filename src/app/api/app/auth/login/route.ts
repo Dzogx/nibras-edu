@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     const body = await parseBody(request, bodySchema);
 
     /* حماية من التخمين: 10 محاولات لكل بريد/IP خلال ربع ساعة */
-    const guard = guardLoginAttempts(clientKeyFromRequest(request, body.email));
+    const guard = await guardLoginAttempts(clientKeyFromRequest(request, body.email));
     if (!guard.allowed) {
       return fail(guard.message ?? "محاولات كثيرة — حاول لاحقًا.", "RATE_LIMITED", 429);
     }

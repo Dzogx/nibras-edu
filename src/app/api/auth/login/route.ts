@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     const input = await parseBody(request, loginInputSchema);
 
     // حماية من التخمين
-    const guard = guardLoginAttempts(clientKeyFromRequest(request, input.email));
+    const guard = await guardLoginAttempts(clientKeyFromRequest(request, input.email));
     if (!guard.allowed) {
       return ok({ error: guard.message, code: "TOO_MANY_ATTEMPTS" }, { status: 429 });
     }

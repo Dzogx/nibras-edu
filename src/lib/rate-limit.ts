@@ -1,7 +1,12 @@
 /**
- * Rate limiting — نافذة منزلقة في الذاكرة لكل مستخدم.
- * في النشر متعدد الخوادم تُستبدل بـ Redis أو حدّ Supabase — الواجهة نفسها.
+ * Rate limiting — طبقتان:
+ *  1) checkRateLimitShared: عدّاد موزَّع في Supabase (دالة rate_limit_hit الذرية)
+ *     — يعمل عبر نسخ Serverless المتعددة، ويستعمله مسار المصادقة.
+ *  2) checkRateLimit: نافذة منزلقة في الذاكرة — سقوط آمن بلا Supabase
+ *     (بيئة التطوير) وللمسارات غير الحرجة.
  */
+import { createAdminClient } from "@/lib/data/supabase/client";
+import { logger } from "@/lib/logger";
 interface Window {
   timestamps: number[];
 }
@@ -44,4 +49,43 @@ export function checkRateLimit(key: string, limit: number, windowMs: number): Ra
     remaining: limit - entry.timestamps.length,
     resetInMs: windowMs,
   };
+}
+
+/**
+ * العدّاد الموزَّع — ذري عبر دالة rate_limit_hit في Postgres:
+ * insert ... on conflict do update (قفل صف واحد، لا سباق).
+ * إن لم يكن Supabase مهيأ أو تعذر النداء: سقوط آمن إلى الذاكرة المحلية
+ * (لا نمنع الدخول أبدًا بسبب تعطل العدّاد نفسه).
+ */
+export async function checkRateLimitShared(
+  key: string,
+  limit: number,
+  windowMs: number,
+): Promise<RateLimitResult> {
+  const admin = createAdminClient();
+  if (admin) {
+    try {
+      const { data, error } = await admin.rpc("rate_limit_hit", {
+        p_key: key,
+        p_window_ms: windowMs,
+        p_limit: limit,
+      });
+      if (!error && data && typeof data === "object") {
+        const r = data as { allowed?: boolean; count?: number; reset_ms?: number };
+        return {
+          allowed: r.allowed !== false,
+          remaining: Math.max(0, limit - Number(r.count ?? limit)),
+          resetInMs: Number(r.reset_ms ?? windowMs),
+        };
+      }
+      logger.warn("shared rate limit unavailable — falling back to memory", {
+        message: String(error ?? "no data").slice(0, 120),
+      });
+    } catch (err) {
+      logger.warn("shared rate limit error — falling back to memory", {
+        message: String(err).slice(0, 120),
+      });
+    }
+  }
+  return checkRateLimit(key, limit, windowMs);
 }

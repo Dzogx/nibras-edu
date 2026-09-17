@@ -14,7 +14,7 @@ import { clientKeyFromRequest, guardPasswordResets } from "@/lib/auth/guards";
 
 export async function POST(request: Request) {
   return handleRoute(async () => {
-    const resetGuard = guardPasswordResets(clientKeyFromRequest(request));
+    const resetGuard = await guardPasswordResets(clientKeyFromRequest(request));
     if (!resetGuard.allowed) {
       return fail(resetGuard.message ?? "طلبات كثيرة — حاول لاحقًا.", "RATE_LIMITED", 429);
     }

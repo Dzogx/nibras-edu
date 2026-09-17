@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     const input = await parseBody(request, forgotInputSchema);
 
     // حماية من إغراق البريد بالطلبات
-    const guard = guardPasswordResets(clientKeyFromRequest(request, input.email));
+    const guard = await guardPasswordResets(clientKeyFromRequest(request, input.email));
     if (!guard.allowed) {
       return ok({ error: guard.message, code: "TOO_MANY_RESETS" }, { status: 429 });
     }

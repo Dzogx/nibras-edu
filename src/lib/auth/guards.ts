@@ -1,4 +1,4 @@
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkRateLimitShared } from "@/lib/rate-limit";
 
 /**
  * حماية مسارات المصادقة من التخمين والحشد.
@@ -13,8 +13,8 @@ export function clientKeyFromRequest(request: Request, email?: string): string {
 }
 
 /** 10 محاولات دخول لكل حساب/IP خلال 15 دقيقة */
-export function guardLoginAttempts(key: string): { allowed: boolean; message?: string } {
-  const result = checkRateLimit(`auth:login:${key}`, 10, 15 * 60 * 1000);
+export async function guardLoginAttempts(key: string): Promise<{ allowed: boolean; message?: string }> {
+  const result = await checkRateLimitShared(`auth:login:${key}`, 10, 15 * 60 * 1000);
   if (!result.allowed) {
     const minutes = Math.max(1, Math.ceil(result.resetInMs / 60000));
     return {
@@ -26,8 +26,8 @@ export function guardLoginAttempts(key: string): { allowed: boolean; message?: s
 }
 
 /** 5 عمليات إنشاء حساب لكل IP كل ساعة */
-export function guardRegistrations(key: string): { allowed: boolean; message?: string } {
-  const result = checkRateLimit(`auth:register:${key}`, 5, 3600 * 1000);
+export async function guardRegistrations(key: string): Promise<{ allowed: boolean; message?: string }> {
+  const result = await checkRateLimitShared(`auth:register:${key}`, 5, 3600 * 1000);
   if (!result.allowed) {
     return {
       allowed: false,
@@ -38,8 +38,8 @@ export function guardRegistrations(key: string): { allowed: boolean; message?: s
 }
 
 /** 5 طلبات استعادة لكل بريد كل ساعة */
-export function guardPasswordResets(key: string): { allowed: boolean; message?: string } {
-  const result = checkRateLimit(`auth:forgot:${key}`, 5, 3600 * 1000);
+export async function guardPasswordResets(key: string): Promise<{ allowed: boolean; message?: string }> {
+  const result = await checkRateLimitShared(`auth:forgot:${key}`, 5, 3600 * 1000);
   if (!result.allowed) {
     return {
       allowed: false,
