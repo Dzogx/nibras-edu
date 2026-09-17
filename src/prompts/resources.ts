@@ -159,9 +159,10 @@ export function buildAssessmentPrompt(input: {
             )
             .join("\n")}\n`
         : "";
+    const isBemLevel2 = /الرابعة|4/.test(input.meta.level ?? "");
     const examTitle = combined.isCombined
-      ? `اختبار الفصل في مادة التاريخ والجغرافيا — ${input.meta.unit || input.meta.title}`
-      : `التقويم التحصيلي في مادة التربية المدنية — ${input.meta.unit || input.meta.title}`;
+      ? `الفرض الكتابي في مادة التاريخ والجغرافيا — ${input.meta.unit || input.meta.title}`
+      : `الفرض الكتابي في مادة التربية المدنية — ${input.meta.unit || input.meta.title}`;
     const memoContent = curriculumContentPrompt({
       topic: input.meta.sequence || input.meta.title,
       subject: input.meta.subject,
@@ -176,19 +177,23 @@ export function buildAssessmentPrompt(input: {
     return {
       system: PEDAGOGUE_SYSTEM,
       version: "assessment-v5-official-grounded",
-      user: `أنشئ اختبارًا رسميًا (وثيقة تُقدَّم للإدارة والتلاميذ).\n${memoContent}\n${groundingText}\n${factsText}
+      user: `أنشئ **الفرض الكتابي** (يُعطى قبل التقويم التحصيلي بأسبوع أو أسبوعين — وثيقة أقصر وأبسط).\n${memoContent}\n${groundingText}\n${factsText}
 
 الدرس:
 ${lessonContextText(input.meta)}
 
 ${officialSpec}
 
+${isBemLevel2
+  ? "السنة الرابعة: يمكنك تضمين وضعية إدماجية واحدة (تدريب BEM)."
+  : "**المستويات 1-3: لا وضعية إدماجية في الفرض — أسئلة مباشرة فقط** (تحديد، تعريف، اختيار، فراغ، توصيل)."}
+
 أعد JSON:
 { "kind": "exam", "title": "${examTitle}", "instructions": "تعليمات عامة موجزة للتلميذ", "durationMin": ${combined.durationMin}, "totalPoints": ${combined.totalPoints}, "questions": [
-  ... أسئلة التاريخ: وضعيات بسيطة { "subject": "التاريخ", "part": 1, "type": "short|mcq|true_false|fill_blank", "text": "...", "points": ..., "bloom": "...", "answer": "الإجابة النموذجية" },
-  ... وضعية إدماج التاريخ: { "subject": "التاريخ", "part": 2, "type": "integration", "text": "التعليمة", "document": "نص السند كاملًا", "points": ..., "answer": "الإجابة النموذجية + الشبكة" },
-  ... أسئلة الجغرافيا: { "subject": "الجغرافيا", "part": 1, ... },
-  ... وضعية إدماج الجغرافيا: { "subject": "الجغرافيا", "part": 2, ... }
+  ... أسئلة التاريخ: وضعيات بسيطة { "subject": "التاريخ", "part": 1, "type": "short|mcq|true_false|fill_blank", "text": "...", "points": ..., "bloom": "...", "answer": "الإجابة النموذجية" }${isBemLevel2 ? `,
+  ... وضعية إدماج التاريخ (للسنة الرابعة فقط): { "subject": "التاريخ", "part": 2, "type": "integration", "context": "...", "sources": [...], "instruction": "...", "points": ..., "answer": "..." }` : ""}
+  ... أسئلة الجغرافيا: { "subject": "الجغرافيا", "part": 1, ... }${isBemLevel2 ? `,
+  ... وضعية إدماج الجغرافيا (للسنة الرابعة فقط): { "subject": "الجغرافيا", "part": 2, ... }` : ""}
 ] }
 ${combined.isCombined
   ? `الورقة واحدة تجمع المادتين: التاريخ أولًا (${combined.subjects[0]!.rule.subjectPoints} نقطة) ثم الجغرافيا (${combined.subjects[1]!.rule.subjectPoints} نقطة).`
