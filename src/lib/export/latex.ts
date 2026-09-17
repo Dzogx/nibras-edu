@@ -38,13 +38,18 @@ function itemize(items: string[]): string {
 
 const PREAMBLE = `\\documentclass[12pt,a4paper]{article}
 \\usepackage[margin=1.4cm,bottom=2.4cm]{geometry}
-\\usepackage{polyglossia}
-\\setmainlanguage{arabic}
-\\setotherlanguage{english}
-\\setmainfont{Amiri}
-\\newfontfamily\\arabicfont{Amiri}
 \\usepackage{booktabs,longtable,array,xcolor,colortbl}
 \\usepackage{fancyhdr}
+\\usepackage{polyglossia}
+
+\\setmainlanguage{arabic}
+
+\\setotherlanguage{english}
+
+\\setmainfont{Amiri}
+
+\\newfontfamily\\arabicfont{Amiri}
+
 \\definecolor{brand}{HTML}{0D9488}
 \\definecolor{brandlight}{HTML}{F0FDFA}
 \\definecolor{inkgray}{HTML}{6B7280}
@@ -205,8 +210,13 @@ const OFFICIAL_PREAMBLE = `\\documentclass[12pt,a4paper]{article}
 \\usepackage{fontspec}
 \\usepackage{xcolor}
 \\usepackage{array,longtable,booktabs,enumitem,fancyhdr,lastpage,colortbl}
-\\usepackage{polyglossia}
 \\usepackage{bidi}
+\\usepackage{polyglossia}
+
+\\setmainlanguage{arabic}
+
+\\setotherlanguage{english}
+
 \\definecolor{NibrasInk}{HTML}{000000}
 \\definecolor{NibrasLight}{HTML}{F1F1F1}
 \\definecolor{NibrasAccent}{HTML}{6C6C6C}
@@ -214,8 +224,6 @@ const OFFICIAL_PREAMBLE = `\\documentclass[12pt,a4paper]{article}
 \\definecolor{brand}{HTML}{1E3A5F}
 \\definecolor{brandlight}{HTML}{F5F0E6}
 \\definecolor{inkgray}{HTML}{57534E}
-\\setmainlanguage{arabic}
-\\setotherlanguage{english}
 \\newfontfamily\\arabicfont[Script=Arabic,Scale=1.04]{Amiri}
 \\newfontfamily\\englishfont{Latin Modern Roman}
 \\setlength{\\parindent}{0pt}
