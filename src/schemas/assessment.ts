@@ -71,7 +71,7 @@ export const questionSchema = z.object({
     label: z.string().default("السند"),
     text: z.string(),
     origin: z.string().optional(),
-  })).default([]),
+  })).optional(),
   /** التعليمة: الفعل الإجرائي المطلوب من المتعلم */
   instruction: z.string().optional(),
 })

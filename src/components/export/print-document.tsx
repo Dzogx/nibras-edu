@@ -542,7 +542,7 @@ function AssessmentPrint({ content, teacher, lessonMeta }: { content: Assessment
               </div>
             ) : null}
             {/* نص الوضعية أو البنية الرسمية للوضعية الإدماجية */}
-            {question.type === "integration" && (question.sources?.length > 0 || question.context) ? (
+            {question.type === "integration" && ((question.sources?.length ?? 0) > 0 || question.context) ? (
               <div className="mt-1.5 space-y-2">
                 {question.context ? (
                   <div className="rounded-lg bg-sand-50 px-3 py-2">
