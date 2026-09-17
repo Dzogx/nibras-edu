@@ -56,6 +56,7 @@ export function AssessmentEditor({ resource }: { resource: ResourceInfo }) {
           points: 2,
           bloom: "understand",
           difficulty: "medium",
+          sources: [],
         },
       ],
     }));
