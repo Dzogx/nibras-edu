@@ -127,7 +127,12 @@ export default async function LandingPage() {
                     ابدأ مجانًا
                   </Button>
                 </Link>
-                <a href="#how">
+                <Link href="/try">
+                  <Button size="lg" variant="outline" className="border-gold-500 bg-gold-50 text-gold-800 hover:bg-gold-100">
+                    🎬 جرّب عدة كاملة الآن — بلا تسجيل
+                  </Button>
+                </Link>
+                <a href="#how" className="hidden sm:block">
                   <Button size="lg" variant="outline">
                     شاهد كيف تعمل
                   </Button>
