@@ -17,9 +17,9 @@ import { Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 
 /* ============================================================
- * مولّد اختبار الفصل التلقائي
+ * مولّد التقويم التحصيلي التلقائي
  * يجمع من مذكراتك المعتمدة + تصحيحاتك المحفوظة
- * الوضعيات المدروسة فعلاً ويولّد منها الاختبار الرسمي
+ * الوضعيات المدروسة فعلاً ويولّد منها التقويم التحصيلي الرسمي
  * ============================================================ */
 
 const LEVELS = [
@@ -85,7 +85,7 @@ export default function ExamBuilderPage() {
       });
       push({
         tone: "success",
-        title: "وُلّد اختبار الفصل 🎉",
+        title: "وُلّد التقويم التحصيلي 🎉",
         description: res.message,
       });
       await queryClient.invalidateQueries();
@@ -106,11 +106,11 @@ export default function ExamBuilderPage() {
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
         <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
           <GraduationCap className="size-6 text-brand-700" aria-hidden />
-          مولّد اختبار الفصل التلقائي
+          مولّد التقويم التحصيلي التلقائي
         </h1>
         <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-600">
           يقرأ المنصة مذكراتك المعتمدة وتصحيحاتك المحفوظة، فيعرف <b>ما دُرِس فعلاً</b> و<b>ما تعثر فيه
-          القسم</b> — ويولّد اختبار الفصل الرسمي من هذه المعطيات وحدها، بالبنية والتوزيع الرسميين.
+          القسم</b> — ويولّد التقويم التحصيلي الرسمي من هذه المعطيات وحدها، بالبنية والتوزيع الرسميين.
         </p>
       </div>
 
@@ -158,7 +158,7 @@ export default function ExamBuilderPage() {
               </>
             ) : (
               <>
-                من مذكراتك في {subject} — {level} — مصدر أسئلة الاختبار
+                من مذكراتك في {subject} — {level} — مصدر أسئلة التقويم التحصيلي
               </>
             )}
           </p>
@@ -167,7 +167,7 @@ export default function ExamBuilderPage() {
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
               <p className="font-bold">لا وضعيات مدروسة في هذا الفصل بعد</p>
               <p className="mt-1 text-xs">
-                ولّد مذكرات وضعيات هذا المقطع أولًا (من «إنشاء مورد»)، ثم عُد هنا لبناء الاختبار منها.
+                ولّد مذكرات وضعيات هذا المقطع أولًا (من «إنشاء مورد»)، ثم عُد هنا لبناء التقويم التحصيلي منها.
               </p>
             </div>
           ) : (
@@ -208,7 +208,7 @@ export default function ExamBuilderPage() {
           {hasCorrections ? (
             <div className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900">
               <Lightbulb className="me-1 inline size-3.5" aria-hidden />
-              لديك تصحيحات محفوظة — سيقرأها المحرك ويركّز أسئلة الاختبار على أضعف معيار عند قسمك.
+              لديك تصحيحات محفوظة — سيقرأها المحرك ويركّز أسئلة التقويم التحصيلي على أضعف معيار عند قسمك.
             </div>
           ) : null}
         </CardContent>

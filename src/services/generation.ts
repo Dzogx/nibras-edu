@@ -607,7 +607,7 @@ export async function generateLessonPackage(
                 userId,
                 type: "assessment",
                 kind: "exam",
-                title: `اختبار: ${parsed.meta.title}`,
+                title: `الفرض الكتابي: ${parsed.meta.title}`,
                 content: asDraft({ ...examResult.data, kind: "exam" }),
                 isFavorite: false,
                 tags: [],

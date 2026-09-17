@@ -503,7 +503,13 @@ function AssessmentPrint({ content, teacher, lessonMeta }: { content: Assessment
       <FormalSheetHeader
         teacher={teacher}
         lessonMeta={lessonMeta}
-        docTitle={isExam ? "اختبار — نهاية المقطع" : "تقويم تكويني"}
+        docTitle={
+          isExam
+            ? ((content as unknown as { semesterLabel?: string }).semesterLabel
+              ? `التقويم التحصيلي — ${(content as unknown as { semesterLabel: string }).semesterLabel}`
+              : "التقويم التحصيلي للفصل")
+            : "تقويم تكويني"
+        }
         rows={[
           { label: "المادة", value: lessonMeta?.subject },
           { label: "المستوى", value: lessonMeta?.level },

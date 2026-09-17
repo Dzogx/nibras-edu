@@ -124,16 +124,16 @@ export async function POST(request: Request) {
     const semLabel = semesterLabels[body.semester];
     const examSubject = isCombined ? "التاريخ والجغرافيا" : body.subject;
     const lesson = await repo.createLesson(user.id, {
-      title: `اختبار ${semLabel} — ${examSubject} ${body.level}`,
+      title: `التقويم التحصيلي ${semLabel} — ${examSubject} ${body.level}`,
       meta: {
         country: "الجزائر",
         cycle: "التعليم المتوسط",
         level: body.level,
         subject: examSubject,
         unit: `مقطع ${segName}`,
-        sequence: `اختبار ${semLabel}`,
+        sequence: `التقويم التحصيلي ${semLabel}`,
         domain: "",
-        title: `اختبار ${semLabel}`,
+        title: `التقويم التحصيلي ${semLabel}`,
         durationMin: 90,
         learnerCount: 32,
         situationType: "integration" as const,
