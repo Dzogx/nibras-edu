@@ -101,6 +101,22 @@ const BUILD_STEPS_BEM = [
   "إعداد شبكة التصحيح بالمعايير الأربعة…",
 ];
 
+interface DemoMemoBlock {
+  label: string;
+  instruction: string;
+  source: string;
+  content: string;
+}
+
+interface DemoMemoBody {
+  globalCompetency: string;
+  finalCompetency: string;
+  cluster: string;
+  conceptsLine: string;
+  launch: string;
+  blocks: DemoMemoBlock[];
+}
+
 interface DemoMemo {
   meta: { title: string; subject: string; level: string; unit: string; durationMin: number };
   competency: { target: string };
@@ -130,7 +146,15 @@ export default function TryPage() {
   const [situationKind, setSituationKind] = React.useState(0);
   const [product, setProduct] = React.useState<Product>("kit");
   const [kit, setKit] = React.useState<DemoKit | null>(null);
-  const [memo, setMemo] = React.useState<{ memo: DemoMemo; sourceLabel: string; concepts: string[]; dates: { year: string; event: string }[] } | null>(null);
+  const [memo, setMemo] = React.useState<{
+    memo: DemoMemo;
+    memoBody: DemoMemoBody | null;
+    launchFallback: string;
+    competencyFallback: string;
+    sourceLabel: string;
+    concepts: string[];
+    dates: { year: string; event: string }[];
+  } | null>(null);
   const [bem, setBem] = React.useState<{ bem: DemoBem; coverage: { from: number; to: number; count: number }; totalReal: number } | null>(null);
   const [buildStep, setBuildStep] = React.useState(0);
   const [tab, setTab] = React.useState<"board" | "cards" | "worksheet" | "key">("board");
@@ -189,7 +213,17 @@ export default function TryPage() {
       BUILD_STEPS_MEMO.length,
       "/api/demo/memo",
       { product: "memo", level, subject, situation },
-      (data) => { setMemo(data as { memo: DemoMemo; sourceLabel: string; concepts: string[]; dates: { year: string; event: string }[] }); },
+      (data) => {
+        setMemo(data as {
+          memo: DemoMemo;
+          memoBody: DemoMemoBody | null;
+          launchFallback: string;
+          competencyFallback: string;
+          sourceLabel: string;
+          concepts: string[];
+          dates: { year: string; event: string }[];
+        });
+      },
       "product",
     );
   }
@@ -655,48 +689,92 @@ export default function TryPage() {
             </div>
             )}
 
-            {/* ─── مذكرة الدرس ─── */}
-            {product === "memo" && memo && (
+            {/* ─── مذكرة الدرس — الهيكل الرسمي من مذكرة الميدان ─── */}
+            {product === "memo" && memo && (() => {
+              const body = memo.memoBody;
+              const hasReal = body && (body.blocks.length > 0 || body.launch);
+              const launch = (body?.launch || memo.launchFallback || memo.memo.dailyMemo.entrySituation || "").slice(0, 420);
+              const finalComp = body?.finalCompetency || memo.competencyFallback || memo.memo.competency.target;
+              return (
               <div className="print:block rounded-2xl border border-sand-200 bg-white p-6 shadow-soft">
-                <p className="text-center text-[11px] font-black text-ink-500">مذكرة تربوية — نموذج العرض</p>
+                <p className="text-center text-[11px] font-black text-ink-500">
+                  مذكرة تربوية — {hasReal ? "مطابقة لهيكل مذكرات الميدان الرسمي" : "بنية رسمية"}
+                </p>
                 <h2 className="mt-1 text-center text-xl font-black text-ink-900">{memo.memo.meta.title}</h2>
-                <p className="mt-0.5 text-center text-xs font-bold text-ink-500">{memo.memo.meta.subject} · {memo.memo.meta.level} · {memo.memo.meta.unit} · {memo.memo.meta.durationMin} دقيقة</p>
+                <p className="mt-0.5 text-center text-xs font-bold text-ink-500">
+                  {memo.memo.meta.subject} · {memo.memo.meta.level} · مقطع {memo.memo.meta.unit} · {memo.memo.meta.durationMin} دقيقة
+                </p>
 
-                <div className="mt-4 rounded-xl border-2 border-brand-200 bg-brand-50/60 p-3.5">
+                {/* الكفاءتان */}
+                {body?.globalCompetency && (
+                  <p className="mt-3 rounded-lg bg-sand-100 px-3 py-2 text-center text-[11.5px] leading-6 text-ink-700">
+                    <b>الكفاءة الشاملة:</b> {body.globalCompetency}
+                  </p>
+                )}
+                <div className="mt-2 rounded-xl border-2 border-brand-200 bg-brand-50/60 p-3.5">
                   <p className="text-xs font-black text-brand-900">🎯 الكفاءة الختامية</p>
-                  <p className="mt-1 text-[13px] leading-7 text-ink-800">{memo.memo.competency.target}</p>
+                  <p className="mt-1 text-[13px] leading-7 text-ink-800">{finalComp}</p>
                 </div>
+                {body?.cluster && (
+                  <p className="mt-2 rounded-xl border border-sand-200 px-3 py-2 text-[12px] leading-6 text-ink-800">
+                    <b className="text-ink-700">مركب الكفاءة:</b> {body.cluster}
+                  </p>
+                )}
 
-                <div className="mt-3 grid gap-2 md:grid-cols-3">
-                  {([["🧠 معرفية", memo.memo.objectives.cognitive], ["🔧 منهجية", memo.memo.objectives.skill], ["💬 قيمية", memo.memo.objectives.affective]] as const).map(([label, list]) => (
-                    <div key={label} className="rounded-xl border border-sand-200 bg-sand-50/60 p-3">
-                      <p className="text-[11px] font-black text-ink-700">{label}</p>
-                      <ul className="mt-1 space-y-1">
-                        {(list ?? []).slice(0, 2).map((o, i) => (
-                          <li key={i} className="text-[11px] leading-5 text-ink-800">• {o}</li>
-                        ))}
-                      </ul>
+                {/* المفاهيم الأساسية */}
+                {(memo.concepts.length > 0 || body?.conceptsLine) && (
+                  <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                    {(body?.conceptsLine ? body.conceptsLine.split(/[-–—،,]/).map((c) => c.trim()).filter((c) => c.length >= 3) : memo.concepts).slice(0, 8).map((c, i) => (
+                      <span key={i} className="rounded-full border-2 border-brand-100 bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-900">{c}</span>
+                    ))}
+                  </div>
+                )}
+
+                {/* مرحلة الانطلاق: الوضعية المشكلة الانطلاقية */}
+                {launch && (
+                  <div className="mt-4 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50/70 p-4">
+                    <p className="text-xs font-black text-amber-900">🚀 مرحلة الانطلاق — الوضعية المشكلة الانطلاقية</p>
+                    <p className="mt-1.5 text-[13.5px] leading-8 text-ink-900">{launch}</p>
+                  </div>
+                )}
+
+                {/* مرحلة بناء التعلمات: التعليمات بسندها ومضامينها */}
+                {hasReal && (body!.blocks.length > 0) && (
+                  <div className="mt-4">
+                    <p className="rounded-lg bg-ink-900 px-3 py-2 text-center text-xs font-black text-white">🏗 مرحلة بناء التعلمات — التعليمات بسندها ومضامينها المعرفية</p>
+                    <div className="mt-2.5 space-y-2.5">
+                      {body!.blocks.map((blk, i) => (
+                        <div key={i} className="rounded-xl border-2 border-sand-200 bg-sand-50/50 p-3.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[13px] font-black text-ink-900">📋 {blk.instruction}</p>
+                            {blk.source && (
+                              <span className="shrink-0 rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 text-[10px] font-black text-brand-800">🗂 السند: {blk.source}</span>
+                            )}
+                          </div>
+                          {blk.content && (
+                            <div className="mt-2 rounded-lg border-r-4 border-brand-300 bg-white px-3 py-2">
+                              <p className="text-[10px] font-black text-ink-500">📖 المضمون المعرفي (من المذكرة الأصلية)</p>
+                              <p className="mt-0.5 text-[12.5px] leading-7 text-ink-800">{blk.content}</p>
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
-
-                <div className="mt-3 rounded-xl border-2 border-dashed border-amber-300 bg-amber-50/70 p-3.5">
-                  <p className="text-xs font-black text-amber-900">🚀 الوضعية الانطلاقية (من مذكرات الميدان)</p>
-                  <p className="mt-1 text-[13px] leading-7 text-ink-800">{memo.memo.dailyMemo.entrySituation}</p>
-                </div>
-
-                {memo.memo.dailyMemo.instructions.length > 0 && (
-                  <div className="mt-3 rounded-xl border border-sand-200 p-3.5">
-                    <p className="text-xs font-black text-ink-700">📋 التعليمات (من المذكرة المرجعية)</p>
+                  </div>
+                )}
+                {!hasReal && memo.memo.dailyMemo.instructions.length > 0 && (
+                  <div className="mt-4 rounded-xl border border-sand-200 p-3.5">
+                    <p className="text-xs font-black text-ink-700">📋 التعليمات</p>
                     <ol className="mt-1.5 space-y-1">
-                      {memo.memo.dailyMemo.instructions.map((inst, i) => (
-                        <li key={i} className="text-[12px] leading-6 text-ink-800">{i + 1}. {inst.text}</li>
+                      {memo.memo.dailyMemo.instructions.slice(0, 3).map((inst, i) => (
+                        <li key={i} className="text-[12.5px] leading-7 text-ink-800">{i + 1}. {inst.text}</li>
                       ))}
                     </ol>
                   </div>
                 )}
 
-                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                {/* التوقيتات */}
+                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                   {memo.memo.phases.map((ph, i) => (
                     <div key={i} className="flex items-center gap-1.5">
                       <div className="flex w-[130px] flex-col items-center justify-center rounded-xl border-2 border-brand-200 px-2 py-2 text-center">
@@ -708,31 +786,24 @@ export default function TryPage() {
                   ))}
                 </div>
 
-                {memo.memo.keyTerms.length > 0 && (
-                  <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-                    {memo.memo.keyTerms.map((t, i) => (
-                      <span key={i} className="rounded-full border-2 border-brand-100 bg-brand-50 px-2.5 py-0.5 text-[11px] font-bold text-brand-900" title={t.definition}>
-                        {t.term}
-                      </span>
-                    ))}
-                  </div>
-                )}
-
+                {/* تواريخ موثقة */}
                 {memo.dates.length > 0 && (
                   <div className="mt-3 rounded-xl bg-sand-100 p-3 text-center">
-                    <p className="text-[11px] font-black text-ink-700">⏱ تواريخ موثقة من العرض الكامل داخل المنصة:</p>
+                    <p className="text-[11px] font-black text-ink-700">⏱ تواريخ موثقة للدرس:</p>
                     <p className="mt-1 text-[12px] font-bold leading-6 text-ink-800">
                       {memo.dates.map((d) => `${d.year} — ${d.event.length > 40 ? d.event.slice(0, 40) + "…" : d.event}`).join(" · ")}
                     </p>
                   </div>
                 )}
 
+                {/* وضعية الإدماج */}
                 <div className="mt-3 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 p-3.5">
                   <p className="text-xs font-black text-emerald-900">🧩 وضعية الإدماج</p>
                   <p className="mt-1 text-[13px] leading-7 text-ink-800">{memo.memo.dailyMemo.integrationSituation}</p>
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {/* ─── ورقة BEM الحقيقية ─── */}
             {product === "bem" && bem && (

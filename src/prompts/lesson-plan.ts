@@ -8,6 +8,7 @@ import { curriculumContentPrompt } from "@/data/curriculum-content";
 import { regionPromptText } from "@/data/regions";
 import { suggestedBankResources } from "@/data/resource-bank";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
+import { memoBodyPromptSection } from "@/services/kit-content";
 
 const VERSION = "lesson-plan-v4";
 
@@ -91,12 +92,21 @@ export function buildLessonPlanPrompt(input: {
     level: meta.level,
   });
   const factsText = verifiedFactsPromptSection(meta.subject);
+  /* بنية المذكرة الأصلية المطابقة: السندات والتعليمات والمضامين الحقيقية —
+     مصدر إلزامي للوضعية الانطلاقية والتعليمات الجزئية (لا قوالب عامة) */
+  const memoBodyText = memoBodyPromptSection({
+    topic: situationTitle,
+    subject: meta.subject,
+    level: meta.level,
+    segment: meta.unit,
+  });
 
   return {
     system: PEDAGOGUE_SYSTEM,
     version: VERSION,
     user: `${pedagogical}
 ${memoContent}
+${memoBodyText}
 ${groundingText}
 ${factsText}
 ${regionText}

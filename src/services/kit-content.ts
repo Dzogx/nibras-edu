@@ -69,6 +69,8 @@ export interface KitFacts {
   sourceExcerpt: string;
   /** وضعيات BEM الرسمية المطابقة */
   bem: { year: number; instruction: string; context: string }[];
+  /** البنية الرسمية للمذكرة الأصلية المطابقة (سندات وتعليمات ومضامين) */
+  memoBody: MemoBody | null;
 }
 
 /* ═══════════════════════ أدوات مطابقة ═══════════════════════ */
@@ -719,6 +721,111 @@ function extractSourceExcerpt(refs: ReferenceSituation[], fixed: string, bem: { 
   return { text: "", label: "" };
 }
 
+/* ═══════════════════════ بنية المذكرة الرسمية الكاملة ═══════════════════════ */
+
+export interface MemoInstructionBlock {
+  label: string; /* «التعليمة الأولى» */
+  instruction: string; /* نص التعليمة بفعلها الإجرائي */
+  source: string; /* السند (اعتمادًا على الوثيقة 2 ص61…) */
+  content: string; /* المضمون المعرفي — ذهب المذكرة */
+}
+
+export interface MemoBody {
+  globalCompetency: string; /* الكفاءة الشاملة */
+  finalCompetency: string; /* الكفاءة الختامية */
+  cluster: string; /* مركب الكفاءة */
+  conceptsLine: string; /* سطر المفاهيم الأصلي */
+  launch: string; /* الوضعية المشكلة الانطلاقية كاملة */
+  blocks: MemoInstructionBlock[];
+}
+
+/**
+ * استخراج البنية الرسمية للمذكرة الأصلية:
+ * الكفاءتان + مركب الكفاءة + الوضعية الانطلاقية +
+ * التعليمات الجزئية بسندها ومضامينها المعرفية.
+ * هذا ما يصنع الفرق بين «مذكرة حقيقية» و«قالب عام».
+ */
+export function extractMemoBody(fixed: string): MemoBody | null {
+  const between = (startPattern: RegExp, endPattern: RegExp, max: number): string => {
+    const m = fixed.match(startPattern);
+    if (!m || m.index === undefined) return "";
+    const rest = fixed.slice(m.index + m[0].length);
+    const end = rest.search(endPattern);
+    const raw = end > 0 ? rest.slice(0, end) : rest.slice(0, max);
+    return raw.replace(/\s+/g, " ").trim().slice(0, max);
+  };
+
+  const globalCompetency = between(
+    /الكفاءة الشاملة\s*[:：]\s*/,
+    /الكفاءة الختامية|المدة الزمنية/,
+    340,
+  );
+  const finalCompetency = between(
+    /الكفاءة الختامية\s*[:：]\s*/,
+    /المدة الزمنية|النشاط|المقطع/,
+    300,
+  );
+  const cluster = between(/مركب الكفاءة[^:：]{0,20}[:：]\s*/, /المفاهيم|المنتج|المدة/, 260);
+  const conceptsLine = between(/المفاهيم الأساسية\s*[:：]?\s*/, /المنتج|مرحلة|الوضعية|مؤشر/, 200);
+
+  /* الوضعية الانطلاقية: آخر ظهور للعنوان — نصها حتى السندات */
+  let launch = "";
+  const launchRe = /الوضعية المشكلة الانطلاقية\s*[:：]?\s*/g;
+  let m: RegExpExecArray | null;
+  let lastIdx = -1;
+  while ((m = launchRe.exec(fixed)) !== null) lastIdx = m.index + m[0].length;
+  if (lastIdx >= 0) {
+    const rest = fixed.slice(lastIdx);
+    const end = rest.search(/السندات\s*[:：]|التعليمة\s|مرحلة بناء/);
+    launch = (end > 0 ? rest.slice(0, end) : rest.slice(0, 420)).replace(/\s+/g, " ").trim().slice(0, 420);
+  }
+
+  /* التعليمات الجزئية مع مضامينها المعرفية */
+  const blocks: MemoInstructionBlock[] = [];
+  const re = /التعليمة\s+(الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة)\s*(?:[:：])?\s*/g;
+  const hits: { label: string; start: number; textStart: number }[] = [];
+  while ((m = re.exec(fixed)) !== null) {
+    hits.push({ label: `التعليمة ${m[1]}`, start: m.index, textStart: m.index + m[0].length });
+  }
+  hits.forEach((h, i) => {
+    const end = i + 1 < hits.length ? hits[i + 1]!.start : Math.min(h.textStart + 1000, fixed.length);
+    const seg = fixed.slice(h.textStart, end).replace(/\s+/g, " ").trim();
+    if (seg.length < 15) return;
+    /* التعليمة تنتهي عند أول نقطتين أو استفهام؛ وما بعدها مضمون معرفي */
+    const colon = seg.search(/[:：]/);
+    const question = seg.search(/؟/);
+    let cutAt = -1;
+    if (colon > 0 && (question < 0 || colon < question)) cutAt = colon;
+    else if (question > 0) cutAt = question + 1;
+    let instruction = cutAt > 0 ? seg.slice(0, cutAt).trim() : seg.slice(0, 150);
+    let content = cutAt > 0 ? seg.slice(cutAt).replace(/^[:：]\s*/, "").trim() : "";
+    if (instruction.length > 170) instruction = instruction.slice(0, 170).trim();
+    /* السند داخل التعليمة */
+    const srcM = instruction.match(
+      /(?:اعتماد[اى]?\s*على|استناد[اى]?\s*(?:إلى|الى)|انطلاق[اى]?\s*من|بالاستناد\s*(?:إلى|الى))\s*([^،.؟:]{3,80})/,
+    );
+    let source = srcM ? srcM[1]!.trim() : "";
+    /* لا يبتلع السندُ التعليمةَ: قصّه عند أول فعل إجرائي */
+    const verbCut = source.search(
+      /\s(?:استخلص|استنتج|اذكر|ذكر|عرف|عرّف|تعريف|حدد|تحديد|أبرز|ابرز|علل|قارن|فسر|تفسير|استخرج|ارسم|اكتب|صنف|صن ف|اجمع|اقترح|بين|وضح|أنجز|أكمل|املأ|هات|استعمل|حلل|اقرأ|لاحظ|استرجع|استدل|عدد|استعين)(?=\s|$)/,
+    );
+    if (verbCut > 3) source = source.slice(0, verbCut).trim();
+    /* نظافة المضمون من بقايا البنية */
+    content = content
+      .replace(/مؤشرات الكفاءة\s*[:：]?/g, " ")
+      .replace(/الوضعية المشكلة( الجزئية)?( الانطلاقية)?\s*[:：]/g, " ")
+      .replace(/مرحلة (الانطلاق|بناء التعلمات|التقويم)\s*[:：]?/g, " ")
+      .trim();
+    if (content.length > 400) content = content.slice(0, 400).trim() + "…";
+    if (instruction.length >= 18) {
+      blocks.push({ label: h.label, instruction, source, content });
+    }
+  });
+
+  if (!globalCompetency && !launch && blocks.length === 0) return null;
+  return { globalCompetency, finalCompetency, cluster, conceptsLine, launch, blocks };
+}
+
 /* ═══════════════════════ التجميع ═══════════════════════ */
 
 export function buildKitFacts(level: string, subject: string, topic: string, segment?: string): KitFacts {
@@ -765,6 +872,7 @@ export function buildKitFacts(level: string, subject: string, topic: string, seg
   const dates = matchingDates(topic, contextAll, subjectKey);
   const questions = extractQuestions(refsText, fixedMemo, concepts);
   const source = extractSourceExcerpt(refs, fixedMemo, bem);
+  const memoBody = memo ? extractMemoBody(fixedMemo) : null;
 
   const sourceLabel = memo
     ? `مذكرة رقم ${memo.memoNum} (${memo.subject}) + الوضعيات المرجعية`
@@ -791,5 +899,34 @@ export function buildKitFacts(level: string, subject: string, topic: string, seg
     questions,
     sourceExcerpt: source.text,
     bem,
+    memoBody,
   };
+}
+
+/** قسم موجّهات: بنية المذكرة الأصلية — ليقلدها الـAI بحذافيرها */
+export function memoBodyPromptSection(input: {
+  topic: string;
+  subject: string;
+  level: string;
+  segment?: string;
+}): string {
+  const facts = buildKitFacts(input.level, input.subject, input.topic, input.segment);
+  const b = facts.memoBody;
+  if (!b || (!b.launch && b.blocks.length === 0)) return "";
+  const lines: string[] = ["\n## ═══ البنية الرسمية من مذكرة الميدان المطابقة — قلّدها بحذافيرها ═══"];
+  if (b.globalCompetency) lines.push(`الكفاءة الشاملة: ${b.globalCompetency}`);
+  const finalComp = b.finalCompetency || facts.competency;
+  if (finalComp) lines.push(`الكفاءة الختامية: ${finalComp}`);
+  if (b.cluster) lines.push(`مركب الكفاءة: ${b.cluster}`);
+  if (b.conceptsLine) lines.push(`المفاهيم الأساسية: ${b.conceptsLine}`);
+  const launch = b.launch || facts.sourceExcerpt;
+  if (launch) lines.push(`\nالوضعية المشكلة الانطلاقية (الأصلية — لا تعد عليها بديلًا إلا بتطوير أدق):\n${launch.slice(0, 400)}`);
+  if (b.blocks.length > 0) {
+    lines.push("\nالتعليمات الجزئية بسندها ومضامينها المعرفية (الأصلية — عمّقها ولا تلغها):");
+    for (const blk of b.blocks) {
+      lines.push(`- ${blk.instruction}${blk.source ? ` [السند: ${blk.source}]` : ""}`);
+      if (blk.content) lines.push(`  المضمون المعرفي: ${blk.content}`);
+    }
+  }
+  return lines.join("\n") + "\n";
 }

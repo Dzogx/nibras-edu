@@ -42,6 +42,7 @@ import { rubricContentSchema, rubricInputSchema, type RubricContent } from "@/sc
 import { validateLessonPlan } from "@/lib/validation/pedagogical";
 import { strategyLabels } from "@/data/strategies";
 import { STRATEGIES_BANK } from "@/data/strategies-bank";
+import { buildKitFacts } from "./kit-content";
 import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { getAssessmentRule } from "@/data/assessment-rules";
@@ -231,6 +232,46 @@ export async function generateLessonPackage(
         if (!plan.dailyMemo || (!plan.dailyMemo.entrySituation && plan.dailyMemo.instructions.length === 0)) {
           const { dailyMemoFallback } = await import("@/lib/ai/demo-engine");
           plan.dailyMemo = dailyMemoFallback(parsed.meta, strategy);
+        }
+        /* صمام الميدان: إن خرجت التعليمات بلا سندات ولا مضامين معرفية
+           (نموذج مهذار أو سقوط لقوالب المحرك) نراكبها ببنية المذكرة الأصلية:
+           تعليمات حقيقية بسندها ومضامينها — لا تُقبل مذكرة فارغة */
+        const memoFacts = buildKitFacts(
+          parsed.meta.level,
+          parsed.meta.subject,
+          parsed.meta.sequence || parsed.meta.title,
+          parsed.meta.unit,
+        );
+        const memoBody = memoFacts.memoBody;
+        if (memoBody && (memoBody.blocks.length > 0 || memoBody.launch || memoFacts.sourceExcerpt)) {
+          if (!plan.dailyMemo) {
+            plan.dailyMemo = {
+              competencyComponent: memoBody.cluster ?? "",
+              product: "",
+              entrySituation: "",
+              partialSituations: [],
+              instructions: [],
+              integrationSituation: "",
+            };
+          }
+          const dm = plan.dailyMemo;
+          const weakInstructions =
+            dm.instructions.length === 0 ||
+            dm.instructions.filter((i) => (i.sources ?? "").trim().length > 0 && (i.knowledge ?? "").trim().length > 0)
+              .length === 0;
+          if (weakInstructions && memoBody.blocks.length > 0) {
+            dm.instructions = memoBody.blocks.map((blk) => ({
+              text: blk.instruction,
+              sources: blk.source || "سندات المذكرة المرجعية",
+              knowledge: blk.content,
+              concepts: memoFacts.concepts.slice(0, 3),
+              indicators: memoBody.cluster || "",
+            }));
+          }
+          if (!dm.entrySituation || dm.entrySituation.trim().length < 40) {
+            dm.entrySituation = memoBody.launch || memoFacts.sourceExcerpt || dm.entrySituation;
+          }
+          if (!dm.competencyComponent && memoBody.cluster) dm.competencyComponent = memoBody.cluster;
         }
         // إرفاق السندات الحقيقية المقترحة من بنك الزملاء (حتمي — لا يولدها النموذج)
         plan.bankResources = suggestedBankResources({

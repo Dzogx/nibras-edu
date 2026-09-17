@@ -194,6 +194,9 @@ export async function POST(request: Request) {
       return ok({
         product: "memo",
         memo: { ...plan, objectives: objectivesFlat },
+        memoBody: facts.memoBody,
+        launchFallback: facts.sourceExcerpt,
+        competencyFallback: facts.competency,
         sourceLabel: facts.sourceLabel,
         concepts: facts.concepts.slice(0, 6),
         dates: facts.dates.slice(0, 4).map((d) => ({ year: d.year, event: d.event })),
