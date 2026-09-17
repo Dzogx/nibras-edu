@@ -63,6 +63,17 @@ export const questionSchema = z.object({
   part: z.coerce.number().int().min(1).max(2).optional(),
   /** المادة في الاختبار المشترك: التاريخ / الجغرافيا */
   subject: z.string().optional(),
+  /** الوضعية الإدماجية — البنية الرسمية (دليل 2018): */
+  /** السياق: فقرة واقعية تمهد للوضعية */
+  context: z.string().optional(),
+  /** السندات: نصوص وثائقية بمصادرها */
+  sources: z.array(z.object({
+    label: z.string().default("السند"),
+    text: z.string(),
+    origin: z.string().optional(),
+  })).default([]),
+  /** التعليمة: الفعل الإجرائي المطلوب من المتعلم */
+  instruction: z.string().optional(),
 })
   /** استرجاع الخيار الصحيح: إن أرسل النموذج خيارات بلا isCorrect نستدله من الجواب */
   .transform((q) => {

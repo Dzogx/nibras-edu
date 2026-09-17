@@ -533,7 +533,7 @@ function AssessmentPrint({ content, teacher, lessonMeta }: { content: Assessment
           const renderQ = (question: (typeof content.questions)[number], i: number) => (
           <section key={question.id} className="avoid-break">
             <p className="text-sm font-black text-ink-900">
-              السؤال {i + 1}: <span className="text-xs font-semibold text-ink-500">({questionTypeLabels[question.type]} — {question.points} ن)</span>
+              الوضعية {i + 1}: <span className="text-xs font-semibold text-ink-500">({questionTypeLabels[question.type]} — {question.points} ن)</span>
             </p>
             {question.document ? (
               <div className="mt-2 rounded-lg border border-sand-300 bg-sand-50 p-3">
@@ -541,7 +541,33 @@ function AssessmentPrint({ content, teacher, lessonMeta }: { content: Assessment
                 <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-ink-700">{question.document}</p>
               </div>
             ) : null}
-            <p className="mt-1 text-sm leading-relaxed">{question.text}</p>
+            {/* نص الوضعية أو البنية الرسمية للوضعية الإدماجية */}
+            {question.type === "integration" && (question.sources?.length > 0 || question.context) ? (
+              <div className="mt-1.5 space-y-2">
+                {question.context ? (
+                  <div className="rounded-lg bg-sand-50 px-3 py-2">
+                    <p className="text-[13px] font-bold text-ink-800">السياق:</p>
+                    <p className="text-sm leading-relaxed text-ink-900">{question.context}</p>
+                  </div>
+                ) : null}
+                {(question.sources ?? []).map((src, j) => (
+                  <div key={j} className="rounded-lg border-r-4 border-brand-400 bg-white px-3 py-2">
+                    <p className="text-[13px] font-bold text-brand-800">{src.label ?? `السند ${j + 1}`}:</p>
+                    <p className="text-sm leading-relaxed text-ink-900">{src.text}</p>
+                    {src.origin ? (
+                      <p className="mt-0.5 text-[11px] font-semibold text-ink-500">— {src.origin}</p>
+                    ) : null}
+                  </div>
+                ))}
+                {question.instruction ? (
+                  <div className="rounded-lg border-2 border-emerald-300 bg-emerald-50/60 px-3 py-2">
+                    <p className="text-sm font-bold text-emerald-900">التعليمة: {question.instruction}</p>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <p className="mt-1 text-sm leading-relaxed">{question.text}</p>
+            )}
             {question.type === "mcq" ? (
               <ul className="mt-1.5 space-y-1 text-sm">
                 {question.options.map((option, j) => (
