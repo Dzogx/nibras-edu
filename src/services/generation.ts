@@ -198,10 +198,132 @@ export async function generateLessonPackage(
     };
 
     const stages: Promise<void>[] = [];
+    let planForLater: LessonPlanContent | null = null;
+
+    /**
+     * البناء المحلي المؤرَّض — مذكرة من بنية مذكرات الميدان في أقل من ثانية.
+     * تستعمل حين تجد مذكرة مطابقة (الغالبية الساحقة) — الـAI للتحسين فقط.
+     */
+    async function buildLocalGroundedPlan(
+      meta: typeof parsed.meta,
+      strat: string,
+      objs: typeof objectives,
+      comp: typeof parsed.competency,
+      facts: ReturnType<typeof buildKitFacts>,
+    ): Promise<LessonPlanContent | null> {
+      const body = facts.memoBody;
+      if (!body || (!body.launch && body.blocks.length === 0 && !facts.sourceExcerpt)) return null;
+      const { lessonPlanDemo } = await import("@/lib/ai/demo-engine");
+      const { buildStrategyProfileContent } = await import("@/lib/strategies/recommend");
+
+      const realComp = { ...comp };
+      const finalComp = body.finalCompetency || facts.competency;
+      if (finalComp && finalComp.length >= 15) realComp.target = finalComp;
+
+      const plan = lessonPlanDemo({ meta, objectives: objs, competency: realComp, strategy: strat });
+      plan.strategyProfile = buildStrategyProfileContent(strat, {
+        subject: meta.subject,
+        level: meta.level,
+        title: meta.title,
+        sequence: meta.sequence,
+        unit: meta.unit,
+      });
+
+      if (!plan.dailyMemo) {
+        plan.dailyMemo = {
+          competencyComponent: "",
+          product: "",
+          entrySituation: "",
+          partialSituations: [],
+          instructions: [],
+          integrationSituation: "",
+        };
+      }
+      const dm = plan.dailyMemo;
+
+      /* الوضعية الانطلاقية: من المذكرة الأصلية أو الوضعية المرجعية */
+      const launch = body.launch || facts.sourceExcerpt;
+      if (launch && launch.length > 30) dm.entrySituation = launch.slice(0, 500);
+
+      /* التعليمات بسندها ومضامينها — من المذكرة الأصلية */
+      if (body.blocks.length > 0) {
+        dm.instructions = body.blocks.map((blk) => ({
+          text: blk.instruction,
+          sources: blk.source || "سندات المذكرة المرجعية",
+          knowledge: blk.content,
+          concepts: facts.concepts.slice(0, 3),
+          indicators: body.cluster || "",
+        }));
+        dm.partialSituations = body.blocks.map((blk) => blk.instruction);
+      }
+
+      if (body.cluster) dm.competencyComponent = body.cluster;
+      if (body.globalCompetency) {
+        dm.product = dm.product || "الأثر الكتابي (من المذكرة الأصلية)";
+      }
+
+      /* المفاهيم */
+      if (facts.concepts.length >= 2) {
+        plan.keyTerms = facts.concepts.slice(0, 6).map((term) => ({
+          term,
+          definition: facts.definitions.find((d) => d.term === term)?.text ?? "",
+        }));
+      }
+
+      /* بنك السندات */
+      plan.bankResources = suggestedBankResources({
+        level: meta.level,
+        subject: meta.subject,
+        title: meta.sequence || meta.title,
+        count: 5,
+      }).map((r) => ({
+        title: r.title,
+        url: r.url,
+        description: r.description,
+        category: bankCategoryLabels[r.category]?.label ?? "",
+      }));
+
+      return plan;
+    }
 
     /* المذكرة */
+
+    /* المذكرة — المحرك المحلي المؤرَّض أولًا (< 1 ثانية)، AI للوضعيات بلا مذكرة مطابقة */
+    const memoFactsEarly = buildKitFacts(
+      parsed.meta.level,
+      parsed.meta.subject,
+      parsed.meta.sequence || parsed.meta.title,
+      parsed.meta.unit,
+    );
     stages.push(
       runStage("plan", parsed.resources.lessonPlan, async () => {
+        /* مسار البرق: بنية المذكرة الأصلية جاهزة؟ خذها فورًا */
+        const localPlan = await buildLocalGroundedPlan(
+          parsed.meta,
+          strategy,
+          objectives,
+          parsed.competency,
+          memoFactsEarly,
+        );
+        if (localPlan) {
+          localPlan.pedagogicalScore = validateLessonPlan(localPlan);
+          await repo.createResource(userId, {
+            id: randomUUID(),
+            lessonId: lesson.id,
+            userId,
+            type: "lesson_plan",
+            kind: null,
+            title: `مذكرة: ${parsed.meta.sequence || parsed.meta.title}`,
+            content: asDraft(localPlan),
+            isFavorite: false,
+            tags: [],
+          });
+          created.push("lesson_plan");
+          planForLater = localPlan;
+          return;
+        }
+
+        /* مسار AI: للوضعيات التي لا مذكرة مطابقة لها (نادر) */
         const planPrompt = buildLessonPlanPrompt({
           meta: parsed.meta,
           objectives,
@@ -301,6 +423,11 @@ export async function generateLessonPackage(
         created.push("lesson_plan");
       }),
     );
+
+    /* إن وُلّدت المذكرة محليًا، اربطها بالنتيجة بعد اكتمال كل الموارد */
+    if (planForLater) {
+      result.plan = planForLater;
+    }
 
     /* الأنشطة */
     stages.push(
