@@ -396,19 +396,31 @@ export default function TodayPage() {
                       <p className="text-xs text-ink-500">{session.suggestion.description}</p>
                     </div>
 
-                    <a href={session.suggestion.actionUrl} className="shrink-0">
-                      <Button
-                        size="sm"
-                        variant={session.suggestion.type === "ready" ? "outline" : "default"}
-                      >
-                        <ArrowLeft className="size-4" aria-hidden />
-                        {session.suggestion.type === "ready"
-                          ? "افتح"
-                          : session.suggestion.type === "remediate"
-                            ? "أنشئ معالجة"
-                            : "جهّز"}
-                      </Button>
-                    </a>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {session.hasMemo && session.memoLessonId ? (
+                        <a
+                          href={`/present/${session.memoLessonId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="رفيق الحصة: عرض حي بمؤقتات المراحل"
+                        >
+                          <Button size="sm">▶ شغّل الحصة</Button>
+                        </a>
+                      ) : null}
+                      <a href={session.suggestion.actionUrl}>
+                        <Button
+                          size="sm"
+                          variant={session.suggestion.type === "ready" ? "outline" : "default"}
+                        >
+                          <ArrowLeft className="size-4" aria-hidden />
+                          {session.suggestion.type === "ready"
+                            ? "افتح"
+                            : session.suggestion.type === "remediate"
+                              ? "أنشئ معالجة"
+                              : "جهّز"}
+                        </Button>
+                      </a>
+                    </div>
                   </div>
                 </div>
               ))}

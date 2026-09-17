@@ -207,6 +207,17 @@ export function LessonView({
                   {lesson.status === "complete" ? "مكتمل" : "مسودة"}
                 </Badge>
                 {plan && (
+                  <a
+                    href={`/present/${lesson.id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-black text-white shadow-soft transition-colors hover:bg-brand-800"
+                    title="رفيق الحصة: الوضعية ← المراحل بمؤقت ← المفاهيم ← بطاقة الخروج"
+                  >
+                    ▶ شغّل الحصة
+                  </a>
+                )}
+                {plan && (
                   <ArabicSpeech
                     text={
                       (plan.content as { dailyMemo?: { entrySituation?: string } })?.dailyMemo
