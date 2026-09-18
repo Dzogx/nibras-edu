@@ -19,7 +19,7 @@ export async function buildLessonPlanPrompt(input: {
   objectives: ObjectivesSet;
   competency: Competency;
   strategy: string;
-}): PromptSpec {
+}): Promise<PromptSpec> {
   const { meta, objectives, competency, strategy } = input;
   const objText = [
     ...objectives.cognitive.map((o) => `- (معرفي/${o.bloom}) ${o.text}`),

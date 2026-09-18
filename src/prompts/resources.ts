@@ -131,7 +131,7 @@ ${input.options.objective ? `الهدف المستهدف: ${input.options.object
 export async function buildAssessmentPrompt(input: {
   meta: LessonMeta;
   options: AssessmentInput;
-}): PromptSpec {
+}): Promise<PromptSpec> {
   const { options } = input;
   const social = socialStudiesGuidance(input.meta.subject) + "\n" + ASSESSMENT_CRITERIA;
 
