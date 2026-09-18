@@ -797,7 +797,7 @@ export async function generateSingleResource(
     kind = options.kind;
     const result = await generateStructured({
       task: "assessment",
-      prompt: buildAssessmentPrompt({ meta: meta ?? { title: options.lessonContext || "تقويم" } as never, options }),
+      prompt: await buildAssessmentPrompt({ meta: meta ?? { title: options.lessonContext || "تقويم" } as never, options }),
       schema: assessmentContentSchema,
       input: { meta: meta ?? { title: options.lessonContext || "تقويم", durationMin: options.durationMin }, objectives, options },
       userId,
