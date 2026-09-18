@@ -75,9 +75,9 @@ const CASES = [
     valid: () => ({
       kind: "exam", title: "التقويم التحصيلي", instructions: "أجب", durationMin: 90, totalPoints: 20,
       questions: [
-        { type: "short", text: "س1", answer: "جواب نموذجي وافٍ", points: 6, bloom: "remember", subject: "التاريخ", part: 1 },
-        { type: "short", text: "س2", answer: "جواب نموذجي وافٍ", points: 7, bloom: "understand", subject: "التاريخ", part: 1 },
-        { type: "integration", text: "وضعية إدماج", context: "سياق واقعي للوضعية الإدماجية هنا", sources: [{ label: "السند 1", text: "نص السند" }], instruction: "حرر فقرة", answer: "عناصر الإجابة", points: 7, bloom: "synthesize", subject: "التاريخ", part: 2 },
+        { type: "short", text: "اذكر أهم أسباب اندلاع الثورة التحريرية.", answer: "جواب نموذجي وافٍ", points: 6, bloom: "remember", subject: "التاريخ", part: 1 },
+        { type: "short", text: "وضّح المقصود بسياسة التجهيل.", answer: "جواب نموذجي وافٍ", points: 7, bloom: "understand", subject: "التاريخ", part: 1 },
+        { type: "integration", text: "وضعية إدماجية", context: "سياق واقعي للوضعية الإدماجية هنا", sources: [{ label: "السند 1", text: "نص السند" }], instruction: "حرر فقرة من 8 أسطر", answer: "عناصر الإجابة", points: 7, bloom: "synthesize", subject: "التاريخ", part: 2 },
       ],
       meta_info: {},
     }),

@@ -48,11 +48,21 @@ export async function PATCH(
     // تعديل المحتوى = نسخة جديدة في تاريخ النسخ + رفع الإصدار
     if (patch.content !== undefined) {
       await repo.addVersion(user.id, parsedType.data, id, existing.content);
-      // أي تعديل بعد الاعتماد يعيد المورد مسودة (مراجعة جديدة)
-      const content = existing.content as { approval?: { status?: string } };
-      if (content.approval?.status === "approved") {
-        patch.content = { ...patch.content, approval: { status: "draft" } };
+      /* دورة الحياة (P2.1-B): التعديل يُبطل التحقق السابق — المحتوى الجديد
+         لم يخضع للاختبارات الآلية، ويعود مسودة بانتظار إعادة التحقق/الاعتماد */
+      const next = patch.content as Record<string, unknown>;
+      const prev = existing.content as { approval?: { status?: string }; validation?: { state?: string } };
+      if (prev.validation?.state) {
+        next.validation = { ...prev.validation, state: "draft", checkedAt: new Date().toISOString(), checkedBy: "teacher-edit" };
       }
+      delete next.needsReview;
+      delete next.validationIssues;
+      delete next.validationScore;
+      // أي تعديل بعد الاعتماد يعيد المورد مسودة (مراجعة جديدة)
+      if (prev.approval?.status === "approved") {
+        next.approval = { status: "draft" };
+      }
+      patch.content = next;
     }
     // اعتماد المورد أو إرجاعه مسودة
     if (patch.approve !== undefined) {

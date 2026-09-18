@@ -193,9 +193,9 @@ const VALID_ASSESSMENT = {
   durationMin: 60,
   totalPoints: 20,
   questions: [
-    { type: "short", text: "حدد حدث 1954", answer: "اندلاع الثورة التحريرية", points: 6, bloom: "remember" },
-    { type: "mcq", text: "عاصمة الجزائر؟", options: [{ text: "الجزائر", isCorrect: true }, { text: "وهران" }], answer: "الجزائر", points: 6, bloom: "remember" },
-    { type: "short", text: "عدد مقاومتين", answer: "المير عبد القادر، لالة فاطمة", points: 8, bloom: "understand" },
+    { type: "short", text: "اذكر تاريخ اندلاع الثورة التحريرية.", answer: "اندلاع الثورة التحريرية في أول نوفمبر 1954", points: 6, bloom: "remember" },
+    { type: "mcq", text: "متى وقعت مظاهرات 11 ديسمبر 1960؟", options: [{ text: "1960", isCorrect: true }, { text: "1954" }], answer: "1960", points: 6, bloom: "remember" },
+    { type: "short", text: "وضّح المقصود بالمقاومة الشعبية مع ذكر مثالين.", answer: "المير عبد القادر، لالة فاطمة", points: 8, bloom: "understand" },
   ],
   meta_info: {},
 };

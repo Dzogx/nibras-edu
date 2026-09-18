@@ -1,0 +1,268 @@
+import { z } from "zod";
+
+/* ============================================================
+ * دورة حياة الوثيقة البيداغوجية — Validation Gate (P2.1-B)
+ *
+ *   Draft → Generated → (Validating) → Validated / Needs Review
+ *                                  → Teacher Approved → Exported
+ *
+ * قواعد صارمة:
+ * - Validated تعني فقط أن الاختبارات الآلية مرّت — لا موافقة الأستاذ.
+ * - Teacher Approved هي كلمة الأستاذ النهائية وحدها.
+ * - Needs Review تُحفظ وتُعرض بوضوح، ولا تُصدَّر وثيقة نهائية.
+ * - التعديل بعد التحقق يعيد الوثيقة مسودة (التحقق انتهى صلاحيته).
+ *
+ * مكتبة نقية (بلا خدمات خادم) — تستعملها المسارات والواجهة معًا.
+ * ============================================================ */
+
+/** حالة التحقق الآلي المخزنة داخل محتوى الوثيقة */
+export const validationStateValues = [
+  "draft",
+  "generated",
+  "validated",
+  "needs_review",
+] as const;
+export type ValidationState = (typeof validationStateValues)[number];
+
+export const validationRecordSchema = z.object({
+  state: z.enum(validationStateValues),
+  checkedAt: z.string(),
+  score: z.number().min(0).max(100).optional(),
+  issues: z.array(z.string()).default([]),
+  suggestions: z.array(z.string()).default([]),
+  /** تدقيق بلوم إن وُجد */
+  bloomAudit: z
+    .array(
+      z.object({
+        questionIndex: z.number(),
+        verdict: z.enum(["match", "mismatch", "uncertain"]),
+        ai: z.string(),
+        heuristic: z.string().nullable(),
+        note: z.string(),
+      }),
+    )
+    .optional(),
+  /** أداة التحقق: العقد الموحد أو تحقق يدوي */
+  checkedBy: z.string().default("generator-pipeline"),
+});
+export type ValidationRecord = z.infer<typeof validationRecordSchema>;
+
+export const lifecycleLabels: Record<ValidationState, string> = {
+  draft: "مسودة",
+  generated: "مولَّدة",
+  validated: "متحققة آليًا",
+  needs_review: "تحتاج مراجعة",
+};
+
+/** أقصى عدد قضايا يُعرض للأستاذ دفعة واحدة (المهمة فقط) */
+export const MAX_VISIBLE_ISSUES = 3;
+
+/* ═══════════ اشتقاق الحالة ═══════════ */
+
+interface ContentShape {
+  validation?: Partial<ValidationRecord>;
+  needsReview?: boolean;
+  validationIssues?: string[];
+  validationScore?: number;
+  approval?: { status?: string; approvedAt?: string };
+  exportedAt?: string;
+  provenance?: {
+    sourceTitle?: string;
+    matchingStatus?: "confirmed" | "probable_needs_review" | "unmatched";
+    confidence?: number;
+    model?: string;
+    generator?: string;
+  };
+}
+
+/**
+ * الحالة الفعلية للوثيقة بعد التوليد/التعديل.
+ * التوافق الخلفي: الوثائق القديمة التي عليها needsReview (P0/P1)
+ * تُقرأ needs_review حتى دون كائن validation المهيكل.
+ */
+export function deriveValidationState(content: unknown): ValidationState {
+  const c = (content ?? {}) as ContentShape;
+  if (c.validation?.state && validationStateValues.includes(c.validation.state)) {
+    return c.validation.state;
+  }
+  if (c.needsReview === true || (c.validationIssues?.length ?? 0) > 0) {
+    return "needs_review";
+  }
+  return "draft";
+}
+
+/** ما إذا كانت الوثيقة مرَّت بالتحقق الآلي (بغض النظر عن النتيجة) */
+export function wasMachineValidated(content: unknown): boolean {
+  const c = (content ?? {}) as ContentShape;
+  const state = deriveValidationState(content);
+  return state === "validated" || state === "needs_review" || c.validation?.checkedAt !== undefined;
+}
+
+export function isTeacherApproved(content: unknown): boolean {
+  return ((content ?? {}) as ContentShape).approval?.status === "approved";
+}
+
+/* ═══════════ عرض الحالة للواجهة ═══════════ */
+
+export type DisplayStatus = "needs_review" | "approved" | "validated" | "awaiting";
+
+export interface DocumentStatusView {
+  status: DisplayStatus;
+  /** أيقونة + نص جاهزان للعرض */
+  label: string;
+  hint: string;
+  /** أهم القضايا (المهمة فقط — بحد أقصى) */
+  issues: string[];
+  moreIssues: number;
+  validation?: ValidationRecord;
+  provenance?: {
+    label: string;
+    tone: "confirmed" | "probable" | "unmatched" | "none";
+    sourceTitle: string;
+    confidence: number;
+  };
+  exportedAt?: string;
+}
+
+/**
+ * اشتقاق عرض الحالة للأستاذ:
+ * ⚠ يحتاج مراجعة > ✎ معتمد من الأستاذ > ✓ متحقق آليًا > بانتظار الاعتماد
+ */
+export function deriveDocumentStatus(content: unknown): DocumentStatusView {
+  const c = (content ?? {}) as ContentShape;
+  const state = deriveValidationState(content);
+  const approved = isTeacherApproved(content);
+  const allIssues =
+    c.validation?.issues ??
+    (c.validationIssues ?? []) ??
+    [];
+  const issues = allIssues.slice(0, MAX_VISIBLE_ISSUES);
+  const moreIssues = Math.max(0, allIssues.length - issues.length);
+
+  let status: DisplayStatus;
+  let label: string;
+  let hint: string;
+
+  if (approved) {
+    /* اعتماد الأستاذ نقل الوثيقة للأمام (راجع ثم اعتمد) —
+       وقضايا التحقق تبقى مرئية في التفاصيل للشفافية */
+    status = "approved";
+    label = "✓ معتمد من الأستاذ";
+    hint = c.approval?.approvedAt
+      ? `اعتمدت في ${new Date(c.approval.approvedAt).toLocaleDateString("ar-DZ")}`
+      : "موافقة الأستاذ النهائية";
+  } else if (state === "needs_review") {
+    status = "needs_review";
+    label = "⚠ يحتاج مراجعة";
+    hint = "اكتشف التحقق الآلي إشكالات — راجعها قبل الاعتماد أو التصدير النهائي";
+  } else if (state === "validated") {
+    status = "validated";
+    label = "✓ متحقق آليًا";
+    hint = "اجتازت الاختبارات الآلية — بانتظار اعتماد الأستاذ (التحقق الآلي ليس موافقة)";
+  } else {
+    status = "awaiting";
+    label = "✎ بانتظار اعتماد الأستاذ";
+    hint =
+      state === "draft"
+        ? "مسودة بلا تحقق آلي بعد"
+        : "مولَّدة بلا تحقق آلي بعد";
+  }
+
+  /* المصدر — لا تُعرض وثيقة unmatched كمستندة إلى مرجع رسمي */
+  let provenance: DocumentStatusView["provenance"];
+  const prov = c.provenance;
+  if (prov && prov.matchingStatus) {
+    if (prov.matchingStatus === "confirmed") {
+      provenance = {
+        label: `📚 مستندة إلى: ${prov.sourceTitle || "مصدر رسمي مطابق"}`,
+        tone: "confirmed",
+        sourceTitle: prov.sourceTitle ?? "",
+        confidence: prov.confidence ?? 0,
+      };
+    } else if (prov.matchingStatus === "probable_needs_review") {
+      provenance = {
+        label: `📚 مرجع محتمل: ${prov.sourceTitle || "غير محدد"} — يُرجى التحقق`,
+        tone: "probable",
+        sourceTitle: prov.sourceTitle ?? "",
+        confidence: prov.confidence ?? 0,
+      };
+    } else {
+      provenance = {
+        label: "⚠ غير مستندة إلى مرجع رسمي — راجع المحتوى قبل الاستعمال الصفي",
+        tone: "unmatched",
+        sourceTitle: "",
+        confidence: prov.confidence ?? 0,
+      };
+    }
+  }
+
+  return {
+    status,
+    label,
+    hint,
+    issues,
+    moreIssues,
+    validation: c.validation as ValidationRecord | undefined,
+    provenance,
+    exportedAt: c.exportedAt,
+  };
+}
+
+/* ═══════════ بوابة التصدير ═══════════ */
+
+export interface ExportGateResult {
+  /** هل يُسمح بالتصدير النهائي؟ */
+  allowed: boolean;
+  /** mode: final = وثيقة نهائية / draft = مسودة بوسم واضح / none = ممنوع */
+  mode: "final" | "draft" | "none";
+  /** سبب المنع (للعرض على الأستاذ) */
+  reason?: string;
+  issues: string[];
+  httpStatus: number;
+  code: string;
+}
+
+/**
+ * بوابة التصدير — تُطبق على كل طرق تصدير الوثائق (PDF/Word/LaTeX/الطباعة).
+ * - Needs Review → التصدير النهائي ممنوع؛ مسودة موسومة مسموحة للمراجعة الشخصية.
+ * - Validated أو Teacher Approved → تصدير نهائي مسموح.
+ * - الوثائق غير المولدة آليًا (دفاتر، جداول…) بلا حالة تحقق → تمر.
+ */
+export function checkExportGate(content: unknown, opts: { draftRequested?: boolean } = {}): ExportGateResult {
+  const state = deriveValidationState(content);
+  const status = deriveDocumentStatus(content);
+
+  /* موافقة الأستاذ كلمته النهائية — تفتح التصدير النهائي حتى مع قضايا سابقة */
+  if (isTeacherApproved(content)) {
+    return { allowed: true, mode: "final", issues: status.issues, httpStatus: 200, code: "OK" };
+  }
+  if (state !== "needs_review") {
+    return { allowed: true, mode: "final", issues: [], httpStatus: 200, code: "OK" };
+  }
+
+  const issues = status.issues.length > 0 ? status.issues : ["قضايا تحقق لم تُعرض"];
+  if (opts.draftRequested) {
+    return {
+      allowed: true,
+      mode: "draft",
+      issues,
+      httpStatus: 200,
+      code: "DRAFT_EXPORT",
+    };
+  }
+  return {
+    allowed: false,
+    mode: "none",
+    reason:
+      `هذه الوثيقة تحتاج مراجعة ولا يمكن تصديرها كوثيقة نهائية.\n` +
+      `القضايا المكتشفة:\n- ${issues.join("\n- ")}\n` +
+      `راجعها ثم صدّرها، أو اطلب «تصدير مسودة» للمراجعة الشخصية.`,
+    issues,
+    httpStatus: 403,
+    code: "NEEDS_REVIEW_EXPORT_BLOCKED",
+  };
+}
+
+/** وسم واضح يُطبع على تصدير المسودة */
+export const DRAFT_BANNER_TEXT =
+  "⚠ مسودة تحتاج مراجعة — ليست وثيقة نهائية ولا تعتمد صفيًّا حتى مراجعة الأستاذ واعتماده";

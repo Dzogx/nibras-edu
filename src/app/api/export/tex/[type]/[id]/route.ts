@@ -17,6 +17,7 @@ import { assessmentContentSchema, type AssessmentContent } from "@/schemas/asses
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
 import { rubricContentSchema, type RubricContent } from "@/schemas/rubric";
 import { resourceTypeSchema } from "@/schemas/common";
+import { checkExportGate, DRAFT_BANNER_TEXT } from "@/lib/document-lifecycle";
 
 /**
  * تصدير LaTeX (XeLaTeX) — ملف ‎.tex جاهز للتجميع على overleaf.com مجانًا
@@ -44,6 +45,22 @@ export async function GET(
     if (!resource) return fail("المورد غير موجود.", "NOT_FOUND", 404);
     const lesson = resource.lessonId ? await repo.getLesson(user.id, resource.lessonId) : null;
     const lessonMeta = (lesson?.meta ?? {}) as { level?: string; subject?: string };
+
+    /* بوابة التصدير (P2.1-D): وثيقة تحتاج مراجعة لا تُصدَّر نهائية —
+       تصدير المسودة يتطلب ?draft=1 صراحة فيُوسم بلا لبس */
+    const url = new URL(request.url);
+    const gate = checkExportGate(resource.content, { draftRequested: url.searchParams.get("draft") === "1" });
+    if (!gate.allowed) {
+      return fail(gate.reason ?? "الوثيقة تحتاج مراجعة قبل التصدير النهائي.", gate.code, gate.httpStatus);
+    }
+    const draftBanner = gate.mode === "draft"
+      ? `%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ${DRAFT_BANNER_TEXT}
+% (تصدير مسودة — أُنشئ بـ ?draft=1)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+`
+      : "";
 
     let tex: string;
     switch (parsedType.data) {
@@ -76,8 +93,15 @@ export async function GET(
         return fail("نوع غير مدعوم للتصدير.", "BAD_REQUEST", 400);
     }
 
+    /* ختم حالة Exported — لا يُفشل التصدير أبدًا */
+    repo
+      .updateResource(user.id, parsedType.data, id, {
+        content: { ...(resource.content as Record<string, unknown>), exportedAt: new Date().toISOString() },
+      })
+      .catch(() => undefined);
+
     const safeName = resource.title.replace(/[\\/:*?"<>|]/g, "-").slice(0, 60);
-    return new Response(tex, {
+    return new Response(draftBanner + tex, {
       headers: {
         "Content-Type": "application/x-tex; charset=utf-8",
         "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(safeName)}.tex`,

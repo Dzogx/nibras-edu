@@ -20,6 +20,7 @@ import {
   type ValidationResult,
   type ValidationExtra,
 } from "./pedagogical-spec";
+import { validationRecordSchema, type ValidationRecord } from "@/lib/document-lifecycle";
 
 /* ============================================================
  * عقد التوليد الموحد — Generator Pipeline Contract
@@ -209,15 +210,40 @@ export async function runDocumentGenerator<T>(
 }
 
 /**
+ * بناء سجل التحقق المهيكل لدورة حياة الوثيقة (P2.1-B):
+ * Validated = الاختبارات الآلية مرّت فقط — لا تساوي موافقة الأستاذ.
+ */
+export function buildValidationRecord(
+  validation: ValidationResult,
+  checkedBy = "generator-pipeline",
+): ValidationRecord {
+  return validationRecordSchema.parse({
+    state: validation.passed ? "validated" : "needs_review",
+    checkedAt: new Date().toISOString(),
+    score: validation.score,
+    issues: validation.issues,
+    suggestions: validation.suggestions,
+    bloomAudit: validation.bloomAudit,
+    checkedBy,
+  });
+}
+
+/**
  * إلحاق مخرجات العقد بالمحتوى قبل الحفظ:
- * المصدر دائمًا، وإشارة مراجعة عند فشل التحقق (المسودة ≠ معتمدة).
+ * المصدر دائمًا + سجل التحقق المهيكل + إشارة مراجعة عند الفشل
+ * (المسودة ≠ المتحققة ≠ المعتمدة).
  */
 export function applyPipelineMeta(
   data: object,
   run: { validation: ValidationResult; provenance: Provenance },
 ): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...(data as Record<string, unknown>), provenance: run.provenance };
+  const out: Record<string, unknown> = {
+    ...(data as Record<string, unknown>),
+    provenance: run.provenance,
+    validation: buildValidationRecord(run.validation),
+  };
   if (!run.validation.passed) {
+    /* توافق خلفي: الإشارات القديمة التي تقرأها الواجهات والاختبارات */
     out.needsReview = true;
     out.validationIssues = run.validation.issues;
     out.validationScore = run.validation.score;

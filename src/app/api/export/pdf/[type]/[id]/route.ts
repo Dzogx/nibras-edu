@@ -3,6 +3,7 @@ import { fail, handleRoute } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
+import { checkExportGate, DRAFT_BANNER_TEXT } from "@/lib/document-lifecycle";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -33,9 +34,23 @@ export async function GET(
     }
     const plan: LessonPlanContent = lessonPlanContentSchema.parse(planResource.content);
 
+    /* بوابة التصدير (P2.1-D) — ?draft=1 لتصدير مسودة موسومة */
+    const url = new URL(request.url);
+    const gate = checkExportGate(planResource.content, { draftRequested: url.searchParams.get("draft") === "1" });
+    if (!gate.allowed) {
+      return fail(gate.reason ?? "الوثيقة تحتاج مراجعة قبل التصدير النهائي.", gate.code, gate.httpStatus);
+    }
+
     try {
       // ولّد الـ PDF عبر pdfmake
-      const pdfBuffer = await generatePdf(plan);
+      const pdfBuffer = await generatePdf(plan, { draftBanner: gate.mode === "draft" });
+
+      /* ختم حالة Exported — لا يُفشل التصدير أبدًا */
+      repo
+        .updateResource(user.id, "lesson_plan", planResource.id, {
+          content: { ...(planResource.content as Record<string, unknown>), exportedAt: new Date().toISOString() },
+        })
+        .catch(() => undefined);
       const fileName = `نبراس-${plan.meta.title.replace(/[\\/:*?"<>|]/g, "").slice(0, 40)}.pdf`;
 
       return new NextResponse(new Uint8Array(pdfBuffer), {
@@ -56,7 +71,7 @@ export async function GET(
   });
 }
 
-async function generatePdf(plan: LessonPlanContent): Promise<Buffer> {
+async function generatePdf(plan: LessonPlanContent, opts: { draftBanner?: boolean } = {}): Promise<Buffer> {
   // استيراد ديناميكي — pdfmake يعمل في Node فقط
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const PdfPrinter = (await (import("pdfmake") as Promise<any>)).default;
@@ -67,8 +82,22 @@ async function generatePdf(plan: LessonPlanContent): Promise<Buffer> {
   const fonts = getPdfFonts();
   const printer = new PdfPrinter(fonts);
 
+  const baseDoc = buildLessonPdfDoc(plan);
   const docDefinition = {
-    ...buildLessonPdfDoc(plan),
+    ...baseDoc,
+    content: opts.draftBanner
+      ? [
+          {
+            text: DRAFT_BANNER_TEXT,
+            alignment: "center",
+            margin: [0, 0, 0, 16],
+            color: "#B45309",
+            bold: true,
+            fontSize: 11,
+          },
+          ...(Array.isArray(baseDoc.content) ? baseDoc.content : []),
+        ]
+      : baseDoc.content,
     styles: getPdfStyles(),
   };
 

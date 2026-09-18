@@ -19,6 +19,7 @@ import { Badge, FavoriteButton } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/overlay";
 import { Dropdown, DropdownItem } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
+import { DocumentStatus } from "@/components/documents/document-status";
 import { api } from "@/lib/api-client";
 import { formatDateAr } from "@/lib/utils";
 import type { ResourceInfo } from "./lesson-view";
@@ -179,10 +180,12 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-soft">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <FavoriteButton active={resource.isFavorite} onClick={toggleFavorite} />
           <p className="truncate text-sm font-bold text-ink-900">{resource.title}</p>
           <Badge tone="sand">إصدار {resource.version}</Badge>
+          {/* حالة الوثيقة (P2.1-C): تحقق آلي / مراجعة / اعتماد + المصدر */}
+          <DocumentStatus content={resource.content} />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <a href={`/print/${resource.type}/${resource.id}`} target="_blank" rel="noopener noreferrer">

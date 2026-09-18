@@ -325,10 +325,10 @@ describe("الحسابات الحتمية — النقاط لا تُترك لل�
   it("موزّع التحقق: expectedPoints يستبدل سقف المواصفة (تكويني 10ن داخل الحزمة)", () => {
     const content = {
       questions: [
-        { type: "short", text: "سؤال أول", answer: "جواب نموذجي أول", points: 2 },
-        { type: "short", text: "سؤال ثانٍ", answer: "جواب نموذجي ثانٍ", points: 3 },
-        { type: "short", text: "سؤال ثالث", answer: "جواب نموذجي ثالث", points: 2 },
-        { type: "short", text: "سؤال رابع", answer: "جواب نموذجي رابع", points: 3 },
+        { type: "short", text: "اذكر نتيجتين من نتائج مؤتمر برلين.", answer: "جواب نموذجي أول", points: 2, bloom: "remember" },
+        { type: "short", text: "وضّح المقصود بسياسة الاستيعاب.", answer: "جواب نموذجي ثانٍ", points: 3, bloom: "understand" },
+        { type: "short", text: "قارن بين سياسة الإدماج وسياسة الإبادة.", answer: "جواب نموذجي ثالث", points: 2, bloom: "analyze" },
+        { type: "short", text: "علّل تركز السكان في التل.", answer: "جواب نموذجي رابع", points: 3, bloom: "analyze" },
       ],
       totalPoints: 10,
     };

@@ -11,6 +11,7 @@ import { mindMapContentSchema } from "@/schemas/mind-map";
 import { activitiesContentSchema } from "@/schemas/activities";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { rubricContentSchema } from "@/schemas/rubric";
+import { deriveDocumentStatus, DRAFT_BANNER_TEXT } from "@/lib/document-lifecycle";
 
 /** اسم ملف PDF نظيف: بلا رموز يرفضها نظام الملفات وبلا اسم المنصة
     — المتصفح يعتمد عنوان الصفحة اسمًا افتراضيًا عند «حفظ كـ PDF» */
@@ -75,10 +76,30 @@ export default async function PrintPage({
     : null;
   const lessonMeta = lesson?.meta ?? null;
 
+  /* حالة الوثيقة (P2.1-C): طباعة المسودة تظل ممكنة (زر المتصفح) لكنها
+     موسومة بلا لبس — لا تُطبع وثيقة تحتاج مراجعة كأنها نهائية */
+  const status = deriveDocumentStatus(resource.content);
+  const needsBanner = status.status === "needs_review";
+
   return (
     <div className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
         <PrintTrigger className="mb-4" title={resource.title} />
+        {needsBanner ? (
+          <div
+            className="mb-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3"
+            role="alert"
+          >
+            ⚠ {DRAFT_BANNER_TEXT}
+            {status.issues.length > 0 ? (
+              <ul className="mt-2 list-inside list-disc text-right text-xs font-semibold">
+                {status.issues.map((issue, i) => (
+                  <li key={i}>{issue}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
         <div
           className="print-sheet rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10"
           style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}

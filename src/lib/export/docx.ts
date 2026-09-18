@@ -190,7 +190,31 @@ function signatureTable(): Table {
   );
 }
 
-function document(children: (Paragraph | Table)[], approvalContent?: unknown) {
+/** وسم تصدير المسودة — يتصدر الوثيقة ويختمها (بوابة P2.1-D) */
+function draftExportBanner(): Paragraph {
+  return new Paragraph({
+    bidirectional: true,
+    alignment: AlignmentType.CENTER,
+    spacing: { after: 240 },
+    shading: { type: ShadingType.CLEAR, fill: "FEF3C7" },
+    children: [
+      rtlText(
+        "⚠ تصدير مسودة تحتاج مراجعة — ليست وثيقة نهائية ولا تُعتمد صفيًّا حتى مراجعة الأستاذ",
+        { bold: true, size: 26, color: "B45309" },
+      ),
+    ],
+  });
+}
+
+export interface DocxExportOptions {
+  /** تصدير مسودة (بوابة P2.1): يوسم الوثيقة بلا لبس */
+  draftExport?: boolean;
+}
+
+function document(children: (Paragraph | Table)[], approvalContent?: unknown, opts?: DocxExportOptions) {
+  const finalChildren = opts?.draftExport
+    ? [draftExportBanner(), ...children, draftExportBanner()]
+    : children;
   return new Document({
     /**
      * الافتراضات العامة RTL — طبقة حماية للقارئات التي تتجاهل <w:bidi/>
@@ -208,7 +232,7 @@ function document(children: (Paragraph | Table)[], approvalContent?: unknown) {
     sections: [
       {
         properties: { ...pageProps },
-        children: [...children, approvalParagraph(approvalContent), footerNote()],
+        children: [...finalChildren, approvalParagraph(approvalContent), footerNote()],
       },
     ],
   });
@@ -382,13 +406,13 @@ export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
 
 /* ---------- مذكرة الدرس (وثيقة مستقلة) ---------- */
 
-export function lessonPlanToDocx(plan: LessonPlanContent): Document {
-  return document(lessonPlanBody(plan), plan);
+export function lessonPlanToDocx(plan: LessonPlanContent, opts?: DocxExportOptions): Document {
+  return document(lessonPlanBody(plan), plan, opts);
 }
 
 /* ---------- بطاقة التعلم النشط ---------- */
 
-export function activeCardToDocx(card: ActiveCardContent): Document {
+export function activeCardToDocx(card: ActiveCardContent, opts?: DocxExportOptions): Document {
   const children: (Paragraph | Table)[] = [
     new Paragraph({
       bidirectional: true,
@@ -426,12 +450,12 @@ export function activeCardToDocx(card: ActiveCardContent): Document {
     heading("طريقة التقويم"),
     rtl(card.assessment || "—"),
   ];
-  return document(children, card);
+  return document(children, card, opts);
 }
 
 /* ---------- الخريطة الذهنية (نص هرمي) ---------- */
 
-export function mindMapToDocx(map: MindMapContent): Document {
+export function mindMapToDocx(map: MindMapContent, opts?: DocxExportOptions): Document {
   const children: (Paragraph | Table)[] = [
     new Paragraph({
       bidirectional: true,
@@ -447,12 +471,12 @@ export function mindMapToDocx(map: MindMapContent): Document {
       children.push(rtl(`• ${child}`, { spacing: 40 }));
     }
   }
-  return document(children, map);
+  return document(children, map, opts);
 }
 
 /* ---------- الأنشطة ---------- */
 
-export function activitiesToDocx(content: ActivitiesContent): Document {
+export function activitiesToDocx(content: ActivitiesContent, opts?: DocxExportOptions): Document {
   const children: (Paragraph | Table)[] = [
     new Paragraph({
       bidirectional: true,
@@ -483,12 +507,12 @@ export function activitiesToDocx(content: ActivitiesContent): Document {
       children.push(rtl("عناصر الإجابة:", { bold: true }), rtl(activity.answerKey));
     }
   }
-  return document(children);
+  return document(children, opts);
 }
 
 /* ---------- التقويم / الاختبار ---------- */
 
-export function assessmentToDocx(content: AssessmentContent): Document {
+export function assessmentToDocx(content: AssessmentContent, opts?: DocxExportOptions): Document {
   const children: (Paragraph | Table)[] = [
     new Paragraph({
       bidirectional: true,
@@ -554,12 +578,12 @@ export function assessmentToDocx(content: AssessmentContent): Document {
   for (const [i, q] of content.questions.entries()) {
     children.push(rtl(`السؤال ${i + 1}: ${q.answer || "—"}`));
   }
-  return document(children, content);
+  return document(children, content, opts);
 }
 
 /* ---------- شبكة التقييم ---------- */
 
-export function rubricToDocx(content: RubricContent): Document {
+export function rubricToDocx(content: RubricContent, opts?: DocxExportOptions): Document {
   const children: (Paragraph | Table)[] = [
     new Paragraph({
       bidirectional: true,
@@ -587,7 +611,7 @@ export function rubricToDocx(content: RubricContent): Document {
       ]),
     ]),
   ];
-  return document(children, content);
+  return document(children, content, opts);
 }
 
 /* ---------- التحويل إلى ملف ---------- */

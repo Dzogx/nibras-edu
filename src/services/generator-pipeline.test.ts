@@ -97,9 +97,9 @@ const assessment20 = {
   durationMin: 90,
   totalPoints: 20,
   questions: [
-    { type: "short", text: "حدد أهم أحداث 1954", answer: "اندلاع الثورة التحريرية في أول نوفمبر 1954", points: 4, bloom: "remember", subject: "التاريخ", part: 1 },
-    { type: "mcq", text: "متى انطلقت الثورة؟", options: [{ text: "1954", isCorrect: true }, { text: "1962" }, { text: "1830" }], answer: "1954", points: 2, bloom: "remember", subject: "التاريخ", part: 1 },
-    { type: "short", text: "عدد مقاومات", answer: "مقاومة الأمير عبد القادر ومقاومة لالة فاطمة نسومر", points: 3, bloom: "understand", subject: "التاريخ", part: 1 },
+    { type: "short", text: "اذكر أهم حدث وقع في أول نوفمبر 1954.", answer: "اندلاع الثورة التحريرية في أول نوفمبر 1954", points: 4, bloom: "remember", subject: "التاريخ", part: 1 },
+    { type: "mcq", text: "متى انطلقت الثورة التحريرية؟", options: [{ text: "1954", isCorrect: true }, { text: "1962" }, { text: "1830" }], answer: "1954", points: 2, bloom: "remember", subject: "التاريخ", part: 1 },
+    { type: "short", text: "وضّح المقصود بالمقاومة الشعبية.", answer: "مقاومة الأمير عبد القادر ومقاومة لالة فاطمة نسومر", points: 3, bloom: "understand", subject: "التاريخ", part: 1 },
     {
       type: "integration", text: "وضعية إدماجية",
       context: "أقيمت أول صلاة جمعة بجامع الجزائر",
@@ -107,8 +107,8 @@ const assessment20 = {
       instruction: "حرر فقرة من 8 أسطر تصف فيها السياسة الاستعمارية",
       answer: "عناصر الإجابة المنتظرة", points: 4, bloom: "synthesize", subject: "التاريخ", part: 2,
     },
-    { type: "short", text: "عرف مصطلح التنمية", answer: "التنمية هي...", points: 4, bloom: "understand", subject: "الجغرافيا", part: 1 },
-    { type: "short", text: "علل", answer: "بسبب...", points: 3, bloom: "analyze", subject: "الجغرافيا", part: 1 },
+    { type: "short", text: "عرّف مصطلح التنمية.", answer: "التنمية هي...", points: 4, bloom: "remember", subject: "الجغرافيا", part: 1 },
+    { type: "short", text: "علّل تركز السكان في الشمال الجزائري.", answer: "بسبب...", points: 3, bloom: "analyze", subject: "الجغرافيا", part: 1 },
   ],
   meta_info: {},
 };

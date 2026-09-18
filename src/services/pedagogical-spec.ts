@@ -10,6 +10,7 @@ import { z } from "zod";
  * ============================================================ */
 
 import { teacherContextSchema, provenanceSchema, type TeacherContext } from "./teacher-context";
+import { compareBloom } from "./bloom-validator";
 
 /* ═══════════════ نموذج الوثيقة الموحد ═══════════════ */
 
@@ -397,16 +398,28 @@ export interface ValidationResult {
   issues: string[];
   suggestions: string[];
   bloomDistribution?: Record<string, number>;
+  /** تدقيق بلوم المستقل (P2.1): مقارنة وسم النموذج بالاستدلال الصياغي */
+  bloomAudit?: {
+    questionIndex: number;
+    verdict: "match" | "mismatch" | "uncertain";
+    ai: string;
+    heuristic: string | null;
+    note: string;
+  }[];
 }
 
 /** التحقق من التقويم: مجموع النقاط، البنية، البلوم */
 export function validateAssessment(
-  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string }[]; totalPoints?: number },
+  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string }[]; totalPoints?: number },
   spec: DocumentSpec,
 ): ValidationResult {
   const issues: string[] = [];
   const suggestions: string[] = [];
   let score = 100;
+  /* تدقيق بلوم المستقل: مقارنة وسم النموذج باستدلال الصياغة —
+     التطابق لا يثبت الصحة والتعارض يستحق مراجعة الأستاذ */
+  const bloomAudit: NonNullable<ValidationResult["bloomAudit"]> = [];
+  let bloomPenalty = 0;
 
   const qs = content.questions ?? [];
   const sum = qs.reduce((n, q) => n + (q.points ?? 0), 0);
@@ -440,6 +453,27 @@ export function validateAssessment(
     const b = q.bloom ?? "understand";
     bloomCount[b] = (bloomCount[b] ?? 0) + 1;
   }
+
+  /* ═══ تدقيق بلوم المستقل (P2.1-A) ═══ */
+  for (const [i, q] of qs.entries()) {
+    const text = (q.text ?? "").trim();
+    if (!text) continue;
+    const cmp = compareBloom(q.bloom ?? "understand", text, q.type);
+    if (cmp.verdict === "match") {
+      bloomAudit.push({ questionIndex: i, verdict: "match", ai: q.bloom ?? "understand", heuristic: cmp.heuristic.level, note: cmp.note });
+      continue;
+    }
+    bloomAudit.push({
+      questionIndex: i,
+      verdict: cmp.verdict,
+      ai: q.bloom ?? "understand",
+      heuristic: cmp.heuristic.level,
+      note: cmp.note,
+    });
+    issues.push(`الوضعية ${i + 1} — بلوم: ${cmp.note}`);
+    bloomPenalty += cmp.verdict === "mismatch" ? 6 : 4;
+  }
+  if (bloomPenalty > 0) score -= Math.min(20, bloomPenalty);
 
   /* وضعية إدماجية في الفرض: واحدة لكل مادة كأقصى حد (الورقة المشتركة
      تاريخ+جغرافيا تسمح بإدماج لكل مادة في السنة الرابعة — كما في نماذج
@@ -476,6 +510,7 @@ export function validateAssessment(
     issues,
     suggestions,
     bloomDistribution: bloomCount,
+    bloomAudit,
   };
 }
 

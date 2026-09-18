@@ -1121,7 +1121,13 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
       document: b.sources.slice(0, 200),
       answer: `عناصر الإجابة من وضعية BEM دورة ${b.year} (${b.subject}).`,
       points: per,
-      bloom: i === bems.length - 1 ? ("synthesize" as const) : ("analyze" as const),
+      /* وسم بلوم من تعليمة BEM الفعلية: إنتاج نص = تركيب، وما عداه
+         في سياق مواقف = تحليل (لا وسم جامعًا لكل شيء) */
+      bloom: i === bems.length - 1
+        ? ("synthesize" as const)
+        : (/اكتب|حرر|أنجز موضوع/.test(b.instruction)
+            ? ("synthesize" as const)
+            : ("analyze" as const)),
       difficulty: i === bems.length - 1 ? ("hard" as const) : ("medium" as const),
     }));
     /* أضف سؤالًا مباشرًا أولًا (تدرج الصعوبة) */
@@ -1129,10 +1135,11 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
       id: rid(),
       type: "short",
       options: [], pairs: [], orderItems: [], correctOrder: [],
+      /* «بأسلوبك الخاص» = إعادة صياغة (فهم) لا استرجاع حرفيًا */
       text: `عرّف «${t}» بأسلوبك الخاص مع ذكر أهميته في ${meta.subject}.`,
       answer: "تعريف دقيق + إبراز الأهمية.",
       points: per,
-      bloom: "remember",
+      bloom: "understand",
       difficulty: "easy",
     };
     return [direct, ...bemQuestions].slice(0, count);
@@ -1152,7 +1159,7 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
     text: `عرّف «${t}» بأسلوبك الخاص مع ذكر أهميته في ${meta.subject}.`,
     answer: "تعريف دقيق + إبراز الأهمية.",
     points: per,
-    bloom: "remember",
+    bloom: "understand",
     difficulty: "easy",
   };
   const refQuestions: Question[] = refs.map((r) => ({
@@ -1172,10 +1179,11 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
       id: rid(),
       type: "short",
       options: [], pairs: [], orderItems: [], correctOrder: [],
+      /* «بأسلوبك الخاص» = إعادة صياغة (فهم) لا استرجاع حرفيًا */
       text: `عرّف «${t}» بأسلوبك الخاص.`,
       answer: "تعريف المتعلم الخاص المعبر عن الفهم.",
       points: per,
-      bloom: "remember",
+      bloom: "understand",
       difficulty: "easy",
     },
     {
@@ -1325,7 +1333,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         ],
         answer: "التصنيف السليم وفق مضمون الوضعية في الكتاب المدرسي.",
         points: per1,
-        bloom: "understand",
+        bloom: "analyze",
         difficulty: "medium",
       }),
       q({
@@ -1397,7 +1405,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         text: `الوضعية الرابعة: صنّف الإجراءات/الأحداث الآتية في الجدول حسب الميدان (السياسي، الاقتصادي، الاجتماعي، الثقافي): «………»، «………»، «………» (من مقطع «${histSeg}»).`,
         answer: `تصنيف سليم وفق ميادين مقطع «${histSeg}» كما في الكتاب المدرسي.`,
         points: 3,
-        bloom: "understand",
+        bloom: "analyze",
         difficulty: "medium",
       }),
     );
