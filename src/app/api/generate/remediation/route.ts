@@ -135,7 +135,7 @@ export async function POST(request: Request) {
     try {
       const result = await generateStructured({
         task: "lesson_plan",
-        prompt,
+        prompt: remPrompt,
         schema: lessonPlanContentSchema,
         input: { meta: lesson.meta },
         userId: user.id,
