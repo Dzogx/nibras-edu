@@ -43,6 +43,11 @@ import { validateLessonPlan } from "@/lib/validation/pedagogical";
 import { strategyLabels } from "@/data/strategies";
 import { STRATEGIES_BANK } from "@/data/strategies-bank";
 import { buildKitFacts } from "./kit-content";
+import { validateAssessment, validateLessonPlanDoc, DOCUMENT_SPECS } from "./pedagogical-spec";
+
+function DOCUMENT_SPECS_BY_LEVEL(level: string) {
+  return /الرابعة|4/.test(level) ? DOCUMENT_SPECS.exam : DOCUMENT_SPECS.exam;
+}
 import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { getAssessmentRule } from "@/data/assessment-rules";
@@ -324,7 +329,7 @@ export async function generateLessonPackage(
         }
 
         /* مسار AI: للوضعيات التي لا مذكرة مطابقة لها (نادر) */
-        const planPrompt = buildLessonPlanPrompt({
+        const planPrompt = await buildLessonPlanPrompt({
           meta: parsed.meta,
           objectives,
           competency: parsed.competency,
@@ -408,6 +413,19 @@ export async function generateLessonPackage(
           category: bankCategoryLabels[r.category]?.label ?? "",
         }));
         plan.pedagogicalScore = validateLessonPlan(plan);
+        /* التحقق البيداغوجي الموحد: بنية الوضعية والتعليمات والسندات */
+        const planValidation = validateLessonPlanDoc(
+          {
+            phases: plan.phases?.map((ph) => ({ durationMin: ph.durationMin ?? 0 })) ?? [],
+            dailyMemo: plan.dailyMemo as { entrySituation?: string; instructions?: { sources?: string; knowledge?: string }[] } | undefined,
+          },
+          parsed.meta.durationMin,
+        );
+        if (!planValidation.passed) {
+          plan.meta_info = plan.meta_info ?? {};
+          (plan.meta_info as Record<string, unknown>).needsReview = true;
+          (plan.meta_info as Record<string, unknown>).validationIssues = planValidation.issues;
+        }
         await repo.createResource(userId, {
           id: randomUUID(),
           lessonId: lesson.id,
@@ -530,7 +548,7 @@ export async function generateLessonPackage(
         if (parsed.resources.formative) {
           inner.push(
             (async () => {
-              const formativePrompt = buildAssessmentPrompt({
+              const formativePrompt = await buildAssessmentPrompt({
                 meta: parsed.meta,
                 options: assessmentInputSchema.parse({
                   kind: "formative",
@@ -557,6 +575,16 @@ export async function generateLessonPackage(
                 },
                 userId,
               });
+              const formValidation = validateAssessment(
+                formativeResult.data as { questions: { points: number; type: string; bloom?: string; answer?: string }[]; totalPoints?: number },
+                DOCUMENT_SPECS.formative,
+              );
+              const formData = { ...formativeResult.data, kind: "formative" } as Record<string, unknown>;
+              if (!formValidation.passed) {
+                formData.needsReview = true;
+                formData.validationIssues = formValidation.issues;
+                formData.validationScore = formValidation.score;
+              }
               await repo.createResource(userId, {
                 id: randomUUID(),
                 lessonId: lesson.id,
@@ -564,7 +592,7 @@ export async function generateLessonPackage(
                 type: "assessment",
                 kind: "formative",
                 title: `تقويم تكويني: ${parsed.meta.title}`,
-                content: asDraft({ ...formativeResult.data, kind: "formative" }),
+                content: asDraft(formData),
                 isFavorite: false,
                 tags: [],
               });
@@ -584,7 +612,7 @@ export async function generateLessonPackage(
                 totalPoints: examRule.subjectPoints,
                 durationMin: examRule.durationMin,
               };
-              const examPrompt = buildAssessmentPrompt({
+              const examPrompt = await buildAssessmentPrompt({
                 meta: parsed.meta,
                 options: assessmentInputSchema.parse(examOptions),
               });
@@ -601,6 +629,17 @@ export async function generateLessonPackage(
                 },
                 userId,
               });
+              /* التحقق البيداغوجي: النقاط، الأجوبة، البنية */
+              const examValidation = validateAssessment(
+                examResult.data as { questions: { points: number; type: string; bloom?: string; answer?: string }[]; totalPoints?: number },
+                DOCUMENT_SPECS_BY_LEVEL(parsed.meta.level),
+              );
+              const examData = { ...examResult.data, kind: "exam" } as Record<string, unknown>;
+              if (!examValidation.passed) {
+                examData.needsReview = true;
+                examData.validationIssues = examValidation.issues;
+                examData.validationScore = examValidation.score;
+              }
               await repo.createResource(userId, {
                 id: randomUUID(),
                 lessonId: lesson.id,
@@ -608,7 +647,7 @@ export async function generateLessonPackage(
                 type: "assessment",
                 kind: "exam",
                 title: `الفرض الكتابي: ${parsed.meta.title}`,
-                content: asDraft({ ...examResult.data, kind: "exam" }),
+                content: asDraft(examData),
                 isFavorite: false,
                 tags: [],
               });

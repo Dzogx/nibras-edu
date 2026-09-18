@@ -52,11 +52,11 @@ describe("حقن الحقائق في الموجّهات", () => {
     learnerCount: 32,
   };
 
-  it("موجّه المذكرة يشمل الحقائق الموثقة", () => {
+  it("موجّه المذكرة يشمل الحقائق الموثقة", async () => {
     const objectives = objectivesDemo(meta);
     const competency = competencyDemo(meta);
     const strategy = topStrategyForMeta({ subject: meta.subject, level: meta.level, title: meta.title, unit: meta.unit, situationKind: "cognitive" }).strategy;
-    const spec = buildLessonPlanPrompt({ meta, objectives, competency, strategy });
+    const spec = await buildLessonPlanPrompt({ meta, objectives, competency, strategy });
     expect(spec.user).toContain("حقائق موثقة");
     expect(spec.user).toContain("**1954**");
     expect(spec.user).toContain("ليس: 1919");

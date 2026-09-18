@@ -5,14 +5,14 @@ import type { LessonMeta } from "@/schemas/lesson";
 import { topStrategyForMeta } from "@/lib/strategies/recommend";
 
 describe("حقن الولاية في مطالبة المذكرة", () => {
-  it("المطالبة تتضمن مرتكزات الولاية وتوجيه البنية لا النسخ", () => {
+  it("المطالبة تتضمن مرتكزات الولاية وتوجيه البنية لا النسخ", async () => {
     const meta: LessonMeta = {
       country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الأولى متوسط",
       subject: "الجغرافيا", unit: "المجال الجغرافي", sequence: "الأرض في الفضاء",
       domain: "", title: "الأرض في الفضاء", situationType: "learning",
       situationKind: "cognitive", durationMin: 55, learnerCount: 32, region: "وهران",
     };
-    const spec = buildLessonPlanPrompt({
+    const spec = await buildLessonPlanPrompt({
       meta, objectives: objectivesDemo(meta), competency: competencyDemo(meta),
       strategy: topStrategyForMeta({ subject: meta.subject, level: meta.level, title: meta.title, unit: meta.unit, situationKind: "cognitive" }).strategy,
     });
@@ -28,14 +28,14 @@ describe("حقن الولاية في مطالبة المذكرة", () => {
     expect(spec.user).toContain("قاعدة صارمة لعدم الخلط");
     expect(spec.user).toContain("المجموعات الكبرى في العالم");
     // بلا ولاية: لا قسم للمنطقة
-    const spec2 = buildLessonPlanPrompt({
+    const spec2 = await buildLessonPlanPrompt({
       ...{ meta: { ...meta, region: undefined } },
       objectives: objectivesDemo(meta), competency: competencyDemo(meta),
       strategy: "case_study",
     });
     expect(spec2.user).not.toContain("واقع المتعلمين — ولاية");
     // الخصوصيات تتصدر
-    const spec3 = buildLessonPlanPrompt({
+    const spec3 = await buildLessonPlanPrompt({
       meta: { ...meta, regionNotes: "أحياء شعبية قرب الميناء" },
       objectives: objectivesDemo(meta), competency: competencyDemo(meta),
       strategy: "case_study",

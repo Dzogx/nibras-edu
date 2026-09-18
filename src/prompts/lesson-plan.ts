@@ -9,10 +9,12 @@ import { regionPromptText } from "@/data/regions";
 import { suggestedBankResources } from "@/data/resource-bank";
 import type { Competency, LessonMeta, ObjectivesSet } from "@/schemas/lesson";
 import { memoBodyPromptSection } from "@/services/kit-content";
+import { teacherContextPromptSection, buildTeacherContext } from "@/services/teacher-context";
+import { specPromptSection, DOCUMENT_SPECS } from "@/services/pedagogical-spec";
 
 const VERSION = "lesson-plan-v4";
 
-export function buildLessonPlanPrompt(input: {
+export async function buildLessonPlanPrompt(input: {
   meta: LessonMeta;
   objectives: ObjectivesSet;
   competency: Competency;
@@ -101,10 +103,22 @@ export function buildLessonPlanPrompt(input: {
     segment: meta.unit,
   });
 
+  /* سياق الأستاذ الموحد — يستنتج كل شيء من المنهاج والمذكرات */
+  const teacherCtx = await buildTeacherContext("system", {
+    level: meta.level,
+    subject: meta.subject,
+    lessonTitle: situationTitle,
+    segment: meta.unit,
+  });
+  const teacherCtxText = teacherContextPromptSection(teacherCtx);
+  const specText = specPromptSection(DOCUMENT_SPECS.lesson_plan, teacherCtx);
+
   return {
     system: PEDAGOGUE_SYSTEM,
     version: VERSION,
     user: `${pedagogical}
+${teacherCtxText}
+${specText}
 ${memoContent}
 ${memoBodyText}
 ${groundingText}
