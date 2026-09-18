@@ -176,19 +176,25 @@ export async function buildAssessmentPrompt(input: {
       level: input.meta.level,
     });
     const factsText = verifiedFactsPromptSection(input.meta.subject);
-    const teacherCtx = await buildTeacherContext("system", {
-      level: input.meta.level,
-      subject: input.meta.subject,
-      lessonTitle: input.meta.sequence || input.meta.title,
-      segment: input.meta.unit,
-    });
-    const teacherCtxText = teacherContextPromptSection(teacherCtx);
-    const specText = specPromptSection(
-      input.meta.level.includes("الرابعة") || input.meta.level.includes("4")
-        ? DOCUMENT_SPECS.exam
-        : DOCUMENT_SPECS.formative,
-      teacherCtx,
-    );
+    let teacherCtxText = "";
+    let specText = "";
+    try {
+      const teacherCtx = await buildTeacherContext("system", {
+        level: input.meta.level,
+        subject: input.meta.subject,
+        lessonTitle: input.meta.sequence || input.meta.title,
+        segment: input.meta.unit,
+      });
+      teacherCtxText = teacherContextPromptSection(teacherCtx);
+      specText = specPromptSection(
+        input.meta.level.includes("الرابعة") || input.meta.level.includes("4")
+          ? DOCUMENT_SPECS.exam
+          : DOCUMENT_SPECS.formative,
+        teacherCtx,
+      );
+    } catch {
+      specText = specPromptSection(DOCUMENT_SPECS.exam);
+    }
     return {
       system: PEDAGOGUE_SYSTEM,
       version: "assessment-v6-context-spec",

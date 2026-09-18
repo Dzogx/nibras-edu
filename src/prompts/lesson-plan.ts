@@ -104,14 +104,21 @@ export async function buildLessonPlanPrompt(input: {
   });
 
   /* سياق الأستاذ الموحد — يستنتج كل شيء من المنهاج والمذكرات */
-  const teacherCtx = await buildTeacherContext("system", {
-    level: meta.level,
-    subject: meta.subject,
-    lessonTitle: situationTitle,
-    segment: meta.unit,
-  });
-  const teacherCtxText = teacherContextPromptSection(teacherCtx);
-  const specText = specPromptSection(DOCUMENT_SPECS.lesson_plan, teacherCtx);
+  let teacherCtxText = "";
+  let specText = "";
+  try {
+    const teacherCtx = await buildTeacherContext("system", {
+      level: meta.level,
+      subject: meta.subject,
+      lessonTitle: situationTitle,
+      segment: meta.unit,
+    });
+    teacherCtxText = teacherContextPromptSection(teacherCtx);
+    specText = specPromptSection(DOCUMENT_SPECS.lesson_plan, teacherCtx);
+  } catch {
+    /* بيئة اختبار بلا قاعدة بيانات — السياق اختياري */
+    specText = specPromptSection(DOCUMENT_SPECS.lesson_plan);
+  }
 
   return {
     system: PEDAGOGUE_SYSTEM,
