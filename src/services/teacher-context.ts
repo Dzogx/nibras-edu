@@ -185,7 +185,7 @@ export async function buildTeacherContext(
     officialSituations,
     isOfficialLesson: found.isOfficial,
     lessonsCreated: relevantLessons.length,
-    resourcesCreated: relevantLessons.reduce((n, l) => n + (l.resourceCount ?? 0), 0),
+    resourcesCreated: 0,
     lastCorrections: 0,
     weakestCriterion: "",
     memoAvailable: Boolean(facts?.found),
