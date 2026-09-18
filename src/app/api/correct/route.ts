@@ -45,7 +45,7 @@ export async function POST(request: Request) {
     if (!resource) return fail("التقويم غير موجود.", "NOT_FOUND", 404);
     const assessment = assessmentContentSchema.parse(resource.content);
 
-    const meta = { ...lesson.meta, title: lesson.meta?.title ?? lesson.title } as Record<string, string>;
+    const meta = { ...lesson.meta, title: lesson.meta?.title ?? lesson.title } as unknown as Record<string, string>;
     const corCtx = await withPedagogicalContext({
       level: meta.level ?? "", subject: meta.subject ?? "",
       lessonTitle: meta.sequence || meta.title || "",
