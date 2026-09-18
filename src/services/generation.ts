@@ -678,7 +678,12 @@ export async function generateLessonPackage(
     /* شبكة التقييم */
     stages.push(
       runStage("rubric", parsed.resources.rubric, async () => {
-        const rubricTask = rubricTaskFor(parsed.meta);
+        const rubricTask = rubricInputSchema.parse({
+            task: parsed.meta.sequence || parsed.meta.title,
+            level: parsed.meta.level,
+            competency: parsed.competency.target,
+            criteriaCount: 4,
+          });
         const rubPrompt = buildRubricPrompt(rubricTask, parsed.meta);
         try {
           const rubCtx = await withPedagogicalContext({
