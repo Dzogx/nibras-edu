@@ -105,8 +105,10 @@ export async function POST(request: Request) {
 
     /* 3) التوليد */
     const remCtx = await withPedagogicalContext({
-      level: body.level ?? "", subject: body.subject ?? "",
-      lessonTitle: body.title ?? "",
+      level: (lesson.meta as { level?: string }).level ?? "",
+      subject: (lesson.meta as { subject?: string }).subject ?? "",
+      lessonTitle: (lesson.meta as { title?: string; sequence?: string }).sequence || (lesson.meta as { title?: string }).title || "",
+      segment: (lesson.meta as { unit?: string }).unit,
     });
     const remPrompt = buildRemediationPrompt({
       meta: lesson.meta,
