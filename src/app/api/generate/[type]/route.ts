@@ -8,7 +8,7 @@ const bodySchema = z.object({
   options: z.record(z.unknown()).default({}),
 });
 
-const allowed: SingleResourceType[] = ["active_card", "mind_map", "activities", "assessment", "rubric"];
+const allowed: SingleResourceType[] = ["active_card", "mind_map", "activities", "assessment", "rubric", "learning_situation"];
 
 /** توليد مورد منفرد (بطاقة، خريطة، أنشطة، تقويم/اختبار، شبكة تقييم) */
 export async function POST(

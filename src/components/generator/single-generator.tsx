@@ -12,6 +12,9 @@ import { useToast } from "@/components/ui/toast";
 import { activityTypeLabels, activityTypes } from "@/schemas/activities";
 import { difficultyLabels, difficultyLevels } from "@/schemas/common";
 import { questionTypeLabels, questionTypes } from "@/schemas/assessment";
+import { CHAIN_STORAGE_KEY } from "@/components/chain/chain-actions";
+import { ChainContextCard } from "@/components/chain/chain-context-card";
+import type { ChainContext } from "@/schemas/chain";
 
 interface LessonItem {
   id: string;
@@ -20,8 +23,17 @@ interface LessonItem {
   subject: string;
 }
 
-/** توليد مورد منفرد (بطاقة/خريطة/أنشطة/تقويم/اختبار/شبكة تقييم) */
-export function SingleGenerator({ defaultType, defaultKind }: { defaultType: string; defaultKind?: string }) {
+/** توليد مورد منفرد (بطاقة/خريطة/أنشطة/تقويم/اختبار/شبكة تقييم/وضعية تعليمية) */
+export function SingleGenerator({
+  defaultType,
+  defaultKind,
+  chain = false,
+}: {
+  defaultType: string;
+  defaultKind?: string;
+  /** جاء المستخدم من زر تسلسل — اقرأ السياق الموروث وعبّئ مسبقًا */
+  chain?: boolean;
+}) {
   const router = useRouter();
   const { push } = useToast();
   const { data: lessonsData } = useQuery({
@@ -39,8 +51,67 @@ export function SingleGenerator({ defaultType, defaultKind }: { defaultType: str
   const [kind, setKind] = React.useState(defaultKind ?? "formative");
   const [loading, setLoading] = React.useState(false);
 
+  /* ═══ السياق المتسلسل: يُقرأ مرة واحدة عند الفتح ═══ */
+  const [chainContext, setChainContext] = React.useState<ChainContext | null>(null);
+  React.useEffect(() => {
+    if (!chain) return;
+    try {
+      const raw = sessionStorage.getItem(CHAIN_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as ChainContext;
+      /* السياق صالح فقط إذا كان هدفُه نوع هذه الصفحة */
+      const expectedTarget =
+        defaultType === "assessment" ? (defaultKind === "exam" ? "assessment" : "assessment") : defaultType;
+      if (parsed.target === "reassessment" || parsed.target === expectedTarget || parsed.target === defaultType) {
+        setChainContext(parsed);
+      }
+    } catch {
+      /* سياق تالف — نتجاهله ونفتح النموذج العادي */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chain]);
+
   const lessons = lessonsData?.lessons ?? [];
   const type = defaultType;
+
+  /* ═══ التعبئة المسبقية من السياق الموروث ═══ */
+  React.useEffect(() => {
+    if (!chainContext) return;
+    /* 1) الدرس: من معرف الدرس المصدر، أو بمطابقة العنوان/المستوى/المادة */
+    const byId = chainContext.source.lessonId
+      ? lessons.find((l) => l.id === chainContext.source.lessonId)
+      : undefined;
+    const byMatch = lessons.find(
+      (l) =>
+        chainContext.anchor.lessonTitle &&
+        (l.title === chainContext.anchor.lessonTitle ||
+          l.title.includes(chainContext.anchor.lessonTitle)) &&
+        (!chainContext.anchor.level || l.level === chainContext.anchor.level) &&
+        (!chainContext.anchor.subject || l.subject === chainContext.anchor.subject),
+    );
+    const target = byId ?? byMatch;
+    if (target) {
+      setLessonId(target.id);
+    } else if (!chainContext.source.lessonId && chainContext.anchor.lessonTitle) {
+      /* لا درس مطابق — عنوان مستقل معبأ من الدرس */
+      setStandaloneTitle(chainContext.anchor.lessonTitle);
+    }
+    /* 2) الخيارات من التعبئة المسبقة للمحرك */
+    const pre = chainContext.prefill as Record<string, unknown>;
+    if (typeof pre.kind === "string") setKind(pre.kind);
+    if (typeof pre.questionCount === "number") setQuestionCount(pre.questionCount);
+    if (typeof pre.totalPoints === "number") setPoints(pre.totalPoints);
+    if (typeof pre.durationMin === "number") setDuration(pre.durationMin);
+    if (typeof pre.count === "number") setCount(pre.count);
+    if (typeof pre.difficulty === "string") setDifficulty(pre.difficulty as typeof difficulty);
+    if (typeof pre.objective === "string" && pre.objective && !lessonId) {
+      setStandaloneTitle((t) => t || (pre.objective as string));
+    }
+    if (typeof pre.lessonContext === "string" && pre.lessonContext && !chainContext.source.lessonId) {
+      setStandaloneTitle((t) => t || (pre.lessonContext as string));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chainContext, lessons.length]);
 
   const typeLabels: Record<string, string> = {
     active_card: "بطاقة تعلم نشط",
@@ -48,6 +119,7 @@ export function SingleGenerator({ defaultType, defaultKind }: { defaultType: str
     activities: "أنشطة صفية",
     assessment: "تقويم / اختبار",
     rubric: "شبكة تقييم",
+    learning_situation: "وضعية تعليمية تعلمية",
   };
 
   async function generate() {
@@ -61,9 +133,15 @@ export function SingleGenerator({ defaultType, defaultKind }: { defaultType: str
     setLoading(true);
     const options: Record<string, unknown> = {};
     if (!lessonId) options.title = standaloneTitle;
+    if (type === "learning_situation") {
+      if (chainContext?.competency) options.competency = chainContext.competency;
+      if (chainContext?.objectives.length) options.objectives = chainContext.objectives;
+      options.durationMin = duration <= 5 ? 30 : Math.min(45, duration);
+    }
     if (type === "activities") {
       options.difficulty = difficulty;
       options.count = count;
+      if (chainContext?.prefill.objective) options.objective = chainContext.prefill.objective;
     }
     if (type === "assessment") {
       options.kind = kind;
@@ -71,10 +149,20 @@ export function SingleGenerator({ defaultType, defaultKind }: { defaultType: str
       options.questionCount = questionCount;
       options.totalPoints = points;
       options.durationMin = duration;
+      if (chainContext?.prefill.lessonContext) options.lessonContext = chainContext.prefill.lessonContext;
     }
     if (type === "rubric") {
       options.task = standaloneTitle.trim() || `تقويم منتجات نشاط ${lessons.find((l) => l.id === lessonId)?.title ?? ""}`;
       options.criteriaCount = 4;
+    }
+    /* ختم السلسلة: نسب الوثيقة إلى مصدرها */
+    if (chainContext) {
+      options.chain = {
+        sourceType: chainContext.source.type,
+        sourceId: chainContext.source.id,
+        lessonId: chainContext.source.lessonId,
+        target: chainContext.target,
+      };
     }
     try {
       const result = await api<{ resourceId: string }>(`/api/generate/${type}`, {
@@ -82,8 +170,11 @@ export function SingleGenerator({ defaultType, defaultKind }: { defaultType: str
         body: JSON.stringify({ lessonId: lessonId || undefined, options }),
       });
       push({ tone: "success", title: "تم التوليد بنجاح 🎉" });
+      sessionStorage.removeItem(CHAIN_STORAGE_KEY);
       if (lessonId) {
-        router.push(`/lessons/${lessonId}?tab=${type}&rid=${result.resourceId}`);
+        const tab =
+          type === "learning_situation" ? "learning_situation" : type === "assessment" ? kind : type;
+        router.push(`/lessons/${lessonId}?tab=${tab}&rid=${result.resourceId}`);
       } else {
         router.push(`/library?open=${type}:${result.resourceId}`);
       }
@@ -103,12 +194,18 @@ export function SingleGenerator({ defaultType, defaultKind }: { defaultType: str
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-black text-ink-900">
-          توليد {typeLabels[type] ?? "مورد"} جديد
+          {chainContext ? "توليد من سياق موروث" : `توليد ${typeLabels[type] ?? "مورد"} جديد`}
         </h1>
         <p className="mt-1 text-sm text-ink-500">
-          اربطه بدرس موجود لتغذيته بمعلومات الدرس، أو أنشئه مستقلًا
+          {chainContext
+            ? "البيانات أدناه معبأة مسبقًا من الوثيقة المصدر — عدّل ما تشاء ثم ولّد"
+            : "اربطه بدرس موجود لتغذيته بمعلومات الدرس، أو أنشئه مستقلًا"}
         </p>
       </div>
+
+      {chainContext ? (
+        <ChainContextCard context={chainContext} onContextUpdate={setChainContext} />
+      ) : null}
 
       <Card>
         <CardContent className="space-y-4 p-5 md:p-6">
@@ -182,7 +279,7 @@ export function SingleGenerator({ defaultType, defaultKind }: { defaultType: str
             </>
           ) : null}
 
-          {type === "activities" ? (
+          {type === "activities" || type === "learning_situation" ? (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label>مستوى الصعوبة</Label>
@@ -192,17 +289,31 @@ export function SingleGenerator({ defaultType, defaultKind }: { defaultType: str
                   ))}
                 </Select>
               </div>
-              <div>
-                <Label htmlFor="count">عدد الأنشطة</Label>
-                <Input id="count" type="number" min={1} max={6} value={count}
-                  onChange={(e) => setCount(Number(e.target.value))} />
-              </div>
+              {type === "activities" ? (
+                <div>
+                  <Label htmlFor="count">عدد الأنشطة</Label>
+                  <Input id="count" type="number" min={1} max={6} value={count}
+                    onChange={(e) => setCount(Number(e.target.value))} />
+                </div>
+              ) : (
+                <div>
+                  <Label htmlFor="ls-duration">زمن الوضعية (دقيقة)</Label>
+                  <Input id="ls-duration" type="number" min={5} max={60} value={duration}
+                    onChange={(e) => setDuration(Number(e.target.value))} />
+                </div>
+              )}
             </div>
           ) : null}
 
           {type === "activities" ? (
             <p className="text-xs text-ink-500">
               الأنواع: {activityTypes.map((t) => activityTypeLabels[t]).join("، ")}
+            </p>
+          ) : null}
+
+          {type === "learning_situation" ? (
+            <p className="text-xs text-ink-500">
+              وضعية-مشكلة من واقع المتعلم: سياق قصير + مشكلة + تعليمة إجرائية + إنتاج منتظر — وفق المواصفة البيداغوجية للوضعيات التعليمية.
             </p>
           ) : null}
 

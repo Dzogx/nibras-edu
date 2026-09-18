@@ -11,4 +11,5 @@ export {
   buildActivitiesPrompt,
   buildAssessmentPrompt,
   buildRubricPrompt,
+  buildLearningSituationPrompt,
 } from "./resources";

@@ -873,16 +873,30 @@ export function activeCardDemo(input: {
   const strat = input.strategy in strategyCards ? input.strategy : "cooperative_learning";
   const card = strategyCards[strat]!;
   const label = strategyDisplayName(strat) || strat;
+  const durationMin = Math.min(45, Math.max(15, Math.round(input.meta.durationMin * 0.4 / 5) * 5));
+  /* الخطوات تُقاس على المدة المعلنة حتميًا — البطاقة النموذجية تحترم
+     القاعدة التي نطلبها من النماذج: مجموع أزمنة الخطوات = زمن النشاط */
+  const rawSum = card.steps.reduce((n, st) => n + (st.durationMin || 5), 0) || durationMin;
+  let allocated = 0;
+  const steps = card.steps.map((st, i) => {
+    if (i === card.steps.length - 1) {
+      /* الأخيرة تأخذ الباقي — لا كسور دقائق */
+      return { ...st, durationMin: Math.max(3, durationMin - allocated) };
+    }
+    const share = Math.max(3, Math.round((st.durationMin || 5) * durationMin / rawSum));
+    allocated += share;
+    return { ...st, durationMin: share };
+  });
   return {
     strategy: label,
     objective: input.objective || `تفعيل هدف الدرس عبر استراتيجية «${label}».`,
-    durationMin: Math.min(45, Math.max(15, Math.round(input.meta.durationMin * 0.4 / 5) * 5)),
+    durationMin,
     learnerCount: input.meta.learnerCount ?? 30,
     grouping: card.grouping,
     tools: ["أوراق العمل", "السبورة", "أدوات العرض", "الكتاب المدرسي"],
     teacherInstructions: card.teacherRole,
     learnerInstructions: card.learnerRole,
-    steps: card.steps.map((s) => ({ ...s })),
+    steps,
     promptingQuestions: card.questions,
     outcomes: card.outcomes,
     assessment: card.assessment,

@@ -12,6 +12,7 @@ import {
   buildAssessmentPrompt,
   buildRubricPrompt,
   buildSuggestPrompt,
+  buildLearningSituationPrompt,
 } from "@/prompts";
 import { referenceDocumentSection } from "@/prompts/base";
 import { pickBankTexts, bankTextsSection } from "@/lib/bank-texts";
@@ -51,6 +52,8 @@ import {
   localProvenance,
   type PedagogicalAnchor,
 } from "./generator-pipeline";
+import { chainStampInputSchema, type ChainStamp } from "@/schemas/chain";
+import { learningSituationContentSchema } from "@/schemas/learning-situation";
 
 
 import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
@@ -775,13 +778,16 @@ export async function generateLessonPackage(
  * مولدات الموارد المنفردة (من المكتبة أو لوحة التحكم)
  * ============================================================ */
 
-export type SingleResourceType = Exclude<ResourceType, "lesson_plan">;
+export type SingleResourceType = Exclude<ResourceType, "lesson_plan"> | "learning_situation";
 
-const titleFor = (type: ResourceType, lessonTitle: string, kind?: string | null): string => {
+const titleFor = (type: string, lessonTitle: string, kind?: string | null): string => {
   if (type === "assessment") {
     return `${kind === "exam" ? "اختبار" : "تقويم تكويني"}: ${lessonTitle}`;
   }
-  return `${resourceTypeLabels[type]}: ${lessonTitle}`;
+  if (type === "learning_situation") {
+    return `وضعية تعليمية: ${lessonTitle}`;
+  }
+  return `${resourceTypeLabels[type as ResourceType]}: ${lessonTitle}`;
 };
 
 export async function generateSingleResource(
@@ -812,8 +818,37 @@ export async function generateSingleResource(
         segment: (body.options.unit as string) || undefined,
       };
 
+  /* ختم السلسلة: نسب الوثيقة المولَّدة إلى مصدرها (إن جاءت من زر تسلسل) */
+  const chainRaw = (body.options.chain as Record<string, unknown>) ?? null;
+  const chain: ChainStamp | null = chainRaw
+    ? (() => {
+        const parsed = chainStampInputSchema.safeParse(chainRaw);
+        if (!parsed.success) return null;
+        return { ...parsed.data, resolvedAt: new Date().toISOString() };
+      })()
+    : null;
+
   /* التوليد المنفرد يخضع لنفس عقد التوليد الموحد — لا مسار موازٍ */
-  if (type === "active_card") {
+  if (type === "learning_situation") {
+    /* الوضعية التعليمية — مورد نشاط بوسم docType داخلي (بلا تغيير قاعدة بيانات) */
+    const options = body.options ?? {};
+    const run = await runDocumentGenerator({
+      task: "activities",
+      documentType: "learning_situation",
+      prompt: buildLearningSituationPrompt({
+        anchor,
+        competency: (options.competency as string) || "",
+        objectives: (options.objectives as string[]) ?? [],
+        durationMin: (options.durationMin as number) ?? 30,
+      }),
+      schema: learningSituationContentSchema,
+      input: { anchor, options },
+      userId,
+      anchor,
+    });
+    content = applyPipelineMeta(run.data as Record<string, unknown>, run);
+    kind = "learning_situation";
+  } else if (type === "active_card") {
     const strategy = (body.options.strategy as string) || lesson?.strategy || "cooperative_learning";
     const objective = (body.options.objective as string) || "";
     const run = await runDocumentGenerator({
@@ -894,14 +929,21 @@ export async function generateSingleResource(
   }
 
   const lessonTitle = lesson?.title ?? ((body.options.title as string) || "مورد مستقل");
+  /* الوضعية التعليمية تُخزَّن مورد أنشطة بوسم docType داخل المحتوى —
+     عمود resource_type في قاعدة البيانات مقيد بالأنواع الستة */
+  const storageType: ResourceType = type === "learning_situation" ? "activities" : (type as ResourceType);
+  /* ختم السلسلة يرافق الوثيقة المولَّدة (نسبها إلى مصدرها) */
+  const contentWithChain = chain
+    ? { ...(content as Record<string, unknown>), chain }
+    : content;
   const resource = await repo.createResource(userId, {
     id: randomUUID(),
     lessonId: lesson?.id ?? null,
     userId,
-    type,
+    type: storageType,
     kind,
     title: titleFor(type, lessonTitle, kind),
-    content,
+    content: contentWithChain,
     isFavorite: false,
     tags: [],
   });

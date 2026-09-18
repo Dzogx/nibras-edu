@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Camera,
@@ -43,8 +43,12 @@ const CRITERIA: { key: keyof CorrectionRecord["result"]; label: string }[] = [
 
 export default function CorrectPage() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
   const queryClient = useQueryClient();
   const { push } = useToast();
+  /* رابط التسلسل: ?assessment=<id> يحدد التقويم سلفًا، و?view=dashboard يفتح على لوحة النتائج */
+  const presetAssessmentId = searchParams.get("assessment") ?? "";
+  const openDashboard = searchParams.get("view") === "dashboard";
 
   const [lesson, setLesson] = React.useState<LessonResponse | null>(null);
   const [assessments, setAssessments] = React.useState<
@@ -112,13 +116,22 @@ export default function CorrectPage() {
             };
           });
         setAssessments(list);
-        if (list[0]) setAssessmentId(list[0]!.id);
+        const preset = presetAssessmentId ? list.find((a) => a.id === presetAssessmentId) : null;
+        if (preset) setAssessmentId(preset.id);
+        else if (list[0]) setAssessmentId(list[0]!.id);
       })
       .catch(() => push({ tone: "error", title: "تعذر تحميل الدرس" }));
     api<{ corrections: CorrectionRecord[] }>(`/api/correct?lessonId=${params.id}`)
       .then((d) => setCorrections(d.corrections ?? []))
       .catch(() => undefined);
-  }, [params.id, push]);
+  }, [params.id, push, presetAssessmentId]);
+
+  /* فتح على لوحة النتائج/التشخيص عند القدوم من زر «تحليل النتائج» */
+  React.useEffect(() => {
+    if (!openDashboard) return;
+    const el = document.getElementById("class-dashboard");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [openDashboard, lesson]);
 
   async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -521,6 +534,7 @@ export default function CorrectPage() {
       ) : null}
 
       {/* ═══ لوحة القسم — ذاكرة القسم (المحطة 4) ═══ */}
+      <div id="class-dashboard" className="scroll-mt-24" />
       {classStats ? (
         <Card className="border-violet-300">
           <CardContent className="p-5">

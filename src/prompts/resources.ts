@@ -273,3 +273,46 @@ export function buildRubricPrompt(input: RubricInput, meta?: LessonMeta): Prompt
 اجعل الأوصاف محددة وقابلة للملاحظة والقياس، ومتدرجة فعليًا في الجودة، ومرتبطة بمهمة الوضعية نفسها (لا أوصافًا عامة).`,
   };
 }
+
+/* ---------- الوضعية التعليمية التعلمية ---------- */
+
+export function buildLearningSituationPrompt(input: {
+  anchor: { level: string; subject: string; unit?: string; lessonTitle?: string };
+  competency?: string;
+  objectives?: string[];
+  durationMin?: number;
+}): PromptSpec {
+  const { anchor } = input;
+  const objectives = input.objectives ?? [];
+  return {
+    system: PEDAGOGUE_SYSTEM,
+    version: "learning-situation-v1",
+    user: `أنشئ وضعية تعليمية تعلمية (وضعية-مشكلة) للدرس.
+
+السياق الدراسي:
+- المستوى: ${anchor.level}
+- المادة: ${anchor.subject}
+${anchor.unit ? `- المقطع: ${anchor.unit}\n` : ""}${anchor.lessonTitle ? `- الدرس: «${anchor.lessonTitle}»\n` : ""}${input.competency ? `- الكفاءة المستهدفة: ${input.competency}\n` : ""}${objectives.length > 0 ? `- الأهداف المرتبطة:\n${objectives.map((o) => `  - ${o}`).join("\n")}\n` : ""}
+قواعد صارمة:
+- السياق من واقع المتعلم الجزائري (حياته اليومية، محيطه، ولايته) — لا قصص عامة
+- ≤ 5 أسطر للسياق ثم مشكلة دافعة للتعلم
+- التعليمة بفعل إجرائي واضح (حدد، قارن، علل، أنجز...)
+- الإنتاج المنتظر ملموس وقابل للتقويم
+- قابلة للإنجاز في ${input.durationMin ?? 30} دقيقة
+- مرتبطة بالدرس تحديدًا — ليست وضعية أي درس آخر
+
+أعد JSON:
+{
+  "docType": "learning_situation",
+  "title": "عنوان الوضعية (من واقع المتعلم)",
+  "context": "السياق الواقعي (≤ 5 أسطر)",
+  "problem": "المشكلة/السند الدافع للتعلم",
+  "instruction": "التعليمة الإجرائية للمتعلم",
+  "expectedOutput": "الإنتاج المنتظر",
+  "objectives": [${objectives.length > 0 ? '"الأهداف المستهدفة كما وردت"' : '"الهدف الأساسي للوضعية"'}],
+  "competency": "${input.competency ?? ""}",
+  "durationMin": ${input.durationMin ?? 30},
+  "successCriteria": ["معيار نجاح قابل للملاحظة", "معيار ثانٍ", "معيار ثالث"]
+}`,
+  };
+}

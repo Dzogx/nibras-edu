@@ -8,6 +8,7 @@ import {
   ClipboardList,
   FileText,
   GitBranch,
+  HeartPulse,
   Info,
   Lightbulb,
   ListChecks,
@@ -29,7 +30,10 @@ import { ActivitiesEditor } from "./activities-editor";
 import { AssessmentEditor } from "./assessment-editor";
 import { RubricEditor } from "./rubric-editor";
 import { DemoBanner, ResourceToolbar } from "./resource-toolbar";
+import { ChainActions } from "@/components/chain/chain-actions";
+import { CHAIN_ACTIONS } from "@/schemas/chain";
 import { SituationCorrector } from "./situation-corrector";
+import { LearningSituationEditor } from "./learning-situation-editor";
 import { TimelinePanel, ChallengePanel } from "./timeline-challenge";
 import { useToast } from "@/components/ui/toast";
 import { api } from "@/lib/api-client";
@@ -101,6 +105,19 @@ export function LessonView({
   const rubric = resources.find((r) => r.type === "rubric" && isPlain(r)) ?? null;
   const plainActivities = resources.find((r) => r.type === "activities" && isPlain(r)) ?? null;
   const activities = plainActivities;
+  /* الوضعية التعليمية: مورد أنشطة بوسم docType داخلي (بلا تغيير قاعدة بيانات) */
+  const learningSituation =
+    resources.find(
+      (r) => r.type === "activities" && (r.content as { docType?: string })?.docType === "learning_situation",
+    ) ?? null;
+  /* مذكرة المعالجة: مورد مذكرة بوسم kind/meta */
+  const remediationPlan =
+    resources.find(
+      (r) =>
+        r.type === "lesson_plan" &&
+        ((r.content as { meta?: { sequence?: string; title?: string } })?.meta?.sequence === "مذكرة معالجة" ||
+          String((r.content as { meta?: { title?: string } })?.meta?.title ?? "").startsWith("معالجة")),
+    ) ?? null;
   // نسخ الدعم والإثراء (على التقويمات والأنشطة)
   const support = resources.find((r) => diffVariant(r) === "support") ?? null;
   const enrichment = resources.find((r) => diffVariant(r) === "enrichment") ?? null;
@@ -145,7 +162,16 @@ export function LessonView({
       : []),
   ];
 
-  const tabs = [...tabGroups.flatMap((g) => g.tabs), ...conditionalTabs];
+  const extraTabs: TabItem[] = [
+    ...(learningSituation
+      ? [{ value: "learning_situation", label: "🎯 وضعية تعليمية", icon: <Sparkles className="size-4" aria-hidden />, badge: "" }]
+      : []),
+    ...(remediationPlan
+      ? [{ value: "remediation", label: "🩺 المعالجة", icon: <HeartPulse className="size-4" aria-hidden />, badge: "" }]
+      : []),
+  ];
+
+  const tabs = [...tabGroups.flatMap((g) => g.tabs), ...extraTabs, ...conditionalTabs];
 
   async function generateMissing(type: string) {
     const kind = type === "formative" || type === "exam" ? type : undefined;
@@ -258,6 +284,31 @@ export function LessonView({
 
       <Tabs tabs={tabs} value={tab} onValueChange={setTab} />
 
+      {/* أزرار التسلسل السياقية — من الوثيقة الحالية إلى المولدات التالية */}
+      {tab === "lesson_plan" && plan ? (
+        <ChainActions
+          source={{ type: "lesson_plan", id: plan.id, lessonId: lesson.id, title: plan.title }}
+          actions={CHAIN_ACTIONS.lesson_plan!}
+        />
+      ) : null}
+      {(tab === "formative" || tab === "exam") && (formative || exam) ? (
+        <ChainActions
+          source={{
+            type: "assessment",
+            id: (tab === "formative" ? formative : exam)!.id,
+            lessonId: lesson.id,
+            title: (tab === "formative" ? formative : exam)!.title,
+          }}
+          actions={CHAIN_ACTIONS.assessment!}
+        />
+      ) : null}
+      {tab === "remediation" && remediationPlan ? (
+        <ChainActions
+          source={{ type: "lesson_plan", id: remediationPlan.id, lessonId: lesson.id, title: remediationPlan.title }}
+          actions={CHAIN_ACTIONS.remediation!}
+        />
+      ) : null}
+
       {/* شريط أدوات المورد الحالي */}
       {currentResource ? (
         <ResourceToolbar resource={currentResource} lessonId={lesson.id} lessonMeta={lesson.meta} />
@@ -297,6 +348,18 @@ export function LessonView({
         ) : null}
         {tab === "rubric" ? (
           rubric ? <RubricEditor resource={rubric} /> : <MissingResource type="rubric" onGenerate={() => generateMissing("rubric")} />
+        ) : null}
+        {tab === "learning_situation" && learningSituation ? (
+          <div className="space-y-3">
+            <ResourceToolbar resource={learningSituation} lessonId={lesson.id} lessonMeta={lesson.meta} />
+            <LearningSituationEditor resource={learningSituation} />
+          </div>
+        ) : null}
+        {tab === "remediation" && remediationPlan ? (
+          <div className="space-y-3">
+            <ResourceToolbar resource={remediationPlan} lessonId={lesson.id} lessonMeta={lesson.meta} />
+            <LessonPlanEditor resource={remediationPlan} />
+          </div>
         ) : null}
         {tab === "support" && support ? (
           support.type === "assessment" ? <AssessmentEditor resource={support} /> : <ActivitiesEditor resource={support} />

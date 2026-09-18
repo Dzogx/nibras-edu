@@ -20,24 +20,16 @@ import { buildKitFacts } from "@/services/kit-content";
 
 /* ═══════════════ المخطط ═══════════════ */
 
-export const matchingStatusSchema = z.enum([
-  "confirmed",
-  "probable_needs_review",
-  "unmatched",
-]);
-export type MatchingStatus = z.infer<typeof matchingStatusSchema>;
-
-export const provenanceSchema = z.object({
-  sourceTitle: z.string().default(""),
-  sourceFile: z.string().default(""),
-  sourceLocation: z.string().default(""),
-  matchingStatus: matchingStatusSchema.default("unmatched"),
-  confidence: z.number().min(0).max(1).default(0),
-  generatedAt: z.string().optional(),
-  generator: z.string().optional(),
-  model: z.string().optional(),
-});
-export type Provenance = z.infer<typeof provenanceSchema>;
+/* المخطط نفسه انتقل إلى طبقة المخططات النقية (schemas/provenance)
+   لتبقى المخططات العميلية خالية من خدمات الخادم — يُعاد تصديره هنا
+   توافقًا مع كل المستوردين الحاليين */
+export {
+  matchingStatusSchema,
+  provenanceSchema,
+  type MatchingStatus,
+  type Provenance,
+} from "@/schemas/provenance";
+import { provenanceSchema } from "@/schemas/provenance";
 
 export const teacherContextSchema = z.object({
   /* الأستاذ */
