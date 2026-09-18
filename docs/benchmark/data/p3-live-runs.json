@@ -1,0 +1,471 @@
+{
+  "version": "nibras-pedagogical-bench-v2",
+  "runs": 2,
+  "generatedAt": "2026-09-18T23:12:54.098Z",
+  "records": [
+    {
+      "case_id": "bench-c-exam-4am",
+      "run_id": 1,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "civics",
+      "level": "4AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "لم يعد النموذج بناتج JSON صالح."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "لم يعد النموذج بناتج JSON صالح."
+    },
+    {
+      "case_id": "bench-c-exam-4am",
+      "run_id": 2,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "civics",
+      "level": "4AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-chain-remediation-4am",
+      "run_id": 1,
+      "provider": "error",
+      "model": "error",
+      "generator": "remediation",
+      "subject": "history",
+      "level": "4AM",
+      "document_type": "lessonPlanContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-chain-remediation-4am",
+      "run_id": 2,
+      "provider": "error",
+      "model": "error",
+      "generator": "remediation",
+      "subject": "history",
+      "level": "4AM",
+      "document_type": "lessonPlanContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-points-4am",
+      "run_id": 1,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "history",
+      "level": "4AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-points-4am",
+      "run_id": 2,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "history",
+      "level": "4AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-duration-3am",
+      "run_id": 1,
+      "provider": "error",
+      "model": "error",
+      "generator": "lesson_plan",
+      "subject": "history",
+      "level": "3AM",
+      "document_type": "lessonPlanContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-duration-3am",
+      "run_id": 2,
+      "provider": "error",
+      "model": "error",
+      "generator": "lesson_plan",
+      "subject": "history",
+      "level": "3AM",
+      "document_type": "lessonPlanContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-bloom-2am",
+      "run_id": 1,
+      "provider": "error",
+      "model": "error",
+      "generator": "formative",
+      "subject": "geography",
+      "level": "2AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-bloom-2am",
+      "run_id": 2,
+      "provider": "error",
+      "model": "error",
+      "generator": "formative",
+      "subject": "geography",
+      "level": "2AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-source-level-1am",
+      "run_id": 1,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "history",
+      "level": "1AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-source-level-1am",
+      "run_id": 2,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "history",
+      "level": "1AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-integration-1am",
+      "run_id": 1,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "history",
+      "level": "1AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-integration-1am",
+      "run_id": 2,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "history",
+      "level": "1AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-offtopic-4am",
+      "run_id": 1,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "history",
+      "level": "4AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    },
+    {
+      "case_id": "bench-f-offtopic-4am",
+      "run_id": 2,
+      "provider": "error",
+      "model": "error",
+      "generator": "exam",
+      "subject": "history",
+      "level": "4AM",
+      "document_type": "assessmentContentSchema",
+      "validation_result": "error",
+      "lifecycle_status": "error",
+      "needsReview": true,
+      "validation_issues": [
+        "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+      ],
+      "bloom": {
+        "matches": -1,
+        "mismatches": 0,
+        "uncertain": 0
+      },
+      "scope": {
+        "in_scope": 0,
+        "out_of_scope": 0,
+        "uncertain": 0
+      },
+      "provenance_status": "n/a",
+      "latency_ms": 0,
+      "failure_error": "تم تجاوز حدّ الطلبات لدى المزود. أعد المحاولة بعد قليل."
+    }
+  ]
+}

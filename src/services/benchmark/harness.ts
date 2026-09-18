@@ -696,9 +696,20 @@ async function buildPromptForResolved(kase: BenchmarkCase): Promise<ResolvedSetu
   return { ...setup, prompt: await awaitPrompt(setup.prompt) };
 }
 
+/** مراقبة اختيارية (أداة P3 الحية): تلتقط مخرجات العقد الكاملة للتسجيل */
+export interface BenchmarkRunInfo {
+  data: unknown;
+  validationPassed: boolean;
+  issues: string[];
+  provenance: { matchingStatus?: string; confidence?: number; sourceTitle?: string; model?: string; generator?: string };
+  provider: string;
+  model: string;
+  latencyMs: number;
+}
+
 export async function runBenchmarkCase(
   kase: BenchmarkCase,
-  opts: { run?: number; userId?: string; chainLessonId?: string } = {},
+  opts: { run?: number; userId?: string; chainLessonId?: string; onRun?: (info: BenchmarkRunInfo) => void } = {},
 ): Promise<BenchmarkRunResult> {
   const started = Date.now();
   const run = opts.run ?? 1;
@@ -797,6 +808,15 @@ export async function runBenchmarkCase(
       userId: opts.userId ?? "bench-user",
       anchor: kase.anchor,
       input: kase.input,
+    });
+    opts.onRun?.({
+      data: gen.data,
+      validationPassed: gen.validation.passed,
+      issues: gen.validation.issues,
+      provenance: gen.provenance as BenchmarkRunInfo["provenance"],
+      provider: gen.provider,
+      model: gen.model,
+      latencyMs: Date.now() - started,
     });
     return finalizeResult(kase, base, gen, {
       needsReview: !gen.validation.passed,

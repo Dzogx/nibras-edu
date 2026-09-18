@@ -1,0 +1,269 @@
+{
+  "pass": 1,
+  "records": [
+    {
+      "case_id": "bench-h-exam-4am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "error",
+      "latency_ms": 0,
+      "provenance_status": "n/a",
+      "failure_error": "لم يعد النموذج بناتج JSON صالح.",
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-exam-4am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "error",
+      "latency_ms": 0,
+      "provenance_status": "n/a",
+      "failure_error": "لم يعد النموذج بناتج JSON صالح.",
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-plan-3am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 352984,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-plan-3am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 118782,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-activities-4am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 126080,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-activities-4am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 27770,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-mindmap-2am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 9424,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-mindmap-2am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 8350,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-ls-1am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 38113,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-h-ls-1am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 11535,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-sem-1am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "needs_review",
+      "latency_ms": 240989,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-sem-1am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "needs_review",
+      "latency_ms": 97652,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-activities-2am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 38328,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-activities-2am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 107838,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-mindmap-3am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 23307,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-mindmap-3am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 61331,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-formative-4am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "needs_review",
+      "latency_ms": 348525,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-formative-4am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "needs_review",
+      "latency_ms": 25135,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-correction-4am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 26824,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-g-correction-4am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 32975,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-c-card-1am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 110556,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-c-card-1am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 71311,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-c-activities-3am",
+      "run_id": 1,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 15259,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    },
+    {
+      "case_id": "bench-c-activities-3am",
+      "run_id": 2,
+      "provider": "openai/nvidia/nemotron-3-ultra-550b-a55b:free",
+      "model": "nemotron-3-ultra-550b-a55b:free",
+      "validation_result": "passed",
+      "latency_ms": 45503,
+      "provenance_status": "confirmed",
+      "failure_error": null,
+      "source": "pass1-log (المهلة منعت كتابة JSON — أعيد بناؤها من سجل الإخراج)"
+    }
+  ]
+}
