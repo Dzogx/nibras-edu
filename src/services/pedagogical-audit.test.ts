@@ -6,7 +6,6 @@ import {
   specPromptSection,
 } from "./pedagogical-spec";
 import { buildTeacherContext, teacherContextPromptSection } from "./teacher-context";
-import { SITUATIONS } from "@/data/situations";
 
 /* ============================================================
  * PEDAGOGICAL QUALITY AUDIT — 20 سيناريو + قيود سلبية
