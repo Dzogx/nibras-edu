@@ -43,13 +43,19 @@ import { validateLessonPlan } from "@/lib/validation/pedagogical";
 import { strategyLabels } from "@/data/strategies";
 import { STRATEGIES_BANK } from "@/data/strategies-bank";
 import { buildKitFacts } from "./kit-content";
-import { validateAssessment, validateLessonPlanDoc, DOCUMENT_SPECS, specPromptSection } from "./pedagogical-spec";
-import { withPedagogicalContext } from "./teacher-context";
+import { validateLessonPlanDoc } from "./pedagogical-spec";
+import { isOfficialSituationTitle } from "./teacher-context";
+import {
+  runDocumentGenerator,
+  applyPipelineMeta,
+  localProvenance,
+  type PedagogicalAnchor,
+} from "./generator-pipeline";
 
 
 import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
-import { getAssessmentRule } from "@/data/assessment-rules";
+import { getAssessmentRule, getCombinedExamStructure } from "@/data/assessment-rules";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
 import type { GenerationStage } from "@/schemas/api";
 
@@ -63,6 +69,16 @@ function asDraft<T extends Record<string, unknown>>(content: T): T {
 }
 
 export type StageReporter = (stage: GenerationStage, status: "running" | "done" | "skipped") => Promise<void> | void;
+
+/** مرتكز السياق الموحد من بيانات الدرس — لا مولد يبني سياقه بنفسه */
+function anchorFromMeta(meta: { level: string; subject: string; title: string; sequence?: string; unit?: string }): PedagogicalAnchor {
+  return {
+    level: meta.level,
+    subject: meta.subject,
+    lessonTitle: meta.sequence || meta.title,
+    segment: meta.unit,
+  };
+}
 
 /** حل الاستراتيجية الفعلية عندما يختار المستخدم اقتراح الذكاء الاصطناعي */
 async function resolveStrategy(
@@ -301,16 +317,45 @@ export async function generateLessonPackage(
     );
     stages.push(
       runStage("plan", parsed.resources.lessonPlan, async () => {
-        /* مسار البرق: بنية المذكرة الأصلية جاهزة؟ خذها فورًا */
-        const localPlan = await buildLocalGroundedPlan(
-          parsed.meta,
-          strategy,
-          objectives,
-          parsed.competency,
-          memoFactsEarly,
+        /* مسار البرق: بنية المذكرة الأصلية جاهزة والوضعية رسمية؟ خذها فورًا.
+           الوضعيات غير الرسمية لا ترث مذكرة وضعية شقيقة بصمت — تمضي
+           في مسار AI (مع تحذير المراجعة) وإن شحّت تعليماتها رُكّبت فوقها. */
+        const isOfficial = isOfficialSituationTitle(
+          parsed.meta.level,
+          parsed.meta.subject,
+          parsed.meta.sequence || parsed.meta.title,
         );
+        const localPlan = isOfficial
+          ? await buildLocalGroundedPlan(
+              parsed.meta,
+              strategy,
+              objectives,
+              parsed.competency,
+              memoFactsEarly,
+            )
+          : null;
         if (localPlan) {
           localPlan.pedagogicalScore = validateLessonPlan(localPlan);
+          /* المولد المحلي يخضع لنفس تحقق العقد — لا استثناء للمسار السريع */
+          const localValidation = validateLessonPlanDoc(
+            {
+              phases: localPlan.phases?.map((ph) => ({ durationMin: ph.durationMin ?? 0 })) ?? [],
+              dailyMemo: localPlan.dailyMemo as { entrySituation?: string; instructions?: { sources?: string; knowledge?: string }[] } | undefined,
+            },
+            parsed.meta.durationMin,
+          );
+          const planContent = localPlan as unknown as Record<string, unknown>;
+          planContent.provenance = localProvenance("lesson_plan", {
+            sourceTitle: memoFactsEarly.sourceLabel,
+            sourceLocation: parsed.meta.unit ?? "",
+            matchingStatus: memoFactsEarly.found && isOfficial ? "confirmed" : "probable_needs_review",
+            confidence: memoFactsEarly.found && isOfficial ? 0.95 : 0.6,
+          });
+          if (!localValidation.passed) {
+            planContent.needsReview = true;
+            planContent.validationIssues = localValidation.issues;
+            planContent.validationScore = localValidation.score;
+          }
           await repo.createResource(userId, {
             id: randomUUID(),
             lessonId: lesson.id,
@@ -318,7 +363,7 @@ export async function generateLessonPackage(
             type: "lesson_plan",
             kind: null,
             title: `مذكرة: ${parsed.meta.sequence || parsed.meta.title}`,
-            content: asDraft(localPlan),
+            content: asDraft(planContent as typeof localPlan),
             isFavorite: false,
             tags: [],
           });
@@ -327,7 +372,8 @@ export async function generateLessonPackage(
           return;
         }
 
-        /* مسار AI: للوضعيات التي لا مذكرة مطابقة لها (نادر) */
+        /* مسار AI: للوضعيات التي لا مذكرة مطابقة لها (نادر) — عبر عقد التوليد */
+        const { dailyMemoFallback } = await import("@/lib/ai/demo-engine");
         const planPrompt = await buildLessonPlanPrompt({
           meta: parsed.meta,
           objectives,
@@ -336,94 +382,95 @@ export async function generateLessonPackage(
         });
         if (reference) planPrompt.user += reference;
         if (bankSection) planPrompt.user += bankSection;
-        const planResult = await generateStructured({
+        const planRun = await runDocumentGenerator({
           task: "lesson_plan",
+          documentType: "lesson_plan",
           prompt: planPrompt,
           schema: lessonPlanContentSchema,
           input: { meta: parsed.meta, objectives, competency: parsed.competency, strategy },
           userId,
-        });
-        const plan = planResult.data as LessonPlanContent;
-        // أضمن ملف استراتيجية التعلم النشط (الأدوار والخطوات) حتى لو أغفله المزود
-        if (!plan.strategyProfile || !plan.strategyProfile.name) {
-          plan.strategyProfile = buildStrategyProfileContent(strategy, {
-            subject: parsed.meta.subject,
-            level: parsed.meta.level,
-            title: parsed.meta.title,
-            sequence: parsed.meta.sequence,
-            unit: parsed.meta.unit,
-          });
-        }
-        // أضمن المذكرة اليومية الرسمية (وضعيات مشكلة + جدول التعليمات) عند إغفالها
-        if (!plan.dailyMemo || (!plan.dailyMemo.entrySituation && plan.dailyMemo.instructions.length === 0)) {
-          const { dailyMemoFallback } = await import("@/lib/ai/demo-engine");
-          plan.dailyMemo = dailyMemoFallback(parsed.meta, strategy);
-        }
-        /* صمام الميدان: إن خرجت التعليمات بلا سندات ولا مضامين معرفية
-           (نموذج مهذار أو سقوط لقوالب المحرك) نراكبها ببنية المذكرة الأصلية:
-           تعليمات حقيقية بسندها ومضامينها — لا تُقبل مذكرة فارغة */
-        const memoFacts = buildKitFacts(
-          parsed.meta.level,
-          parsed.meta.subject,
-          parsed.meta.sequence || parsed.meta.title,
-          parsed.meta.unit,
-        );
-        const memoBody = memoFacts.memoBody;
-        if (memoBody && (memoBody.blocks.length > 0 || memoBody.launch || memoFacts.sourceExcerpt)) {
-          if (!plan.dailyMemo) {
-            plan.dailyMemo = {
-              competencyComponent: memoBody.cluster ?? "",
-              product: "",
-              entrySituation: "",
-              partialSituations: [],
-              instructions: [],
-              integrationSituation: "",
-            };
-          }
-          const dm = plan.dailyMemo;
-          const weakInstructions =
-            dm.instructions.length === 0 ||
-            dm.instructions.filter((i) => (i.sources ?? "").trim().length > 0 && (i.knowledge ?? "").trim().length > 0)
-              .length === 0;
-          if (weakInstructions && memoBody.blocks.length > 0) {
-            dm.instructions = memoBody.blocks.map((blk) => ({
-              text: blk.instruction,
-              sources: blk.source || "سندات المذكرة المرجعية",
-              knowledge: blk.content,
-              concepts: memoFacts.concepts.slice(0, 3),
-              indicators: memoBody.cluster || "",
+          anchor: anchorFromMeta(parsed.meta),
+          validationExtra: { durationMin: parsed.meta.durationMin },
+          /* التعزيز الحتمي داخل العقد قبل التحقق: سندات المذكرة والبنك والدرجات */
+          postProcess: (raw) => {
+            const plan = raw as LessonPlanContent;
+            // أضمن ملف استراتيجية التعلم النشط (الأدوار والخطوات) حتى لو أغفله المزود
+            if (!plan.strategyProfile || !plan.strategyProfile.name) {
+              plan.strategyProfile = buildStrategyProfileContent(strategy, {
+                subject: parsed.meta.subject,
+                level: parsed.meta.level,
+                title: parsed.meta.title,
+                sequence: parsed.meta.sequence,
+                unit: parsed.meta.unit,
+              });
+            }
+            // أضمن المذكرة اليومية الرسمية (وضعيات مشكلة + جدول التعليمات) عند إغفالها
+            if (!plan.dailyMemo || (!plan.dailyMemo.entrySituation && plan.dailyMemo.instructions.length === 0)) {
+              plan.dailyMemo = dailyMemoFallback(parsed.meta, strategy);
+            }
+            /* صمام الميدان: إن خرجت التعليمات بلا سندات ولا مضامين معرفية
+               (نموذج مهذار أو سقوط لقوالب المحرك) نراكبها ببنية المذكرة الأصلية:
+               تعليمات حقيقية بسندها ومضامينها — لا تُقبل مذكرة فارغة */
+            const memoFacts = buildKitFacts(
+              parsed.meta.level,
+              parsed.meta.subject,
+              parsed.meta.sequence || parsed.meta.title,
+              parsed.meta.unit,
+            );
+            const memoBody = memoFacts.memoBody;
+            if (memoBody && (memoBody.blocks.length > 0 || memoBody.launch || memoFacts.sourceExcerpt)) {
+              if (!plan.dailyMemo) {
+                plan.dailyMemo = {
+                  competencyComponent: memoBody.cluster ?? "",
+                  product: "",
+                  entrySituation: "",
+                  partialSituations: [],
+                  instructions: [],
+                  integrationSituation: "",
+                };
+              }
+              const dm = plan.dailyMemo;
+              const weakInstructions =
+                dm.instructions.length === 0 ||
+                dm.instructions.filter((i) => (i.sources ?? "").trim().length > 0 && (i.knowledge ?? "").trim().length > 0)
+                  .length === 0;
+              if (weakInstructions && memoBody.blocks.length > 0) {
+                dm.instructions = memoBody.blocks.map((blk) => ({
+                  text: blk.instruction,
+                  sources: blk.source || "سندات المذكرة المرجعية",
+                  knowledge: blk.content,
+                  concepts: memoFacts.concepts.slice(0, 3),
+                  indicators: memoBody.cluster || "",
+                }));
+              }
+              if (!dm.entrySituation || dm.entrySituation.trim().length < 40) {
+                dm.entrySituation = memoBody.launch || memoFacts.sourceExcerpt || dm.entrySituation;
+              }
+              if (!dm.competencyComponent && memoBody.cluster) dm.competencyComponent = memoBody.cluster;
+            }
+            // إرفاق السندات الحقيقية المقترحة من بنك الزملاء (حتمي — لا يولدها النموذج)
+            plan.bankResources = suggestedBankResources({
+              level: parsed.meta.level,
+              subject: parsed.meta.subject,
+              title: parsed.meta.sequence || parsed.meta.title,
+              count: 5,
+            }).map((r) => ({
+              title: r.title,
+              url: r.url,
+              description: r.description,
+              category: bankCategoryLabels[r.category]?.label ?? "",
             }));
-          }
-          if (!dm.entrySituation || dm.entrySituation.trim().length < 40) {
-            dm.entrySituation = memoBody.launch || memoFacts.sourceExcerpt || dm.entrySituation;
-          }
-          if (!dm.competencyComponent && memoBody.cluster) dm.competencyComponent = memoBody.cluster;
-        }
-        // إرفاق السندات الحقيقية المقترحة من بنك الزملاء (حتمي — لا يولدها النموذج)
-        plan.bankResources = suggestedBankResources({
-          level: parsed.meta.level,
-          subject: parsed.meta.subject,
-          title: parsed.meta.sequence || parsed.meta.title,
-          count: 5,
-        }).map((r) => ({
-          title: r.title,
-          url: r.url,
-          description: r.description,
-          category: bankCategoryLabels[r.category]?.label ?? "",
-        }));
-        plan.pedagogicalScore = validateLessonPlan(plan);
-        /* التحقق البيداغوجي الموحد: بنية الوضعية والتعليمات والسندات */
-        const planValidation = validateLessonPlanDoc(
-          {
-            phases: plan.phases?.map((ph) => ({ durationMin: ph.durationMin ?? 0 })) ?? [],
-            dailyMemo: plan.dailyMemo as { entrySituation?: string; instructions?: { sources?: string; knowledge?: string }[] } | undefined,
+            plan.pedagogicalScore = validateLessonPlan(plan);
+            return plan as unknown as typeof raw;
           },
-          parsed.meta.durationMin,
-        );
-        if (!planValidation.passed) {
-          plan.meta_info = plan.meta_info ?? {};
-          (plan.meta_info as Record<string, unknown>).needsReview = true;
-          (plan.meta_info as Record<string, unknown>).validationIssues = planValidation.issues;
+        });
+        const plan = planRun.data as LessonPlanContent;
+        const planContent = plan as unknown as Record<string, unknown>;
+        planContent.provenance = planRun.provenance;
+        if (!planRun.validation.passed) {
+          planContent.needsReview = true;
+          planContent.validationIssues = planRun.validation.issues;
+          planContent.validationScore = planRun.validation.score;
         }
         await repo.createResource(userId, {
           id: randomUUID(),
@@ -441,31 +488,26 @@ export async function generateLessonPackage(
       }),
     );
 
-    /* إن وُلّدت المذكرة محليًا، اربطها بالنتيجة بعد اكتمال كل الموارد */
-    if (planForLater) {
-      result.plan = planForLater;
-    }
+    /* النتيجة تربط المذكرة المحلية بعد اكتمال المراحل كلها (كان الربط
+       يجري قبل بدء المراحل فلا يُرى أثره — خلل صامت قديم) */
 
     /* الأنشطة */
     stages.push(
       runStage("activities", parsed.resources.activities, async () => {
-        const actCtx = await withPedagogicalContext({
-          level: parsed.meta.level, subject: parsed.meta.subject,
-          lessonTitle: parsed.meta.sequence || parsed.meta.title, segment: parsed.meta.unit,
-        });
         const activitiesPrompt = buildActivitiesPrompt({
           meta: parsed.meta,
           options: activitiesInputSchema.parse({}),
         });
-        activitiesPrompt.user = actCtx.ctxText + specPromptSection(DOCUMENT_SPECS.activity) + activitiesPrompt.user;
         if (reference) activitiesPrompt.user += reference;
         if (bankSection) activitiesPrompt.user += bankSection;
-        const activitiesResult = await generateStructured({
+        const run = await runDocumentGenerator({
           task: "activities",
+          documentType: "activity",
           prompt: activitiesPrompt,
           schema: activitiesContentSchema,
           input: { meta: parsed.meta, objectives, options: { count: 4, difficulty: "medium" } },
           userId,
+          anchor: anchorFromMeta(parsed.meta),
         });
         await repo.createResource(userId, {
           id: randomUUID(),
@@ -474,11 +516,11 @@ export async function generateLessonPackage(
           type: "activities",
           kind: null,
           title: `أنشطة: ${parsed.meta.title}`,
-          content: asDraft(activitiesResult.data),
+          content: asDraft(applyPipelineMeta(run.data as Record<string, unknown>, run)),
           isFavorite: false,
           tags: [],
         });
-        result.activities = activitiesResult.data;
+        result.activities = run.data;
         created.push("activities");
       }),
     );
@@ -488,18 +530,14 @@ export async function generateLessonPackage(
       runStage("active_card", parsed.resources.activeCard, async () => {
         const cardObjective =
           objectives.skill[0]?.text ?? objectives.cognitive[0]?.text ?? "";
-        const cardCtx = await withPedagogicalContext({
-          level: parsed.meta.level, subject: parsed.meta.subject,
-          lessonTitle: parsed.meta.sequence || parsed.meta.title, segment: parsed.meta.unit,
-        });
         const cardPrompt = buildActiveCardPrompt({
           meta: parsed.meta,
           strategy,
           objective: cardObjective,
         });
-        cardPrompt.user = cardCtx.ctxText + specPromptSection(DOCUMENT_SPECS.active_learning_strategy) + cardPrompt.user;
-        const cardResult = await generateStructured({
+        const run = await runDocumentGenerator({
           task: "active_card",
+          documentType: "active_learning_strategy",
           prompt: cardPrompt,
           schema: activeCardContentSchema,
           input: {
@@ -508,6 +546,7 @@ export async function generateLessonPackage(
             objective: cardObjective,
           },
           userId,
+          anchor: anchorFromMeta(parsed.meta),
         });
         await repo.createResource(userId, {
           id: randomUUID(),
@@ -516,11 +555,11 @@ export async function generateLessonPackage(
           type: "active_card",
           kind: null,
           title: `بطاقة تعلم نشط: ${parsed.meta.title}`,
-          content: asDraft(cardResult.data),
+          content: asDraft(applyPipelineMeta(run.data as Record<string, unknown>, run)),
           isFavorite: false,
           tags: [],
         });
-        result.activeCard = cardResult.data;
+        result.activeCard = run.data;
         created.push("active_card");
       }),
     );
@@ -545,8 +584,9 @@ export async function generateLessonPackage(
               });
               if (reference) formativePrompt.user += reference;
               if (bankSection) formativePrompt.user += bankSection;
-              const formativeResult = await generateStructured({
+              const run = await runDocumentGenerator({
                 task: "assessment",
+                documentType: "formative",
                 prompt: formativePrompt,
                 schema: assessmentContentSchema,
                 input: {
@@ -555,17 +595,14 @@ export async function generateLessonPackage(
                   options: formativeOptions,
                 },
                 userId,
+                anchor: anchorFromMeta(parsed.meta),
+                /* التقويم التكويني داخل الحزمة قصير (10ن) — يُقاس على سقفه المعلن لا على 20 */
+                validationExtra: { expectedPoints: formativeOptions.totalPoints },
               });
-              const formValidation = validateAssessment(
-                formativeResult.data as { questions: { points: number; type: string; bloom?: string; answer?: string }[]; totalPoints?: number },
-                DOCUMENT_SPECS.formative,
+              const formData = applyPipelineMeta(
+                { ...(run.data as Record<string, unknown>), kind: "formative" },
+                run,
               );
-              const formData = { ...formativeResult.data, kind: "formative" } as Record<string, unknown>;
-              if (!formValidation.passed) {
-                formData.needsReview = true;
-                formData.validationIssues = formValidation.issues;
-                formData.validationScore = formValidation.score;
-              }
               await repo.createResource(userId, {
                 id: randomUUID(),
                 lessonId: lesson.id,
@@ -577,7 +614,7 @@ export async function generateLessonPackage(
                 isFavorite: false,
                 tags: [],
               });
-              result.formative = formativeResult.data;
+              result.formative = run.data;
               created.push("assessment");
             })(),
           );
@@ -599,8 +636,9 @@ export async function generateLessonPackage(
               });
               if (reference) examPrompt.user += reference;
               if (bankSection) examPrompt.user += bankSection;
-              const examResult = await generateStructured({
+              const run = await runDocumentGenerator({
                 task: "assessment",
+                documentType: "exam",
                 prompt: examPrompt,
                 schema: assessmentContentSchema,
                 input: {
@@ -609,17 +647,15 @@ export async function generateLessonPackage(
                   options: examOptions,
                 },
                 userId,
+                anchor: anchorFromMeta(parsed.meta),
+                /* سقف الفرض = بنية الورقة كما يطلبها الموجّه نفسه
+                   (المشترك: تاريخ+جغرافيا = 20 في كل المستويات؛ مدنية = 20) */
+                validationExtra: { expectedPoints: getCombinedExamStructure(parsed.meta.level, parsed.meta.subject).totalPoints },
               });
-              const examValidation = validateAssessment(
-                examResult.data as { questions: { points: number; type: string; bloom?: string; answer?: string }[]; totalPoints?: number },
-                DOCUMENT_SPECS.exam,
+              const examData = applyPipelineMeta(
+                { ...(run.data as Record<string, unknown>), kind: "exam" },
+                run,
               );
-              const examData = { ...examResult.data, kind: "exam" } as Record<string, unknown>;
-              if (!examValidation.passed) {
-                examData.needsReview = true;
-                examData.validationIssues = examValidation.issues;
-                examData.validationScore = examValidation.score;
-              }
               await repo.createResource(userId, {
                 id: randomUUID(),
                 lessonId: lesson.id,
@@ -631,7 +667,7 @@ export async function generateLessonPackage(
                 isFavorite: false,
                 tags: [],
               });
-              result.exam = examResult.data;
+              result.exam = run.data;
               created.push("assessment");
             })(),
           );
@@ -645,19 +681,14 @@ export async function generateLessonPackage(
     stages.push(
       runStage("mind_map", parsed.resources.mindMap, async () => {
         const mmPrompt = buildMindMapPrompt({ meta: parsed.meta });
-        try {
-          const mmCtx = await withPedagogicalContext({
-            level: parsed.meta.level, subject: parsed.meta.subject,
-            lessonTitle: parsed.meta.sequence || parsed.meta.title, segment: parsed.meta.unit,
-          });
-          mmPrompt.user = mmCtx.ctxText + specPromptSection(DOCUMENT_SPECS.mind_map) + mmPrompt.user;
-        } catch { /* بلا سياق في بيئة الاختبار */ }
-        const mapResult = await generateStructured({
+        const run = await runDocumentGenerator({
           task: "mind_map",
+          documentType: "mind_map",
           prompt: mmPrompt,
           schema: mindMapContentSchema,
           input: { meta: parsed.meta },
           userId,
+          anchor: anchorFromMeta(parsed.meta),
         });
         await repo.createResource(userId, {
           id: randomUUID(),
@@ -666,11 +697,11 @@ export async function generateLessonPackage(
           type: "mind_map",
           kind: null,
           title: `خريطة ذهنية: ${parsed.meta.title}`,
-          content: asDraft(mapResult.data),
+          content: asDraft(applyPipelineMeta(run.data as Record<string, unknown>, run)),
           isFavorite: false,
           tags: [],
         });
-        result.mindMap = mapResult.data;
+        result.mindMap = run.data;
         created.push("mind_map");
       }),
     );
@@ -685,15 +716,9 @@ export async function generateLessonPackage(
             criteriaCount: 4,
           });
         const rubPrompt = buildRubricPrompt(rubricTask, parsed.meta);
-        try {
-          const rubCtx = await withPedagogicalContext({
-            level: parsed.meta.level, subject: parsed.meta.subject,
-            lessonTitle: parsed.meta.sequence || parsed.meta.title, segment: parsed.meta.unit,
-          });
-          rubPrompt.user = rubCtx.ctxText + specPromptSection(DOCUMENT_SPECS.answer_key) + rubPrompt.user;
-        } catch { /* بلا سياق */ }
-        const rubricResult = await generateStructured({
+        const run = await runDocumentGenerator({
           task: "rubric",
+          documentType: "rubric",
           prompt: rubPrompt,
           schema: rubricContentSchema,
           input: {
@@ -703,6 +728,8 @@ export async function generateLessonPackage(
             criteriaCount: 4,
           },
           userId,
+          anchor: anchorFromMeta(parsed.meta),
+          validationExtra: { criteriaCount: rubricTask.criteriaCount },
         });
         await repo.createResource(userId, {
           id: randomUUID(),
@@ -711,16 +738,21 @@ export async function generateLessonPackage(
           type: "rubric",
           kind: null,
           title: `شبكة تقييم: ${parsed.meta.title}`,
-          content: asDraft(rubricResult.data),
+          content: asDraft(applyPipelineMeta(run.data as Record<string, unknown>, run)),
           isFavorite: false,
           tags: [],
         });
-        result.rubric = rubricResult.data;
+        result.rubric = run.data;
         created.push("rubric");
       }),
     );
 
     await Promise.all(stages);
+
+    /* ربط مذكرة المسار المحلي بالنتيجة بعد اكتمال كل الموارد */
+    if (planForLater) {
+      result.plan = planForLater;
+    }
 
     /* كل الموارد فشلت — نرفع أول خطأ لتبقى الحزمة في حالة مسودة */
     if (stageErrors.length > 0 && created.length === 0) {
@@ -770,11 +802,23 @@ export async function generateSingleResource(
   let content: unknown;
   let kind: string | null = null;
 
+  /* مرتكز السياق: من الدرس إن وجد، وإلا من الخيارات */
+  const anchor: PedagogicalAnchor = meta
+    ? anchorFromMeta(meta)
+    : {
+        level: (body.options.level as string) || "",
+        subject: (body.options.subject as string) || "",
+        lessonTitle: (body.options.title as string) || (body.options.lessonContext as string) || "",
+        segment: (body.options.unit as string) || undefined,
+      };
+
+  /* التوليد المنفرد يخضع لنفس عقد التوليد الموحد — لا مسار موازٍ */
   if (type === "active_card") {
     const strategy = (body.options.strategy as string) || lesson?.strategy || "cooperative_learning";
     const objective = (body.options.objective as string) || "";
-    const result = await generateStructured({
+    const run = await runDocumentGenerator({
       task: "active_card",
+      documentType: "active_learning_strategy",
       prompt: buildActiveCardPrompt({
         meta: meta ?? { title: (body.options.title as string) || "نشاط تعلم نشط" } as never,
         strategy,
@@ -791,48 +835,60 @@ export async function generateSingleResource(
         objective,
       },
       userId,
+      anchor,
     });
-    content = result.data;
+    content = applyPipelineMeta(run.data as Record<string, unknown>, run);
   } else if (type === "mind_map") {
-    const result = await generateStructured({
+    const run = await runDocumentGenerator({
       task: "mind_map",
+      documentType: "mind_map",
       prompt: buildMindMapPrompt({ meta: meta ?? { title: (body.options.title as string) || "خريطة" } as never }),
       schema: mindMapContentSchema,
       input: { meta: meta ?? { title: (body.options.title as string) || "خريطة ذهنية", durationMin: 55 }, objectives },
       userId,
+      anchor,
     });
-    content = result.data;
+    content = applyPipelineMeta(run.data as Record<string, unknown>, run);
   } else if (type === "activities") {
     const options = activitiesInputSchema.parse(body.options ?? {});
-    const result = await generateStructured({
+    const run = await runDocumentGenerator({
       task: "activities",
+      documentType: "activity",
       prompt: buildActivitiesPrompt({ meta: meta ?? { title: options.objective || "نشاط" } as never, options }),
       schema: activitiesContentSchema,
       input: { meta: meta ?? { title: options.objective || "نشاط", durationMin: 55, learnerCount: options.learnerCount }, objectives, options },
       userId,
+      anchor,
+      validationExtra: { durationMin: options.durationMin },
     });
-    content = result.data;
+    content = applyPipelineMeta(run.data as Record<string, unknown>, run);
   } else if (type === "assessment") {
     const options = assessmentInputSchema.parse(body.options ?? {});
     kind = options.kind;
-    const result = await generateStructured({
+    const run = await runDocumentGenerator({
       task: "assessment",
+      documentType: options.kind === "exam" ? "exam" : "formative",
       prompt: await buildAssessmentPrompt({ meta: meta ?? { title: options.lessonContext || "تقويم" } as never, options }),
       schema: assessmentContentSchema,
       input: { meta: meta ?? { title: options.lessonContext || "تقويم", durationMin: options.durationMin }, objectives, options },
       userId,
+      anchor,
+      validationExtra: { expectedPoints: options.totalPoints },
     });
-    content = result.data;
+    content = applyPipelineMeta({ ...(run.data as Record<string, unknown>), kind: options.kind }, run);
   } else if (type === "rubric") {
     const options = rubricInputSchema.parse(body.options ?? {});
-    const result = await generateStructured({
+    const run = await runDocumentGenerator({
       task: "rubric",
+      documentType: "rubric",
       prompt: buildRubricPrompt(options),
       schema: rubricContentSchema,
       input: options,
       userId,
+      anchor,
+      validationExtra: { criteriaCount: options.criteriaCount },
     });
-    content = result.data;
+    content = applyPipelineMeta(run.data as Record<string, unknown>, run);
   } else {
     throw new Error("نوع المورد غير مدعوم للتوليد المنفرد.");
   }

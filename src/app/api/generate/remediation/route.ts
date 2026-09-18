@@ -4,10 +4,9 @@ import { z } from "zod";
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { generateStructured } from "@/services/ai";
 import { buildRemediationPrompt } from "@/prompts/remediation";
-import { withPedagogicalContext } from "@/services/teacher-context";
-import { specPromptSection, DOCUMENT_SPECS } from "@/services/pedagogical-spec";
+import { runDocumentGenerator, applyPipelineMeta, localProvenance } from "@/services/generator-pipeline";
+import { validateDocument } from "@/services/pedagogical-spec";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import type { CorrectionRecord } from "@/prompts/correction";
@@ -103,13 +102,7 @@ export async function POST(request: Request) {
       ? assessmentContentSchema.safeParse(assessmentResource.content).data ?? null
       : null;
 
-    /* 3) التوليد */
-    const remCtx = await withPedagogicalContext({
-      level: (lesson.meta as { level?: string }).level ?? "",
-      subject: (lesson.meta as { subject?: string }).subject ?? "",
-      lessonTitle: (lesson.meta as { title?: string; sequence?: string }).sequence || (lesson.meta as { title?: string }).title || "",
-      segment: (lesson.meta as { unit?: string }).unit,
-    });
+    /* 3) التوليد — عبر عقد التوليد الموحد */
     const remPrompt = buildRemediationPrompt({
       meta: lesson.meta,
       diagnosis: {
@@ -127,21 +120,40 @@ export async function POST(request: Request) {
         .slice(0, 8)
         .map((q) => ({ text: q.text, answer: q.answer ?? "", points: q.points })),
     });
-    remPrompt.user = remCtx.ctxText + specPromptSection(DOCUMENT_SPECS.remediation) + remPrompt.user;
-
 
     let content: Record<string, unknown>;
     let usedLocalFallback = false;
     try {
-      const result = await generateStructured({
+      const run = await runDocumentGenerator({
         task: "lesson_plan",
+        documentType: "remediation",
         prompt: remPrompt,
         schema: lessonPlanContentSchema,
         input: { meta: lesson.meta },
         userId: user.id,
+        anchor: {
+          level: (lesson.meta as { level?: string }).level ?? "",
+          subject: (lesson.meta as { subject?: string }).subject ?? "",
+          lessonTitle: (lesson.meta as { title?: string; sequence?: string }).sequence || (lesson.meta as { title?: string }).title || "",
+          segment: (lesson.meta as { unit?: string }).unit,
+        },
         temperature: 0.4,
+        validationExtra: { durationMin: (lesson.meta as { durationMin?: number }).durationMin ?? 55 },
+        /* العنوان والوسم الرسمي للمعالجة — حتمي داخل العقد قبل التحقق */
+        postProcess: (raw) => {
+          const c = raw as Record<string, unknown>;
+          return {
+            ...c,
+            meta: {
+              ...((c.meta as Record<string, unknown>) ?? {}),
+              title: `معالجة — ${lesson.meta?.sequence || lesson.title}`,
+              sequence: "مذكرة معالجة",
+              situationType: "learning",
+            },
+          } as typeof raw;
+        },
       });
-      content = result.data as Record<string, unknown>;
+      content = applyPipelineMeta(run.data as Record<string, unknown>, run);
     } catch (error) {
       /* كل المزودين تعذروا — مذكرة علاج محلية من التشخيص نفسه (إطار يُحرّره الأستاذ) */
       logger.error("remediation generation failed — local fallback", {
@@ -152,20 +164,32 @@ export async function POST(request: Request) {
       if (!check.success) {
         return fail("تعذّر توليد مذكرة المعالجة — أعد المحاولة بعد قليل.", "AI_ERROR", 500);
       }
-      content = check.data as unknown as Record<string, unknown>;
+      /* المسار المحلي يخضع لنفس تحقق العقد — لا استثناء للبدائل */
+      const localValidation = validateDocument(
+        "remediation",
+        check.data,
+        { durationMin: (lesson.meta as { durationMin?: number }).durationMin ?? 55 },
+      );
+      content = {
+        ...(check.data as unknown as Record<string, unknown>),
+        provenance: localProvenance("remediation", {
+          sourceTitle: corrections[0]?.assessmentTitle ?? "",
+          sourceLocation: (lesson.meta as { unit?: string }).unit ?? "",
+          matchingStatus: "confirmed",
+          confidence: 0.8,
+        }),
+      };
+      if (!localValidation.passed) {
+        content.needsReview = true;
+        content.validationIssues = localValidation.issues;
+        content.validationScore = localValidation.score;
+      }
       usedLocalFallback = true;
     }
 
-    /* 4) الحفظ موردًا في نفس الدرس */
+    /* 4) الحفظ موردًا في نفس الدرس (العنوان والوسم ضُبطا داخل العقد) */
     const finalContent = {
       ...content,
-      meta: {
-        ...(lesson.meta as Record<string, unknown>),
-        ...((content as { meta?: Record<string, unknown> }).meta ?? {}),
-        title: `معالجة — ${lesson.meta?.sequence || lesson.title}`,
-        sequence: "مذكرة معالجة",
-        situationType: "learning",
-      },
       approval: { status: "draft" },
     };
 

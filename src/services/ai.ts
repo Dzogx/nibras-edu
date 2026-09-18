@@ -19,6 +19,9 @@ export interface GenerateOptions<T> {
   input?: unknown;
   userId: string;
   temperature?: number;
+  /** صور مرفقة (data URLs) — للمزودات متعددة الوسائط */
+  images?: string[];
+  maxOutputTokens?: number;
 }
 
 export class RateLimitExceededError extends Error {
@@ -57,6 +60,8 @@ export async function generateStructured<T>(
       schema,
       input,
       temperature: options.temperature,
+      images: options.images,
+      maxOutputTokens: options.maxOutputTokens,
     });
 
     // 2) تسجيل الاستخدام

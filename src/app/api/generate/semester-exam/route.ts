@@ -4,10 +4,9 @@ import { z } from "zod";
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { generateStructured } from "@/services/ai";
 import { buildSemesterExamPrompt, type TaughtSituation } from "@/prompts/semester-exam";
-import { withPedagogicalContext } from "@/services/teacher-context";
-import { specPromptSection, DOCUMENT_SPECS } from "@/services/pedagogical-spec";
+import { runDocumentGenerator, applyPipelineMeta } from "@/services/generator-pipeline";
+import { getCombinedExamStructure as combinedStructure } from "@/data/assessment-rules";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { semesterLabels, combinedExamSubjects } from "@/data/assessment-rules";
 import { logger } from "@/lib/logger";
@@ -143,14 +142,8 @@ export async function POST(request: Request) {
       status: "generating",
     });
 
-    // 5) توليد الاختبار
-    const pedCtx = await withPedagogicalContext({
-      level: body.level,
-      subject: body.subject,
-      lessonTitle: situations[0]?.title ?? "",
-      segment: situations[0]?.segment,
-    });
-    const specText = specPromptSection(DOCUMENT_SPECS.semester_exam);
+    // 5) توليد الاختبار — عبر عقد التوليد الموحد (سياق + مواصفة + تحقق + مصدر)
+    const combined = combinedStructure(body.level, body.subject);
     const prompt = buildSemesterExamPrompt({
       level: body.level,
       subject: body.subject,
@@ -159,20 +152,27 @@ export async function POST(request: Request) {
       overallWeakest,
       learnerCount: 32,
     });
-    prompt.user = pedCtx.ctxText + specText + prompt.user;
 
     try {
-      const result = await generateStructured({
+      const run = await runDocumentGenerator({
         task: "assessment",
+        documentType: "semester_exam",
         prompt,
         schema: assessmentContentSchema,
         input: { meta: lesson.meta, situations },
         userId: user.id,
+        anchor: {
+          level: body.level,
+          subject: body.subject,
+          lessonTitle: situations[0]?.title ?? "",
+          segment: situations[0]?.segment,
+        },
         temperature: 0.4,
+        validationExtra: { expectedPoints: combined.totalPoints },
       });
 
       const content = {
-        ...(result.data as Record<string, unknown>),
+        ...applyPipelineMeta(run.data as Record<string, unknown>, run),
         // النماذج قد تُغفل kind رغم الهيكل — الاختبار هنا رسمي دائمًا
         kind: "exam",
         approval: { status: "draft" },

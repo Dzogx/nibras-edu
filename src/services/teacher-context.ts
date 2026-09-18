@@ -79,7 +79,7 @@ export type TeacherContext = z.infer<typeof teacherContextSchema>;
 
 /* ═══════════════ البناء ═══════════════ */
 
-function levelShortFromName(level: string): string {
+export function levelShortFromName(level: string): string {
   if (/الأولى|الاولى|1/.test(level)) return "1AM";
   if (/الثانية|2/.test(level)) return "2AM";
   if (/الثالثة|3/.test(level)) return "3AM";
@@ -87,7 +87,7 @@ function levelShortFromName(level: string): string {
   return "";
 }
 
-function subjectKeyFromName(subject: string): "history" | "geography" | "civics" {
+export function subjectKeyFromName(subject: string): "history" | "geography" | "civics" {
   if (/جغراف/.test(subject)) return "geography";
   if (/مدني/.test(subject)) return "civics";
   return "history";
@@ -205,6 +205,36 @@ export async function buildTeacherContext(
       generatedAt: new Date().toISOString(),
     },
   });
+}
+
+/**
+ * هل هذا العنوان وضعية رسمية في البرنامج (مطابقة تامة أو تقريبية)؟
+ * يستعملها المسار المحلي ليقرر: مذكرة مؤرَّضة «مؤكدة» أم مجرد تقارب
+ * في المقطع يحتاج مسار AI وتحذير مراجعة.
+ */
+export function isOfficialSituationTitle(
+  level: string,
+  subject: string,
+  lessonTitle: string,
+): boolean {
+  if (!lessonTitle) return false;
+  const levelShort = levelShortFromName(level);
+  const subjectKey = subjectKeyFromName(subject);
+  const bySubject = (SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)[
+    levelShort
+  ]?.[subjectKeyToId(subjectKey)];
+  if (!bySubject) return false;
+  for (const sits of Object.values(bySubject)) {
+    if (sits.some((s) => s.title === lessonTitle && !s.integration)) return true;
+    if (
+      sits.some(
+        (s) => !s.integration && (s.title.includes(lessonTitle) || lessonTitle.includes(s.title)),
+      )
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**

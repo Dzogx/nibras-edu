@@ -371,6 +371,7 @@ describe("حدود أنواع الوثائق — كل نوع مختلف فعلي
     "activity", "active_learning_strategy", "mind_map",
     "learning_situation", "integration_situation",
     "diagnostic", "remediation", "answer_key",
+    "rubric", "correction", "challenge",
   ] as const;
 
   it("كل نوع له قيود مختلفة", () => {

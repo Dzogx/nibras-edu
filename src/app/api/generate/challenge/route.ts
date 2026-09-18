@@ -2,7 +2,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { handleRoute, ok, fail, parseBody } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { generateStructured } from "@/services/ai";
+import { runDocumentGenerator } from "@/services/generator-pipeline";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 import type { LessonPlanContent } from "@/schemas/lesson";
@@ -85,18 +85,29 @@ ${plan.keyTerms.map((t) => t.term).join("، ")}
 }`;
 
     try {
-      const result = await generateStructured({
+      /* وضعية التحدي عبر عقد التوليد الموحد — سياق + مواصفة + تحقق + مصدر */
+      const run = await runDocumentGenerator({
         task: "assessment",
-        prompt: { system, user: prompt, version: "v1" },
+        documentType: "challenge",
+        prompt: { system, user: prompt, version: "challenge-v2" },
         schema: challengeSchema,
         input: { lessonId: body.lessonId },
         userId: user.id,
+        anchor: {
+          level: (plan.meta as { level?: string }).level ?? "",
+          subject: (plan.meta as { subject?: string }).subject ?? "",
+          lessonTitle: (plan.meta as { sequence?: string; title?: string }).sequence || (plan.meta as { title?: string }).title || "",
+          segment: (plan.meta as { unit?: string }).unit,
+        },
       });
 
       /* توليد صفحة HTML مستقلة بروح المنافسة */
-      const challenge = result.data;
+      const challenge = run.data as ChallengeContent;
       const html = buildChallengeHtml(challenge, lesson.title, plan.meta.subject, plan.meta.level);
-      return ok({ challenge, html });
+      return ok({
+        challenge: { ...challenge, provenance: run.provenance, ...(run.validation.passed ? {} : { needsReview: true, validationIssues: run.validation.issues }) },
+        html,
+      });
     } catch (error) {
       logger.error("challenge generation failed", {
         message: error instanceof Error ? error.message : String(error),

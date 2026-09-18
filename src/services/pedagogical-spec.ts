@@ -23,11 +23,14 @@ export const documentTypes = [
   "exam",
   "semester_exam",
   "answer_key",
+  "correction",
+  "challenge",
   "diagnostic",
   "remediation",
   "learning_situation",
   "integration_situation",
   "strategy_kit",
+  "rubric",
 ] as const;
 export type DocumentType = (typeof documentTypes)[number];
 
@@ -329,6 +332,61 @@ export const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     ],
     subjectSpecific: true,
   },
+  correction: {
+    type: "correction",
+    label: "تصحيح بالمعايير",
+    description: "تقييم إجابة متعلم بالمعايير الرسمية الأربعة مع اقتراح علامة",
+    constraints: [
+      "المعايير الأربعة الرسمية: الوجاهة، الاستعمال السليم، الانسجام، الإتقان",
+      "كل معيار من سقفه (العلامة الكلية ÷ 4) — لا يتجاوزه",
+      "العلامة المقترحة ≤ العلامة الكلية للتقويم",
+      "نصف نقطة أدق وحدة تنقيط — والحساب حتمي لا يُترك للنموذج",
+      "الحكم النهائي للأستاذ — لغة تربوية مشجعة بلا تجريح",
+    ],
+    requiredFields: ["relevanceScore", "toolsScore", "coherenceScore", "masteryScore", "totalScore", "feedback"],
+    validationRules: [
+      "كل معيار ≤ سقفه (الكلية ÷ 4)",
+      "المجموع ≤ العلامة الكلية ويساوي مجموع المعايير",
+      "درجات بنصف نقطة",
+    ],
+    subjectSpecific: false,
+  },
+  challenge: {
+    type: "challenge",
+    label: "وضعية تحدٍ",
+    description: "وضعية أصعب من وضعية الحصة بروح المنافسة — في حدود ما دُرِّس",
+    constraints: [
+      "أصعب من الوضعية الأصلية لكن من الدرس نفسه — لا مفاهيم خارجية",
+      "من واقع التلميذ اليومي",
+      "تلميح واحد يوجه ولا يحل",
+      "كل سؤال اختيار من متعدد له خيار صحيح واحد محدد",
+    ],
+    requiredFields: ["title", "situation", "questions"],
+    validationRules: [
+      "≥ سؤالان",
+      "كل MCQ بثلاثة خيارات ومؤشر صحيح",
+      "كل سؤال مفتوح بإجابة نموذجية",
+    ],
+    subjectSpecific: true,
+  },
+  rubric: {
+    type: "rubric",
+    label: "شبكة تقييم",
+    description: "شبكة مراقبة الوضعية الإدماجية بالمعايير الرسمية ومستويات متدرجة",
+    constraints: [
+      "المعايير الرسمية الأربعة أولًا وبأسمائها: الملاءمة، الاستعمال السليم، الانسجام، الإتقان",
+      "أربعة مستويات متدرجة فعليًا لكل معيار (ممتاز → يحتاج تحسين)",
+      "أوصاف قابلة للملاحظة والقياس مرتبطة بالمهمة — لا عبارات عامة",
+      "وزن كل معيار معلن",
+    ],
+    requiredFields: ["criteria", "task"],
+    validationRules: [
+      "≥ 3 معايير",
+      "المستويات الأربعة مكتوبة لكل معيار",
+      "أسماء المعايير الرسمية حاضرة",
+    ],
+    subjectSpecific: true,
+  },
 };
 
 /* ═══════════════ محرك التحقق ═══════════════ */
@@ -343,7 +401,7 @@ export interface ValidationResult {
 
 /** التحقق من التقويم: مجموع النقاط، البنية، البلوم */
 export function validateAssessment(
-  content: { questions: { points: number; type: string; bloom?: string; answer?: string }[]; totalPoints?: number },
+  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string }[]; totalPoints?: number },
   spec: DocumentSpec,
 ): ValidationResult {
   const issues: string[] = [];
@@ -383,12 +441,19 @@ export function validateAssessment(
     bloomCount[b] = (bloomCount[b] ?? 0) + 1;
   }
 
-  /* وضعية إدماجية للمستويات 1-3 */
+  /* وضعية إدماجية في الفرض: واحدة لكل مادة كأقصى حد (الورقة المشتركة
+     تاريخ+جغرافيا تسمح بإدماج لكل مادة في السنة الرابعة — كما في نماذج
+     الميدان؛ الشاذ إدماجان لمادة واحدة أو إدماج في المستويات 1-3) */
   if (spec.type === "exam") {
     const integration = qs.filter((q) => q.type === "integration");
-    /* يتحقق المتصل من المستوى — هنا نفترض أن الموجّه منعها للمستويات 1-3 */
-    if (integration.length > 1) {
-      issues.push("أكثر من وضعية إدماجية في الفرض (المسموح: واحدة للسنة الرابعة فقط)");
+    const bySubject = new Map<string, number>();
+    for (const q of integration) {
+      const subj = (q as { subject?: string }).subject ?? "";
+      bySubject.set(subj, (bySubject.get(subj) ?? 0) + 1);
+    }
+    const overPerSubject = [...bySubject.entries()].filter(([, n]) => n > 1);
+    if (overPerSubject.length > 0) {
+      issues.push(`أكثر من وضعية إدماجية لمادة واحدة في الفرض (${overPerSubject.map(([s, n]) => `${s || "بلا مادة"}: ${n}`).join("، ")})`);
       score -= 10;
     }
   }
@@ -482,4 +547,449 @@ export function specPromptSection(spec: DocumentSpec, ctx?: TeacherContext): str
     lines.push("", `### تكييف حسب المادة (${ctx.subject}):`, spec.constraints.length > 0 ? "القالب والأنشطة تتغير حسب طبيعة المادة — لا تستعمل نفس القالب لكل المواد." : "");
   }
   return lines.join("\n") + "\n";
+}
+
+/* ═══════════════ محرك التحقق — بقية أنواع الوثائق ═══════════════ */
+
+/** بطاقة التعلم النشط: خطوات، أدوار، زمن */
+export function validateActiveCard(
+  content: {
+    steps?: { title?: string; description?: string; durationMin?: number }[];
+    durationMin?: number;
+    teacherInstructions?: string[];
+    learnerInstructions?: string[];
+    assessment?: string;
+  },
+): ValidationResult {
+  const issues: string[] = [];
+  const suggestions: string[] = [];
+  let score = 100;
+
+  const steps = content.steps ?? [];
+  if (steps.length < 3) {
+    issues.push(`خطوات التنفيذ ${steps.length} — المطلوب 3 على الأقل`);
+    score -= 15;
+  }
+
+  const total = (content.durationMin ?? 30) as number;
+  const stepsSum = steps.reduce((n, s) => n + (s.durationMin ?? 0), 0);
+  if (steps.length > 0 && stepsSum > 0 && Math.abs(stepsSum - total) > 10) {
+    issues.push(`مجموع أزمنة الخطوات (${stepsSum}د) بعيد عن زمن النشاط (${total}د)`);
+    score -= 10;
+  }
+
+  if ((content.teacherInstructions ?? []).length < 2) {
+    issues.push("أقل من تعليمتين للأستاذ");
+    score -= 10;
+  }
+  if ((content.learnerInstructions ?? []).length < 1) {
+    issues.push("لا تعليمات للمتعلم");
+    score -= 10;
+  }
+  if ((content.assessment ?? "").trim().length < 5) {
+    issues.push("التقويم غائب أو شكلي");
+    score -= 10;
+  }
+
+  if (issues.length === 0) suggestions.push("البطاقة مطابقة لبنية الاستراتيجية");
+  return { passed: issues.length === 0, score: Math.max(0, score), issues, suggestions };
+}
+
+/** الخريطة الذهنية: بنية هرمية وعقد قصيرة */
+export function validateMindMap(
+  content: { root?: string; branches?: { title: string; children: string[] }[] },
+): ValidationResult {
+  const issues: string[] = [];
+  const suggestions: string[] = [];
+  let score = 100;
+
+  if (!(content.root ?? "").trim()) {
+    issues.push("لا مفهوم مركزي للخريطة");
+    score -= 20;
+  }
+
+  const branches = content.branches ?? [];
+  if (branches.length < 3) {
+    issues.push(`عدد المحاور ${branches.length} — المطلوب 3 على الأقل`);
+    score -= 15;
+  }
+
+  const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+  const longNodes: string[] = [];
+  for (const b of branches) {
+    if (wordCount(b.title) > 6) longNodes.push(b.title);
+    for (const c of b.children) if (wordCount(c) > 6) longNodes.push(c);
+  }
+  if (longNodes.length > 0) {
+    issues.push(`${longNodes.length} عقدة تتجاوز 6 كلمات (مثال: «${longNodes[0]}»)`);
+    score -= Math.min(15, longNodes.length * 5);
+  }
+
+  const emptyBranches = branches.filter((b) => (b.children ?? []).length === 0).length;
+  if (emptyBranches > 0) {
+    issues.push(`${emptyBranches} محور بلا أفكار فرعية`);
+    score -= Math.min(10, emptyBranches * 5);
+  }
+
+  if (issues.length === 0) suggestions.push("الخريطة هرمية بعقد قصيرة");
+  return { passed: issues.length === 0, score: Math.max(0, score), issues, suggestions };
+}
+
+/** الأنشطة: هدف وتعليمات قابلة للتوزيع وأزمنة معقولة */
+export function validateActivities(
+  content: { items?: { title?: string; objective?: string; instructions?: string; durationMin?: number }[] },
+  totalDurationMin?: number,
+): ValidationResult {
+  const issues: string[] = [];
+  const suggestions: string[] = [];
+  let score = 100;
+
+  const items = content.items ?? [];
+  if (items.length < 2) {
+    issues.push(`عدد الأنشطة ${items.length} — المطلوب نشاطان على الأقل`);
+    score -= 15;
+  }
+
+  const noObjective = items.filter((a) => (a.objective ?? "").trim().length < 8).length;
+  if (noObjective > 0) {
+    issues.push(`${noObjective} نشاط بلا هدف واضح`);
+    score -= Math.min(15, noObjective * 8);
+  }
+
+  const thinInstructions = items.filter((a) => (a.instructions ?? "").trim().length < 40).length;
+  if (thinInstructions > 0) {
+    issues.push(`${thinInstructions} نشاط بتعليمات قصيرة جدًا (غير قابلة للتوزيع)`);
+    score -= Math.min(20, thinInstructions * 10);
+  }
+
+  const sum = items.reduce((n, a) => n + (a.durationMin ?? 0), 0);
+  if (totalDurationMin && sum > totalDurationMin + 15) {
+    issues.push(`مجموع أزمنة الأنشطة (${sum}د) يتجاوز زمن الحصة (${totalDurationMin}د) بلا مبرر`);
+    score -= 10;
+  }
+
+  if (issues.length === 0) suggestions.push("الأنشطة مرتبطة بالدرس وقابلة للتنفيذ");
+  return { passed: issues.length === 0, score: Math.max(0, score), issues, suggestions };
+}
+
+/** شبكة التقييم: المعايير الرسمية والمستويات الأربعة */
+export function validateRubric(
+  content: { criteria?: { name: string; weight?: number; levels?: Record<string, string> }[] },
+  expectedCount?: number,
+): ValidationResult {
+  const issues: string[] = [];
+  const suggestions: string[] = [];
+  let score = 100;
+
+  const criteria = content.criteria ?? [];
+  const minCount = Math.max(3, Math.min(expectedCount ?? 4, 4));
+  if (criteria.length < minCount) {
+    issues.push(`عدد المعايير ${criteria.length} — المطلوب ${minCount} على الأقل`);
+    score -= 15;
+  }
+
+  const officialKeys = ["ملاءمة", "استعمال", "انسجام", "إتقان"];
+  const officialPresent = officialKeys.filter((k) =>
+    criteria.some((c) => c.name.includes(k)),
+  ).length;
+  /* فحص المعايير الرسمية من الحد الأدنى المطلق (3) — الشبكة التي تجهل
+     الملاءمة/الانسجام/الإتقان مختلقة مهما كان عددها المطلوب */
+  if (criteria.length >= 3 && officialPresent < 3) {
+    issues.push(`المعايير الرسمية الأربعة غائبة (حُضر ${officialPresent} من 4) — الملاءمة، الاستعمال السليم، الانسجام، الإتقان`);
+    score -= 15;
+  }
+
+  const levelKeys = ["excellent", "very_good", "good", "needs_improvement"];
+  const thinLevels = criteria.filter(
+    (c) => levelKeys.filter((k) => ((c.levels ?? {})[k] ?? "").trim().length >= 5).length < 4,
+  ).length;
+  if (thinLevels > 0) {
+    issues.push(`${thinLevels} معيار بمستويات ناقصة أو فارغة`);
+    score -= Math.min(20, thinLevels * 10);
+  }
+
+  const names = criteria.map((c) => c.name.trim());
+  if (new Set(names).size !== names.length) {
+    issues.push("معايير بأسماء مكررة");
+    score -= 10;
+  }
+
+  const zeroWeight = criteria.filter((c) => (c.weight ?? 1) <= 0).length;
+  if (zeroWeight > 0) {
+    issues.push(`${zeroWeight} معيار بوزن صفري`);
+    score -= 5;
+  }
+
+  if (issues.length === 0) suggestions.push("الشبكة مكتملة المستويات والمعايير");
+  return { passed: issues.length === 0, score: Math.max(0, score), issues, suggestions };
+}
+
+/** وضعية التحدي: بنية أسئلة سليمة */
+export function validateChallenge(
+  content: {
+    situation?: string;
+    questions?: { type?: string; text?: string; options?: string[]; correctIndex?: number; answer?: string }[];
+  },
+): ValidationResult {
+  const issues: string[] = [];
+  const suggestions: string[] = [];
+  let score = 100;
+
+  if ((content.situation ?? "").trim().length < 40) {
+    issues.push("وضعية التحدي قصيرة جدًا (أقل من 40 حرفًا)");
+    score -= 15;
+  }
+
+  const questions = content.questions ?? [];
+  if (questions.length < 2) {
+    issues.push(`عدد الأسئلة ${questions.length} — المطلوب سؤالان على الأقل`);
+    score -= 15;
+  }
+
+  for (const [i, q] of questions.entries()) {
+    if (q.type === "mcq") {
+      if ((q.options ?? []).length < 2) {
+        issues.push(`السؤال ${i + 1}: خيارات MCQ ناقصة`);
+        score -= 10;
+      }
+      if (q.correctIndex === undefined || q.correctIndex < 0 || q.correctIndex >= (q.options ?? []).length) {
+        issues.push(`السؤال ${i + 1}: لا مؤشر للخيار الصحيح`);
+        score -= 10;
+      }
+    } else if ((q.answer ?? "").trim().length < 3) {
+      issues.push(`السؤال ${i + 1}: سؤال مفتوح بلا إجابة نموذجية`);
+      score -= 10;
+    }
+  }
+
+  if (issues.length === 0) suggestions.push("التحدي سليم البنية وقابل للتصحيح الذاتي");
+  return { passed: issues.length === 0, score: Math.max(0, score), issues, suggestions };
+}
+
+/* ═══════════════ الحسابات الحتمية — لا تُترك للنموذج ═══════════════ */
+
+const roundHalf = (n: number) => Math.round(n * 2) / 2;
+
+/**
+ * تطبيع علامات التصحيح بالمعايير الأربعة حتميًا:
+ * كل معيار يُخفض لسقفه (الكلية ÷ 4)، والمجموع يُعاد حسابه من المعايير
+ * لا من جمع النموذج. أي خفض حقيقي يُعلن كإشارة مراجعة.
+ */
+export function normalizeCorrectionScores(
+  result: {
+    relevanceScore: number;
+    toolsScore: number;
+    coherenceScore: number;
+    masteryScore: number;
+    totalScore: number;
+  },
+  maxPoints: number,
+): { data: typeof result; issues: string[] } {
+  const cap = maxPoints / 4;
+  const issues: string[] = [];
+  const keys = [
+    ["relevanceScore", "الوجاهة"],
+    ["toolsScore", "الاستعمال السليم"],
+    ["coherenceScore", "الانسجام"],
+    ["masteryScore", "الإتقان"],
+  ] as const;
+
+  const data = { ...result };
+  for (const [key, label] of keys) {
+    const raw = Number(data[key]) || 0;
+    if (raw > cap + 0.25) {
+      issues.push(`علامة ${label} (${raw}) تجاوزت سقفها (${roundHalf(cap)}) — خُفِّضت حتميًا`);
+    }
+    data[key] = roundHalf(Math.max(0, Math.min(raw, cap)));
+  }
+
+  const computed = roundHalf(data.relevanceScore + data.toolsScore + data.coherenceScore + data.masteryScore);
+  if (Math.abs((Number(result.totalScore) || 0) - computed) > 0.01) {
+    issues.push(
+      `المجموع المقترح (${roundHalf(Number(result.totalScore) || 0)}) ≠ مجموع المعايير — أُعيد حسابه حتميًا إلى ${Math.min(computed, maxPoints)}`,
+    );
+  }
+  data.totalScore = Math.min(computed, maxPoints);
+  return { data, issues };
+}
+
+/** تطبيع علامات تصحيح الوضعية (مصفوفة معايير بأسقفها الخاصة) */
+export function normalizeSituationCorrection(
+  result: {
+    criteriaScores?: { criterion: string; score: number; max: number }[];
+    overallScore: number;
+  },
+): { data: typeof result; issues: string[] } {
+  const issues: string[] = [];
+  const data = { ...result, criteriaScores: (result.criteriaScores ?? []).map((c) => ({ ...c })) };
+
+  for (const c of data.criteriaScores ?? []) {
+    const raw = Number(c.score) || 0;
+    const max = Math.max(1, Number(c.max) || 1);
+    if (raw > max + 0.25) {
+      issues.push(`علامة «${c.criterion}» (${raw}) تجاوزت سقفها (${max}) — خُفِّضت حتميًا`);
+    }
+    c.score = Math.max(0, Math.min(raw, max));
+  }
+
+  const rawOverall = Number(result.overallScore) || 0;
+  const capped = Math.max(0, Math.min(rawOverall, 20));
+  if (Math.abs(rawOverall - capped) > 0.01) {
+    issues.push(`المجموع العام (${rawOverall}) خارج مجال 20 — خُفِّض إلى ${capped}`);
+  }
+  data.overallScore = capped;
+  return { data, issues };
+}
+
+/**
+ * تطبيع التقويمات حتميًا: النقاط المعلنة تُعاد حسابها من مجموع أسئلتها
+ * (النموذج لا يجمع — نحن نجمع). عدم مطابقة المجموع للسقف الرسمي يُعلن ولا يُخفى.
+ */
+export function normalizeAssessmentPoints(
+  content: { questions: { points: number }[]; totalPoints?: number },
+): { data: { totalPoints: number }; issues: string[] } {
+  const sum = (content.questions ?? []).reduce((n, q) => n + (Number(q.points) || 0), 0);
+  const issues: string[] = [];
+  if (content.totalPoints !== undefined && Math.abs((Number(content.totalPoints) || 0) - sum) > 0.01) {
+    issues.push(`النقاط المعلنة (${content.totalPoints}) ≠ مجموع الأسئلة (${sum}) — صُحِّحت حتميًا إلى ${sum}`);
+  }
+  return { data: { totalPoints: sum }, issues };
+}
+
+/* ═══════════════ الموزّع الموحد للتحقق ═══════════════ */
+
+export interface ValidationExtra {
+  /** مدة الحصة (المذكرات والمعالجة) */
+  durationMin?: number;
+  /** النقاط المتوقعة المعلنة (تقويمات الحزمة: تكويني 10، فرض حسب دليل 2018) */
+  expectedPoints?: number;
+  /** العلامة الكلية (التصحيح) */
+  maxPoints?: number;
+  /** عدد المعايير المطلوب (شبكات التقييم) */
+  criteriaCount?: number;
+}
+
+/** تحقق عام لكل الأنواع غير المولدة حاليًا: الحقول المطلوبة حاضرة فعلًا */
+function validateRequiredFields(content: unknown, spec: DocumentSpec): ValidationResult {
+  const issues: string[] = [];
+  const obj = (content ?? {}) as Record<string, unknown>;
+  for (const field of spec.requiredFields) {
+    const v = obj[field];
+    const missing =
+      v === undefined || v === null || v === "" ||
+      (Array.isArray(v) && v.length === 0);
+    if (missing) issues.push(`الحقل المطلوب «${field}» غائب أو فارغ`);
+  }
+  return {
+    passed: issues.length === 0,
+    score: Math.max(0, 100 - issues.length * 15),
+    issues,
+    suggestions: issues.length === 0 ? ["الوثيقة مطابقة للحقول المطلوبة"] : [],
+  };
+}
+
+/**
+ * نقطة التحقق الموحدة لكل أنواع الوثائق — يفحص المحتوى النهائي
+ * (بعد التطبيع الحتمي) وفق مواصفة نوعه.
+ */
+export function validateDocument(
+  type: DocumentType,
+  content: unknown,
+  extra: ValidationExtra = {},
+): ValidationResult {
+  const spec = DOCUMENT_SPECS[type];
+  if (!spec) {
+    return { passed: false, score: 0, issues: [`نوع وثيقة غير معروف: ${type}`], suggestions: [] };
+  }
+
+  switch (type) {
+    case "lesson_plan":
+    case "remediation": {
+      const base = validateLessonPlanDoc(content as never, extra.durationMin ?? 55);
+      if (type === "remediation") {
+        const phases = ((content as { phases?: { title?: string; assessment?: string }[] })?.phases ?? []);
+        const hasVerification = phases.some(
+          (p) => /تقويم|تحقق/.test(p.title ?? "") || /تقويم|تحقق/.test(p.assessment ?? ""),
+        );
+        if (!hasVerification) {
+          return {
+            ...base,
+            passed: false,
+            issues: [...base.issues, "لا مرحلة تقويم تحقق في مذكرة المعالجة (قاعدة المواصفة)"],
+            score: Math.max(0, base.score - 15),
+          };
+        }
+      }
+      return base;
+    }
+    case "assessment":
+    case "formative":
+    case "exam":
+    case "semester_exam": {
+      const effSpec: DocumentSpec =
+        extra.expectedPoints !== undefined && spec.pointsTotal !== undefined
+          ? { ...spec, pointsTotal: extra.expectedPoints }
+          : spec;
+      return validateAssessment(content as never, effSpec);
+    }
+    case "active_learning_strategy":
+      return validateActiveCard(content as never);
+    case "mind_map":
+      return validateMindMap(content as never);
+    case "activity":
+      return validateActivities(content as never, extra.durationMin);
+    case "rubric":
+      return validateRubric(content as never, extra.criteriaCount);
+    case "challenge":
+      return validateChallenge(content as never);
+    case "correction": {
+      const c = content as {
+        relevanceScore: number; toolsScore: number; coherenceScore: number;
+        masteryScore: number; totalScore: number;
+      };
+      const max = extra.maxPoints ?? 20;
+      const cap = max / 4;
+      const issues: string[] = [];
+      if ((Number(c.relevanceScore) || 0) > cap + 0.01) issues.push("علامة الوجاهة تتجاوز سقفها");
+      if ((Number(c.toolsScore) || 0) > cap + 0.01) issues.push("علامة الاستعمال السليم تتجاوز سقفها");
+      if ((Number(c.coherenceScore) || 0) > cap + 0.01) issues.push("علامة الانسجام تتجاوز سقفها");
+      if ((Number(c.masteryScore) || 0) > cap + 0.01) issues.push("علامة الإتقان تتجاوز سقفها");
+      const sum = (Number(c.relevanceScore) || 0) + (Number(c.toolsScore) || 0) + (Number(c.coherenceScore) || 0) + (Number(c.masteryScore) || 0);
+      if (Math.abs(sum - (Number(c.totalScore) || 0)) > 0.01) issues.push("المجموع لا يساوي مجموع المعايير");
+      if ((Number(c.totalScore) || 0) > max + 0.01) issues.push(`المجموع يتجاوز العلامة الكلية (${max})`);
+      return {
+        passed: issues.length === 0,
+        score: Math.max(0, 100 - issues.length * 15),
+        issues,
+        suggestions: issues.length === 0 ? ["العلامات ضمن حدودها ومجموعها سليم"] : [],
+      };
+    }
+    default:
+      return validateRequiredFields(content, spec);
+  }
+}
+
+/**
+ * التطبيع الحتمي الموحد — يُطبق قبل التحقق في كل مولد.
+ * النقاط والأزمنة المعلنة تُحسب محليًا، لا من جمع النموذج.
+ */
+export function deterministicNormalize(
+  type: DocumentType,
+  content: unknown,
+  extra: ValidationExtra = {},
+): { data: unknown; issues: string[] } {
+  switch (type) {
+    case "assessment":
+    case "formative":
+    case "exam":
+    case "semester_exam": {
+      const c = content as { questions: { points: number }[]; totalPoints?: number };
+      const { data, issues } = normalizeAssessmentPoints(c);
+      return { data: { ...c, totalPoints: data.totalPoints }, issues };
+    }
+    case "correction":
+      return normalizeCorrectionScores(content as never, extra.maxPoints ?? 20);
+    default:
+      return { data: content, issues: [] };
+  }
 }

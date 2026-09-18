@@ -54,6 +54,19 @@ export interface CorrectionRecord {
   result: CorrectionResult;
   answerExcerpt?: string;
   createdAt: string;
+  /** مخرجات عقد التوليد: هل اجتاز التقدير التحقق الحتمي للعلامات؟ */
+  validation?: { passed: boolean; issues: string[]; score: number };
+  /** مصدر التقدير (مزود/نموذج/محلي) وحالة مطابقة الدرس */
+  provenance?: {
+    sourceTitle: string;
+    sourceFile: string;
+    sourceLocation: string;
+    matchingStatus: "confirmed" | "probable_needs_review" | "unmatched";
+    confidence: number;
+    generatedAt?: string;
+    generator?: string;
+    model?: string;
+  };
 }
 
 export function buildCorrectionPrompt(input: {

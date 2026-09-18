@@ -1,7 +1,8 @@
 import { handleRoute, ok, fail, parseBody } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { generateStructured } from "@/services/ai";
+import { runDocumentGenerator } from "@/services/generator-pipeline";
+import { normalizeSituationCorrection } from "@/services/pedagogical-spec";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 import type { LessonPlanContent } from "@/schemas/lesson";
@@ -138,16 +139,46 @@ ${body.answer}
 }`;
 
     try {
-      const result = await generateStructured({
+      /* تصحيح الوضعية عبر عقد التوليد الموحد — سياق + مواصفة تصحيح + تحقق */
+      const run = await runDocumentGenerator({
         task: "correction",
-        prompt: { system, user: prompt, version: "v1" },
+        documentType: "correction",
+        prompt: { system, user: prompt, version: "situation-correction-v2" },
         schema: correctionSchema,
         input: { lessonId: body.lessonId, answer: body.answer },
         userId: user.id,
+        anchor: {
+          level: (lesson.meta as { level?: string }).level ?? "",
+          subject: (lesson.meta as { subject?: string }).subject ?? "",
+          lessonTitle: (lesson.meta as { sequence?: string; title?: string }).sequence || lesson.title,
+          segment: (lesson.meta as { unit?: string }).unit,
+        },
+        /* الحصر الحتمي لعلامات المعايير والمجموع — نفس قاعدة التصحيح الرسمي */
+        normalize: (data) => {
+          const n = normalizeSituationCorrection(data as never);
+          return { ...n.data, __normalizeIssues: n.issues } as never;
+        },
+        /* correction schema شكله criteriaScores — تحقق مخصص بلا معايير أربعة */
+        validate: (data) => {
+          const issues = ((data as { __normalizeIssues?: string[] }).__normalizeIssues ?? []).slice();
+          return {
+            passed: issues.length === 0,
+            score: issues.length === 0 ? 100 : 70,
+            issues,
+            suggestions: issues.length === 0 ? ["العلامات ضمن حدود شبكة التقييم"] : [],
+          };
+        },
       });
 
+      const { __normalizeIssues, ...clean } = run.data as Record<string, unknown> & { __normalizeIssues?: string[] };
       return ok({
-        correction: result.data,
+        correction: {
+          ...clean,
+          provenance: run.provenance,
+          ...((run.validation.passed || __normalizeIssues === undefined || __normalizeIssues.length === 0)
+            ? {}
+            : { needsReview: true, validationIssues: __normalizeIssues }),
+        },
         studentName: body.studentName ?? null,
         lessonTitle: lesson.title,
       });

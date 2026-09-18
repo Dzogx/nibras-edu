@@ -4,6 +4,15 @@ import {
   validateAssessment,
   validateLessonPlanDoc,
   specPromptSection,
+  validateActiveCard,
+  validateMindMap,
+  validateActivities,
+  validateRubric,
+  validateChallenge,
+  validateDocument,
+  normalizeCorrectionScores,
+  normalizeAssessmentPoints,
+  normalizeSituationCorrection,
 } from "./pedagogical-spec";
 import { buildTeacherContext, teacherContextPromptSection } from "./teacher-context";
 
@@ -201,5 +210,137 @@ describe("Spec Prompt Injection", () => {
     expect(prompt).toContain("قيود إلزامية");
     expect(prompt).toContain("الجزء الثاني");
     expect(prompt).toContain("مجموع النقاط: 20");
+  });
+});
+
+/* ═══════════ محركات التحقق الجديدة — سلبية وإيجابية ═══════════ */
+
+describe("Validation Engine — البطاقة والخريطة والأنشطة والشبكة والتحدي", () => {
+  const validCard = {
+    strategy: "التعلم التعاوني", objective: "هدف", durationMin: 30,
+    teacherInstructions: ["أ", "ب"], learnerInstructions: ["ج"],
+    steps: [{ title: "1", description: "", durationMin: 10 }, { title: "2", description: "", durationMin: 10 }, { title: "3", description: "", durationMin: 10 }],
+    assessment: "تقويم ختامي",
+  };
+  it("بطاقة سليمة تقبل وبطاقة بلا تقويم ترفض", () => {
+    expect(validateActiveCard(validCard).passed).toBe(true);
+    const bad = { ...validCard, assessment: "", steps: validCard.steps.slice(0, 1) };
+    const r = validateActiveCard(bad);
+    expect(r.passed).toBe(false);
+    expect(r.issues.some((i) => i.includes("3"))).toBe(true);
+    expect(r.issues.some((i) => i.includes("التقويم"))).toBe(true);
+  });
+
+  it("خريطة هرمية سليمة تقبل ومحاور ناقصة ترفض", () => {
+    const ok = validateMindMap({ root: "الثورة", branches: [
+      { title: "الأسباب", children: ["أ", "ب"] },
+      { title: "المراحل", children: ["أ"] },
+      { title: "النتائج", children: ["أ"] },
+    ] });
+    expect(ok.passed).toBe(true);
+    const bad = validateMindMap({ root: "", branches: [{ title: "وحيد", children: [] }] });
+    expect(bad.passed).toBe(false);
+    expect(bad.issues.some((i) => i.includes("مركزي"))).toBe(true);
+  });
+
+  it("أنشطة بتعليمات قابلة للتوزيع تقبل وقصيرة ترفض", () => {
+    const long = "تعليمات كاملة قابلة للتوزيع على المتعلمين بخطوات واضحة ومحددة المعالم تمامًا";
+    const ok = validateActivities({ items: [
+      { title: "نشاط 1", objective: "هدف واضح", instructions: long, durationMin: 15 },
+      { title: "نشاط 2", objective: "هدف ثانٍ", instructions: long, durationMin: 15 },
+    ] });
+    expect(ok.passed).toBe(true);
+    const bad = validateActivities({ items: [{ title: "نشاط", objective: "هدف", instructions: "قصيرة", durationMin: 15 }] });
+    expect(bad.passed).toBe(false);
+  });
+
+  it("شبكة بالمعايير الرسمية تقبل وشبكة مختلقة ترفض", () => {
+    const mk = (name: string) => ({ name, weight: 1, levels: { excellent: "وصف ممتاز كامل ومحدد", very_good: "وصف جيد جدًا مع سهو بسيط", good: "وصف جيد جزئي الاكتمال", needs_improvement: "وصف يحتاج تحسينًا كبيرًا" } });
+    const ok = validateRubric({ criteria: [mk("الملاءمة مع الوضعية"), mk("الاستعمال السليم لأدوات المادة"), mk("الانسجام"), mk("الإتقان")] });
+    expect(ok.passed).toBe(true);
+    const bad = validateRubric({ criteria: [mk("معيار أول"), mk("معيار ثانٍ"), mk("معيار ثالث")] });
+    expect(bad.passed).toBe(false);
+    expect(bad.issues.some((i) => i.includes("المعايير الرسمية"))).toBe(true);
+  });
+
+  it("تحدٍ سليم البنية يقبل وتحدٍ بلا مؤشر صحيح يرفض", () => {
+    const ok = validateChallenge({
+      situation: "وضعية تحدٍ من واقع التلميذ تتطلب توظيف مكتسبات الدرس كاملة بذكاء",
+      questions: [
+        { type: "mcq", text: "سؤال", options: ["أ", "ب", "ج"], correctIndex: 0 },
+        { type: "open", text: "سؤال مفتوح", answer: "إجابة نموذجية" },
+      ],
+    });
+    expect(ok.passed).toBe(true);
+    const bad = validateChallenge({ situation: "قصير", questions: [{ type: "mcq", text: "س", options: ["أ"], correctIndex: 5 }] });
+    expect(bad.passed).toBe(false);
+  });
+});
+
+describe("الحسابات الحتمية — النقاط لا تُترك للنموذج", () => {
+  it("علامات التصحيح تُخفض لسقوفها والمجموع يُعاد من المعايير", () => {
+    const { data, issues } = normalizeCorrectionScores(
+      { relevanceScore: 7, toolsScore: 5, coherenceScore: 4, masteryScore: 5, totalScore: 30 },
+      20,
+    );
+    expect(data.relevanceScore).toBe(5);
+    expect(data.totalScore).toBe(19);
+    expect(issues.some((i) => i.includes("الوجاهة"))).toBe(true);
+    expect(issues.some((i) => i.includes("حتميًا"))).toBe(true);
+  });
+
+  it("تقويم لا يجمع جيدًا: المعلن يُصحح من مجموع الأسئلة", () => {
+    const { data, issues } = normalizeAssessmentPoints({
+      totalPoints: 20,
+      questions: [{ points: 4 }, { points: 4 }, { points: 5 }],
+    });
+    expect(data.totalPoints).toBe(13);
+    expect(issues.some((i) => i.includes("13"))).toBe(true);
+  });
+
+  it("تصحيح وضعية: معايير بأسقف خاصة ومجموع عام ≤ 20", () => {
+    const { data, issues } = normalizeSituationCorrection({
+      criteriaScores: [
+        { criterion: "الوجاهة", score: 7, max: 5 },
+        { criterion: "الإتقان", score: 4, max: 5 },
+      ],
+      overallScore: 25,
+    });
+    expect(data.criteriaScores?.[0]?.score).toBe(5);
+    expect(data.overallScore).toBe(20);
+    expect(issues.length).toBe(2);
+  });
+
+  it("موزّع التحقق: remediation بلا مرحلة تقويم يرفض — وlesson_plan العادي لا", () => {
+    const plan = {
+      phases: [{ title: "تقديم", durationMin: 20 }, { title: "بناء", durationMin: 20 }, { title: "خلاصة", durationMin: 15 }],
+      dailyMemo: { entrySituation: "وضعية انطلاق طويلة بما يكفي للاختبار هنا", instructions: [{ sources: "سند", knowledge: "مضمون" }, { sources: "سند 2", knowledge: "مضمون 2" }] },
+    };
+    expect(validateDocument("lesson_plan", plan, { durationMin: 55 }).passed).toBe(true);
+    const rem = validateDocument("remediation", plan, { durationMin: 55 });
+    expect(rem.passed).toBe(false);
+    expect(rem.issues.some((i) => i.includes("تقويم تحقق"))).toBe(true);
+  });
+
+  it("موزّع التحقق: expectedPoints يستبدل سقف المواصفة (تكويني 10ن داخل الحزمة)", () => {
+    const content = {
+      questions: [
+        { type: "short", text: "سؤال أول", answer: "جواب نموذجي أول", points: 2 },
+        { type: "short", text: "سؤال ثانٍ", answer: "جواب نموذجي ثانٍ", points: 3 },
+        { type: "short", text: "سؤال ثالث", answer: "جواب نموذجي ثالث", points: 2 },
+        { type: "short", text: "سؤال رابع", answer: "جواب نموذجي رابع", points: 3 },
+      ],
+      totalPoints: 10,
+    };
+    /* بلا override: المواصفة تقول 20 → يرفض */
+    expect(validateDocument("formative", content).passed).toBe(false);
+    /* مع override (سقف الحزمة 10): يقبل — لا needsReview زائف */
+    expect(validateDocument("formative", content, { expectedPoints: 10 }).passed).toBe(true);
+  });
+
+  it("نوع وثيقة مجهول: يرفض بوضوح لا يتجاهل", () => {
+    const r = validateDocument("مجهول" as never, {});
+    expect(r.passed).toBe(false);
+    expect(r.issues[0]).toContain("غير معروف");
   });
 });

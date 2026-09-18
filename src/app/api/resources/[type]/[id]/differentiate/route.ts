@@ -3,7 +3,7 @@ import { z } from "zod";
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { generateStructured } from "@/services/ai";
+import { runDocumentGenerator, applyPipelineMeta, localProvenance } from "@/services/generator-pipeline";
 import { buildDifferentiationPrompt, type DifferentiationVariant } from "@/prompts/differentiation";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { activitiesContentSchema } from "@/schemas/activities";
@@ -56,28 +56,53 @@ export async function POST(
         resourceType,
         baseContent: base.content,
       });
-      const result =
+      /* النسخ المشتقة تخضع لنفس عقد التوليد — بوصف الأصل نفسه */
+      const run =
         resourceType === "assessment"
-          ? await generateStructured({
+          ? await runDocumentGenerator({
               task: "assessment",
+              documentType: "assessment",
               prompt,
               schema: assessmentContentSchema,
               input: { meta: lesson.meta, base: base.content, variant },
               userId: user.id,
+              anchor: {
+                level: (lesson.meta as { level?: string }).level ?? "",
+                subject: (lesson.meta as { subject?: string }).subject ?? "",
+                lessonTitle: (lesson.meta as { sequence?: string; title?: string }).sequence || lesson.title,
+                segment: (lesson.meta as { unit?: string }).unit,
+              },
               temperature: 0.4,
+              validationExtra: {
+                expectedPoints: (base.content as { totalPoints?: number }).totalPoints,
+              },
             })
-          : await generateStructured({
+          : await runDocumentGenerator({
               task: "activities",
+              documentType: "activity",
               prompt,
               schema: activitiesContentSchema,
               input: { meta: lesson.meta, base: base.content, variant },
               userId: user.id,
+              anchor: {
+                level: (lesson.meta as { level?: string }).level ?? "",
+                subject: (lesson.meta as { subject?: string }).subject ?? "",
+                lessonTitle: (lesson.meta as { sequence?: string; title?: string }).sequence || lesson.title,
+                segment: (lesson.meta as { unit?: string }).unit,
+              },
               temperature: 0.4,
             });
-      content = result.data;
+      content = applyPipelineMeta(run.data as Record<string, unknown>, run);
     } catch {
-      // الوضع التجريبي: تكييف محلي بلا مزود
-      content = differentiateDemo(base.type === "assessment" ? "assessment" : "activities", base.content, variant);
+      // الوضع التجريبي: تكييف محلي بلا مزود — بمصدر محلي معلن
+      content = {
+        ...differentiateDemo(base.type === "assessment" ? "assessment" : "activities", base.content, variant) as Record<string, unknown>,
+        provenance: localProvenance("differentiate", {
+          sourceTitle: `نسخة ${variant === "support" ? "الدعم" : "الإثراء"} — تكييف محلي`,
+          matchingStatus: "probable_needs_review",
+          confidence: 0.6,
+        }),
+      };
     }
 
     // اعتماد الوثيقة: النسخ المشتقة تبدأ مسودة مثل الأصل

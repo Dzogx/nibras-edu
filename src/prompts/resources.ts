@@ -5,8 +5,6 @@ import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessme
 import { getCompetencyData } from "@/data/competencies";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 import { bemExamplesFor, bemExamplesForTopic, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
-import { teacherContextPromptSection, buildTeacherContext } from "@/services/teacher-context";
-import { specPromptSection, DOCUMENT_SPECS } from "@/services/pedagogical-spec";
 import { verifiedFactsPromptSection, knowledgeGrounding } from "@/data/verified-facts";
 import { curriculumContentPrompt } from "@/data/curriculum-content";
 import type { ActivitiesInput } from "@/schemas/activities";
@@ -176,29 +174,14 @@ export async function buildAssessmentPrompt(input: {
       level: input.meta.level,
     });
     const factsText = verifiedFactsPromptSection(input.meta.subject);
-    let teacherCtxText = "";
-    let specText = "";
-    try {
-      const teacherCtx = await buildTeacherContext("system", {
-        level: input.meta.level,
-        subject: input.meta.subject,
-        lessonTitle: input.meta.sequence || input.meta.title,
-        segment: input.meta.unit,
-      });
-      teacherCtxText = teacherContextPromptSection(teacherCtx);
-      specText = specPromptSection(
-        input.meta.level.includes("الرابعة") || input.meta.level.includes("4")
-          ? DOCUMENT_SPECS.exam
-          : DOCUMENT_SPECS.formative,
-        teacherCtx,
-      );
-    } catch {
-      specText = specPromptSection(DOCUMENT_SPECS.exam);
-    }
+    /* سياق الأستاذ والمواصفة البيداغوجية يُحقنهما عقد التوليد الموحد
+       (generator-pipeline) بوصف exam دائمًا — قيود المستويات 1-3
+       واردة في مواصفة exam نفسها، فلا حاجة لاختيار مواصفة أخرى هنا. */
     return {
       system: PEDAGOGUE_SYSTEM,
-      version: "assessment-v6-context-spec",
-      user: `${teacherCtxText}${specText}أنشئ **الفرض الكتابي** (يُعطى قبل التقويم التحصيلي بأسبوع أو أسبوعين — وثيقة أقصر وأبسط).\n${memoContent}\n${groundingText}\n${factsText}
+      version: "assessment-v7-pipeline",
+      user: `${memoContent}\n${groundingText}\n${factsText}
+أنشئ **الفرض الكتابي** (يُعطى قبل التقويم التحصيلي بأسبوع أو أسبوعين — وثيقة أقصر وأبسط).
 
 الدرس:
 ${lessonContextText(input.meta)}

@@ -8,9 +8,7 @@ import {
   correctionResultSchema,
   type CorrectionRecord,
 } from "@/prompts/correction";
-import { withPedagogicalContext } from "@/services/teacher-context";
-import { specPromptSection, DOCUMENT_SPECS } from "@/services/pedagogical-spec";
-import { resolveAIProvider } from "@/lib/ai";
+import { runDocumentGenerator, localProvenance } from "@/services/generator-pipeline";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { logger } from "@/lib/logger";
 
@@ -46,11 +44,6 @@ export async function POST(request: Request) {
     const assessment = assessmentContentSchema.parse(resource.content);
 
     const meta = { ...lesson.meta, title: lesson.meta?.title ?? lesson.title };
-    const corCtx = await withPedagogicalContext({
-      level: (meta as { level?: string }).level ?? "", subject: (meta as { subject?: string }).subject ?? "",
-      lessonTitle: (meta as { sequence?: string; title?: string }).sequence || (meta as { title?: string }).title || "",
-      segment: (meta as { unit?: string }).unit,
-    });
     const corPrompt = buildCorrectionPrompt({
       meta,
       assessmentTitle: resource.title,
@@ -65,28 +58,41 @@ export async function POST(request: Request) {
       studentAnswer: body.answerText?.trim() ?? "",
       hasPhoto: Boolean(body.photoDataUrl),
     });
-    corPrompt.user = corCtx.ctxText + specPromptSection(DOCUMENT_SPECS.answer_key) + corPrompt.user;
-
 
     let result;
+    let pipelineMeta: { validation: { passed: boolean; issues: string[]; score: number }; provenance: ReturnType<typeof localProvenance> } | null = null;
     const started = Date.now();
     try {
-      const provider = resolveAIProvider();
-      const completion = await provider.complete({
+      /* عقد التوليد الموحد: سياق + مواصفة تصحيح + مخطط + حصر حتمي للعلامات */
+      const run = await runDocumentGenerator({
         task: "assessment",
-        system: corPrompt.system,
-        user: corPrompt.user,
+        documentType: "correction",
+        prompt: corPrompt,
         schema: correctionResultSchema,
-        images: body.photoDataUrl ? [body.photoDataUrl] : undefined,
+        input: { lessonId: body.lessonId, assessmentId: body.assessmentId },
+        userId: user.id,
+        anchor: {
+          level: (meta as { level?: string }).level ?? "",
+          subject: (meta as { subject?: string }).subject ?? "",
+          lessonTitle: (meta as { sequence?: string; title?: string }).sequence || (meta as { title?: string }).title || "",
+          segment: (meta as { unit?: string }).unit,
+        },
         temperature: 0.2,
         maxOutputTokens: 3000,
+        images: body.photoDataUrl ? [body.photoDataUrl] : undefined,
+        validationExtra: { maxPoints: assessment.totalPoints },
       });
-      result = completion.data;
+      result = run.data;
+      pipelineMeta = { validation: run.validation, provenance: run.provenance };
     } catch (error) {
       logger.warn("correction fallback to local estimate", { error: String(error).slice(0, 150) });
       // سقوط آمن: تقدير محلي بسيط (لا يُبطل التصحيح — يعطي الأستاذ إطارًا يعدّله)
       const max = assessment.totalPoints;
       result = localEstimate(body.studentName, max, Boolean(body.photoDataUrl));
+      pipelineMeta = {
+        validation: { passed: false, issues: ["تعذر محرك التقييم — تقدير محلي بحاجة لمراجعة الأستاذ"], score: 50 },
+        provenance: localProvenance("correction", { matchingStatus: "probable_needs_review", confidence: 0.3 }),
+      };
     }
 
     const record: CorrectionRecord = {
@@ -101,6 +107,11 @@ export async function POST(request: Request) {
       result,
       answerExcerpt: (body.answerText ?? "").slice(0, 200),
       createdAt: new Date().toISOString(),
+      /* مخرجات العقد: هل اجتاز التحقق؟ ومن أي مصدر جاء التقدير؟ */
+      validation: pipelineMeta
+        ? { passed: pipelineMeta.validation.passed, issues: pipelineMeta.validation.issues, score: pipelineMeta.validation.score }
+        : undefined,
+      provenance: pipelineMeta?.provenance,
     };
 
     // الحفظ في ذاكرة القسم (lesson.meta.corrections)
