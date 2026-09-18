@@ -164,19 +164,29 @@ export async function runDocumentGenerator<T>(
   /* 4) معالجة لاحقة حتمية (سندات المذكرات، الملء الغائب) */
   let data = options.postProcess ? options.postProcess(result.data, ctx) : result.data;
 
-  /* 5) التطبيع الحتمي للنقاط والأزمنة — لا جمع من النموذج */
+  /* 5) التطبيع الحتمي للنقاط والأزمنة — لا جمع من النموذج.
+     سياق النطاق (P2.2.1) يُدمج من الـanchor تلقائيًا — بلا تغيير
+     في عقد المولدات: كل من يمرر anchor يحصل على فحص النطاق والقواعد
+     المرتبطة بالمستوى دون أي تعديل على مواقع الاستدعاء. */
+  const validationExtra = {
+    level: options.anchor.level,
+    subject: options.anchor.subject,
+    lessonTitle: options.anchor.lessonTitle,
+    segment: options.anchor.segment,
+    ...options.validationExtra,
+  };
   let normalized: { data: unknown; issues: string[] };
   if (options.normalize) {
     normalized = { data: options.normalize(data, ctx), issues: [] };
   } else {
-    normalized = deterministicNormalize(options.documentType, data, options.validationExtra ?? {});
+    normalized = deterministicNormalize(options.documentType, data, validationExtra);
   }
   data = normalized.data as T;
 
   /* 6) التحقق البيداغوجي وفق مواصفة النوع — على المحتوى النهائي */
   const typeValidation = options.validate
     ? options.validate(data, ctx)
-    : validateDocument(options.documentType, data, options.validationExtra ?? {});
+    : validateDocument(options.documentType, data, validationExtra);
   const validation: ValidationResult = normalized.issues.length > 0
     ? {
         ...typeValidation,

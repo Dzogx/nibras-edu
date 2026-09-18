@@ -11,6 +11,8 @@ import { z } from "zod";
 
 import { teacherContextSchema, provenanceSchema, type TeacherContext } from "./teacher-context";
 import { compareBloom } from "./bloom-validator";
+import { prepareScopeCheck, checkQuestionScope } from "./scope-checker";
+import { levelShortFromName } from "./teacher-context";
 
 /* ═══════════════ نموذج الوثيقة الموحد ═══════════════ */
 
@@ -408,10 +410,11 @@ export interface ValidationResult {
   }[];
 }
 
-/** التحقق من التقويم: مجموع النقاط، البنية، البلوم */
+/** التحقق من التقويم: مجموع النقاط، البنية، البلوم، النطاق */
 export function validateAssessment(
   content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string }[]; totalPoints?: number },
   spec: DocumentSpec,
+  extra: ValidationExtra = {},
 ): ValidationResult {
   const issues: string[] = [];
   const suggestions: string[] = [];
@@ -420,6 +423,10 @@ export function validateAssessment(
      التطابق لا يثبت الصحة والتعارض يستحق مراجعة الأستاذ */
   const bloomAudit: NonNullable<ValidationResult["bloomAudit"]> = [];
   let bloomPenalty = 0;
+  /* فحص النطاق (P2.2.1): يجهَّز مرة لكل وثيقة — بلا سياق درس لا يعمل */
+  const scopeReady = Boolean(extra.lessonTitle && extra.subject && extra.level);
+  const scope = scopeReady ? prepareScopeCheck({ level: extra.level!, subject: extra.subject!, lessonTitle: extra.lessonTitle!, segment: extra.segment }) : null;
+  let scopePenalty = 0;
 
   const qs = content.questions ?? [];
   const sum = qs.reduce((n, q) => n + (q.points ?? 0), 0);
@@ -475,6 +482,27 @@ export function validateAssessment(
   }
   if (bloomPenalty > 0) score -= Math.min(20, bloomPenalty);
 
+  /* ═══ إغلاق فجوة P2.2 الثانية: فحص النطاق الحتمي لكل وضعية ═══ */
+  if (scope) {
+    for (const [i, q] of qs.entries()) {
+      const text = (q.text ?? "").trim();
+      if (!text) continue;
+      const scopeResult = checkQuestionScope(
+        { text, document: (q as { document?: string }).document, subject: q.subject },
+        scope.ctx,
+        scope.pool,
+        scope.index,
+        scope.cross,
+      );
+      if (scopeResult.verdict === "in_scope") continue;
+      issues.push(
+        `الوضعية ${i + 1} — نطاق: ${scopeResult.message} [${scopeResult.code}] (${scopeResult.evidence})`,
+      );
+      scopePenalty += scopeResult.verdict === "out_of_scope" ? 10 : 5;
+    }
+    if (scopePenalty > 0) score -= Math.min(25, scopePenalty);
+  }
+
   /* وضعية إدماجية في الفرض: واحدة لكل مادة كأقصى حد (الورقة المشتركة
      تاريخ+جغرافيا تسمح بإدماج لكل مادة في السنة الرابعة — كما في نماذج
      الميدان؛ الشاذ إدماجان لمادة واحدة أو إدماج في المستويات 1-3) */
@@ -489,6 +517,16 @@ export function validateAssessment(
     if (overPerSubject.length > 0) {
       issues.push(`أكثر من وضعية إدماجية لمادة واحدة في الفرض (${overPerSubject.map(([s, n]) => `${s || "بلا مادة"}: ${n}`).join("، ")})`);
       score -= 10;
+    }
+    /* ═══ إغلاق فجوة P2.2 الأولى: إدماج في فرض المستويات 1-3 ═══
+       المواصفة: أسئلة مباشرة فقط — الإدماج تحضير BEM للسنة الرابعة حصرًا.
+       حتمية كاملة: المستوى يمر عبر ValidationExtra (يضيفه العقد من الـanchor). */
+    const short = extra.level ? levelShortFromName(extra.level) : "";
+    if (["1AM", "2AM", "3AM"].includes(short) && integration.length > 0) {
+      issues.push(
+        `وضعية إدماجية (${integration.length}) في فرض ${short} — المستويات 1-3 أسئلة مباشرة فقط والإدماج للسنة الرابعة حصرًا [OUT_OF_LEVEL_INTEGRATION]`,
+      );
+      score -= 25;
     }
   }
 
@@ -902,6 +940,15 @@ export interface ValidationExtra {
   maxPoints?: number;
   /** عدد المعايير المطلوب (شبكات التقييم) */
   criteriaCount?: number;
+  /* ── سياق النطاق (P2.2.1): يمّرها العقد تلقائيًا من الـanchor ── */
+  /** مستوى المتعلم — لقاعدة الوضعية الإدماجية في فرض 1-3AM وفحص النطاق */
+  level?: string;
+  /** المادة — لفحص النطاق */
+  subject?: string;
+  /** عنوان الدرس — لفحص النطاق */
+  lessonTitle?: string;
+  /** المقطع — لتحديد وضعيات المقطع الشقيقة */
+  segment?: string;
 }
 
 /** تحقق عام لكل الأنواع غير المولدة حاليًا: الحقول المطلوبة حاضرة فعلًا */
@@ -965,7 +1012,7 @@ export function validateDocument(
         extra.expectedPoints !== undefined && spec.pointsTotal !== undefined
           ? { ...spec, pointsTotal: extra.expectedPoints }
           : spec;
-      return validateAssessment(content as never, effSpec);
+      return validateAssessment(content as never, effSpec, extra);
     }
     case "active_learning_strategy":
       return validateActiveCard(content as never);

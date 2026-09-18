@@ -180,14 +180,14 @@ describe("Nibras Pedagogical Benchmark — الإصدار القياسي", () =>
     const faultResults = benchmarkResults.filter((r) => FAULT_CASES.some((f) => f.id === r.caseId) && r.run === 1);
     expect(faultResults.length).toBe(6);
     const byId = new Map(faultResults.map((r) => [r.caseId, r]));
-    /* أربعة أعطال يجب أن تُكتشف فعليًا */
+    /* الأعطال الستة كلها تُكتشف — الفجوتان اللتان كشفتهما P2.2
+       أُغلقتا في P2.2.1 (قاعدة الإدماج + فحص النطاق الحتمي) */
     expect(byId.get("bench-f-points-4am")!.metrics.reviewDetection, "نقاط خاطئة").toBe(true);
     expect(byId.get("bench-f-duration-3am")!.metrics.reviewDetection, "مدة خاطئة").toBe(true);
     expect(byId.get("bench-f-bloom-2am")!.metrics.reviewDetection, "بلوم خاطئ").toBe(true);
     expect(byId.get("bench-f-source-level-1am")!.metrics.reviewDetection, "مصدر بمستوى خاطئ").toBe(true);
-    /* عطلان معروفان (ثغرات موثقة في الحالات نفسها) — تسجل false negatives ولا تُخفى */
-    expect(byId.get("bench-f-integration-1am")!.metrics.reviewDetection, "إدماج في فرض 1AM — ثغرة موثقة").toBe(false);
-    expect(byId.get("bench-f-offtopic-4am")!.metrics.reviewDetection, "سؤال خارج الدرس — ثغرة موثقة").toBe(false);
+    expect(byId.get("bench-f-integration-1am")!.metrics.reviewDetection, "إدماج في فرض 1AM — أُغلقت في P2.2.1").toBe(true);
+    expect(byId.get("bench-f-offtopic-4am")!.metrics.reviewDetection, "سؤال خارج الدرس — أُغلقت في P2.2.1").toBe(true);
   });
 
   it("الحالات السليمة: توليد نظيف بلا إشارات زائفة (false positives = 0)", () => {
@@ -231,11 +231,12 @@ describe("Nibras Pedagogical Benchmark — الإصدار القياسي", () =>
     expect(summary.totalCases).toBe(20);
     expect(summary.totalRuns).toBe(40);
     expect(summary.schemaFailures).toBe(0);
-    expect(summary.correctlyFlagged).toBe(4);
-    expect(summary.falseNegatives).toBe(2);
+    expect(summary.correctlyFlagged).toBe(6);
+    expect(summary.falseNegatives).toBe(0);
     expect(summary.falsePositives).toBe(0);
     expect(summary.successful).toBe(14);
-    /* العطلان الموثقان ظاهران في فشل القيود الحتمية للـharness */
+    /* مخالفات الأعطال ما زالت مرصودة حتميًا في الـharness (العطل حاضر في المخرج
+       والآن يكتشفه الـpipeline أيضًا) */
     expect(summary.constraintFailures["no-integration-below-4am"]).toBe(1);
     expect(summary.constraintFailures["on-topic-questions"]).toBe(1);
   });

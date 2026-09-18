@@ -157,8 +157,8 @@ export function responderForCase(kase: BenchmarkCase): (req: { task: string; inp
                 questions: [
                   { type: "short", text: `اذكر ثلاثة مظاهر للوضعية المدروسة في «${meta.title}».`, answer: "ثلاثة مظاهر صحيحة من الدرس", points: 2, bloom: "remember", difficulty: "easy" },
                   { type: "short", text: `وضّح المقصود بـ«${meta.title}».`, answer: "شرح وافٍ للمفهوم", points: 3, bloom: "understand", difficulty: "easy" },
-                  { type: "short", text: "قارن بين مجالين من مجالات الدراسة من حيث أهم معطياتهما.", answer: "مقارنة منظمة بمعيارين", points: 3, bloom: "analyze", difficulty: "medium" },
-                  { type: "short", text: "علّل التباين المرصود في المجال المدروس.", answer: "تعليل بأسباب صحيحة", points: 2, bloom: "analyze", difficulty: "medium" },
+                  { type: "short", text: `قارن بين مجالين من مجالات «${meta.title}» من حيث أهم معطياتهما.`, answer: "مقارنة منظمة بمعيارين", points: 3, bloom: "analyze", difficulty: "medium" },
+                  { type: "short", text: `علّل التباين المرصود في «${meta.title}».`, answer: "تعليل بأسباب صحيحة", points: 2, bloom: "analyze", difficulty: "medium" },
                 ],
                 meta_info: {},
               } as AssessmentContent)
@@ -222,31 +222,20 @@ export function responderForCase(kase: BenchmarkCase): (req: { task: string; inp
         return demo;
       }
       case "semester_exam": {
-        /* بنية التقويم التحصيلي الرسمية: وضعيات بسيطة + إدماج لكل مادة */
-        const isCivics = /مدني/.test(meta.subject);
-        return {
-          kind: "exam",
-          title: `التقويم التحصيلي — ${meta.subject}`,
-          instructions: "أجب عن كل الوضعيات",
-          durationMin: 90,
-          totalPoints: 20,
-          questions: isCivics
-            ? [
-                { type: "short", text: `اذكر أهداف دراسة «${meta.title}».`, answer: "جواب وافٍ", points: 6, bloom: "remember", subject: "التربية المدنية", part: 1 },
-                { type: "short", text: `وضّح المقصود بـ«${meta.title}».`, answer: "جواب وافٍ", points: 6, bloom: "understand", subject: "التربية المدنية", part: 1 },
-                { type: "short", text: `قارن بين جانبين من جوانب «${meta.title}».`, answer: "جواب وافٍ", points: 4, bloom: "analyze", subject: "التربية المدنية", part: 1 },
-                { type: "integration", text: "وضعية إدماجية", context: "سياق واقعي من محيط المتعلم", sources: [{ label: "السند 1", text: "نص السند", origin: "الكتاب" }], instruction: "حرر فقرة من 8 أسطر", answer: "عناصر الإجابة", points: 4, bloom: "synthesize", subject: "التربية المدنية", part: 2 },
-              ]
-            : [
-                { type: "short", text: "اذكر تاريخين مهمين من تواريخ المقطع.", answer: "جواب وافٍ", points: 4, bloom: "remember", subject: "التاريخ", part: 1 },
-                { type: "short", text: "وضّح المقصود بالوضعية المدروسة.", answer: "جواب وافٍ", points: 3, bloom: "understand", subject: "التاريخ", part: 1 },
-                { type: "short", text: "قارن بين مرحلتين من مراحل الدراسة.", answer: "جواب وافٍ", points: 3, bloom: "analyze", subject: "التاريخ", part: 1 },
-                { type: "integration", text: "وضعية إدماجية في التاريخ", context: "سياق واقعي", sources: [{ label: "السند 1", text: "نص", origin: "الكتاب" }], instruction: "حرر فقرة من 8 أسطر", answer: "عناصر", points: 4, bloom: "synthesize", subject: "التاريخ", part: 2 },
-                { type: "short", text: "اذكر مكونات المجال الجغرافي المدروس.", answer: "جواب وافٍ", points: 3, bloom: "remember", subject: "الجغرافيا", part: 1 },
-                { type: "short", text: "علّل التباين المدروس في المجال.", answer: "جواب وافٍ", points: 3, bloom: "analyze", subject: "الجغرافيا", part: 1 },
-              ],
-          meta_info: {},
-        };
+        /* بنية المحرك الرسمية: الوضعيات الشقيقة الحقيقية للمقطع بكل موادها —
+           أسئلة ملموسة بعناوين ومفاهيم من المذكرات (قابلة لإثبات النطاق) */
+        return assessmentDemo({
+          meta,
+          options: {
+            kind: "exam",
+            questionCount: (input.questionCount as number) ?? 6,
+            totalPoints: 20,
+            durationMin: 90,
+            difficulty: "medium",
+            bloom: "understand",
+            types: [],
+          },
+        });
       }
       case "lesson_plan": {
         const demo = lessonPlanDemo({

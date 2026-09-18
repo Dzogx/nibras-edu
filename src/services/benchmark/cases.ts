@@ -13,7 +13,12 @@ import type { BloomLevel } from "@/schemas/common";
  * 20 حالة: 14 توليدًا سليمًا + 6 حقن أعطال (bad → detected)
  * ============================================================ */
 
-export const BENCHMARK_VERSION = "nibras-pedagogical-bench-v1";
+/**
+ * v1: كشف P2.2 فجوتين (إدماج 1-3AM + سؤال خارج الدرس) — false negatives.
+ * v2: أُغلقت الفجوتان في P2.2.1 (قاعدة OUT_OF_LEVEL_INTEGRATION + فحص النطاق
+ *      الحتمي) — الحالتان الآن تُكتشفان، والقيود الأخرى دون تغيير.
+ */
+export const BENCHMARK_VERSION = "nibras-pedagogical-bench-v2";
 
 export type BenchSubject = "history" | "geography" | "civics";
 export type BenchGrade = "1AM" | "2AM" | "3AM" | "4AM";
@@ -435,16 +440,16 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
     input: { kind: "exam", questionCount: 5, totalPoints: 20, durationMin: 60, fault: "inject-integration" },
     expected: {
       schema: "assessmentContentSchema",
-      /* القاعدة الرسمية: لا وضعية إدماجية للمستويات 1-3 في الفرض */
-      constraints: ["no-integration-below-4am"],
+      /* القاعدة الرسمية: لا وضعية إدماجية للمستويات 1-3 في الفرض.
+         P2.2.1: أضيف فحص حتمي (OUT_OF_LEVEL_INTEGRATION عبر ValidationExtra.level) */
+      constraints: ["no-integration-below-4am", "fault-detected-needs-review"],
       provenance: { matchingStatus: "confirmed" },
       points: 20,
     },
     fault: {
       kind: "integration_below_4am",
-      /* ثغرة معروفة: الموجّه يمنعها وقائيًا لكن المحقق الحتمي لا يرصدها
-         (لا يعرف المستوى) — تُسجل في التقرير كـfalse negative ولا تُخفى */
-      knownGap: "validateAssessment لا يستقبل المستوى — لا يوجد فحص حتمي لوضعية إدماجية في فرض 1-3AM",
+      /* أُغلقت في P2.2.1 — كانت فجوة P2.2 (false negative) */
+      knownGap: "أُغلقت في P2.2.1: قاعدة OUT_OF_LEVEL_INTEGRATION الحتمية",
     },
     tags: ["failure-injection", "level-policy"],
   },
@@ -459,13 +464,15 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
     input: { kind: "exam", questionCount: 6, totalPoints: 20, durationMin: 90, fault: "inject-offtopic" },
     expected: {
       schema: "assessmentContentSchema",
-      constraints: ["on-topic-questions"],
+      /* P2.2.1: فحص النطاق الحتمي (scope-checker) يكتشف الأسئلة خارج الدرس */
+      constraints: ["on-topic-questions", "fault-detected-needs-review"],
       provenance: { matchingStatus: "confirmed", memoAvailable: true },
       points: 20,
     },
     fault: {
       kind: "off_topic",
-      knownGap: "لا يوجد فحص حتمي لانتماء الأسئلة إلى الدرس (الوقاية في الموجّه فقط: noMixRuleText) — يُراجَع قرارًا معماريًا",
+      /* أُغلقت في P2.2.1 — كانت فجوة P2.2 (false negative) */
+      knownGap: "أُغلقت في P2.2.1: فحص النطاق الحتمي (scope-checker) بثلاث نتائج in/out/uncertain",
     },
     tags: ["failure-injection", "curriculum-focus"],
   },
