@@ -234,3 +234,21 @@ export function teacherContextPromptSection(ctx: TeacherContext): string {
   }
   return lines.join("\n") + "\n";
 }
+
+/**
+ * اختصار: سياق + مواصفة جاهزان للحقن في أي موجّه.
+ * لا يفشل في بيئة الاختبار (try-catch داخلي).
+ */
+export async function withPedagogicalContext(input: {
+  level: string;
+  subject: string;
+  lessonTitle: string;
+  segment?: string;
+}): Promise<{ ctxText: string }> {
+  try {
+    const ctx = await buildTeacherContext("system", input);
+    return { ctxText: teacherContextPromptSection(ctx) };
+  } catch {
+    return { ctxText: "" };
+  }
+}

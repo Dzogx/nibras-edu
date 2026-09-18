@@ -43,11 +43,10 @@ import { validateLessonPlan } from "@/lib/validation/pedagogical";
 import { strategyLabels } from "@/data/strategies";
 import { STRATEGIES_BANK } from "@/data/strategies-bank";
 import { buildKitFacts } from "./kit-content";
-import { validateAssessment, validateLessonPlanDoc, DOCUMENT_SPECS } from "./pedagogical-spec";
+import { validateAssessment, validateLessonPlanDoc, DOCUMENT_SPECS, specPromptSection } from "./pedagogical-spec";
+import { withPedagogicalContext } from "./teacher-context";
 
-function DOCUMENT_SPECS_BY_LEVEL(level: string) {
-  return /الرابعة|4/.test(level) ? DOCUMENT_SPECS.exam : DOCUMENT_SPECS.exam;
-}
+
 import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { getAssessmentRule } from "@/data/assessment-rules";
@@ -450,10 +449,15 @@ export async function generateLessonPackage(
     /* الأنشطة */
     stages.push(
       runStage("activities", parsed.resources.activities, async () => {
+        const actCtx = await withPedagogicalContext({
+          level: parsed.meta.level, subject: parsed.meta.subject,
+          lessonTitle: parsed.meta.sequence || parsed.meta.title, segment: parsed.meta.unit,
+        });
         const activitiesPrompt = buildActivitiesPrompt({
           meta: parsed.meta,
           options: activitiesInputSchema.parse({}),
         });
+        activitiesPrompt.user = actCtx.ctxText + specPromptSection(DOCUMENT_SPECS.activity) + activitiesPrompt.user;
         if (reference) activitiesPrompt.user += reference;
         if (bankSection) activitiesPrompt.user += bankSection;
         const activitiesResult = await generateStructured({
@@ -484,13 +488,19 @@ export async function generateLessonPackage(
       runStage("active_card", parsed.resources.activeCard, async () => {
         const cardObjective =
           objectives.skill[0]?.text ?? objectives.cognitive[0]?.text ?? "";
+        const cardCtx = await withPedagogicalContext({
+          level: parsed.meta.level, subject: parsed.meta.subject,
+          lessonTitle: parsed.meta.sequence || parsed.meta.title, segment: parsed.meta.unit,
+        });
+        const cardPrompt = buildActiveCardPrompt({
+          meta: parsed.meta,
+          strategy,
+          objective: cardObjective,
+        });
+        cardPrompt.user = cardCtx.ctxText + specPromptSection(DOCUMENT_SPECS.active_learning_strategy) + cardPrompt.user;
         const cardResult = await generateStructured({
           task: "active_card",
-          prompt: buildActiveCardPrompt({
-            meta: parsed.meta,
-            strategy,
-            objective: cardObjective,
-          }),
+          prompt: cardPrompt,
           schema: activeCardContentSchema,
           input: {
             meta: parsed.meta,
@@ -515,47 +525,23 @@ export async function generateLessonPackage(
       }),
     );
 
-    /* الخريطة الذهنية */
-    stages.push(
-      runStage("mind_map", parsed.resources.mindMap, async () => {
-        const mapResult = await generateStructured({
-          task: "mind_map",
-          prompt: buildMindMapPrompt({ meta: parsed.meta }),
-          schema: mindMapContentSchema,
-          input: { meta: parsed.meta, objectives },
-          userId,
-        });
-        await repo.createResource(userId, {
-          id: randomUUID(),
-          lessonId: lesson.id,
-          userId,
-          type: "mind_map",
-          kind: null,
-          title: `خريطة ذهنية: ${parsed.meta.title}`,
-          content: mapResult.data,
-          isFavorite: false,
-          tags: [],
-        });
-        result.mindMap = mapResult.data;
-        created.push("mind_map");
-      }),
-    );
-
-    /* التقويم التكويني + الاختبار — بالتوازي داخل هذه المرحلة أيضًا */
+    /* التقويم: تكويني + فرض كتابي (بالتوازي) */
     stages.push(
       runStage("assessment", parsed.resources.formative || parsed.resources.exam, async () => {
         const inner: Promise<void>[] = [];
+
         if (parsed.resources.formative) {
           inner.push(
             (async () => {
+              const formativeOptions = {
+                kind: "formative" as const,
+                questionCount: 5,
+                totalPoints: 10,
+                durationMin: 15,
+              };
               const formativePrompt = await buildAssessmentPrompt({
                 meta: parsed.meta,
-                options: assessmentInputSchema.parse({
-                  kind: "formative",
-                  questionCount: 5,
-                  totalPoints: 10,
-                  durationMin: 15,
-                }),
+                options: assessmentInputSchema.parse(formativeOptions),
               });
               if (reference) formativePrompt.user += reference;
               if (bankSection) formativePrompt.user += bankSection;
@@ -566,12 +552,7 @@ export async function generateLessonPackage(
                 input: {
                   meta: parsed.meta,
                   objectives,
-                  options: {
-                    kind: "formative",
-                    questionCount: 5,
-                    totalPoints: 10,
-                    durationMin: 15,
-                  },
+                  options: formativeOptions,
                 },
                 userId,
               });
@@ -601,10 +582,10 @@ export async function generateLessonPackage(
             })(),
           );
         }
+
         if (parsed.resources.exam) {
           inner.push(
             (async () => {
-              // التوزيع الرسمي للتقويم التحصيلي (دليل 2018): نقاط المادة داخل الاختبار
               const examRule = getAssessmentRule(parsed.meta.level, parsed.meta.subject);
               const examOptions = {
                 kind: "exam" as const,
@@ -629,10 +610,9 @@ export async function generateLessonPackage(
                 },
                 userId,
               });
-              /* التحقق البيداغوجي: النقاط، الأجوبة، البنية */
               const examValidation = validateAssessment(
                 examResult.data as { questions: { points: number; type: string; bloom?: string; answer?: string }[]; totalPoints?: number },
-                DOCUMENT_SPECS_BY_LEVEL(parsed.meta.level),
+                DOCUMENT_SPECS.exam,
               );
               const examData = { ...examResult.data, kind: "exam" } as Record<string, unknown>;
               if (!examValidation.passed) {
@@ -656,25 +636,60 @@ export async function generateLessonPackage(
             })(),
           );
         }
+
         await Promise.all(inner);
+      }),
+    );
+
+    /* الخريطة الذهنية */
+    stages.push(
+      runStage("mind_map", parsed.resources.mindMap, async () => {
+        const mmPrompt = buildMindMapPrompt({ meta: parsed.meta });
+        try {
+          const mmCtx = await withPedagogicalContext({
+            level: parsed.meta.level, subject: parsed.meta.subject,
+            lessonTitle: parsed.meta.sequence || parsed.meta.title, segment: parsed.meta.unit,
+          });
+          mmPrompt.user = mmCtx.ctxText + specPromptSection(DOCUMENT_SPECS.mind_map) + mmPrompt.user;
+        } catch { /* بلا سياق في بيئة الاختبار */ }
+        const mapResult = await generateStructured({
+          task: "mind_map",
+          prompt: mmPrompt,
+          schema: mindMapContentSchema,
+          input: { meta: parsed.meta },
+          userId,
+        });
+        await repo.createResource(userId, {
+          id: randomUUID(),
+          lessonId: lesson.id,
+          userId,
+          type: "mind_map",
+          kind: null,
+          title: `خريطة ذهنية: ${parsed.meta.title}`,
+          content: asDraft(mapResult.data),
+          isFavorite: false,
+          tags: [],
+        });
+        result.mindMap = mapResult.data;
+        created.push("mind_map");
       }),
     );
 
     /* شبكة التقييم */
     stages.push(
       runStage("rubric", parsed.resources.rubric, async () => {
-        const rubricTask = `إنجاز وضعية إدماجية حول «${parsed.meta.title}»`;
+        const rubricTask = rubricTaskFor(parsed.meta);
+        const rubPrompt = buildRubricPrompt(rubricTask, parsed.meta);
+        try {
+          const rubCtx = await withPedagogicalContext({
+            level: parsed.meta.level, subject: parsed.meta.subject,
+            lessonTitle: parsed.meta.sequence || parsed.meta.title, segment: parsed.meta.unit,
+          });
+          rubPrompt.user = rubCtx.ctxText + specPromptSection(DOCUMENT_SPECS.answer_key) + rubPrompt.user;
+        } catch { /* بلا سياق */ }
         const rubricResult = await generateStructured({
           task: "rubric",
-          prompt: buildRubricPrompt(
-            rubricInputSchema.parse({
-              task: rubricTask,
-              level: parsed.meta.level,
-              competency: parsed.competency.target,
-              criteriaCount: 4,
-            }),
-            parsed.meta,
-          ),
+          prompt: rubPrompt,
           schema: rubricContentSchema,
           input: {
             task: rubricTask,

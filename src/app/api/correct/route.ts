@@ -8,6 +8,8 @@ import {
   correctionResultSchema,
   type CorrectionRecord,
 } from "@/prompts/correction";
+import { withPedagogicalContext } from "@/services/teacher-context";
+import { specPromptSection, DOCUMENT_SPECS } from "@/services/pedagogical-spec";
 import { resolveAIProvider } from "@/lib/ai";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { logger } from "@/lib/logger";
@@ -43,8 +45,13 @@ export async function POST(request: Request) {
     if (!resource) return fail("التقويم غير موجود.", "NOT_FOUND", 404);
     const assessment = assessmentContentSchema.parse(resource.content);
 
-    const meta = { ...lesson.meta, title: lesson.meta?.title ?? lesson.title } as never;
-    const prompt = buildCorrectionPrompt({
+    const meta = { ...lesson.meta, title: lesson.meta?.title ?? lesson.title } as Record<string, string>;
+    const corCtx = await withPedagogicalContext({
+      level: meta.level ?? "", subject: meta.subject ?? "",
+      lessonTitle: meta.sequence || meta.title || "",
+      segment: meta.unit,
+    });
+    const corPrompt = buildCorrectionPrompt({
       meta,
       assessmentTitle: resource.title,
       maxPoints: assessment.totalPoints,
@@ -58,6 +65,8 @@ export async function POST(request: Request) {
       studentAnswer: body.answerText?.trim() ?? "",
       hasPhoto: Boolean(body.photoDataUrl),
     });
+    corPrompt.user = corCtx.ctxText + specPromptSection(DOCUMENT_SPECS.answer_key) + corPrompt.user;
+
 
     let result;
     const started = Date.now();

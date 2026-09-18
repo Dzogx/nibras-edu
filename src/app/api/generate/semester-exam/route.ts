@@ -6,6 +6,8 @@ import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { generateStructured } from "@/services/ai";
 import { buildSemesterExamPrompt, type TaughtSituation } from "@/prompts/semester-exam";
+import { withPedagogicalContext } from "@/services/teacher-context";
+import { specPromptSection, DOCUMENT_SPECS } from "@/services/pedagogical-spec";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { semesterLabels, combinedExamSubjects } from "@/data/assessment-rules";
 import { logger } from "@/lib/logger";
@@ -142,6 +144,13 @@ export async function POST(request: Request) {
     });
 
     // 5) توليد الاختبار
+    const pedCtx = await withPedagogicalContext({
+      level: body.level,
+      subject: body.subject,
+      lessonTitle: situations[0]?.title ?? "",
+      segment: situations[0]?.segment,
+    });
+    const specText = specPromptSection(DOCUMENT_SPECS.semester_exam);
     const prompt = buildSemesterExamPrompt({
       level: body.level,
       subject: body.subject,
@@ -150,6 +159,7 @@ export async function POST(request: Request) {
       overallWeakest,
       learnerCount: 32,
     });
+    prompt.user = pedCtx.ctxText + specText + prompt.user;
 
     try {
       const result = await generateStructured({

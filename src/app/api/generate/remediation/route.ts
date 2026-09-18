@@ -6,6 +6,8 @@ import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { generateStructured } from "@/services/ai";
 import { buildRemediationPrompt } from "@/prompts/remediation";
+import { withPedagogicalContext } from "@/services/teacher-context";
+import { specPromptSection, DOCUMENT_SPECS } from "@/services/pedagogical-spec";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import type { CorrectionRecord } from "@/prompts/correction";
@@ -102,7 +104,11 @@ export async function POST(request: Request) {
       : null;
 
     /* 3) التوليد */
-    const prompt = buildRemediationPrompt({
+    const remCtx = await withPedagogicalContext({
+      level: body.level ?? "", subject: body.subject ?? "",
+      lessonTitle: body.title ?? "",
+    });
+    const remPrompt = buildRemediationPrompt({
       meta: lesson.meta,
       diagnosis: {
         count: corrections.length,
@@ -119,6 +125,8 @@ export async function POST(request: Request) {
         .slice(0, 8)
         .map((q) => ({ text: q.text, answer: q.answer ?? "", points: q.points })),
     });
+    remPrompt.user = remCtx.ctxText + specPromptSection(DOCUMENT_SPECS.remediation) + remPrompt.user;
+
 
     let content: Record<string, unknown>;
     let usedLocalFallback = false;
