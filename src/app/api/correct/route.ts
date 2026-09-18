@@ -74,8 +74,8 @@ export async function POST(request: Request) {
       const provider = resolveAIProvider();
       const completion = await provider.complete({
         task: "assessment",
-        system: prompt.system,
-        user: prompt.user,
+        system: corPrompt.system,
+        user: corPrompt.user,
         schema: correctionResultSchema,
         images: body.photoDataUrl ? [body.photoDataUrl] : undefined,
         temperature: 0.2,
