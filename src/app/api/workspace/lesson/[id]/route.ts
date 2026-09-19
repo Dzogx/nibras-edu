@@ -1,0 +1,86 @@
+import { handleRoute, ok, fail } from "@/lib/api-helpers";
+import { requireUser } from "@/lib/auth/session";
+import { getRepository } from "@/lib/data";
+import { buildTeacherContext } from "@/services/teacher-context";
+import { deriveDocumentStatus, deriveValidationState, isTeacherApproved } from "@/lib/document-lifecycle";
+
+/* ============================================================
+ * مساحة الدرس البيداغوجية — API للقراءة فقط
+ * يعيد: الدرس + السياق التربوي (خادميًا) + المخرجات بحالاتها
+ * لا يخزن شيئًا ولا ينشئ شيئًا — عرض فقط.
+ * ============================================================ */
+
+export const maxDuration = 30;
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  return handleRoute(async () => {
+    const user = await requireUser(request);
+    const { id } = await params;
+    const repo = await getRepository();
+
+    const lesson = await repo.getLesson(user.id, id);
+    if (!lesson) return fail("الدرس غير موجود.", "NOT_FOUND", 404);
+
+    /* السياق التربوي يُبنى خادميًا من نفس مصدر العقد — لا نسخة موازية */
+    const meta = lesson.meta ?? ({} as Record<string, unknown>);
+    const anchor = {
+      level: String(meta.level ?? ""),
+      subject: String(meta.subject ?? ""),
+      lessonTitle: String(meta.sequence ?? meta.title ?? lesson.title ?? ""),
+      segment: meta.unit ? String(meta.unit) : undefined,
+    };
+
+    let teacherContext: Awaited<ReturnType<typeof buildTeacherContext>> | null = null;
+    let contextError = "";
+    try {
+      teacherContext = await buildTeacherContext(user.id, anchor);
+    } catch (error) {
+      contextError = error instanceof Error ? error.message.slice(0, 200) : "تعذر بناء السياق";
+    }
+
+    /* المخرجات المرتبطة فعليًا بالدرس + حالتها من lifecycle القائم */
+    const resources = await repo.listResources(user.id, { lessonId: id });
+    const outputs = resources.map((r) => {
+      const content = (r.content ?? {}) as Record<string, unknown>;
+      const status = deriveDocumentStatus(content);
+      return {
+        id: r.id,
+        type: r.type,
+        kind: r.kind,
+        title: r.title,
+        updatedAt: r.updatedAt,
+        /* lifecycle من P2.1 — لا منطق جديد */
+        lifecycle: {
+          validationState: deriveValidationState(content),
+          approved: isTeacherApproved(content),
+          needsReview: status.status === "needs_review",
+          exportedAt: status.exportedAt,
+          documentStatus: status.status,
+          issues: status.issues,
+        },
+        /* provenance كما هو مخزن — لا اختراع */
+        provenance: content.provenance ?? null,
+        /* chain stamp إن وُجد (P1) */
+        chain: content.chain ?? null,
+      };
+    });
+
+    return ok({
+      lesson: {
+        id: lesson.id,
+        title: lesson.title,
+        meta: lesson.meta,
+        objectives: lesson.objectives,
+        strategy: lesson.strategy,
+        status: lesson.status,
+        updatedAt: lesson.updatedAt,
+      },
+      teacherContext,
+      contextError,
+      outputs,
+    });
+  });
+}

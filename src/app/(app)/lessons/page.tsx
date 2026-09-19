@@ -42,17 +42,18 @@ export default async function LessonsPage() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {lessons.map((lesson) => (
-            <Link key={lesson.id} href={`/lessons/${lesson.id}`}>
-              <Card className="h-full cursor-pointer transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
-                <CardContent className="p-5">
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="text-lg font-black text-ink-900">{lesson.title}</h2>
-                    <Badge tone={lesson.status === "complete" ? "default" : "sand"}>
-                      {lesson.status === "complete" ? "مكتمل" : "مسودة"}
-                    </Badge>
-                  </div>
-                  <p className="mt-1 text-sm text-ink-500">
-                    {lesson.meta.subject} — {lesson.meta.level}
+            <div key={lesson.id} className="relative">
+              <Link href={`/lessons/${lesson.id}`}>
+                <Card className="h-full cursor-pointer transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
+                  <CardContent className="p-5">
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="text-lg font-black text-ink-900">{lesson.title}</h2>
+                      <Badge tone={lesson.status === "complete" ? "default" : "sand"}>
+                        {lesson.status === "complete" ? "مكتمل" : "مسودة"}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 text-sm text-ink-500">
+                      {lesson.meta.subject} — {lesson.meta.level}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-500">
                     <Badge tone="sand">{counts.get(lesson.id) ?? 0} موردًا</Badge>
@@ -63,6 +64,14 @@ export default async function LessonsPage() {
                 </CardContent>
               </Card>
             </Link>
+            <Link
+              href={`/workspace/lesson/${lesson.id}`}
+              className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-lg bg-brand-50 border border-brand-200 px-2 py-1 text-[10px] font-bold text-brand-800 hover:bg-brand-100 transition-colors"
+              title="مساحة الدرس: كل المخرجات والإجراءات في مكان واحد"
+            >
+              🎓 مساحة الدرس
+            </Link>
+          </div>
           ))}
         </div>
       )}
