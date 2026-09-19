@@ -509,10 +509,13 @@ export function validateAssessment(
     if (scopePenalty > 0) score -= Math.min(25, scopePenalty);
   }
 
-  /* ═══ F2 (P3.1): الحد الأدنى المعقول للزمن حسب نوع كل وضعية ═══
-     ليس زمنًا موصى به (ذلك قرار تربوي رسمي غير منصوص) بل حد استحالة
-     فقط: وضعية إدماجية بـ8 أسطر لا تُنجز في أقل من 8 دقائق، وسؤال
-     مباشر لا يقل عن دقيقة. يُرفض الواضح المستحيل فقط. */
+  /* ═══ F2 (P3.1): [heuristic / plausibility guard — NOT official_rule] ═══
+     التصنيف الصريح: هذه العتبات **heuristic استدلالية لاكتشاف التناقضات
+     الزمنية الواضحة فقط** — لا تمثل زمنًا تربويًا رسميًا موصى به، ولا
+     يستند أي رقم منها إلى PedagogicalSpec أو دليل 2018 (المصادر الرسمية
+     تحدد زمن الاختبار الكلي فقط: 90د للمشترك و60د للمدنية).
+     تُستخدم حصريًا لرفض المستحيل الواضح (وضعية إدماجية 8 أسطر لا
+     تُنجز في أقل من 8 دقائق). لا حد أعلى للمدة ولا أزمنة موصى بها. */
   const declaredDuration = Number(content.durationMin ?? 0);
   if (declaredDuration > 0 && qs.length > 0) {
     const TYPE_MIN_MINUTES: Record<string, number> = {
@@ -522,7 +525,7 @@ export function validateAssessment(
     const minimalPlausible = qs.reduce((n, q) => n + (TYPE_MIN_MINUTES[q.type] ?? 2), 0);
     if (declaredDuration < minimalPlausible) {
       issues.push(
-        `زمن التقويم (${declaredDuration}د) أقل من الحد الأدنى المعقول لمكوناته (${minimalPlausible}د: ${qs.map((q) => `${q.type}≥${TYPE_MIN_MINUTES[q.type] ?? 2}د`).join("، ")})`,
+        `زمن التقويم (${declaredDuration}د) أقل من الحد الأدنى المعقول لمكوناته (${minimalPlausible}د: ${qs.map((q) => `${q.type}≥${TYPE_MIN_MINUTES[q.type] ?? 2}د`).join("، ")}) [TIME_PLAUSIBILITY_GUARD — heuristic لا official_rule]`,
       );
       score -= 15;
     }
