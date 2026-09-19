@@ -9,6 +9,7 @@ import {
   normalizeGradebookContent,
   MARK_KIND_MAX,
   type GradebookContent,
+  type MarkColumn,
 } from "@/schemas/gradebook";
 
 /**
@@ -17,6 +18,9 @@ import {
  * - الفرض: عمود فرض جديد بعنوان التقويم (كل الدفعة في نفس العمود).
  * - بقية الأصناف: العمود الرسمي (تُحدَّث القيم).
  * - التلاميذ الجدد (أسماء غير موجودة) تُضاف للقائمة ويُبلَّغ عنهم.
+ * - P4.2: مع assessmentId يُربط العمود بالتقويم المصدر (الرجوع إليه لاحقًا)
+ *   — للأعمدة ذات المصدر الواحد (فرض/اختبار فصلي)؛ أعمدة التقويم المستمر
+ *   تجميعية فلا تُربط.
  */
 export const dynamic = "force-dynamic";
 
@@ -29,6 +33,8 @@ const bulkSchema = z.object({
   kind: markKindSchema,
   /** عنوان العمود (اسم التقويم) — للفروض */
   label: z.string().max(60).optional(),
+  /** P4.2: التقويم المصدر للنتائج — يربط العمود به */
+  assessmentId: z.string().min(1).max(80).optional(),
   entries: z.array(entrySchema).min(1, "لا نتائج للتسجيل").max(200),
 });
 
@@ -59,27 +65,35 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const norm = (s: string) => s.trim().replace(/\s+/g, " ");
 
       /* عمود الدفعة: فرض ← عمود جديد بعنوان التقويم، غيره ← العمود الرسمي */
-      let column;
+      let column: MarkColumn;
       if (body.kind === "devoir") {
         const devoirs = content.columns.filter((c) => c.kind === "devoir");
         column = {
           id: newMarkId(),
           kind: "devoir" as const,
           label: body.label?.trim() || nextColumnLabel("devoir", devoirs.length),
+          ...(body.assessmentId ? { assessmentId: body.assessmentId } : {}),
         };
         content.columns.push(column);
         if (content.columns.length > 24) {
           return fail("الحد الأقصى 24 عمودًا في الدفتر — احذف أعمدة قديمة أولًا.", "BAD_REQUEST", 400);
         }
       } else {
-        column = content.columns.find((c) => c.kind === body.kind);
-        if (!column) {
+        const existing = content.columns.find((c) => c.kind === body.kind);
+        if (!existing) {
           column = {
             id: newMarkId(),
             kind: body.kind,
             label: nextColumnLabel(body.kind, 0),
+            ...(body.assessmentId ? { assessmentId: body.assessmentId } : {}),
           };
           content.columns.push(column);
+        } else if (body.assessmentId && body.kind === "assessment") {
+          /* الاختبار الفصلي: عمود رسمي واحد لكل فصل — يتبع آخر تقويم تحصيلي */
+          column = { ...existing, assessmentId: body.assessmentId };
+          content.columns = content.columns.map((c) => (c.id === column.id ? column : c));
+        } else {
+          column = existing;
         }
       }
 
@@ -110,6 +124,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         recorded: byStudent.size,
         addedStudents: added,
         columnLabel: column.label,
+        /* P4.2: هل رُبط العمود بالتقويم المصدر؟ */
+        linkedToAssessment: Boolean(
+          body.assessmentId && column.assessmentId === body.assessmentId,
+        ),
         gradebook: updated,
       });
     } catch (error) {

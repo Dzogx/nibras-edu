@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { buildTeacherContext } from "@/services/teacher-context";
 import { deriveDocumentStatus, deriveValidationState, isTeacherApproved } from "@/lib/document-lifecycle";
+import { buildClassDiagnosis } from "@/services/class-diagnosis";
 import { LessonWorkspaceView } from "@/components/workspace/lesson-workspace";
 
 /* ============================================================
@@ -77,6 +78,7 @@ export default async function WorkspaceLessonPage({
       teacherContext={teacherContext}
       contextError={contextError}
       outputs={outputs}
+      diagnosis={buildClassDiagnosis((meta as { corrections?: unknown }).corrections)}
     />
   );
 }

@@ -3,11 +3,13 @@ import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { buildTeacherContext } from "@/services/teacher-context";
 import { deriveDocumentStatus, deriveValidationState, isTeacherApproved } from "@/lib/document-lifecycle";
+import { buildClassDiagnosis } from "@/services/class-diagnosis";
 
 /* ============================================================
  * مساحة الدرس البيداغوجية — API للقراءة فقط
  * يعيد: الدرس + السياق التربوي (خادميًا) + المخرجات بحالاتها
- * لا يخزن شيئًا ولا ينشئ شيئًا — عرض فقط.
+ * + نتائج وتشخيص القسم (من ذاكرة التصحيحات — عرض فقط)
+ * لا يخزن شيئًا ولا ينشئ شيئًا.
  * ============================================================ */
 
 export const maxDuration = 30;
@@ -68,6 +70,9 @@ export async function GET(
       };
     });
 
+    /* P4.2: نتائج وتشخيص القسم — من ذاكرة التصحيحات في الدرس (عرض فقط) */
+    const diagnosis = buildClassDiagnosis((meta as { corrections?: unknown }).corrections);
+
     return ok({
       lesson: {
         id: lesson.id,
@@ -81,6 +86,7 @@ export async function GET(
       teacherContext,
       contextError,
       outputs,
+      diagnosis,
     });
   });
 }

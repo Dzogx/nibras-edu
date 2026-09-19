@@ -1097,6 +1097,7 @@ export default function GradebookPage() {
         key={c.id}
         label={c.label}
         tone={tone}
+        linked={Boolean(c.assessmentId)}
         onRename={(l) => renameColumn(c.id, l)}
         onRemove={c.kind === "devoir" ? () => removeColumn(c.id, c.label) : undefined}
       />
@@ -1126,11 +1127,14 @@ export default function GradebookPage() {
 function ColumnHead({
   label,
   tone,
+  linked,
   onRename,
   onRemove,
 }: {
   label: string;
   tone: "continuous" | "devoir" | "exam";
+  /** P4.2: مرتبط بتقويم مصدره مساعد التصحيح */
+  linked?: boolean;
   onRename?: (label: string) => void;
   onRemove?: () => void;
 }) {
@@ -1155,6 +1159,14 @@ function ColumnHead({
           } ${onRename ? "" : "cursor-default"}`}
           title={onRename ? "عدّل عنوان العمود" : undefined}
         />
+        {linked ? (
+          <span
+            className="shrink-0 text-[9px] text-brand-500"
+            title="🔗 عمود مرتبط بتقويم مصدره مساعد التصحيح — النتائج جاءت منه"
+          >
+            🔗
+          </span>
+        ) : null}
         {onRemove ? (
           <button
             type="button"

@@ -22,6 +22,10 @@ import { Input, Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import type { CorrectionRecord } from "@/prompts/correction";
 import { toScale, MARK_KIND_MAX, type MarkKind } from "@/schemas/gradebook";
+import {
+  CORRECTION_CRITERIA as CRITERIA,
+  buildClassDiagnosis,
+} from "@/services/class-diagnosis";
 
 /* ============================================================
  * مساعد التصحيح + ذاكرة القسم
@@ -34,12 +38,7 @@ interface LessonResponse {
   resources: { id: string; type: string; kind: string | null; title: string; content: unknown }[];
 }
 
-const CRITERIA: { key: keyof CorrectionRecord["result"]; label: string }[] = [
-  { key: "relevanceScore", label: "الوجاهة (فهم التعليمة)" },
-  { key: "toolsScore", label: "الاستعمال السليم لأدوات المادة" },
-  { key: "coherenceScore", label: "الانسجام (التسلسل واللغة)" },
-  { key: "masteryScore", label: "الإتقان (الاكتمال والشكل)" },
-];
+/* المعايير الأربعة — من مصدر واحد مشترك (class-diagnosis) منذ P4.2 */
 
 export default function CorrectPage() {
   const params = useParams<{ id: string }>();
@@ -239,11 +238,14 @@ export default function CorrectPage() {
         recorded: number;
         addedStudents: string[];
         columnLabel: string;
+        linkedToAssessment?: boolean;
       }>(`/api/gradebooks/${gbId}/bulk`, {
         method: "POST",
         body: JSON.stringify({
           kind: effectiveMarkKind,
           label: selectedAssessment?.title.slice(0, 60),
+          /* P4.2: ربط العمود بالتقويم المصدر — الرجوع إليه لاحقًا */
+          assessmentId: assessmentId || undefined,
           entries: forAssessment.map((c) => ({
             studentName: c.studentName,
             score: toScale((c.result.totalScore as number) ?? 0, c.maxPoints || 20, markTargetMax),
@@ -256,7 +258,9 @@ export default function CorrectPage() {
         description:
           res.addedStudents.length > 0
             ? `أُضيفوا لقائمة القسم (لم يكونوا في الدفتر): ${res.addedStudents.join("، ")}`
-            : "كل الأسماء موجودة في قائمة القسم — لا أخطاء إملائية ✓",
+            : res.linkedToAssessment
+              ? "العمود مرتبط بالتقويم المصدر — يمكن الرجوع إليه من مساحة العمل ✓"
+              : "كل الأسماء موجودة في قائمة القسم — لا أخطاء إملائية ✓",
       });
     } catch (e) {
       push({
@@ -291,30 +295,8 @@ export default function CorrectPage() {
     }
   }
 
-  /* ═══ لوحة القسم (المحطة 4) ═══ */
-  const classStats = React.useMemo(() => {
-    if (corrections.length === 0) return null;
-    const n = corrections.length;
-    const avg = (pick: (c: CorrectionRecord) => number) =>
-      Math.round((corrections.reduce((a, c) => a + pick(c), 0) / n) * 10) / 10;
-    const criteriaAvgs = CRITERIA.map((c) => ({
-      ...c,
-      avg: avg((x) => (x.result[c.key] as number) ?? 0),
-      max: avg((x) => x.maxPoints) / 4,
-    }));
-    const weakest = [...criteriaAvgs].sort((a, b) => a.avg / (a.max || 1) - b.avg / (b.max || 1))[0];
-    const weakStudents = corrections
-      .filter((c) => ((c.result.totalScore as number) ?? 0) / (c.maxPoints || 1) < 0.5)
-      .map((c) => c.studentName);
-    return {
-      count: n,
-      totalAvg: avg((c) => (c.result.totalScore as number) ?? 0),
-      maxAvg: avg((c) => c.maxPoints),
-      criteriaAvgs,
-      weakest,
-      weakStudents,
-    };
-  }, [corrections]);
+  /* ═══ لوحة القسم (المحطة 4) — من مصدر التشخيص الموحد (P4.2) ═══ */
+  const classStats = React.useMemo(() => buildClassDiagnosis(corrections), [corrections]);
 
   return (
     <div className="space-y-6">

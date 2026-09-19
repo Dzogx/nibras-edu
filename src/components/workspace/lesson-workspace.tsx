@@ -2,20 +2,28 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ChevronLeft,
   ClipboardList,
   FileText,
   GraduationCap,
+  HeartPulse,
   Info,
+  Loader2,
   Sparkles,
+  TrendingDown,
+  Users,
 } from "lucide-react";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChainActions } from "@/components/chain/chain-actions";
 import { CHAIN_ACTIONS } from "@/schemas/chain";
+import { api } from "@/lib/api-client";
+import { useToast } from "@/components/ui/toast";
 import type { TeacherContext } from "@/services/teacher-context";
+import type { ClassDiagnosis, StudentDiagnosis } from "@/services/class-diagnosis";
 
 /* ============================================================
  * مساحة الدرس البيداغوجية — Lesson-Centric Workspace
@@ -100,12 +108,17 @@ export function LessonWorkspaceView({
   teacherContext,
   contextError,
   outputs,
+  diagnosis,
 }: {
   lesson: WorkspaceLesson;
   teacherContext: TeacherContext | null;
   contextError: string;
   outputs: WorkspaceOutput[];
+  diagnosis?: ClassDiagnosis | null;
 }) {
+  const router = useRouter();
+  const { push } = useToast();
+  const [generatingType, setGeneratingType] = React.useState<string | null>(null);
   const meta = lesson.meta ?? {};
   const level = meta.level ?? "غير محدد";
   const subject = meta.subject ?? "غير محدد";
@@ -131,6 +144,40 @@ export function LessonWorkspaceView({
     { type: "assessment", label: "تقويم", action: "إنشاء تقويم" },
     { type: "mind_map", label: "خريطة ذهنية", action: "إنشاء خريطة ذهنية" },
   ];
+
+  /* P4.2: توليد فوري من مساحة العمل — نفس مسار /api/generate/[type] القائم
+   * (نفس عقد التوليد الموحد: سياق + مواصفة + تحقق + نسب) — لا مسار موازٍ. */
+  const QUICK_GENERABLE: Record<string, { kind?: string; label: string }[]> = {
+    active_card: [{ label: "إنشاء فورًا" }],
+    activities: [{ label: "إنشاء فورًا" }],
+    mind_map: [{ label: "إنشاء فورًا" }],
+    assessment: [
+      { kind: "formative", label: "تكويني فورًا" },
+      { kind: "exam", label: "فرض فورًا" },
+    ],
+  };
+
+  async function generateNow(type: string, kind?: string) {
+    const busyKey = kind ? `${type}:${kind}` : type;
+    if (generatingType) return;
+    setGeneratingType(busyKey);
+    try {
+      await api<{ resourceId: string }>(`/api/generate/${type}`, {
+        method: "POST",
+        body: JSON.stringify({ lessonId: lesson.id, options: kind ? { kind } : {} }),
+      });
+      push({ tone: "success", title: "تم التوليد ✓", description: "الوثيقة مرتبطة بهذا الدرس" });
+      router.refresh();
+    } catch (e) {
+      push({
+        tone: "error",
+        title: "تعذّر التوليد",
+        description: e instanceof Error ? e.message : "أعد المحاولة بعد قليل",
+      });
+    } finally {
+      setGeneratingType(null);
+    }
+  }
 
   const ctx = teacherContext;
   const provTone =
@@ -280,13 +327,40 @@ export function LessonWorkspaceView({
                 {expectedTypes.map(({ type, label }) => {
                   const items = outputsByType.get(type) ?? [];
                   if (items.length === 0) {
+                    const quick = QUICK_GENERABLE[type];
                     return (
                       <tr key={type} className="border-b border-sand-100 text-ink-400">
                         <td className="py-2.5 pr-3 font-semibold">{label}</td>
                         <td className="py-2.5"><span className="text-xs">غير منشأ</span></td>
                         <td className="py-2.5 text-xs">—</td>
                         <td className="py-2.5 text-xs">—</td>
-                        <td className="py-2.5 text-xs">استخدم أزرار الإنشاء أدناه</td>
+                        <td className="py-2.5">
+                          {quick ? (
+                            <span className="inline-flex flex-wrap items-center gap-1.5">
+                              {quick.map((q) => {
+                                const busyKey = q.kind ? `${type}:${q.kind}` : type;
+                                return (
+                                  <button
+                                    key={busyKey}
+                                    type="button"
+                                    onClick={() => void generateNow(type, q.kind)}
+                                    disabled={generatingType !== null}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2 py-1 text-[11px] font-bold text-brand-800 transition-colors hover:bg-brand-100 disabled:opacity-50"
+                                  >
+                                    {generatingType === busyKey ? (
+                                      <Loader2 className="size-3 animate-spin" aria-hidden />
+                                    ) : (
+                                      <Sparkles className="size-3" aria-hidden />
+                                    )}
+                                    {q.label}
+                                  </button>
+                                );
+                              })}
+                            </span>
+                          ) : (
+                            <span className="text-xs">استخدم أزرار الإنشاء أدناه</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   }
@@ -338,6 +412,173 @@ export function LessonWorkspaceView({
           </div>
         </CardContent>
       </Card>
+
+      {/* ═══ ج-مكرر (P4.2). النتائج والتشخيص ═══ */}
+      {diagnosis && (
+        <Card className="border-violet-300">
+          <CardContent className="p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+                  <Users className="size-5 text-violet-700" aria-hidden />
+                  نتائج القسم وتشخيصه
+                </h2>
+                <p className="mt-1 text-xs text-ink-500">
+                  {diagnosis.count} أوراق مصححة لـ{diagnosis.studentsCount} تلميذًا في هذا الدرس —
+                  آخر تصحيح لكل تلميذ هو المعتمد، ومنه تُبنى المعالجة تلقائيًا.
+                </p>
+              </div>
+              <Link href={`/correct/${lesson.id}?view=dashboard`}>
+                <Button variant="outline" size="sm">
+                  <ClipboardList className="size-3.5" aria-hidden />
+                  لوحة التصحيح الكاملة
+                </Button>
+              </Link>
+            </div>
+
+            {/* بطاقات المؤشرات */}
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-center">
+                <p className="text-2xl font-black text-violet-800">{diagnosis.count}</p>
+                <p className="text-[10px] font-bold text-violet-600">أوراق مصححة</p>
+              </div>
+              <div className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-center">
+                <p className="text-2xl font-black text-brand-800">
+                  {diagnosis.totalAvg}/{Math.round(diagnosis.maxAvg)}
+                </p>
+                <p className="text-[10px] font-bold text-brand-600">متوسط القسم</p>
+              </div>
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">
+                <p className="text-2xl font-black text-amber-800">
+                  {diagnosis.weakest?.label.split(" ")[0] ?? "—"}
+                </p>
+                <p className="text-[10px] font-bold text-amber-600">أضعف معيار</p>
+              </div>
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-center">
+                <p className="text-2xl font-black text-red-700">{diagnosis.weakStudents.length}</p>
+                <p className="text-[10px] font-bold text-red-500">يحتاجون دعمًا</p>
+              </div>
+            </div>
+
+            {/* أشرطة المعايير الأربعة */}
+            <div className="mt-4 space-y-2">
+              {diagnosis.criteriaAvgs.map((c) => {
+                const ratio = c.max ? c.avg / c.max : 0;
+                return (
+                  <div key={c.key} className="flex items-center gap-3">
+                    <p className="w-44 shrink-0 text-xs font-bold text-ink-700">{c.label}</p>
+                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-sand-100">
+                      <div
+                        className={`h-full rounded-full ${ratio < 0.5 ? "bg-red-400" : ratio < 0.7 ? "bg-amber-400" : "bg-teal-600"}`}
+                        style={{ width: `${Math.max(5, ratio * 100)}%` }}
+                      />
+                    </div>
+                    <span className="w-14 text-left text-xs font-black text-ink-700">
+                      {c.avg}/{Math.round(c.max * 2) / 2}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* حسب التقويم */}
+            {diagnosis.byAssessment.length > 0 && (
+              <div className="mt-4 overflow-x-auto">
+                <p className="mb-2 text-xs font-bold text-ink-500">النتائج حسب التقويم:</p>
+                <table className="w-full min-w-[420px] text-sm">
+                  <thead>
+                    <tr className="border-b border-sand-200 text-right text-xs text-ink-400">
+                      <th className="pb-1.5 pr-2 font-bold">التقويم</th>
+                      <th className="pb-1.5 font-bold">أوراق</th>
+                      <th className="pb-1.5 font-bold">المتوسط</th>
+                      <th className="pb-1.5 font-bold">يحتاجون دعمًا</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {diagnosis.byAssessment.map((a) => (
+                      <tr key={a.assessmentId} className="border-b border-sand-100">
+                        <td className="py-2 pr-2 text-xs font-semibold text-ink-800">
+                          {a.assessmentTitle}
+                        </td>
+                        <td className="py-2 text-xs">{a.count}</td>
+                        <td className="py-2 text-xs font-bold text-ink-800">
+                          {a.avg}/{Math.round(a.maxAvg)}
+                        </td>
+                        <td className="py-2 text-xs">
+                          {a.weakCount > 0 ? (
+                            <span className="font-black text-red-600">{a.weakCount}</span>
+                          ) : (
+                            <span className="text-emerald-600">0 ✓</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {/* التلاميذ المحتاجون للدعم */}
+            {diagnosis.weakStudents.length > 0 && (
+              <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5">
+                <p className="flex items-center gap-1.5 text-sm font-black text-amber-900">
+                  <TrendingDown className="size-4" aria-hidden />
+                  يحتاجون دعمًا (أقل من نصف العلامة في آخر تصحيح):
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {diagnosis.weakStudents.map((n) => (
+                    <span
+                      key={n}
+                      className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-xs font-bold text-ink-800"
+                    >
+                      {n}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-2.5 flex items-start gap-1.5 text-xs leading-relaxed text-ink-700">
+                  <HeartPulse className="mt-0.5 size-3.5 shrink-0 text-amber-600" aria-hidden />
+                  من هنا مباشرة: صحّح بقية الأوراق من «لوحة التصحيح الكاملة» ثم ولّد مذكرة المعالجة —
+                  المحرك يستهدف أضعف معيار ({diagnosis.weakest?.label ?? "—"}).
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ═══ ج-2 (P4.2). نتائج التلاميذ الفردية ═══ */}
+      {diagnosis && diagnosis.byStudent.length > 0 && (
+        <Card>
+          <CardContent className="p-5">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+              <GraduationCap className="size-5 text-brand-700" aria-hidden />
+              نتائج التلاميذ ({diagnosis.byStudent.length})
+            </h2>
+            <p className="mt-1 text-xs text-ink-400">
+              اضغط على اسم التلميذ لرؤية علاماته في كل تقويم ومعاييره الأربعة — الأكثر حاجة للدعم
+              يظهر أولًا.
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[560px] text-sm">
+                <thead>
+                  <tr className="border-b border-sand-200 text-right text-xs text-ink-400">
+                    <th className="pb-2 pr-3 font-bold">التلميذ</th>
+                    <th className="pb-2 font-bold">آخر علامة</th>
+                    <th className="pb-2 font-bold">النسبة</th>
+                    <th className="pb-2 font-bold">الأوراق</th>
+                    <th className="pb-2 font-bold">آخر تصحيح</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {diagnosis.byStudent.map((s) => (
+                    <StudentRow key={s.name} student={s} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* ═══ د. الإجراءات المرتبطة بالسياق ═══ */}
       <Card>
@@ -394,5 +635,92 @@ function InfoField({ label, value, multiline = false }: { label: string; value: 
         {missing ? "غير محدد" : value}
       </span>
     </div>
+  );
+}
+
+/* صف تلميذ واحد — آخر علامة معتمدة + تفاصيل قابلة للفتح (كل تقويم + المعايير) */
+function StudentRow({ student }: { student: StudentDiagnosis }) {
+  const pct = Math.round(student.ratio * 100);
+  const tone = student.needsSupport
+    ? "border-red-200 bg-red-50 text-red-700"
+    : pct >= 70
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+      : "border-amber-200 bg-amber-50 text-amber-800";
+  const stateText = student.needsSupport ? "يحتاج دعمًا" : pct >= 70 ? "جيد" : "قابل للتحسين";
+  return (
+    <>
+      <tr className="border-b border-sand-100">
+        <td className="py-2.5 pr-3">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold text-ink-800 hover:text-brand-700">
+              <ChevronLeft
+                className="size-3 rotate-90 text-ink-300 transition-transform group-open:-rotate-90"
+                aria-hidden
+              />
+              {student.name}
+            </summary>
+            <div className="mt-2 space-y-2 rounded-xl border border-sand-200 bg-sand-50/60 p-3">
+              {/* علاماته في كل تقويم */}
+              <p className="text-[11px] font-bold text-ink-500">علاماته في كل تقويم:</p>
+              {student.byAssessment.map((a) => (
+                <div
+                  key={a.assessmentId}
+                  className="flex items-center justify-between gap-2 rounded-lg bg-white px-2.5 py-1.5 text-xs"
+                >
+                  <span className="min-w-0 truncate font-semibold text-ink-700">
+                    {a.assessmentTitle}
+                  </span>
+                  <span className="shrink-0 font-black text-ink-800">
+                    {a.totalScore}/{a.maxPoints}
+                    <span className="ms-1 font-bold text-ink-400">({Math.round(a.ratio * 100)}%)</span>
+                  </span>
+                </div>
+              ))}
+              {/* معايير آخر تصحيح */}
+              <p className="pt-1 text-[11px] font-bold text-ink-500">
+                المعايير الأربعة (آخر تصحيح — {student.lastAssessmentTitle}):
+              </p>
+              {student.criteria.map((c) => {
+                const r = c.max ? c.score / c.max : 0;
+                return (
+                  <div key={c.key} className="flex items-center gap-2">
+                    <span className="w-40 shrink-0 text-[11px] font-bold text-ink-600">
+                      {c.label}
+                    </span>
+                    <div className="h-2 flex-1 overflow-hidden rounded-full bg-sand-100">
+                      <div
+                        className={`h-full rounded-full ${r < 0.5 ? "bg-red-400" : r < 0.7 ? "bg-amber-400" : "bg-teal-600"}`}
+                        style={{ width: `${Math.max(5, r * 100)}%` }}
+                      />
+                    </div>
+                    <span className="w-12 text-left text-[11px] font-black text-ink-700">
+                      {c.score}/{c.max}
+                    </span>
+                  </div>
+                );
+              })}
+              {student.feedback && (
+                <p className="rounded-lg bg-white px-2.5 py-2 text-xs leading-relaxed text-ink-600">
+                  <span className="font-bold text-ink-700">ملاحظة آخر تصحيح: </span>
+                  {student.feedback}
+                </p>
+              )}
+            </div>
+          </details>
+        </td>
+        <td className="py-2.5">
+          <span className="font-black text-ink-800">
+            {student.totalScore}/{student.maxPoints}
+          </span>
+        </td>
+        <td className="py-2.5">
+          <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[11px] font-bold ${tone}`}>
+            {pct}% · {stateText}
+          </span>
+        </td>
+        <td className="py-2.5 text-xs text-ink-600">{student.correctionsCount}</td>
+        <td className="py-2.5 text-xs text-ink-500">{formatDate(student.lastAt)}</td>
+      </tr>
+    </>
   );
 }

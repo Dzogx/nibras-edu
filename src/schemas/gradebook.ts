@@ -54,6 +54,13 @@ export const markColumnSchema = z.object({
   label: z.string().min(1),
   /** تاريخ العمود (اختياري — يظهر في الطباعة) */
   date: z.string().optional(),
+  /**
+   * P4.2: ربط العمود بالتقويم المصدر (معرف مورد assessment)
+   * — يُضبط عند التسجيل الجماعي من مساعد التصحيح للأعمدة
+   * ذات المصدر الواحد (الفرض/الاختبار الفصلي). أعمدة التقويم
+   * المستمر تجميعية (مصادر متعددة) فلا تُربط.
+   */
+  assessmentId: z.string().min(1).optional(),
 });
 export type MarkColumn = z.infer<typeof markColumnSchema>;
 
@@ -308,6 +315,7 @@ const lenientColumnSchema = z.object({
   kind: z.string(),
   label: z.string().default(""),
   date: z.string().optional(),
+  assessmentId: z.string().optional(),
 });
 
 const lenientContentSchema = z.object({
@@ -402,6 +410,7 @@ export function normalizeGradebookContent(raw: unknown): GradebookContent {
         id: col.id,
         kind: col.kind as MarkKind,
         label: col.label || MARK_KIND_LABELS[col.kind as MarkKind],
+        ...(col.assessmentId ? { assessmentId: col.assessmentId } : {}),
       });
     } else {
       columns.push({ id: col.id, kind: "devoir", label: col.label || "الفرض الكتابي" });
