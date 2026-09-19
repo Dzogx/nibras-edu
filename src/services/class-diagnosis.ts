@@ -478,6 +478,29 @@ export function compareImprovement(
 
 /* ── لوحة أثر المعالجة: ربط مذكرات المعالجة بتقويمات التحقق ── */
 
+/**
+ * كشف مذكرة المعالجة — حتمي ومتوافق مع كل البيانات القائمة:
+ * 1) resource.kind === "remediation" (يُكتب منذ P4.3 في Supabase)، أو
+ * 2) الوسم الحتمي داخل المحتوى meta.sequence === "مذكرة معالجة" (يُضبط داخل
+ *    العقد منذ اليوم الأول — وهو نفسه ما تستعمله صفحة الدرس ومحلل السلسلة،
+ *    ويغطي المذكرات المخلوقة قبل إصلاح كتابة kind).
+ */
+export function isRemediationResource(resource: {
+  kind?: string | null;
+  title?: string;
+  content?: unknown;
+}): boolean {
+  if (resource.kind === "remediation") return true;
+  const content = (resource.content ?? {}) as {
+    meta?: { sequence?: string; title?: string };
+  };
+  return (
+    String(content.meta?.sequence ?? "") === "مذكرة معالجة" ||
+    String(resource.title ?? "").startsWith("مذكرة معالجة") ||
+    String(content.meta?.title ?? "").startsWith("معالجة")
+  );
+}
+
 export interface ImpactRemediationInput {
   id: string;
   title: string;

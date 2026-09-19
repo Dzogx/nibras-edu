@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { buildTeacherContext } from "@/services/teacher-context";
 import { deriveDocumentStatus, deriveValidationState, isTeacherApproved } from "@/lib/document-lifecycle";
-import { buildClassDiagnosis, resolveImpactComparisons } from "@/services/class-diagnosis";
+import { buildClassDiagnosis, resolveImpactComparisons, isRemediationResource } from "@/services/class-diagnosis";
 
 /* ============================================================
  * مساحة الدرس البيداغوجية — API للقراءة فقط
@@ -79,7 +79,7 @@ export async function GET(
     const impact = resolveImpactComparisons({
       corrections: (meta as { corrections?: unknown }).corrections,
       remediations: resources
-        .filter((r) => r.type === "lesson_plan" && r.kind === "remediation")
+        .filter((r) => r.type === "lesson_plan" && isRemediationResource(r))
         .map((r) => ({
           id: r.id,
           title: r.title,

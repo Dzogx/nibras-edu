@@ -77,7 +77,7 @@ import { resolveChainContext } from "@/services/chain-context";
 import { generateSingleResource } from "@/services/generation";
 import { chainStampInputSchema } from "@/schemas/chain";
 import { assessmentDemo } from "@/lib/ai/demo-engine";
-import type { RemediationSnapshot } from "@/services/class-diagnosis";
+import { isRemediationResource, type RemediationSnapshot } from "@/services/class-diagnosis";
 
 const META = {
   country: "الجزائر",
@@ -372,6 +372,41 @@ describe("P4.3-J/L — لوحة الأثر في API مساحة العمل", () =
     (repoMock.state.resources as Record<string, unknown>[]).forEach((r) => (r.userId = "غيره"));
     const { status } = await getWorkspace("L1");
     expect(status).toBe(404);
+  });
+
+  it("J4. مذكرة معالجة قديمة (kind=null) تُكتشف بالوسم الحتمي — كحال بيانات الإنتاج", async () => {
+    seedLesson("L1", [
+      cr("أمين", "asmt-before", 10, 20, "2026-09-10T09:00:00.000Z"),
+      cr("أمين", "asmt-after", 9, 10, "2026-09-22T09:00:00.000Z"),
+    ]);
+    seedResource({
+      id: "asmt-after",
+      lessonId: "L1",
+      type: "assessment",
+      kind: "formative",
+      title: "تقويم التحقق",
+      content: { kind: "formative", totalPoints: 10, meta: META, questions: [],
+        chain: { sourceType: "lesson_plan", sourceId: "rem-nokind", lessonId: "L1", target: "reassessment" } },
+    });
+    /* مورد بلا kind — كما خلقه Supabase قبل إصلاح كتابة kind */
+    seedResource({
+      id: "rem-nokind",
+      lessonId: "L1",
+      type: "lesson_plan",
+      kind: null,
+      title: "مذكرة معالجة: الثورة التحريرية",
+      content: { meta: { ...META, sequence: "مذكرة معالجة" }, remediationMeta: snapshot },
+    });
+    expect(isRemediationResource({ kind: null, title: "مذكرة معالجة: X", content: { meta: { sequence: "مذكرة معالجة" } } })).toBe(true);
+    expect(isRemediationResource({ kind: "remediation", title: "أي", content: {} })).toBe(true);
+    expect(isRemediationResource({ kind: null, title: "مذكرة عادية", content: { meta: { sequence: "الثورة" } } })).toBe(false);
+
+    const { body } = await getWorkspace("L1");
+    const impact = body.impact as any[];
+    expect(impact).toHaveLength(1);
+    expect(impact[0]!.remediationId).toBe("rem-nokind");
+    expect(impact[0]!.comparison.status).toBe("ok");
+    expect(impact[0]!.comparison.delta.avg20).toBe(8);
   });
 
   it("L2. درس بلا معالجات: impact = [] وdiagnosis كما هو (توافق خلفي)", async () => {

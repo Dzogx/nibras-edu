@@ -536,7 +536,9 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
       if (patch.title !== undefined) update.title = patch.title;
       if (patch.isFavorite !== undefined) update.is_favorite = patch.isFavorite;
       if (patch.tags !== undefined) update.tags = patch.tags;
-      if (patch.kind !== undefined && type === "assessment") update.kind = patch.kind;
+      if (patch.kind !== undefined && (type === "assessment" || type === "lesson_plan")) {
+        update.kind = patch.kind;
+      }
       if (patch.content !== undefined) {
         const current = await this.getResource(userId, type, resourceId);
         if (current) {
@@ -930,8 +932,9 @@ async function contentToRow(resource: Omit<ResourceRecord, "createdAt" | "update
     is_favorite: resource.isFavorite,
     tags: resource.tags,
   };
-  // عمود kind موجود فقط في جدول assessments
-  if (resource.type === "assessment") {
+  /* عمود kind: في assessments (formative/exam) وفي lesson_plans منذ الهجرة 0004
+     (kind=remediation لمذكرات المعالجة — P4.3 أصلح كتابته التي كانت تسقط) */
+  if (resource.type === "assessment" || resource.type === "lesson_plan") {
     base.kind = resource.kind;
   }
   void seedSystems;
