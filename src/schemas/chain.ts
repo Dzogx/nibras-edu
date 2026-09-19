@@ -120,6 +120,13 @@ export const chainStampSchema = z.object({
   lessonId: z.string().optional(),
   target: z.string(),
   resolvedAt: z.string(),
+  /**
+   * P4.3 — سياق إضافي لختم «تقويم التحقق» (من لقطة المعالجة):
+   * التقويم المصدر الذي شُخِّصت أوراقه قبل المعالجة، وأضعف معيار
+   * وقت إنشاء المعالجة (لا التشخيص الحالي).
+   */
+  sourceAssessmentId: z.string().min(1).optional(),
+  weakestCriterion: z.string().min(1).optional(),
 });
 export type ChainStamp = z.infer<typeof chainStampSchema>;
 
@@ -129,6 +136,9 @@ export const chainStampInputSchema = z.object({
   sourceId: z.string().min(1),
   lessonId: z.string().optional(),
   target: z.string().min(1),
+  /* P4.3 — نفس الحقول الاختيارية أعلاه */
+  sourceAssessmentId: z.string().min(1).optional(),
+  weakestCriterion: z.string().min(1).optional(),
 });
 
 /** أزرار الانتقال المنطقية لكل نوع وثيقة (تُعرض حيث لها معنى فقط) */

@@ -278,10 +278,17 @@ export default function CorrectPage() {
     if (remediating) return;
     setRemediating(true);
     try {
-      const res = await api<{ message: string; lessonId: string }>("/api/generate/remediation", {
-        method: "POST",
-        body: JSON.stringify({ lessonId: params.id }),
-      });
+      const res = await api<{ message: string; lessonId: string }>(
+        "/api/generate/remediation",
+        {
+          method: "POST",
+          /* P4.3: التقويم المحدد في اللوحة هو المصدر الصريح للمعالجة */
+          body: JSON.stringify({
+            lessonId: params.id,
+            assessmentId: assessmentId || undefined,
+          }),
+        },
+      );
       push({ tone: "success", title: "وُلّدت مذكرة المعالجة 🩺", description: res.message });
       window.open(`/lessons/${res.lessonId}`, "_blank");
     } catch (e) {

@@ -106,7 +106,7 @@ function makeReq(id = "p42-lesson"): Request {
 
 type WorkspaceBody = {
   diagnosis: ClassDiagnosis | null;
-  outputs: unknown[];
+  outputs: { type: string; kind?: string | null }[];
   lesson: { id: string };
 };
 

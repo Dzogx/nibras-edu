@@ -1,7 +1,7 @@
 import { getRepository } from "@/lib/data";
 import { buildTeacherContext, type Provenance } from "./teacher-context";
 import { chainContextSchema, type ChainContext, type ChainRequest, type ChainTarget } from "@/schemas/chain";
-import type { CorrectionRecord } from "@/prompts/correction";
+import { buildClassDiagnosis, toCorrectionRecords, type RemediationSnapshot } from "./class-diagnosis";
 
 /* ============================================================
  * محرك حل سياق التسلسل — Chain Context Resolver
@@ -127,7 +127,7 @@ function extractFromContent(doc: SourceDoc): {
 function prefillForTarget(
   target: ChainTarget,
   extracted: ReturnType<typeof extractFromContent>,
-  ctx: { weakest?: string },
+  ctx: { weakest?: string; snapshot?: RemediationSnapshot | null },
 ): Record<string, unknown> {
   switch (target) {
     case "active_card":
@@ -153,6 +153,8 @@ function prefillForTarget(
       };
     case "reassessment":
       /* تقويم التحقق: قصير ومركز على أضعف معيار ظهر في التشخيص —
+         P4.3: الأضعف من لقطة المعالجة نفسها (remediationMeta) إن وُجدت،
+         والتقويم يُختم بمصدره (المعالجة + التقويم الأصلي) عبر options.chain.
          التركيز يُدمج في سياق الدرس فيقرأه موجّه التقويم (بلا تغيير مسارات) */
       return {
         kind: "formative",
@@ -162,6 +164,8 @@ function prefillForTarget(
         lessonContext: ctx.weakest
           ? `تقويم تحقق بعد المعالجة — «${extracted.anchor.lessonTitle}» مع التركيز على ${ctx.weakest}`
           : `تقويم تحقق بعد المعالجة — «${extracted.anchor.lessonTitle}»`,
+        /* P4.3: ربط تقويم التحقق بالتقويم المصدر (يُختم مع السلسلة) */
+        ...(ctx.snapshot?.assessmentId ? { sourceAssessmentId: ctx.snapshot.assessmentId } : {}),
       };
     case "mind_map":
       return {};
@@ -193,33 +197,27 @@ export async function resolveChainContext(
   let source: SourceDoc;
   let extracted: ReturnType<typeof extractFromContent>;
   let weakest: string | undefined;
+  /** P4.3: لقطة المعالجة (إن كان المصدر مذكرة معالجة حديثة) — تقويم التحقق
+   *  يستهدف أضعف معيار وقت إنشاء المعالجة، لا التشخيص الحالي */
+  let sourceSnapshot: RemediationSnapshot | null = null;
 
   /* ═══ 1) تحميل المصدر حسب نوعه ═══ */
   if (request.from === "results" || request.from === "diagnosis") {
-    /* النتائج/التشخيص: ذاكرة القسم في الدرس */
+    /* النتائج/التشخيص: ذاكرة القسم في الدرس — من المصدر الموحد (P4.3) */
     const lesson = await repo.getLesson(userId, request.id);
     if (!lesson) throw new Error("الدرس غير موجود — لا يمكن حل سياق النتائج.");
-    const corrections = (
-      (lesson.meta as { corrections?: unknown })?.corrections ?? []
-    ) as CorrectionRecord[];
-    if (corrections.length === 0) {
-      throw new Error("لا تصحيحات محفوظة في هذا الدرس بعد — صحّح أوراقًا أولًا.");
+    const records = toCorrectionRecords(
+      (lesson.meta as { corrections?: unknown })?.corrections,
+    );
+    if (records.length === 0) {
+      throw new Error("لا تصحيحات صالحة محفوظة في هذا الدرس بعد — صحّح أوراقًا أولًا.");
     }
-    /* أضعف معيار — نفس منطق مولد المعالجة (حتمي) */
-    const CRITERIA: [string, keyof CorrectionRecord["result"]][] = [
-      ["الوجاهة (مطابقة الإجابة للمطلوب)", "relevanceScore"],
-      ["الاستعمال السليم لأدوات المادة", "toolsScore"],
-      ["الانسجام (التسلسل واللغة)", "coherenceScore"],
-      ["الإتقان (الاكتمال والشكل)", "masteryScore"],
-    ];
-    weakest = [...CRITERIA]
-      .map(([label, key]) => ({
-        label,
-        avg: corrections.reduce((a, c) => a + Number(c.result[key] ?? 0), 0) / corrections.length,
-      }))
-      .sort((a, b) => a.avg - b.avg)[0]!.label;
+    /* أضعف معيار — من buildClassDiagnosis (نفس مصدر لوحة النتائج والمعالجة) */
+    const diagnosis = buildClassDiagnosis(records)!;
+    weakest = diagnosis.weakest?.label;
+    sourceSnapshot = null;
 
-    const first = corrections[0]!;
+    const first = records[0]!;
     const assessmentResource = first.assessmentId
       ? await repo.getResource(userId, "assessment", first.assessmentId).catch(() => null)
       : null;
@@ -227,7 +225,7 @@ export async function resolveChainContext(
       type: "results",
       id: request.id,
       lessonId: lesson.id,
-      title: `نتائج ${corrections.length} ورقة مصححة`,
+      title: `نتائج ${diagnosis.count} ورقة مصححة`,
       content: assessmentResource?.content ?? {},
     };
     extracted = extractFromContent({
@@ -259,26 +257,27 @@ export async function resolveChainContext(
     };
     extracted = extractFromContent(source);
 
-    /* المذكرة المعالجة: أضعف معيار من ذاكرة القسم (لتقويم التحقق) */
+    /* المذكرة المعالجة: أضعف معيار من لقطة remediationMeta (P4.3 — ما بُنيت عليه
+       المعالجة نفسها)، وإلا من المصدر الموحد (مذكرات أقدم من P4.3) */
     if (request.from === "lesson_plan") {
-      const content = resource.content as { meta?: Record<string, unknown> };
+      const content = resource.content as {
+        meta?: Record<string, unknown>;
+        remediationMeta?: RemediationSnapshot;
+      };
       const isRemediation = String(content.meta?.sequence ?? "") === "مذكرة معالجة" || String(content.meta?.title ?? "").startsWith("معالجة");
       if (isRemediation && resource.lessonId) {
-        const lesson = await repo.getLesson(userId, resource.lessonId).catch(() => null);
-        const corrections = ((lesson?.meta as { corrections?: unknown } | undefined)?.corrections ?? []) as CorrectionRecord[];
-        if (corrections.length > 0) {
-          const CRIT: [string, keyof CorrectionRecord["result"]][] = [
-            ["الوجاهة", "relevanceScore"],
-            ["الاستعمال السليم لأدوات المادة", "toolsScore"],
-            ["الانسجام", "coherenceScore"],
-            ["الإتقان", "masteryScore"],
-          ];
-          weakest = [...CRIT]
-            .map(([label, key]) => ({
-              label,
-              avg: corrections.reduce((a, c) => a + Number(c.result[key] ?? 0), 0) / corrections.length,
-            }))
-            .sort((a, b) => a.avg - b.avg)[0]!.label;
+        if (content.remediationMeta?.weakest) {
+          weakest = content.remediationMeta.weakest.label;
+          sourceSnapshot = content.remediationMeta ?? null;
+        } else {
+          const lesson = await repo.getLesson(userId, resource.lessonId).catch(() => null);
+          const records = toCorrectionRecords(
+            (lesson?.meta as { corrections?: unknown } | undefined)?.corrections,
+          );
+          if (records.length > 0) {
+            weakest = buildClassDiagnosis(records)?.weakest?.label;
+          }
+          sourceSnapshot = null;
         }
       }
     }
@@ -336,7 +335,10 @@ export async function resolveChainContext(
   }
 
   /* ═══ 5) التعبئة المسبقة والتحقق من المخطط ═══ */
-  const prefill = prefillForTarget(request.target, extracted, { weakest });
+  const prefill = prefillForTarget(request.target, extracted, {
+    weakest,
+    snapshot: sourceSnapshot,
+  });
 
   const context = chainContextSchema.parse({
     target: request.target,

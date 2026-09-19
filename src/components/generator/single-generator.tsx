@@ -155,13 +155,21 @@ export function SingleGenerator({
       options.task = standaloneTitle.trim() || `تقويم منتجات نشاط ${lessons.find((l) => l.id === lessonId)?.title ?? ""}`;
       options.criteriaCount = 4;
     }
-    /* ختم السلسلة: نسب الوثيقة إلى مصدرها */
+    /* ختم السلسلة: نسب الوثيقة إلى مصدرها
+       P4.3: تقويم التحقق يحمل أيضًا التقويم المصدر وأضعف معيار
+       من لقطة المعالجة — لضمان سلامة الربط والتتبع */
     if (chainContext) {
       options.chain = {
         sourceType: chainContext.source.type,
         sourceId: chainContext.source.id,
         lessonId: chainContext.source.lessonId,
         target: chainContext.target,
+        ...(chainContext.prefill.sourceAssessmentId
+          ? { sourceAssessmentId: String(chainContext.prefill.sourceAssessmentId) }
+          : {}),
+        ...(chainContext.weakestCriterion
+          ? { weakestCriterion: chainContext.weakestCriterion }
+          : {}),
       };
     }
     try {

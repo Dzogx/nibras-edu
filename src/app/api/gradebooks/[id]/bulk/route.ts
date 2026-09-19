@@ -7,6 +7,7 @@ import {
   nextColumnLabel,
   newMarkId,
   normalizeGradebookContent,
+  normalizeStudentName,
   MARK_KIND_MAX,
   type GradebookContent,
   type MarkColumn,
@@ -62,7 +63,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (!record) return fail("دفتر التنقيط غير موجود.", "NOT_FOUND", 404);
       const content: GradebookContent = normalizeGradebookContent(record.content ?? {});
 
-      const norm = (s: string) => s.trim().replace(/\s+/g, " ");
+      const norm = normalizeStudentName;
 
       /* عمود الدفعة: فرض ← عمود جديد بعنوان التقويم، غيره ← العمود الرسمي */
       let column: MarkColumn;

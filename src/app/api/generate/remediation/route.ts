@@ -9,7 +9,12 @@ import { runDocumentGenerator, applyPipelineMeta, localProvenance } from "@/serv
 import { validateDocument } from "@/services/pedagogical-spec";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
 import { assessmentContentSchema } from "@/schemas/assessment";
-import type { CorrectionRecord } from "@/prompts/correction";
+import {
+  buildClassDiagnosis,
+  latestCorrectionRecords,
+  toCorrectionRecords,
+  type RemediationSnapshot,
+} from "@/services/class-diagnosis";
 import { logger } from "@/lib/logger";
 
 /**
@@ -17,18 +22,19 @@ import { logger } from "@/lib/logger";
  * تصحيح بالمعايير ← تشخيص (ذاكرة القسم) ← مذكرة علاج رسمية.
  * تُخزَّن المذكرة موردًا كاملًا (lesson_plan) في نفس الدرس فترث
  * المحرر والاعتماد والطباعة والتصدير تلقائيًا.
+ *
+ * P4.3:
+ * - التشخيص من المصدر الموحد buildClassDiagnosis (آخر تصحيح لكل تلميذ×تقويم).
+ * - التقويم المصدر: أحدث تقويم له أوراق، أو ما يحدده الأستاذ صراحة.
+ * - remediationMeta: لقطة التشخيص وقت التوليد — مرجع لا يعاد حسابه أثرًا رجعيًا.
  */
 export const maxDuration = 300;
 
-const bodySchema = z.object({ lessonId: z.string().min(1) });
-
-/** المعايير الأربعة بترتيبها الرسمي */
-const CRITERIA: { key: keyof CorrectionRecord["result"]; label: string }[] = [
-  { key: "relevanceScore", label: "الوجاهة (مطابقة الإجابة للمطلوب)" },
-  { key: "toolsScore", label: "الاستعمال السليم لأدوات المادة" },
-  { key: "coherenceScore", label: "الانسجام (التسلسل واللغة)" },
-  { key: "masteryScore", label: "الإتقان (الاكتمال والشكل)" },
-];
+const bodySchema = z.object({
+  lessonId: z.string().min(1),
+  /** P4.3: تقويم المصدر صراحةً (من صفحة التصحيح) — وإلا فالأحدث له أوراق */
+  assessmentId: z.string().min(1).optional(),
+});
 
 export async function POST(request: Request) {
   return handleRoute(async () => {
@@ -46,57 +52,74 @@ export async function POST(request: Request) {
     const lesson = await repo.getLesson(user.id, body.lessonId);
     if (!lesson) return fail("الدرس غير موجود.", "NOT_FOUND", 404);
 
-    /* 1) التشخيص من ذاكرة القسم (التصحيحات المحفوظة) */
+    /* 1) التشخيص من المصدر الموحد (P4.3) — آخر تصحيح لكل تلميذ×تقويم هو المعتمد */
     const rawCorrections = (lesson.meta as unknown as { corrections?: unknown })?.corrections;
-    const corrections = (Array.isArray(rawCorrections) ? (rawCorrections as CorrectionRecord[]) : []).filter(
-      (c) => c && c.result,
-    );
+    const records = toCorrectionRecords(rawCorrections);
 
-    if (corrections.length === 0) {
+    if (records.length === 0) {
       return fail(
         "لا تصحيحات محفوظة في هذا الدرس بعد — صحّح أوراقًا قليلة على الأقل بـ«مساعد التصحيح» ثم عُد لإنشاء المعالجة.",
         "BAD_REQUEST",
         400,
       );
     }
+    const diagnosis = buildClassDiagnosis(records)!;
 
-    const avgMax =
-      corrections.reduce((a, c) => a + (c.maxPoints || 20), 0) / corrections.length;
-    const perCriterionMax = avgMax / 4;
+    /* 2) التقويم المصدر — حتمي: صريح من الأستاذ، وإلا أحدث تقويم له أوراق
+     *    (byAssessment مرتبة بالأحدث أولًا في الخدمة الموحدة) */
+    let sourceAssessmentId: string;
+    if (body.assessmentId) {
+      if (!diagnosis.byAssessment.some((a) => a.assessmentId === body.assessmentId)) {
+        return fail(
+          "التقويم المحدد لا توجد له تصحيحات محفوظة في هذا الدرس — اختر تقويمًا صُحّحت أوراقه.",
+          "BAD_REQUEST",
+          400,
+        );
+      }
+      sourceAssessmentId = body.assessmentId;
+    } else {
+      sourceAssessmentId = diagnosis.byAssessment[0]!.assessmentId;
+    }
+    const sourceAssessmentTitle =
+      records.find((c) => c.assessmentId === sourceAssessmentId)?.assessmentTitle || "التقويم";
 
-    const criteriaAvgs = CRITERIA.map((c) => ({
-      key: String(c.key),
-      label: c.label,
-      avg: Math.round((corrections.reduce((a, x) => a + Number(x.result[c.key] ?? 0), 0) / corrections.length) * 10) / 10,
-      max: Math.round(perCriterionMax * 10) / 10,
-    }));
-    const weakest =
-      [...criteriaAvgs].sort((a, b) => a.avg / (a.max || 1) - b.avg / (b.max || 1))[0]?.label ??
-      "الوجاهة";
-    const weakCount = corrections.filter(
-      (c) => (Number(c.result.totalScore) || 0) / (c.maxPoints || 20) < 0.5,
-    ).length;
+    const weakest = diagnosis.weakest?.label ?? "الوجاهة (فهم التعليمة)";
 
-    /* أقوى الملاحظات من التغذية الراجعة (بلا أسماء — 3 فقط) */
+    /* أقوى الملاحظات من التغذية الراجعة — من آخر تصحيح معتمد فقط (بلا أسماء — 3 فقط) */
     const notes = [
       ...new Set(
-        corrections
-          .flatMap((c) => [c.result.improvements?.[0], c.result.teacherPrivateNote].filter(Boolean) as string[]),
+        latestCorrectionRecords(records)
+          .flatMap((c) =>
+            [c.result.improvements?.[0], c.result.teacherPrivateNote].filter(Boolean) as string[],
+          ),
       ),
     ]
       .filter((n) => n && !n.startsWith("تقدير آلي"))
       .slice(0, 3);
 
-    /* 2) السياق الأصلي: المذكرة والتقييم المصحَّح */
+    /* 2-b) اللقطة المرجعية — ما بُنيت عليه المعالجة (لا يعاد حسابه أبدًا) */
+    const remediationMeta: RemediationSnapshot = {
+      assessmentId: sourceAssessmentId,
+      assessmentTitle: sourceAssessmentTitle,
+      weakest: diagnosis.weakest ?? {
+        key: "relevanceScore",
+        label: weakest,
+      },
+      weakCount: diagnosis.weakStudents.length,
+      studentsCount: diagnosis.studentsCount,
+      criteriaAvgs: diagnosis.criteriaAvgs,
+      generatedAt: new Date().toISOString(),
+    };
+
+    /* 2) السياق الأصلي: المذكرة والتقييم المصحَّح (P4.3: التقويم المصدر المنتقى) */
     const resources = await repo.listResources(user.id, { lessonId: lesson.id });
     const planResource = resources.find((r) => r.type === "lesson_plan");
     const plan = planResource
       ? lessonPlanContentSchema.safeParse(planResource.content).data ?? null
       : null;
 
-    const correctedAssessmentId = corrections[0]!.assessmentId;
     const assessmentResource = resources.find(
-      (r) => r.type === "assessment" && r.id === correctedAssessmentId,
+      (r) => r.type === "assessment" && r.id === sourceAssessmentId,
     );
     const assessment = assessmentResource
       ? assessmentContentSchema.safeParse(assessmentResource.content).data ?? null
@@ -106,13 +129,13 @@ export async function POST(request: Request) {
     const remPrompt = buildRemediationPrompt({
       meta: lesson.meta,
       diagnosis: {
-        count: corrections.length,
-        avgMaxPoints: avgMax,
-        criteriaAvgs,
+        count: diagnosis.count,
+        avgMaxPoints: diagnosis.maxAvg,
+        criteriaAvgs: diagnosis.criteriaAvgs,
         weakest,
-        weakCount,
+        weakCount: diagnosis.weakStudents.length,
         notes,
-        assessmentTitle: corrections[0]!.assessmentTitle || "التقويم",
+        assessmentTitle: sourceAssessmentTitle,
       },
       keyTerms: (plan?.keyTerms ?? []).filter((t) => t.term).slice(0, 8),
       competencyTarget: plan?.competency?.target ?? "",
@@ -159,7 +182,13 @@ export async function POST(request: Request) {
       logger.error("remediation generation failed — local fallback", {
         error: String(error).slice(0, 200),
       });
-      const local = localRemediationMemo(lesson.meta, weakest, weakCount, corrections.length, plan);
+      const local = localRemediationMemo(
+        lesson.meta,
+        weakest,
+        diagnosis.weakStudents.length,
+        diagnosis.count,
+        plan,
+      );
       const check = lessonPlanContentSchema.safeParse(local);
       if (!check.success) {
         return fail("تعذّر توليد مذكرة المعالجة — أعد المحاولة بعد قليل.", "AI_ERROR", 500);
@@ -173,7 +202,7 @@ export async function POST(request: Request) {
       content = {
         ...(check.data as unknown as Record<string, unknown>),
         provenance: localProvenance("remediation", {
-          sourceTitle: corrections[0]?.assessmentTitle ?? "",
+          sourceTitle: sourceAssessmentTitle,
           sourceLocation: (lesson.meta as { unit?: string }).unit ?? "",
           matchingStatus: "confirmed",
           confidence: 0.8,
@@ -187,9 +216,11 @@ export async function POST(request: Request) {
       usedLocalFallback = true;
     }
 
-    /* 4) الحفظ موردًا في نفس الدرس (العنوان والوسم ضُبطا داخل العقد) */
+    /* 4) الحفظ موردًا في نفس الدرس (العنوان والوسم ضُبطا داخل العقد)
+     *    + اللقطة المرجعية remediationMeta (P4.3) — تُقرأ لاحقًا ولا تعاد حسابها */
     const finalContent = {
       ...content,
+      remediationMeta,
       approval: { status: "draft" },
     };
 
@@ -205,14 +236,17 @@ export async function POST(request: Request) {
       tags: ["معالجة", ...(usedLocalFallback ? ["إطار محلي"] : [])],
     });
 
+    const weakCount = diagnosis.weakStudents.length;
     return ok({
       lessonId: lesson.id,
       resourceId: resource.id,
+      sourceAssessmentId,
       weakest,
       weakCount,
-      count: corrections.length,
+      count: diagnosis.count,
+      remediationMeta,
       message:
-        `وُلّدت مذكرة المعالجة من تشخيص ${corrections.length} ورقة مصححة — التركيز على ${weakest}` +
+        `وُلّدت مذكرة المعالجة من تشخيص ${diagnosis.count} ورقة مصححة — التركيز على ${weakest}` +
         `${weakCount > 0 ? ` و${weakCount} متعثرًا` : ""}` +
         (usedLocalFallback ? " (إطار محلي جاهز للتحرير — تعذر المحرك لحظتها)" : ""),
     });

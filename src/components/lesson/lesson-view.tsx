@@ -90,6 +90,8 @@ export function LessonView({
     if (initialTab) return initialTab;
     return "lesson_plan";
   });
+  /* P4.3: فتح مورد محدد (?rid=) — يُفتح المورد نفسه لا أول مورد من النوع */
+  const [focusRid, setFocusRid] = React.useState<string | null>(null);
 
   const plan = resources.find((r) => r.type === "lesson_plan") ?? null;
   const card = resources.find((r) => r.type === "active_card") ?? null;
@@ -99,9 +101,25 @@ export function LessonView({
     (r.content as { differentiation?: { variant?: string } })?.differentiation?.variant;
   const isPlain = (r: (typeof resources)[number]) => !diffVariant(r);
   const formative =
-    resources.find((r) => r.type === "assessment" && r.kind === "formative" && isPlain(r)) ?? null;
+    (focusRid
+      ? resources.find(
+          (r) =>
+            r.id === focusRid &&
+            r.type === "assessment" &&
+            r.kind === "formative" &&
+            isPlain(r),
+        )
+      : null) ??
+    resources.find((r) => r.type === "assessment" && r.kind === "formative" && isPlain(r)) ??
+    null;
   const exam =
-    resources.find((r) => r.type === "assessment" && r.kind === "exam" && isPlain(r)) ?? null;
+    (focusRid
+      ? resources.find(
+          (r) => r.id === focusRid && r.type === "assessment" && r.kind === "exam" && isPlain(r),
+        )
+      : null) ??
+    resources.find((r) => r.type === "assessment" && r.kind === "exam" && isPlain(r)) ??
+    null;
   const rubric = resources.find((r) => r.type === "rubric" && isPlain(r)) ?? null;
   const plainActivities = resources.find((r) => r.type === "activities" && isPlain(r)) ?? null;
   const activities = plainActivities;
@@ -210,12 +228,13 @@ export function LessonView({
     }
   }, [tab, plan, card, map, activities, formative, exam, rubric]);
 
-  // إذا طُلب مورد محدد نفتح تبويبه
+  // إذا طُلب مورد محدد نفتح تبويبه والمورد نفسه (P4.3: لا أول مورد من النوع)
   React.useEffect(() => {
     if (initialResourceId) {
       const target = resources.find((r) => r.id === initialResourceId);
       if (target) {
         setTab(target.type === "assessment" ? (target.kind ?? "formative") : target.type);
+        setFocusRid(target.id);
       }
     }
   }, [initialResourceId, resources]);
@@ -329,10 +348,24 @@ export function LessonView({
           activities ? <ActivitiesEditor resource={activities} /> : <MissingResource type="activities" onGenerate={() => generateMissing("activities")} />
         ) : null}
         {tab === "formative" ? (
-          formative ? <AssessmentEditor resource={formative} /> : <MissingResource type="formative" onGenerate={() => generateMissing("formative")} />
+          formative ? (
+            <div>
+              <ReassessmentBadge resource={formative} />
+              <AssessmentEditor resource={formative} />
+            </div>
+          ) : (
+            <MissingResource type="formative" onGenerate={() => generateMissing("formative")} />
+          )
         ) : null}
         {tab === "exam" ? (
-          exam ? <AssessmentEditor resource={exam} /> : <MissingResource type="exam" onGenerate={() => generateMissing("exam")} />
+          exam ? (
+            <div>
+              <ReassessmentBadge resource={exam} />
+              <AssessmentEditor resource={exam} />
+            </div>
+          ) : (
+            <MissingResource type="exam" onGenerate={() => generateMissing("exam")} />
+          )
         ) : null}
         {tab === "correct" ? (
           <SituationCorrector lessonId={lesson.id} />
@@ -379,6 +412,22 @@ export function LessonView({
           </p>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+/* P4.3: شارة «تقويم تحقق من المعالجة» — تظهر فقط بختم سلسلة صحيح */
+function ReassessmentBadge({ resource }: { resource: { content: unknown } }) {
+  const chain = (resource.content as {
+    chain?: { target?: string; weakestCriterion?: string };
+  })?.chain;
+  if (chain?.target !== "reassessment") return null;
+  return (
+    <div
+      className="mb-3 rounded-xl border border-violet-300 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800"
+      title={`مرتبط بمذكرة معالجة — يستهدف: ${chain.weakestCriterion ?? "غير محدد"}`}
+    >
+      ✓ تقويم تحقق من المعالجة — يستهدف: {chain.weakestCriterion ?? "غير محدد"}
     </div>
   );
 }

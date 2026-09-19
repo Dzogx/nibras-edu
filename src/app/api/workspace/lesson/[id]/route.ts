@@ -3,12 +3,13 @@ import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { buildTeacherContext } from "@/services/teacher-context";
 import { deriveDocumentStatus, deriveValidationState, isTeacherApproved } from "@/lib/document-lifecycle";
-import { buildClassDiagnosis } from "@/services/class-diagnosis";
+import { buildClassDiagnosis, resolveImpactComparisons } from "@/services/class-diagnosis";
 
 /* ============================================================
  * مساحة الدرس البيداغوجية — API للقراءة فقط
  * يعيد: الدرس + السياق التربوي (خادميًا) + المخرجات بحالاتها
  * + نتائج وتشخيص القسم (من ذاكرة التصحيحات — عرض فقط)
+ * + لوحة أثر المعالجة (P4.3: لقطة + مقارنة قبل/بعد — حتمية)
  * لا يخزن شيئًا ولا ينشئ شيئًا.
  * ============================================================ */
 
@@ -73,6 +74,28 @@ export async function GET(
     /* P4.2: نتائج وتشخيص القسم — من ذاكرة التصحيحات في الدرس (عرض فقط) */
     const diagnosis = buildClassDiagnosis((meta as { corrections?: unknown }).corrections);
 
+    /* P4.3: لوحة أثر المعالجة — لقطة كل معالجة + مقارنة قبل/بعد حتمية.
+     * المقارنة: بيانات فعلية للتقويمين فقط — لا إعادة قراءة للتشخيص الحالي. */
+    const impact = resolveImpactComparisons({
+      corrections: (meta as { corrections?: unknown }).corrections,
+      remediations: resources
+        .filter((r) => r.type === "lesson_plan" && r.kind === "remediation")
+        .map((r) => ({
+          id: r.id,
+          title: r.title,
+          remediationMeta:
+            ((r.content ?? {}) as { remediationMeta?: Parameters<typeof resolveImpactComparisons>[0]["remediations"][number]["remediationMeta"] }).remediationMeta ?? null,
+        })),
+      assessments: resources
+        .filter((r) => r.type === "assessment")
+        .map((r) => ({
+          id: r.id,
+          title: r.title,
+          updatedAt: r.updatedAt,
+          chain: ((r.content ?? {}) as { chain?: { sourceType?: string; sourceId?: string; target?: string } }).chain ?? null,
+        })),
+    });
+
     return ok({
       lesson: {
         id: lesson.id,
@@ -87,6 +110,7 @@ export async function GET(
       contextError,
       outputs,
       diagnosis,
+      impact,
     });
   });
 }

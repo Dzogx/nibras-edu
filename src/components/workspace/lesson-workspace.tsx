@@ -23,7 +23,12 @@ import { CHAIN_ACTIONS } from "@/schemas/chain";
 import { api } from "@/lib/api-client";
 import { useToast } from "@/components/ui/toast";
 import type { TeacherContext } from "@/services/teacher-context";
-import type { ClassDiagnosis, StudentDiagnosis } from "@/services/class-diagnosis";
+import type {
+  ClassDiagnosis,
+  StudentDiagnosis,
+  ImpactEntry,
+  ImprovementComparison,
+} from "@/services/class-diagnosis";
 
 /* ============================================================
  * مساحة الدرس البيداغوجية — Lesson-Centric Workspace
@@ -50,7 +55,14 @@ export interface WorkspaceOutput {
     matchingStatus?: string;
     confidence?: number;
   } | null;
-  chain: { sourceType?: string; target?: string } | null;
+  chain:
+    | {
+        sourceType?: string;
+        target?: string;
+        sourceAssessmentId?: string;
+        weakestCriterion?: string;
+      }
+    | null;
 }
 
 export interface WorkspaceLesson {
@@ -109,12 +121,14 @@ export function LessonWorkspaceView({
   contextError,
   outputs,
   diagnosis,
+  impact,
 }: {
   lesson: WorkspaceLesson;
   teacherContext: TeacherContext | null;
   contextError: string;
   outputs: WorkspaceOutput[];
   diagnosis?: ClassDiagnosis | null;
+  impact?: ImpactEntry[];
 }) {
   const router = useRouter();
   const { push } = useToast();
@@ -376,6 +390,14 @@ export function LessonWorkspaceView({
                             {label}
                             {item.kind && KIND_LABELS[item.kind] ? ` (${KIND_LABELS[item.kind]})` : ""}
                           </span>
+                          {item.chain?.target === "reassessment" && (
+                            <span
+                              className="mr-1.5 inline-flex items-center rounded-lg border border-violet-300 bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-800"
+                              title={`مرتبط بمذكرة المعالجة — الأضعف وقت الإنشاء: ${item.chain.weakestCriterion ?? "غير محدد"}`}
+                            >
+                              ✓ تقويم تحقق من المعالجة
+                            </span>
+                          )}
                           {item.chain?.sourceType && (
                             <span className="mr-1.5 text-[10px] text-ink-400">↗ من {item.chain.sourceType}</span>
                           )}
@@ -580,6 +602,28 @@ export function LessonWorkspaceView({
         </Card>
       )}
 
+      {/* ═══ ج-3 (P4.3). لوحة أثر المعالجة ═══ */}
+      {impact && impact.length > 0 && (
+        <Card className="border-teal-300">
+          <CardContent className="p-5">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+              <HeartPulse className="size-5 text-teal-700" aria-hidden />
+              أثر المعالجة ({impact.length})
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-ink-500">
+              لكل مذكرة معالجة: التشخيص الذي بُنيت عليه (لقطة وقت إنشائها — لا يتغير)، ومقارنة
+              «قبل/بعد» تُحسب حتميًا من أوراق التقويمين الفعلية للتلاميذ المشتركين فقط.
+            </p>
+
+            <div className="mt-4 space-y-4">
+              {impact.map((entry) => (
+                <ImpactCard key={entry.remediationId} entry={entry} />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* ═══ د. الإجراءات المرتبطة بالسياق ═══ */}
       <Card>
         <CardContent className="p-5">
@@ -634,6 +678,181 @@ function InfoField({ label, value, multiline = false }: { label: string; value: 
       <span className={`block font-semibold ${missing ? "text-ink-400 italic" : "text-ink-800"} ${multiline ? "line-clamp-3" : ""}`}>
         {missing ? "غير محدد" : value}
       </span>
+    </div>
+  );
+}
+
+/* بطاقة أثر معالجة واحدة — اللقطة + مقارنة قبل/بعد (P4.3) */
+function ImpactCard({ entry }: { entry: ImpactEntry }) {
+  const cmp: ImprovementComparison | null = entry.comparison;
+  const verdictTone =
+    cmp?.verdict === "improved"
+      ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+      : cmp?.verdict === "regressed"
+        ? "border-red-300 bg-red-50 text-red-700"
+        : "border-amber-200 bg-amber-50 text-amber-800";
+  const verdictText =
+    cmp?.verdict === "improved" ? "تحسن" : cmp?.verdict === "regressed" ? "تراجع" : "استقرار نسبي";
+  const weakBefore = cmp?.before?.weakCount ?? entry.snapshot?.weakCount ?? null;
+  const weakAfter = cmp?.after?.weakCount ?? null;
+
+  return (
+    <div className="rounded-2xl border border-teal-200 bg-white p-4">
+      {/* رأس البطاقة: المذكرة + اللقطة */}
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-black text-ink-900">{entry.remediationTitle}</p>
+          <p className="mt-0.5 text-[11px] text-ink-500">
+            {entry.snapshot ? (
+              <>
+                بُنيت على «{entry.snapshot.assessmentTitle}» · الأضعف وقتها:{" "}
+                <b>{entry.snapshot.weakest.label}</b> · {entry.snapshot.weakCount} يحتاجون دعمًا من{" "}
+                {entry.snapshot.studentsCount} تلميذًا
+              </>
+            ) : (
+              "مذكرة أقدم من P4.3 — لا لقطة تشخيص محفوظة وقت إنشائها"
+            )}
+          </p>
+        </div>
+        {cmp?.status === "ok" && cmp.verdict && (
+          <span className={`shrink-0 rounded-xl border px-2.5 py-1 text-xs font-black ${verdictTone}`}>
+            {verdictText} ({cmp.delta && cmp.delta.avg20 >= 0 ? "+" : ""}
+            {cmp.delta?.avg20 ?? 0}/20)
+          </span>
+        )}
+      </div>
+
+      {/* المقارنة */}
+      {cmp?.status === "ok" && cmp.before && cmp.after && cmp.delta ? (
+        <>
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="rounded-xl bg-sand-50 p-2.5 text-center">
+              <p className="text-lg font-black text-ink-800">{cmp.before.avg20}/20</p>
+              <p className="text-[10px] font-bold text-ink-500">قبل — {cmp.before.assessmentTitle.slice(0, 22)}</p>
+            </div>
+            <div className="rounded-xl bg-teal-50 border border-teal-200 p-2.5 text-center">
+              <p className="text-lg font-black text-teal-800">{cmp.after.avg20}/20</p>
+              <p className="text-[10px] font-bold text-teal-600">بعد — {cmp.after.assessmentTitle.slice(0, 22)}</p>
+            </div>
+            <div className="rounded-xl border border-brand-200 bg-brand-50 p-2.5 text-center">
+              <p className={`text-lg font-black ${cmp.delta.avg20 >= 0 ? "text-emerald-700" : "text-red-700"}`}>
+                {cmp.delta.avg20 >= 0 ? "+" : ""}
+                {cmp.delta.avg20}
+              </p>
+              <p className="text-[10px] font-bold text-brand-600">الفرق على /20</p>
+            </div>
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-center">
+              <p className="text-lg font-black text-amber-800">
+                {weakBefore ?? "—"} ← {weakAfter ?? "—"}
+              </p>
+              <p className="text-[10px] font-bold text-amber-600">المحتاجون للدعم</p>
+            </div>
+          </div>
+
+          {/* أضعف معيار قبل/بعد */}
+          <div className="mt-3 rounded-xl border border-sand-200 bg-sand-50/60 p-3 text-xs leading-relaxed">
+            <p>
+              <b>المعيار الأضعف قبل:</b> {cmp.before.weakest.label}
+              {cmp.before.criteriaAvgs.find((c) => c.key === cmp.before!.weakest.key) &&
+                ` (${cmp.before.criteriaAvgs.find((c) => c.key === cmp.before!.weakest.key)!.avg5}/5)`}
+              {" — "}
+              <b>بعد:</b> {cmp.after.weakest.label}
+              {cmp.after.criteriaAvgs.find((c) => c.key === cmp.after!.weakest.key) &&
+                ` (${cmp.after.criteriaAvgs.find((c) => c.key === cmp.after!.weakest.key)!.avg5}/5)`}
+            </p>
+            <p className="mt-1 text-ink-500">
+              المقارنة على <b>{cmp.commonStudents}</b> تلميذًا مشتركًا (نفس الأسماء في التقويمين) —
+              والتلاميذ غير المشتركين مستبعدون من الطرفين.
+            </p>
+          </div>
+
+          {/* التفاصيل لكل تلميذ */}
+          <details className="group mt-3">
+            <summary className="cursor-pointer list-none text-xs font-bold text-brand-700 hover:text-brand-900">
+              ▸ تفاصيل كل تلميذ مشترك ({cmp.perStudent.length})
+            </summary>
+            <div className="mt-2 overflow-x-auto">
+              <table className="w-full min-w-[360px] text-xs">
+                <thead>
+                  <tr className="border-b border-sand-200 text-right text-ink-400">
+                    <th className="pb-1.5 pr-2 font-bold">التلميذ</th>
+                    <th className="pb-1.5 font-bold">قبل /20</th>
+                    <th className="pb-1.5 font-bold">بعد /20</th>
+                    <th className="pb-1.5 font-bold">الفرق</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cmp.perStudent.map((s) => (
+                    <tr key={s.name} className="border-b border-sand-100">
+                      <td className="py-1.5 pr-2 font-semibold text-ink-800">{s.name}</td>
+                      <td className="py-1.5">{s.before20}</td>
+                      <td className="py-1.5 font-bold">{s.after20}</td>
+                      <td
+                        className={`py-1.5 font-black ${s.delta20 >= 0 ? "text-emerald-700" : "text-red-600"}`}
+                      >
+                        {s.delta20 >= 0 ? "+" : ""}
+                        {s.delta20}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+
+          <p className="mt-3 text-[10px] leading-relaxed text-ink-400">
+            ⚠ الحكم (تحسن/استقرار/تراجع) قاعدة تقنية معلنة: فرق ≥ +1 نقطة على /20 = تحسن، ≤ −1 =
+            تراجع — ليست معيارًا بيداغوجيًا رسميًا.
+          </p>
+        </>
+      ) : (
+        <div className="mt-3 rounded-xl border border-dashed border-teal-300 bg-teal-50/40 p-3 text-xs leading-relaxed text-ink-600">
+          {cmp === null && !entry.beforeAssessmentId && (
+            <p>
+              لا لقطة مصدر محفوظة لهذه المذكرة (أقدم من P4.3) — لا يمكن إجراء مقارنة موثوقة.
+              أنشئ معالجة جديدة من لوحة التصحيح لتفعيل التتبع الكامل.
+            </p>
+          )}
+          {entry.reassessments.length === 0 && (
+            <p>
+              لا تقويم تحقق مرتبطًا بعد: افتح مذكرة المعالجة من صفحة الدرس ← تبويب «المعالجة» ← زر
+              «تقويم التحقق» — سيرتبط التقويم بهذه المذكرة تلقائيًا (ختم سلسلة).
+            </p>
+          )}
+          {entry.reassessments.length > 0 && cmp === null && entry.beforeAssessmentId && (
+            <p>
+              يوجد {entry.reassessments.length} تقويم تحقق مرتبط بهذه المذكرة لكن{" "}
+              <b>لم تُصحَّح أوراقه بعد</b> — صحّح أوراقه من مساعد التصحيح ثم عُد هنا لرؤية الأثر.
+            </p>
+          )}
+          {cmp && cmp.status !== "ok" && (
+            <p>
+              المقارنة غير ممكنة:{" "}
+              {cmp.status === "no_before"
+                ? "لا تصحيحات للتقويم المصدر."
+                : cmp.status === "no_after"
+                  ? "لا تصحيحات لتقويم التحقق."
+                  : cmp.status === "no_common_students"
+                    ? "لا تلاميذ مشتركين بين التقويمين (أسماء مختلفة)."
+                    : cmp.status === "same_assessment"
+                      ? "التقويمان نفسهما."
+                      : "بيانات التصحيحات غير صالحة."}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* تقويمات التحقق المرتبطة */}
+      {entry.reassessments.length > 0 && (
+        <p className="mt-2 text-[10px] text-ink-400">
+          تقويمات التحقق المرتبطة:{" "}
+          {entry.reassessments.map((r) => (
+            <span key={r.id} className="mx-0.5">
+              «{r.title.slice(0, 28)}»{r.hasCorrections ? " ✓ مصحّح" : " (بلا أوراق)"}
+            </span>
+          ))}
+        </p>
+      )}
     </div>
   );
 }

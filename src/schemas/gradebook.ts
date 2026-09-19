@@ -234,6 +234,14 @@ export function monthlyContinuous(entry: MonthlyEntry | undefined): number | nul
 
 /* --- أدوات مساعدة --- */
 
+/**
+ * تطبيع اسم التلميذ — القاعدة الواحدة المعتمدة في المنصة (دفتر التنقيط
+ * ومقارنة التحسن): تشذيب الأطراف وتوحيد المسافات المتعددة.
+ */
+export function normalizeStudentName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
 /** معرّف قصير للأعمدة والصفوف */
 export function newMarkId(): string {
   return `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

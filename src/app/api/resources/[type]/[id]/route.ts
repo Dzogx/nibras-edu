@@ -55,7 +55,18 @@ export async function PATCH(
         approval?: { status?: string; approvedAt?: string };
         validation?: { state?: string };
         approvalHistory?: unknown[];
+        /* حقول النسب (P4.3) — تُستعاد من النسخة السابقة إن غابت */
+        provenance?: unknown;
+        chain?: unknown;
+        remediationMeta?: unknown;
       };
+      /* P4.3: provenance / chain / remediationMeta حقول نظام لا يحررها الأستاذ —
+         تبقى عبر التعديلات (وإلا ضاع نسب تقويم التحقق ولقطة المعالجة) */
+      for (const provenanceKey of ["provenance", "chain", "remediationMeta"] as const) {
+        if (prev[provenanceKey] !== undefined && next[provenanceKey] === undefined) {
+          next[provenanceKey] = prev[provenanceKey];
+        }
+      }
       if (prev.validation?.state) {
         next.validation = { ...prev.validation, state: "draft", checkedAt: new Date().toISOString(), checkedBy: "teacher-edit" };
       }
