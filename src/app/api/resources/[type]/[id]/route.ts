@@ -51,7 +51,11 @@ export async function PATCH(
       /* دورة الحياة (P2.1-B): التعديل يُبطل التحقق السابق — المحتوى الجديد
          لم يخضع للاختبارات الآلية، ويعود مسودة بانتظار إعادة التحقق/الاعتماد */
       const next = patch.content as Record<string, unknown>;
-      const prev = existing.content as { approval?: { status?: string }; validation?: { state?: string } };
+      const prev = existing.content as {
+        approval?: { status?: string; approvedAt?: string };
+        validation?: { state?: string };
+        approvalHistory?: unknown[];
+      };
       if (prev.validation?.state) {
         next.validation = { ...prev.validation, state: "draft", checkedAt: new Date().toISOString(), checkedBy: "teacher-edit" };
       }
@@ -61,6 +65,16 @@ export async function PATCH(
       // أي تعديل بعد الاعتماد يعيد المورد مسودة (مراجعة جديدة)
       if (prev.approval?.status === "approved") {
         next.approval = { status: "draft" };
+        /* F3 (P3.1): لا يُحذف تاريخ الاعتماد — يُحفظ في سجل تدقيق */
+        next.approvalHistory = [
+          ...(Array.isArray(prev.approvalHistory) ? prev.approvalHistory : []),
+          {
+            status: "approved",
+            approvedAt: prev.approval.approvedAt ?? null,
+            invalidatedAt: new Date().toISOString(),
+            reason: "content-edit",
+          },
+        ];
       }
       patch.content = next;
     }

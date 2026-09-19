@@ -12,8 +12,32 @@ export const bloomLevels = [
   "synthesize",
   "evaluate",
 ] as const;
-export const bloomLevelSchema = z.enum(bloomLevels);
+/** مخطط بلوم مع تطبيع الوسوم العربية/المرادفة قبل التحقق */
+export const bloomLevelSchema = z.preprocess(
+  (v) => (typeof v === "string" ? normalizeBloomLabel(v) : v),
+  z.enum(bloomLevels),
+);
 export type BloomLevel = z.infer<typeof bloomLevelSchema>;
+
+/** F7 (P3.1): تطبيع وسوم بلوم العربية إلى مفاتيح المخطط —
+ *  النماذج العربية قد تعيد «تذكر/فهم/تطبيق/تحليل/تركيب/تقويم»
+ *  أو مفاتيح إنجليزية بصيغ مرادفة — التطبيع حتمي، وما لم يُعرف
+ *  يُرفض (لا يُضعف الـenum). */
+const BLOOM_ALIASES: Record<string, BloomLevel> = {
+  "تذكر": "remember", "تذكّر": "remember", "معرفة": "remember", "استرجاع": "remember",
+  "فهم": "understand", "استيعاب": "understand",
+  "تطبيق": "apply", "استعمال": "apply", "توظيف": "apply",
+  "تحليل": "analyze", "حلل": "analyze",
+  "تركيب": "synthesize", "إبداع": "synthesize", "ابداع": "synthesize", "إنشاء": "synthesize", "انشاء": "synthesize", "انتاج": "synthesize", "إنتاج": "synthesize",
+  "تقويم": "evaluate", "تقييم": "evaluate", "حكم": "evaluate",
+  "knowledge": "remember", "comprehension": "understand", "application": "apply",
+  "analysis": "analyze", "synthesis": "synthesize", "evaluation": "evaluate",
+  "create": "synthesize",
+};
+export function normalizeBloomLabel(value: string): string {
+  const clean = value.trim().toLowerCase();
+  return BLOOM_ALIASES[clean] ?? BLOOM_ALIASES[value.trim()] ?? value;
+}
 
 export const bloomLevelLabels: Record<BloomLevel, string> = {
   remember: "تذكّر",

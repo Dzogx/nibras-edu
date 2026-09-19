@@ -601,6 +601,9 @@ export async function generateLessonPackage(
                 anchor: anchorFromMeta(parsed.meta),
                 /* التقويم التكويني داخل الحزمة قصير (10ن) — يُقاس على سقفه المعلن لا على 20 */
                 validationExtra: { expectedPoints: formativeOptions.totalPoints },
+                /* F7 (P3.1): النماذج الاستدلالية تستهلك رموز التفكير قبل JSON —
+                   أكبر مخطط (تقويم) يحتاج سقفًا أعلى (النموذج يدعم 65536) */
+                maxOutputTokens: 32000,
               });
               const formData = applyPipelineMeta(
                 { ...(run.data as Record<string, unknown>), kind: "formative" },
@@ -654,6 +657,8 @@ export async function generateLessonPackage(
                 /* سقف الفرض = بنية الورقة كما يطلبها الموجّه نفسه
                    (المشترك: تاريخ+جغرافيا = 20 في كل المستويات؛ مدنية = 20) */
                 validationExtra: { expectedPoints: getCombinedExamStructure(parsed.meta.level, parsed.meta.subject).totalPoints },
+                /* F7 (P3.1): الفرض أكبر مخطط إخراج — سقف مرتفع (كان 8000) */
+                maxOutputTokens: 32000,
               });
               const examData = applyPipelineMeta(
                 { ...(run.data as Record<string, unknown>), kind: "exam" },
@@ -909,6 +914,8 @@ export async function generateSingleResource(
       userId,
       anchor,
       validationExtra: { expectedPoints: options.totalPoints },
+      /* F7 (P3.1): سقف أعلى للتقويمات (النماذج الاستدلالية) */
+      maxOutputTokens: 32000,
     });
     content = applyPipelineMeta({ ...(run.data as Record<string, unknown>), kind: options.kind }, run);
   } else if (type === "rubric") {

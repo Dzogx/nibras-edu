@@ -81,7 +81,9 @@ const VERB_RULES: VerbRule[] = [
   { pattern: /أحدهما يرى|منهم من يرى|أحدهما يرفع من|خلاف حاد|حوارًا بين شخصين|حوار بين شخصين|مائدة مستديرة|بينما الآخر|والآخر يرى/, level: "analyze", confidence: "medium", label: "سياق مواقف متعارضة (تحليل موقفين)" },
 
   /* تركيب */
-  { pattern: /حرر\s+فقرة|اكتب\s+فقرة|اكتب\s+مقالًا|تحرير\s+نص/, level: "synthesize", confidence: "high", label: "تحرير فقرة/نص" },
+  { pattern: /حرر\s+فقرة|اكتب\s+فقرة|اكتب\s+مقال|تحرير\s+نص/, level: "synthesize", confidence: "high", label: "تحرير فقرة/نص" },
+  /* F6 (P3.1): تغطية «اكتب موضوعًا/نصًا/حرر موضوعًا» — إنتاج إنشائي كامل */
+  { pattern: /اكتب\s+موضوع|حرر\s+موضوع|اكتب\s+نص\s|اكتب\s+نصا$|اكتب\s+نصًا/, level: "synthesize", confidence: "high", label: "كتابة موضوع/نص إنشائي" },
   { pattern: /أنشئ\s+وضعية|صمّم|صمم\s|اقترح\s+حلًا|اقترح\s+حلا|أنجز\s+وضعية|أعد\s+إنتاج/, level: "synthesize", confidence: "high", label: "إنشاء/اقتراح (إنتاج)" },
   { pattern: /اعتمادًا\s+على\s+السندات\s+ومكتسباتك/, level: "synthesize", confidence: "medium", label: "صيغة الوضعية الإدماجية" },
 

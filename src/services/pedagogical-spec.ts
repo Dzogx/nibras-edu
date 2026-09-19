@@ -412,7 +412,7 @@ export interface ValidationResult {
 
 /** التحقق من التقويم: مجموع النقاط، البنية، البلوم، النطاق */
 export function validateAssessment(
-  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string }[]; totalPoints?: number },
+  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string }[]; totalPoints?: number; durationMin?: number },
   spec: DocumentSpec,
   extra: ValidationExtra = {},
 ): ValidationResult {
@@ -487,8 +487,14 @@ export function validateAssessment(
     for (const [i, q] of qs.entries()) {
       const text = (q.text ?? "").trim();
       if (!text) continue;
+      /* P3.1: الوضعية الإدماجية محتواها الحقيقي في context/sources/instruction —
+         تُفحص كلها (ونص السند document) لا العنوان وحده */
+      const integrationFields = (q as { context?: string; instruction?: string; sources?: { text?: string }[] }) ?? {};
+      const fullText = [text, integrationFields.context, integrationFields.instruction, ...(integrationFields.sources ?? []).map((x) => x.text)]
+        .filter(Boolean)
+        .join(" ");
       const scopeResult = checkQuestionScope(
-        { text, document: (q as { document?: string }).document, subject: q.subject },
+        { text: fullText, document: (q as { document?: string }).document, subject: q.subject },
         scope.ctx,
         scope.pool,
         scope.index,
@@ -501,6 +507,25 @@ export function validateAssessment(
       scopePenalty += scopeResult.verdict === "out_of_scope" ? 10 : 5;
     }
     if (scopePenalty > 0) score -= Math.min(25, scopePenalty);
+  }
+
+  /* ═══ F2 (P3.1): الحد الأدنى المعقول للزمن حسب نوع كل وضعية ═══
+     ليس زمنًا موصى به (ذلك قرار تربوي رسمي غير منصوص) بل حد استحالة
+     فقط: وضعية إدماجية بـ8 أسطر لا تُنجز في أقل من 8 دقائق، وسؤال
+     مباشر لا يقل عن دقيقة. يُرفض الواضح المستحيل فقط. */
+  const declaredDuration = Number(content.durationMin ?? 0);
+  if (declaredDuration > 0 && qs.length > 0) {
+    const TYPE_MIN_MINUTES: Record<string, number> = {
+      mcq: 1, true_false: 1, fill_blank: 1.5, matching: 2, ordering: 2,
+      short: 2, analytical: 4, integration: 8,
+    };
+    const minimalPlausible = qs.reduce((n, q) => n + (TYPE_MIN_MINUTES[q.type] ?? 2), 0);
+    if (declaredDuration < minimalPlausible) {
+      issues.push(
+        `زمن التقويم (${declaredDuration}د) أقل من الحد الأدنى المعقول لمكوناته (${minimalPlausible}د: ${qs.map((q) => `${q.type}≥${TYPE_MIN_MINUTES[q.type] ?? 2}د`).join("، ")})`,
+      );
+      score -= 15;
+    }
   }
 
   /* وضعية إدماجية في الفرض: واحدة لكل مادة كأقصى حد (الورقة المشتركة

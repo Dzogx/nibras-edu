@@ -269,11 +269,11 @@ describe("P3-4 — الحالات الاعتراضية الخمس عشرة (ال
     expect((saved.approval as { status: string }).status).toBe("draft");
     /* التحقق أُعيد مسودة — لا يبقى validated لمحتوى تغير */
     expect(deriveValidationState(saved)).toBe("draft");
-    /* [FINDING P3-F3] بوابة التصدير تسمح حاليًا بنهائي للمسودة غير المتحققة
-       (تصميم P2.1: الحاجز يحجب needs_review فقط) — مسجل في التقرير للقرار */
+    /* [P3-F3 أُغلقت في P3.1] المسودة المعدّلة بعد تحقق لا تُصدَّر نهائيًا
+       حتى إعادة التحقق/الاعتماد (EDITED_NOT_REVALIDATED) */
     const gate = checkExportGate(saved);
-    expect(gate.allowed).toBe(true);
-    expect(gate.mode).toBe("final");
+    expect(gate.allowed).toBe(false);
+    expect(gate.code).toBe("EDITED_NOT_REVALIDATED");
   });
 });
 

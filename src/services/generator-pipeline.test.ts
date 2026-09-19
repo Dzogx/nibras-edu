@@ -101,7 +101,7 @@ const assessment20 = {
     { type: "mcq", text: "متى انطلقت الثورة التحريرية؟", options: [{ text: "1954", isCorrect: true }, { text: "1962" }, { text: "1830" }], answer: "1954", points: 2, bloom: "remember", subject: "التاريخ", part: 1 },
     { type: "short", text: "وضّح المقصود بالمقاومة الشعبية.", answer: "مقاومة الأمير عبد القادر ومقاومة لالة فاطمة نسومر", points: 3, bloom: "understand", subject: "التاريخ", part: 1 },
     {
-      type: "integration", text: "وضعية إدماجية",
+      type: "integration", text: "وضعية إدماجية حول «الثورة التحريرية»",
       context: "أقيمت أول صلاة جمعة بجامع الجزائر",
       sources: [{ label: "السند 1", text: "منطقة المحمدية", origin: "موقع الجزيرة نت" }],
       instruction: "حرر فقرة من 8 أسطر تصف فيها السياسة الاستعمارية",

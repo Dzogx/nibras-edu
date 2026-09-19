@@ -531,7 +531,7 @@ export function arabicSurfaceChecks(texts: string[]): ArabicSurface {
 
 /* ═══════════ تشغيل حالة واحدة عبر العقد ═══════════ */
 
-function buildPromptFor(kase: BenchmarkCase): { task: Parameters<typeof runDocumentGenerator>[0]["task"]; documentType: Parameters<typeof runDocumentGenerator>[0]["documentType"]; prompt: Parameters<typeof runDocumentGenerator>[0]["prompt"] | Promise<Parameters<typeof runDocumentGenerator>[0]["prompt"]>; schema: Parameters<typeof runDocumentGenerator>[0]["schema"]; validationExtra: Parameters<typeof runDocumentGenerator>[0]["validationExtra"] } {
+function buildPromptFor(kase: BenchmarkCase): { task: Parameters<typeof runDocumentGenerator>[0]["task"]; documentType: Parameters<typeof runDocumentGenerator>[0]["documentType"]; prompt: Parameters<typeof runDocumentGenerator>[0]["prompt"] | Promise<Parameters<typeof runDocumentGenerator>[0]["prompt"]>; schema: Parameters<typeof runDocumentGenerator>[0]["schema"]; validationExtra: Parameters<typeof runDocumentGenerator>[0]["validationExtra"]; maxOutputTokens?: number } {
   const meta = metaFor(kase);
   const input = kase.input as Record<string, unknown>;
   switch (kase.generator) {
@@ -558,6 +558,8 @@ function buildPromptFor(kase: BenchmarkCase): { task: Parameters<typeof runDocum
             ? 20 /* الورقة المشتركة كما يطلبها الموجّه */
             : ((input.totalPoints as number) ?? 20),
         },
+        /* F7 (P3.1): نفس سقف الإنتاج (16000) — الحي يجب أن يمر بمسار الإنتاج نفسه */
+        maxOutputTokens: 32000,
       };
     case "semester_exam":
       return {
@@ -576,6 +578,8 @@ function buildPromptFor(kase: BenchmarkCase): { task: Parameters<typeof runDocum
         }),
         schema: assessmentContentSchema,
         validationExtra: { expectedPoints: 20 },
+        /* F7 (P3.1): سقف الإنتاج نفسه */
+        maxOutputTokens: 32000,
       };
     case "lesson_plan":
       return {
@@ -685,6 +689,8 @@ interface ResolvedSetup {
   prompt: Parameters<typeof runDocumentGenerator>[0]["prompt"];
   schema: Parameters<typeof runDocumentGenerator>[0]["schema"];
   validationExtra: Parameters<typeof runDocumentGenerator>[0]["validationExtra"];
+  /* F7 (P3.1): سقف الإخراج — محاكاة مسار الإنتاج */
+  maxOutputTokens?: number;
 }
 
 async function awaitPrompt(p: ResolvedSetup["prompt"] | Promise<ResolvedSetup["prompt"]>): Promise<ResolvedSetup["prompt"]> {

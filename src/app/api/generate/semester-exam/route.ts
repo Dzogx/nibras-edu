@@ -169,6 +169,8 @@ export async function POST(request: Request) {
         },
         temperature: 0.4,
         validationExtra: { expectedPoints: combined.totalPoints },
+        /* F7 (P3.1): سقف أعلى لأكبر وثيقة تقويم (كان 8000) */
+        maxOutputTokens: 32000,
       });
 
       const content = {

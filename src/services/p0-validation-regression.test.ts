@@ -77,7 +77,7 @@ const CASES = [
       questions: [
         { type: "short", text: "اذكر أهم أسباب اندلاع الثورة التحريرية.", answer: "جواب نموذجي وافٍ", points: 6, bloom: "remember", subject: "التاريخ", part: 1 },
         { type: "short", text: "وضّح المقصوم بالمقاومة السياسية.".replace("المقصوم", "المقصود"), answer: "جواب نموذجي وافٍ", points: 7, bloom: "understand", subject: "التاريخ", part: 1 },
-        { type: "integration", text: "وضعية إدماجية", context: "سياق واقعي للوضعية الإدماجية هنا", sources: [{ label: "السند 1", text: "نص السند" }], instruction: "حرر فقرة من 8 أسطر", answer: "عناصر الإجابة", points: 7, bloom: "synthesize", subject: "التاريخ", part: 2 },
+        { type: "integration", text: "وضعية إدماجية حول «الثورة التحريرية»", context: "سياق واقعي للوضعية الإدماجية هنا", sources: [{ label: "السند 1", text: "نص السند" }], instruction: "حرر فقرة من 8 أسطر", answer: "عناصر الإجابة", points: 7, bloom: "synthesize", subject: "التاريخ", part: 2 },
       ],
       meta_info: {},
     }),

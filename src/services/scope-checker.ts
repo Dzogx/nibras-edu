@@ -1,5 +1,6 @@
 import { normalizeAr, contentWords } from "@/lib/arabic";
 import { SITUATIONS } from "@/data/situations";
+import { CURRICULUM_CONTENT } from "@/data/curriculum-content";
 import { buildKitFacts } from "./kit-content";
 
 /* ============================================================
@@ -123,33 +124,58 @@ interface EvidencePool {
   concepts: string[];
   /** سنوات موثقة للدرس ومقطعه */
   years: Set<string>;
+  /** F4 (P3.1): الكلمات الجوهرية المميزة فقط — مفاهيم/تعريفات/أحداث
+     التواريخ وعناوين وضعيات المقطع. التداخل مع النص الكامل للمذكرة
+     (خلفيات كالحرب العالمية) ليس دليلًا — الجوهر هو الدليل. */
+  coreWords: Set<string>;
 }
 
 function buildEvidencePool(ctx: ScopeContext, sameSegmentTitles: string[]): EvidencePool {
   const words = new Set<string>();
   const concepts: string[] = [];
   const years = new Set<string>();
+  const coreWords = new Set<string>();
 
-  /* عنوان الدرس نفسه دليل إثبات دائم */
-  for (const w of contentWords(ctx.lessonTitle ?? "")) words.add(w);
+  /* عنوان الدرس نفسه دليل إثبات دائم (وجوهر) */
+  for (const w of contentWords(ctx.lessonTitle ?? "")) {
+    words.add(w);
+    coreWords.add(w);
+  }
 
-  /* حقائق الدرس + وضعيات المقطع الشقيقة (الفرض يشمل مقطعه كله) */
-  const topics = [ctx.lessonTitle, ...sameSegmentTitles.filter((t) => normalizeAr(t) !== normalizeAr(ctx.lessonTitle ?? ""))];
+  /* حقائق الدرس + وضعيات المقطع الشقيقة (الفرض يشمل مقطعه كله).
+     F4 (P3.1): «إدماج كلي» ليس درسًا بل وضعية شاملة — إدراجه كtopic
+     يجذب المطابقة الضبابية مذكرة خاطئة من مقطع آخر (مثل الحرب
+     العالمية) فيلوث البركة — يُستثنى. */
+  const topics = [
+    ctx.lessonTitle,
+    ...sameSegmentTitles.filter(
+      (t) => normalizeAr(t) !== normalizeAr(ctx.lessonTitle ?? "") && !/إدماج/.test(t),
+    ),
+  ];
   for (const topic of topics) {
     try {
       const facts = buildKitFacts(ctx.level, ctx.subject, topic, ctx.segment);
       for (const c of facts.concepts) {
         concepts.push(c);
-        for (const w of contentWords(c)) words.add(w);
+        for (const w of contentWords(c)) {
+          words.add(w);
+          coreWords.add(w);
+        }
       }
       for (const k of facts.keyPoints) for (const w of contentWords(k)) words.add(w);
       for (const d of facts.dates) {
         years.add(d.year);
-        for (const w of contentWords(d.event)) words.add(w);
+        for (const w of contentWords(d.event)) {
+          words.add(w);
+          coreWords.add(w);
+        }
       }
       for (const def of facts.definitions) {
         concepts.push(def.term);
-        for (const w of contentWords(def.term)) words.add(w);
+        for (const w of contentWords(def.term)) {
+          words.add(w);
+          coreWords.add(w);
+        }
       }
       for (const inst of facts.instructions) for (const w of contentWords(inst)) words.add(w);
     } catch {
@@ -157,15 +183,38 @@ function buildEvidencePool(ctx: ScopeContext, sameSegmentTitles: string[]): Evid
       for (const w of contentWords(topic)) words.add(w);
     }
   }
-  /* عناوين وضعيات المقطع أدلة إثبات أيضًا */
-  for (const t of sameSegmentTitles) for (const w of contentWords(t)) words.add(w);
+  /* عناوين وضعيات المقطع أدلة إثبات (وجوهر) أيضًا */
+  for (const t of sameSegmentTitles) for (const w of contentWords(t)) {
+    words.add(w);
+    coreWords.add(w);
+  }
 
-  return { words, concepts, years };
+  return { words, concepts, years, coreWords };
 }
 
 /* ═══════════ القرار ═══════════ */
 
 const wordsOf = (s: string) => new Set(contentWords(s));
+
+/* ═══ F4 (P3.1): الكلمات العامة لا تكفي وحدها لإثبات النطاق ═══
+ * كلمة تظهر في ≥ 25% من مذكرات المنهاج (152) تُعد «عامة» — مثل
+ * التاريخ/الحرب/العالم — فتداخلها مع سؤال ليس دليلًا على أن السؤال
+ * من الدرس. تُحسب مرة واحدة (كسولة) حتميًا من نفس المصدر الرسمي. */
+let commonWordsCache: Set<string> | null = null;
+function commonCurriculumWords(): Set<string> {
+  if (commonWordsCache) return commonWordsCache;
+  const total = CURRICULUM_CONTENT.length || 1;
+  const df = new Map<string, number>();
+  for (const memo of CURRICULUM_CONTENT) {
+    const text = `${memo.subject ?? ""} ${memo.competency ?? ""} ${memo.fullText ?? ""}`;
+    for (const w of new Set(contentWords(text))) {
+      df.set(w, (df.get(w) ?? 0) + 1);
+    }
+  }
+  const threshold = total * 0.25;
+  commonWordsCache = new Set([...df.entries()].filter(([, n]) => n >= threshold).map(([w]) => w));
+  return commonWordsCache;
+}
 
 /**
  * فحص نطاق سؤال/وضعية واحد.
@@ -267,25 +316,38 @@ function checkAgainst(
     }
   }
 
-  /* د) تداخل كلمات محتوى (≥ كلمتان متميزتان بعد التطبيع) */
+  /* د) F4/P3.1 — التداخل يثبت النطاق فقط بكلمة جوهرية مميزة:
+     من مفاهيم الدرس/تعريفاته/أحداث تواريخه وعناوين مقطعه (coreWords)،
+     وليست عامة في ربع المنهاج (commonCurriculumWords). التداخل بكلمات
+     خلفية عامة من النص الكامل للمذكرة (حرب/عالمية...) ليس دليلًا. */
+  const common = commonCurriculumWords();
   let overlap = 0;
+  let coreDistinctive = 0;
   const matched: string[] = [];
+  const matchedCore: string[] = [];
   for (const w of qWords) {
     if (w.length >= 3 && evidence.words.has(w)) {
       overlap++;
       matched.push(w);
+      if (evidence.coreWords.has(w) && !common.has(w)) {
+        coreDistinctive++;
+        matchedCore.push(w);
+      }
     }
   }
-  if (overlap >= 2) {
-    return { verdict: "in_scope", message: "الوضعية تتقاطع مع مضامين الدرس", evidence: `كلمات مشتركة: ${matched.slice(0, 4).join("، ")}` };
+  if (coreDistinctive >= 1) {
+    return { verdict: "in_scope", message: "الوضعية تتقاطع مع جوهر الدرس", evidence: `كلمات جوهرية مميزة: ${matchedCore.slice(0, 3).join("، ")}` };
   }
 
   /* ═══ 3) تعذر الحسم → لا يمر بصمت ═══ */
   return {
     verdict: "uncertain",
     code: "OUT_OF_SCOPE_UNCERTAIN",
-    message: `تعذر إثبات ارتباط الوضعية بدرس «${ctx.lessonTitle}» حتميًا (بلا مفاهيم أو مضامين مشتركة) — راجعها يدويًا`,
-    evidence: overlap === 1 ? `تداخل ضعيف: ${matched[0] ?? ""}` : "لا تداخل مع مضامين الدرس",
+    message:
+      overlap >= 2
+        ? `تداخل الوضعية مع درس «${ctx.lessonTitle}» بكلمات عامة فقط (${matched.slice(0, 3).join("، ")}) — لا يكفي لإثبات النطاق، راجعها يدويًا`
+        : `تعذر إثبات ارتباط الوضعية بدرس «${ctx.lessonTitle}» حتميًا (بلا مفاهيم أو مضامين مشتركة) — راجعها يدويًا`,
+    evidence: overlap >= 2 ? `كلمات عامة بلا مميزة: ${matched.slice(0, 3).join("، ")}` : overlap === 1 ? `تداخل ضعيف: ${matched[0] ?? ""}` : "لا تداخل مع مضامين الدرس",
   };
 }
 
@@ -328,18 +390,29 @@ function buildCrossSubjectScope(ctx: ScopeContext, ownSegmentIndex: number): Pre
   const words = new Set<string>();
   const concepts: string[] = [];
   const years = new Set<string>();
+  /* F4 (P3.1): بركة المادة الموازية بنفس بنية الجوهر المميز */
+  const coreWords = new Set<string>();
   for (const t of parallelTitles) {
-    for (const w of contentWords(t)) words.add(w);
+    for (const w of contentWords(t)) {
+      words.add(w);
+      coreWords.add(w);
+    }
     try {
       const facts = buildKitFacts(ctx.level, otherSubject, t, segName);
       for (const c of facts.concepts) {
         concepts.push(c);
-        for (const w of contentWords(c)) words.add(w);
+        for (const w of contentWords(c)) {
+          words.add(w);
+          coreWords.add(w);
+        }
       }
       for (const k of facts.keyPoints) for (const w of contentWords(k)) words.add(w);
       for (const d of facts.dates) {
         years.add(d.year);
-        for (const w of contentWords(d.event)) words.add(w);
+        for (const w of contentWords(d.event)) {
+          words.add(w);
+          coreWords.add(w);
+        }
       }
     } catch {
       /* بلا مذكرة — العنوان يكفي */
@@ -347,7 +420,7 @@ function buildCrossSubjectScope(ctx: ScopeContext, ownSegmentIndex: number): Pre
   }
   return {
     subject: otherSubject,
-    pool: { words, concepts, years },
+    pool: { words, concepts, years, coreWords },
     index: { sameSegmentTitles: parallelTitles, otherSegmentTitles },
   };
 }

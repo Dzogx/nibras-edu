@@ -232,10 +232,13 @@ export function checkExportGate(content: unknown, opts: { draftRequested?: boole
   const state = deriveValidationState(content);
   const status = deriveDocumentStatus(content);
 
-  /* موافقة الأستاذ كلمته النهائية — تفتح التصدير النهائي حتى مع قضايا سابقة */
+  /* موافقة الأستاذ كلمته النهائية — تفتح التصدير النهائي حتى مع قضايا سابقة.
+     استثناء F3: اعتماد أُبطل بتعديل لاحق (approval=draft) لا يفتح شيئًا. */
   if (isTeacherApproved(content)) {
     return { allowed: true, mode: "final", issues: status.issues, httpStatus: 200, code: "OK" };
   }
+  const editedGate = editedNotRevalidatedGate(content, opts);
+  if (editedGate) return editedGate;
   if (state !== "needs_review") {
     return { allowed: true, mode: "final", issues: [], httpStatus: 200, code: "OK" };
   }
@@ -260,6 +263,32 @@ export function checkExportGate(content: unknown, opts: { draftRequested?: boole
     issues,
     httpStatus: 403,
     code: "NEEDS_REVIEW_EXPORT_BLOCKED",
+  };
+}
+
+/* ═══ F3 (P3.1): وثيقة خضعت للتحقق ثم عُدّلت — لا تصدير نهائي قبل
+   إعادة التحقق والاعتماد. سجل التحقق موجود بحالة draft (أبطله
+   التعديل) → يُحجب. الوثائق بلا سجل تحقق (قديمة/غير مولدة آليًا)
+   لا تُحجب — لا كسر للتراث. ═══ */
+function editedNotRevalidatedGate(
+  content: unknown,
+  opts: { draftRequested?: boolean },
+): ExportGateResult | null {
+  const validation = (content as { validation?: { state?: string } })?.validation;
+  if (validation?.state !== "draft") return null;
+  if (opts.draftRequested) {
+    return { allowed: true, mode: "draft", issues: [], httpStatus: 200, code: "DRAFT_EXPORT" };
+  }
+  return {
+    allowed: false,
+    mode: "none",
+    reason:
+      `هذه الوثيقة عُدّلت بعد آخر تحقق آلي — لا يمكن تصديرها كوثيقة نهائية قبل إعادة التحقق.\n` +
+      `أعد اعتمادها من شريط الأدوات (يعيد التحقق الآلي تلقائيًا) ثم صدّرها،\n` +
+      `أو اطلب «تصدير مسودة» للمراجعة الشخصية.`,
+    issues: ["تعديل بعد التحقق — إعادة التحقق مطلوبة"],
+    httpStatus: 403,
+    code: "EDITED_NOT_REVALIDATED",
   };
 }
 
