@@ -180,7 +180,7 @@ export async function buildTeacherContext(
     resourcesCreated: 0,
     lastCorrections: 0,
     weakestCriterion: "",
-    memoAvailable: Boolean(facts?.found),
+    memoAvailable: Boolean(facts?.found) && found.isOfficial,
     memoSource: facts?.sourceLabel ?? "",
     keyConcepts: facts?.concepts.slice(0, 8) ?? [],
     verifiedDates: (facts?.dates ?? []).slice(0, 5).map((d) => ({ year: d.year, event: d.event })),
