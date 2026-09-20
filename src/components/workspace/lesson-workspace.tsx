@@ -126,6 +126,7 @@ export function LessonWorkspaceView({
   diagnosis,
   impact,
   questionStats,
+  linkedExams,
 }: {
   lesson: WorkspaceLesson;
   teacherContext: TeacherContext | null;
@@ -134,6 +135,7 @@ export function LessonWorkspaceView({
   diagnosis?: ClassDiagnosis | null;
   impact?: ImpactEntry[];
   questionStats?: Record<string, QuestionStat[]>;
+  linkedExams?: { id: string; title: string; lessonId: string | null; updatedAt: string }[];
 }) {
   const router = useRouter();
   const { push } = useToast();
@@ -612,6 +614,36 @@ export function LessonWorkspaceView({
                   ))}
                 </tbody>
               </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ═══ ج-2-ب (P4.5). التقويمات التحصيلية المرتبطة ═══ */}
+      {linkedExams && linkedExams.length > 0 && (
+        <Card className="border-violet-200">
+          <CardContent className="p-5">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+              <ClipboardList className="size-5 text-violet-700" aria-hidden />
+              التقويمات التحصيلية المرتبطة ({linkedExams.length})
+            </h2>
+            <p className="mt-1 text-xs text-ink-500">
+              اختبارات الفصل التي تغطي هذا الدرس ضمن وضعياتها — تُبنى من وضعيات مقطعك وتظهر هنا.
+            </p>
+            <div className="mt-3 space-y-2">
+              {linkedExams.map((exam) => (
+                <div
+                  key={exam.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3"
+                >
+                  <span className="text-sm font-bold text-ink-800">{exam.title}</span>
+                  <Link
+                    href={`/lessons/${exam.lessonId ?? lesson.id}?tab=exam&rid=${exam.id}`}
+                  >
+                    <Button variant="outline" size="sm">فتح الاختبار</Button>
+                  </Link>
+                </div>
+              ))}
             </div>
           </CardContent>
         </Card>

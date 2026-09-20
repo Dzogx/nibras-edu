@@ -697,6 +697,48 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
       return (data ?? []).map(toGradebook);
     },
 
+    /* ── مرآة التصحيحات (P4.5) — best-effort: لا تُفشل التصحيح الأصلي ── */
+    async addCorrection(userId, record) {
+      const { error } = await client.from("corrections").upsert(
+        {
+          id: record.id,
+          user_id: userId,
+          lesson_id: record.lessonId,
+          assessment_id: record.assessmentId,
+          assessment_title: record.assessmentTitle,
+          student_name: record.studentName,
+          max_points: record.maxPoints,
+          result: record.result,
+          variant: record.variant ?? null,
+          created_at: record.createdAt,
+        },
+        { onConflict: "id" },
+      );
+      return !error;
+    },
+    async listCorrections(userId, opts) {
+      let query = client
+        .from("corrections")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(opts?.limit ?? 2000);
+      if (opts?.lessonId) query = query.eq("lesson_id", opts.lessonId);
+      const { data, error } = await query;
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((row) => ({
+        id: String(row.id),
+        lessonId: String(row.lesson_id),
+        assessmentId: String(row.assessment_id ?? ""),
+        assessmentTitle: String(row.assessment_title ?? ""),
+        studentName: String(row.student_name ?? ""),
+        maxPoints: Number(row.max_points ?? 20),
+        result: (row.result ?? {}) as Record<string, unknown>,
+        variant: (row.variant ?? null) as string | null,
+        createdAt: String(row.created_at ?? ""),
+      }));
+    },
+
     async getGradebook(userId, gradebookId) {
       const { data, error } = await client
         .from("gradebooks")

@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api-client";
+import { CorrectionsTrendsSection } from "@/components/analytics/corrections-trends";
 
 /* ============================================================
  * لوحة تحليلات الفصل — إحصاءات الأداء والحضور
@@ -212,6 +213,9 @@ export default function AnalyticsPage() {
           </CardContent>
         </Card>
       ))}
+
+      {/* P4.5: اتجاهات القسم من التصحيحات الأصلية (عبر الدروس) */}
+      <CorrectionsTrendsSection />
     </div>
   );
 }

@@ -137,6 +137,23 @@ export async function POST(request: Request) {
       },
     });
 
+    /* P4.5: مرآة استعلامية best-effort — فشلها أو غيابها لا يُفشل التصحيح
+     * (المصدر يبقى lesson.meta.corrections؛ الجدول للبحث عبر الدروس) */
+    await (typeof repo.addCorrection === "function"
+      ? repo.addCorrection(user.id, {
+          id: record.id,
+          lessonId: lesson.id,
+          assessmentId: record.assessmentId,
+          assessmentTitle: record.assessmentTitle,
+          studentName: record.studentName,
+          maxPoints: record.maxPoints,
+          result: record.result as unknown,
+          variant: record.variant ?? null,
+          createdAt: record.createdAt,
+        })
+      : Promise.resolve(false)
+    ).catch(() => false);
+
     return ok({ correction: record, durationMs: Date.now() - started });
   });
 }

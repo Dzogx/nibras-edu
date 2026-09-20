@@ -212,6 +212,20 @@ export interface DataRepository {
   listBankTexts(userId: string): Promise<BankTextRecord[]>;
   deleteBankText(userId: string, textId: string): Promise<boolean>;
 
+  /* --- تصحيحات (مرآة استعلامية P4.5 — المصدر: lesson.meta.corrections) --- */
+  /** إضافة تصحيح (upsert بالمعرف) — best-effort: فشلها لا يُفشل التصحيح الأصلي */
+  addCorrection(userId: string, record: {
+    id: string; lessonId: string; assessmentId: string; assessmentTitle: string;
+    studentName: string; maxPoints: number; result: unknown; variant?: string | null;
+    createdAt: string;
+  }): Promise<boolean>;
+  /** قراءة التصحيحات عبر الدروس (للاتجاهات) — مرتبة بالأحدث */
+  listCorrections(userId: string, opts?: { lessonId?: string; limit?: number }): Promise<
+    { id: string; lessonId: string; assessmentId: string; assessmentTitle: string;
+      studentName: string; maxPoints: number; result: Record<string, unknown>;
+      variant?: string | null; createdAt: string }[]
+  >;
+
   /* --- دفتر التنقيط --- */
   createGradebook(userId: string, data: { id?: string; className: string; level: string; semester: 1 | 2 | 3; content?: GradebookContent }): Promise<GradebookRecord>;
   listGradebooks(userId: string): Promise<GradebookRecord[]>;

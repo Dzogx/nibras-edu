@@ -464,6 +464,41 @@ export const localRepository: DataRepository = {
     });
   },
 
+  /* مرآة التصحيحات (P4.5) — في المحلي: ذاكرة الدروس نفسها هي المصدر */
+  async addCorrection(userId, record) {
+    const store = getStore();
+    return store.mutate((data) => {
+      const lesson = data.lessons.find(
+        (l) => l.userId === userId && l.id === record.lessonId,
+      ) as { meta?: { corrections?: unknown[] } } | undefined;
+      if (!lesson?.meta) return false;
+      const list = Array.isArray(lesson.meta.corrections) ? lesson.meta.corrections : [];
+      lesson.meta.corrections = [
+        ...list.filter((c) => (c as { id?: string })?.id !== record.id),
+        record as never,
+      ];
+      return true;
+    });
+  },
+  async listCorrections(userId, opts) {
+    const store = getStore();
+    const lessons = await store.read(
+      (data) => data.lessons.filter((l) => l.userId === userId) as unknown as {
+        id: string; meta?: { corrections?: unknown[] };
+      }[],
+    );
+    const out: Record<string, unknown>[] = [];
+    for (const l of lessons) {
+      if (opts?.lessonId && l.id !== opts.lessonId) continue;
+      for (const c of l.meta?.corrections ?? []) {
+        out.push({ ...(c as Record<string, unknown>), lessonId: l.id });
+      }
+    }
+    return out
+      .sort((a, b) => String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? "")))
+      .slice(0, opts?.limit ?? 2000) as never;
+  },
+
   async listGradebooks(userId) {
     const store = getStore();
     return store

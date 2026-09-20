@@ -75,6 +75,9 @@ export async function POST(request: Request) {
 
     const situations: TaughtSituation[] = [];
     const correctionsInsight: { subject: string; weakest?: string }[] = [];
+    /* P4.5: معرفات دروس الوضعيات المغطاة — تُختم على الوثيقة
+     * فيظهر الاختبار في مساحة عمل كل درس من دروسها */
+    const linkedLessonIds: string[] = [];
 
     for (const lesson of matching) {
       const unit = lesson.meta?.unit ?? "";
@@ -91,6 +94,7 @@ export async function POST(request: Request) {
         subject: lesson.meta?.subject ?? body.subject,
         competency: lesson.meta?.domain ?? "",
       });
+      linkedLessonIds.push(lesson.id);
 
       // رؤى من التصحيحات
       const corrections = (lesson.meta as { corrections?: { result?: { relevanceScore?: number; toolsScore?: number; coherenceScore?: number; masteryScore?: number } }[] })?.corrections ?? [];
@@ -177,6 +181,9 @@ export async function POST(request: Request) {
         ...applyPipelineMeta(run.data as Record<string, unknown>, run),
         // النماذج قد تُغفل kind رغم الهيكل — الاختبار هنا رسمي دائمًا
         kind: "exam",
+        /* P4.5: نسب الاختبار إلى دروس الوضعيات التي بُني منها —
+         * مساحة عمل كل درس تعرضه ضمن «التقويمات التحصيلية المرتبطة» */
+        linkedLessons: linkedLessonIds,
         approval: { status: "draft" },
       };
 

@@ -118,6 +118,20 @@ export async function GET(
       );
     }
 
+    /* P4.5: التقويمات التحصيلية المرتبطة بهذا الدرس (تغطيه في linkedLessons) */
+    const allAssessments = await repo.listResources(user.id, { types: ["assessment"] });
+    const linkedExams = allAssessments
+      .filter((r) => {
+        const linked = (r.content ?? {}) as { linkedLessons?: string[] };
+        return Array.isArray(linked.linkedLessons) && linked.linkedLessons.includes(id);
+      })
+      .map((r) => ({
+        id: r.id,
+        title: r.title,
+        lessonId: r.lessonId,
+        updatedAt: r.updatedAt,
+      }));
+
     return ok({
       lesson: {
         id: lesson.id,
@@ -134,6 +148,7 @@ export async function GET(
       diagnosis,
       impact,
       questionStats,
+      linkedExams,
     });
   });
 }
