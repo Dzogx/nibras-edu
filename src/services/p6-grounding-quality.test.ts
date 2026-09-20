@@ -44,6 +44,13 @@ describe("P6 — وصل الكلمات المقطوعة (نصوص حقيقية �
     expect(fixMemoOcr("معركة ديان بيان فو ماي 1954")).toContain("ديان بيان فو");
   });
 
+  it("P6-bis: لا التهام كلمات حقيقية (انعكاسات التحقق الحي): نص/ص الصفحة/له", () => {
+    expect(fixMemoOcr("اعتمادا على نص الكتاب ص- 64 - 62")).toContain("على نص الكتاب ص- 64");
+    expect(fixMemoOcr("هذا له معنى")).toContain("له معنى");
+    expect(fixMemoOcr("قد يكون ثم بعد")).toContain("قد يكون ثم بعد");
+    expect(fixMemoOcr("أحاطت باندالع الثورة")).toContain("باندلاع الثورة");
+  });
+
   it("fixMemoWordJoins وحدها: القواعد الجوهرية بلا قاموس", () => {
     expect(fixMemoWordJoins("ال تعايش السلمي")).toBe("التعايش السلمي");
     expect(fixMemoWordJoins("شعبي ة")).toBe("شعبية");
