@@ -9,6 +9,7 @@ import { assessmentContentSchema } from "@/schemas/assessment";
 import { activitiesContentSchema } from "@/schemas/activities";
 import { resourceTypeSchema } from "@/schemas/common";
 import { differentiateDemo } from "@/lib/ai/demo-engine";
+import { buildClassDiagnosis, toCorrectionRecords } from "@/services/class-diagnosis";
 
 /**
  * الفروق الفردية — توليد نسخة دعم أو إثراء من مورد قائم (تقويم أو أنشطة).
@@ -39,6 +40,23 @@ export async function POST(
     const lesson = await repo.getLesson(user.id, base.lessonId);
     if (!lesson) return fail("الدرس غير موجود.", "NOT_FOUND", 404);
 
+    /* P4.4: المعالجة الفارقية مرتبطة بالتشخيص — من المصدر الموحد عند توفر تصحيحات */
+    const records = toCorrectionRecords(
+      (lesson.meta as { corrections?: unknown }).corrections,
+    );
+    const diagnosis = buildClassDiagnosis(records);
+    const diffDiagnosis = diagnosis
+      ? {
+          weakestLabel: diagnosis.weakest?.label ?? "",
+          weakCount: diagnosis.weakStudents.length,
+          studentsCount: diagnosis.studentsCount,
+          weakStudents: diagnosis.weakStudents,
+          strongStudents: diagnosis.byStudent
+            .filter((s) => !s.needsSupport && s.ratio >= 0.75)
+            .map((s) => s.name),
+        }
+      : null;
+
     // لا تكرر: إن وُجدت نسخة من نفس الصنف لنفس الأصل نستبدلها
     const lessonResources = await repo.listResources(user.id, { lessonId: base.lessonId });
     const diffOf = (r: { content: unknown }) =>
@@ -55,6 +73,7 @@ export async function POST(
         variant,
         resourceType,
         baseContent: base.content,
+        diagnosis: diffDiagnosis,
       });
       /* النسخ المشتقة تخضع لنفس عقد التوليد — بوصف الأصل نفسه */
       const run =

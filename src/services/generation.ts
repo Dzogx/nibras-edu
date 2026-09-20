@@ -53,6 +53,11 @@ import {
   type PedagogicalAnchor,
 } from "./generator-pipeline";
 import { chainStampInputSchema, type ChainStamp } from "@/schemas/chain";
+import {
+  checkReassessmentFocus,
+  criterionKeyFromLabel,
+  stampReassessmentFocus,
+} from "@/services/reassessment-focus";
 import { learningSituationContentSchema } from "@/schemas/learning-situation";
 
 
@@ -940,9 +945,37 @@ export async function generateSingleResource(
      عمود resource_type في قاعدة البيانات مقيد بالأنواع الستة */
   const storageType: ResourceType = type === "learning_situation" ? "activities" : (type as ResourceType);
   /* ختم السلسلة يرافق الوثيقة المولَّدة (نسبها إلى مصدرها) */
-  const contentWithChain = chain
+  let contentWithChain: Record<string, unknown> | unknown = chain
     ? { ...(content as Record<string, unknown>), chain }
     : content;
+  /* P4.4: تحقق دلالي حتمي — تقويم التحقق يعالج أضعف معيار المعالجة
+   * (المفتاح من ختم السلسلة = لقطة المعالجة وقت إنشائها — لا التشخيص الحالي) */
+  if (
+    chain?.target === "reassessment" &&
+    chain.weakestCriterion &&
+    (content as { questions?: unknown[] }).questions
+  ) {
+    const weakestKey = criterionKeyFromLabel(chain.weakestCriterion);
+    if (weakestKey) {
+      const check = checkReassessmentFocus(
+        (content as { questions: Record<string, unknown>[] }).questions.map((q) => ({
+          text: String(q.text ?? ""),
+          document: q.document ? String(q.document) : undefined,
+          instruction: q.instruction ? String(q.instruction) : undefined,
+          context: q.context ? String(q.context) : undefined,
+          sources: Array.isArray(q.sources)
+            ? (q.sources as { text?: string }[]).map((src) => ({ text: String(src.text ?? "") }))
+            : undefined,
+        })),
+        weakestKey,
+        chain.weakestCriterion,
+      );
+      contentWithChain = stampReassessmentFocus(
+        contentWithChain as Record<string, unknown>,
+        check,
+      );
+    }
+  }
   const resource = await repo.createResource(userId, {
     id: randomUUID(),
     lessonId: lesson?.id ?? null,

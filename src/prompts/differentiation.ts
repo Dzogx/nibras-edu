@@ -22,6 +22,17 @@ export const variantLabels: Record<DifferentiationVariant, { label: string; icon
   },
 };
 
+/** تشخيص القسم الفعلي (من المصدر الموحد) — يُمرر للفروق الفردية عند توفر تصحيحات */
+export interface DifferentiationDiagnosis {
+  weakestLabel: string;
+  weakCount: number;
+  studentsCount: number;
+  /** أسماء المتعثرين (للدعم) — الأستاذ يراها أصلًا في لوحة النتائج */
+  weakStudents: string[];
+  /** متوسطو الأداء (للإثراء) */
+  strongStudents: string[];
+}
+
 export function buildDifferentiationPrompt(input: {
   meta: LessonMeta;
   variant: DifferentiationVariant;
@@ -29,9 +40,23 @@ export function buildDifferentiationPrompt(input: {
   resourceType: "assessment" | "activities";
   /** محتوى المورد الأصلي (JSON) */
   baseContent: unknown;
+  /** P4.4: تشخيص فعلي من التصحيحات المحفوظة — اختياري */
+  diagnosis?: DifferentiationDiagnosis | null;
 }): PromptSpec {
-  const { variant, resourceType, baseContent } = input;
+  const { variant, resourceType, baseContent, diagnosis } = input;
   const v = variantLabels[variant];
+
+  /* P4.4: قسم التشخيص الفعلي — الفروق الفردية تُوجَّه بأرقام القسم الحقيقية */
+  const diagnosisText = diagnosis
+    ? `\n## تشخيص القسم الفعلي (من ${diagnosis.weakCount} متعثرًا من ${diagnosis.studentsCount} تلميذًا مصححًا):
+- أضعف معيار ظهر في التصحيح: **${diagnosis.weakestLabel}** — ${
+        variant === "support"
+          ? "ركّز نسخة الدعم على تمارين تعالج هذا المعيار تحديدًا (لا مجرد تبسيط عام)"
+          : "المتفوقون أتقنوا غيره — عمّق في هذا الجانب وارفع سقف التعبير عنه"
+      }
+- ${variant === "support" ? `المتعثرون (${diagnosis.weakCount}): ${diagnosis.weakStudents.slice(0, 12).join("، ")}` : `مؤهلون للإثراء (${diagnosis.strongStudents.length}): ${diagnosis.strongStudents.slice(0, 12).join("، ")}`}
+\n`
+    : "";
 
   const guidance =
     variant === "support"
@@ -63,7 +88,7 @@ export function buildDifferentiationPrompt(input: {
 
 السياق:
 ${lessonContextText(input.meta)}
-
+${diagnosisText}
 ${guidance}
 
 ## المورد الأصلي (النسخة العادية):

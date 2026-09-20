@@ -28,7 +28,9 @@ import type {
   StudentDiagnosis,
   ImpactEntry,
   ImprovementComparison,
+  QuestionStat,
 } from "@/services/class-diagnosis";
+
 
 /* ============================================================
  * مساحة الدرس البيداغوجية — Lesson-Centric Workspace
@@ -63,6 +65,7 @@ export interface WorkspaceOutput {
         weakestCriterion?: string;
       }
     | null;
+  reassessmentFocus?: { passed?: unknown } | null;
 }
 
 export interface WorkspaceLesson {
@@ -122,6 +125,7 @@ export function LessonWorkspaceView({
   outputs,
   diagnosis,
   impact,
+  questionStats,
 }: {
   lesson: WorkspaceLesson;
   teacherContext: TeacherContext | null;
@@ -129,6 +133,7 @@ export function LessonWorkspaceView({
   outputs: WorkspaceOutput[];
   diagnosis?: ClassDiagnosis | null;
   impact?: ImpactEntry[];
+  questionStats?: Record<string, QuestionStat[]>;
 }) {
   const router = useRouter();
   const { push } = useToast();
@@ -392,10 +397,16 @@ export function LessonWorkspaceView({
                           </span>
                           {item.chain?.target === "reassessment" && (
                             <span
-                              className="mr-1.5 inline-flex items-center rounded-lg border border-violet-300 bg-violet-50 px-1.5 py-0.5 text-[10px] font-bold text-violet-800"
+                              className={`mr-1.5 inline-flex items-center rounded-lg border px-1.5 py-0.5 text-[10px] font-bold ${
+                                item.reassessmentFocus?.passed === false
+                                  ? "border-amber-300 bg-amber-50 text-amber-800"
+                                  : "border-violet-300 bg-violet-50 text-violet-800"
+                              }`}
                               title={`مرتبط بمذكرة المعالجة — الأضعف وقت الإنشاء: ${item.chain.weakestCriterion ?? "غير محدد"}`}
                             >
-                              ✓ تقويم تحقق من المعالجة
+                              {item.reassessmentFocus?.passed === false
+                                ? "⚠ تقويم تحقق — لا يستهدف الأضعف (راجعه)"
+                                : "✓ تقويم تحقق من المعالجة"}
                             </span>
                           )}
                           {item.chain?.sourceType && (
@@ -514,6 +525,7 @@ export function LessonWorkspaceView({
                       <th className="pb-1.5 font-bold">أوراق</th>
                       <th className="pb-1.5 font-bold">المتوسط</th>
                       <th className="pb-1.5 font-bold">يحتاجون دعمًا</th>
+                      <th className="pb-1.5 font-bold">أضعف وضعية</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -532,6 +544,9 @@ export function LessonWorkspaceView({
                           ) : (
                             <span className="text-emerald-600">0 ✓</span>
                           )}
+                        </td>
+                        <td className="py-2 text-xs">
+                          {weakestQuestion(questionStats?.[a.assessmentId])}
                         </td>
                       </tr>
                     ))}
@@ -857,6 +872,53 @@ function ImpactCard({ entry }: { entry: ImpactEntry }) {
   );
 }
 
+/** أضعف وضعية في تقويم (P4.4) — أدنى متوسط/سقف بين الوضعيات المصحَّحة */
+function weakestQuestion(stats?: { index: number; avg: number; max: number; attempts: number }[]) {
+  const scored = (stats ?? []).filter((q) => q.attempts > 0);
+  if (scored.length === 0) return <span className="text-ink-300">—</span>;
+  const worst = [...scored].sort((a, b) => a.avg / (a.max || 1) - b.avg / (b.max || 1))[0]!;
+  const ratio = worst.max ? worst.avg / worst.max : 0;
+  return (
+    <span className={ratio < 0.5 ? "font-bold text-red-600" : "text-ink-700"}>
+      وضعية {worst.index} ({worst.avg}/{worst.max})
+    </span>
+  );
+}
+
+/** علامات الوضعيات لآخر تقويم للتلميذ (إن وُجدت) */
+function a2qScores(latest?: {
+  assessmentTitle: string;
+  questionScores?: { index: number; score: number; max: number }[];
+}) {
+  if (!latest?.questionScores?.length) return null;
+  return (
+    <>
+      <p className="pt-1 text-[11px] font-bold text-ink-500">
+        علاماته في وضعيات «{latest.assessmentTitle}»:
+      </p>
+      <div className="flex flex-wrap gap-1">
+        {latest.questionScores.map((q) => {
+          const r = q.max ? q.score / q.max : 0;
+          return (
+            <span
+              key={q.index}
+              className={`rounded-lg border px-2 py-0.5 text-[11px] font-bold ${
+                r < 0.5
+                  ? "border-red-200 bg-red-50 text-red-700"
+                  : r < 0.7
+                    ? "border-amber-200 bg-amber-50 text-amber-800"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-700"
+              }`}
+            >
+              و{q.index}: {q.score}/{q.max}
+            </span>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 /* صف تلميذ واحد — آخر علامة معتمدة + تفاصيل قابلة للفتح (كل تقويم + المعايير) */
 function StudentRow({ student }: { student: StudentDiagnosis }) {
   const pct = Math.round(student.ratio * 100);
@@ -895,6 +957,9 @@ function StudentRow({ student }: { student: StudentDiagnosis }) {
                   </span>
                 </div>
               ))}
+              {/* P4.4: علامات الوضعيات لآخر تصحيح في كل تقويم */}
+              {a2qScores(student.byAssessment[0])}
+
               {/* معايير آخر تصحيح */}
               <p className="pt-1 text-[11px] font-bold text-ink-500">
                 المعايير الأربعة (آخر تصحيح — {student.lastAssessmentTitle}):

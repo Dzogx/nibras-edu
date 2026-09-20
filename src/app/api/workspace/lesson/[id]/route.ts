@@ -3,7 +3,13 @@ import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { buildTeacherContext } from "@/services/teacher-context";
 import { deriveDocumentStatus, deriveValidationState, isTeacherApproved } from "@/lib/document-lifecycle";
-import { buildClassDiagnosis, resolveImpactComparisons, isRemediationResource } from "@/services/class-diagnosis";
+import {
+  buildClassDiagnosis,
+  resolveImpactComparisons,
+  isRemediationResource,
+  buildQuestionStats,
+  type QuestionStat,
+} from "@/services/class-diagnosis";
 
 /* ============================================================
  * مساحة الدرس البيداغوجية — API للقراءة فقط
@@ -68,6 +74,8 @@ export async function GET(
         provenance: content.provenance ?? null,
         /* chain stamp إن وُجد (P1) */
         chain: content.chain ?? null,
+        /* P4.4: نتيجة الفحص الدلالي لتقويم التحقق (إن وُجدت) */
+        reassessmentFocus: (content.reassessmentFocus ?? null) as { passed?: unknown } | null,
       };
     });
 
@@ -96,6 +104,20 @@ export async function GET(
         })),
     });
 
+    /* P4.4: إحصاء الوضعيات (على مستوى السؤال) لكل تقويم له تصحيحات —
+     * من آخر تصحيح معتمد لكل تلميذ؛ بلا علامات جزئية → قائمة فارغة (توافق خلفي) */
+    const questionStats: Record<string, QuestionStat[]> = {};
+    for (const r of resources) {
+      if (r.type !== "assessment") continue;
+      const content = (r.content ?? {}) as { questions?: { text: string; points: number }[] };
+      if (!Array.isArray(content.questions)) continue;
+      questionStats[r.id] = buildQuestionStats(
+        (meta as { corrections?: unknown }).corrections,
+        r.id,
+        content.questions.map((q) => ({ text: q.text, points: q.points })),
+      );
+    }
+
     return ok({
       lesson: {
         id: lesson.id,
@@ -111,6 +133,7 @@ export async function GET(
       outputs,
       diagnosis,
       impact,
+      questionStats,
     });
   });
 }

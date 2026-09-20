@@ -40,6 +40,8 @@ export interface StudentAssessmentResult {
   maxPoints: number;
   ratio: number;
   at: string;
+  /** P4.4: علاماته الجزئية في وضعيات هذا التقويم (إن وُجدت) */
+  questionScores?: QuestionScore[];
 }
 
 /** تشخيص تلميذ واحد — آخر حالة معتمدة + تاريخه الكامل في الدرس */
@@ -187,6 +189,11 @@ export function buildClassDiagnosis(rawCorrections: unknown): ClassDiagnosis | n
         maxPoints: c.maxPoints || 20,
         ratio: ratioOf(totalScoreOf(c), c.maxPoints || 20),
         at: c.createdAt,
+        questionScores: Array.isArray(
+          (c.result as Record<string, unknown>).questionScores,
+        )
+          ? ((c.result as Record<string, unknown>).questionScores as QuestionScore[])
+          : undefined,
       }));
     return {
       name,
@@ -499,6 +506,102 @@ export function isRemediationResource(resource: {
     String(resource.title ?? "").startsWith("مذكرة معالجة") ||
     String(content.meta?.title ?? "").startsWith("معالجة")
   );
+}
+
+/* ── P4.4: النتائج على مستوى السؤال/الوضعية ── */
+
+/** علامة سؤال واحد في ورقة تلميذ — كما يُخزن في result.questionScores */
+export interface QuestionScore {
+  /** رقم الوضعية (1-based — يطابق ترتيب أسئلة التقويم) */
+  index: number;
+  score: number;
+  max: number;
+}
+
+/** سؤال تقويم كما تحتاجه الإحصاء (من assessment.questions) */
+export interface QuestionRef {
+  text: string;
+  points: number;
+  document?: string;
+  instruction?: string;
+}
+
+/**
+ * توحيد حتمي لعلامات الأسئلة القادمة من المزود:
+ * - المحاذاة بترتيب أسئلة التقويم (index صالح فقط)
+ * - السقف = نقاط السؤال الفعلية (لا يعقل أكثر)
+ * - القيم غير الرقمية تُسقط، والمكرر يُعتمد فيه الأخير
+ */
+export function normalizeQuestionScores(
+  raw: unknown,
+  questions: QuestionRef[],
+): QuestionScore[] {
+  if (!Array.isArray(raw) || questions.length === 0) return [];
+  const byIndex = new Map<number, QuestionScore>();
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const r = item as Record<string, unknown>;
+    const idx = Number(r.index);
+    const score = Number(r.score);
+    if (!Number.isInteger(idx) || idx < 1 || idx > questions.length) continue;
+    if (!Number.isFinite(score) || score < 0) continue;
+    const max = questions[idx - 1]!.points;
+    byIndex.set(idx, { index: idx, score: round1(Math.min(score, max)), max });
+  }
+  return [...byIndex.entries()].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+}
+
+/** إحصاء سؤال/وضعية واحد على مستوى القسم */
+export interface QuestionStat {
+  index: number;
+  /** نص الوضعية (مقتطع) */
+  text: string;
+  avg: number;
+  max: number;
+  /** تلاميذ حصلوا على أقل من نصف نقاط الوضعية */
+  weakCount: number;
+  /** أوراق تضمن هذه الوضعية (للشفافية عند الغياب) */
+  attempts: number;
+}
+
+/**
+ * إحصاء الوضعيات على مستوى القسم — حتمي:
+ * من آخر تصحيح معتمد لكل تلميذ في التقويم المحدد، لكل وضعية:
+ * المتوسط ونقاطها وعدد المتعثرين فيها (أقل من نصف نقاطها).
+ */
+export function buildQuestionStats(
+  rawCorrections: unknown,
+  assessmentId: string,
+  questions: QuestionRef[],
+): QuestionStat[] {
+  if (questions.length === 0) return [];
+  const records = latestCorrectionRecords(rawCorrections).filter(
+    (c) => c.assessmentId === assessmentId,
+  );
+  if (records.length === 0) return [];
+  return questions.map((q, i) => {
+    const index = i + 1;
+    const scores: number[] = [];
+    for (const r of records) {
+      const qs = (r.result as Record<string, unknown>).questionScores;
+      const hit = Array.isArray(qs)
+        ? (qs as { index: number; score: number }[]).find((x) => Number(x.index) === index)
+        : undefined;
+      if (hit && Number.isFinite(Number(hit.score))) scores.push(Math.max(0, Number(hit.score)));
+    }
+    if (scores.length === 0) {
+      return { index, text: q.text.slice(0, 80), avg: 0, max: q.points, weakCount: 0, attempts: 0 };
+    }
+    const avg = round1(scores.reduce((a, b) => a + b, 0) / scores.length);
+    return {
+      index,
+      text: q.text.slice(0, 80),
+      avg,
+      max: q.points,
+      weakCount: scores.filter((x) => x / q.points < SUPPORT_THRESHOLD).length,
+      attempts: scores.length,
+    };
+  });
 }
 
 export interface ImpactRemediationInput {

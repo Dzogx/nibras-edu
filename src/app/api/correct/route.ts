@@ -9,6 +9,7 @@ import {
   type CorrectionRecord,
 } from "@/prompts/correction";
 import { runDocumentGenerator, localProvenance } from "@/services/generator-pipeline";
+import { normalizeQuestionScores } from "@/services/class-diagnosis";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { logger } from "@/lib/logger";
 
@@ -95,6 +96,16 @@ export async function POST(request: Request) {
       };
     }
 
+    /* P4.4: توحيد حتمي لعلامات الوضعيات — المحاذاة بأسئلة التقويم وسقوفها */
+    const normalizedResult = {
+      ...result,
+      questionScores: normalizeQuestionScores(
+        (result as { questionScores?: unknown }).questionScores,
+        assessment.questions.map((q) => ({ text: q.text, points: q.points })),
+      ),
+    } as typeof result;
+    if (normalizedResult.questionScores?.length === 0) delete normalizedResult.questionScores;
+
     const record: CorrectionRecord = {
       id: randomUUID(),
       assessmentId: resource.id,
@@ -104,7 +115,7 @@ export async function POST(request: Request) {
       variant:
         (resource.content as { differentiation?: { variant?: "support" | "enrichment" } })
           ?.differentiation?.variant,
-      result,
+      result: normalizedResult,
       answerExcerpt: (body.answerText ?? "").slice(0, 200),
       createdAt: new Date().toISOString(),
       /* مخرجات العقد: هل اجتاز التحقق؟ ومن أي مصدر جاء التقدير؟ */

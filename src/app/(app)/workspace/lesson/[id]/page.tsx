@@ -3,7 +3,14 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { buildTeacherContext } from "@/services/teacher-context";
 import { deriveDocumentStatus, deriveValidationState, isTeacherApproved } from "@/lib/document-lifecycle";
-import { buildClassDiagnosis, resolveImpactComparisons, isRemediationResource, type RemediationSnapshot } from "@/services/class-diagnosis";
+import {
+  buildClassDiagnosis,
+  resolveImpactComparisons,
+  isRemediationResource,
+  buildQuestionStats,
+  type QuestionStat,
+  type RemediationSnapshot,
+} from "@/services/class-diagnosis";
 import { LessonWorkspaceView } from "@/components/workspace/lesson-workspace";
 
 /* ============================================================
@@ -61,8 +68,23 @@ export default async function WorkspaceLessonPage({
       },
       provenance: content.provenance ?? null,
       chain: content.chain ?? null,
+      /* P4.4: نتيجة الفحص الدلالي لتقويم التحقق (إن وُجدت) */
+      reassessmentFocus: (content.reassessmentFocus ?? null) as { passed?: unknown } | null,
     };
   });
+
+  /* P4.4: إحصاء الوضعيات لكل تقويم له أوراق (على مستوى السؤال) */
+  const questionStats: Record<string, QuestionStat[]> = {};
+  for (const r of resources) {
+    if (r.type !== "assessment") continue;
+    const content = (r.content ?? {}) as { questions?: { text: string; points: number }[] };
+    if (!Array.isArray(content.questions)) continue;
+    questionStats[r.id] = buildQuestionStats(
+      (meta as { corrections?: unknown }).corrections,
+      r.id,
+      content.questions.map((q) => ({ text: q.text, points: q.points })),
+    );
+  }
 
   return (
     <LessonWorkspaceView
@@ -79,6 +101,7 @@ export default async function WorkspaceLessonPage({
       contextError={contextError}
       outputs={outputs}
       diagnosis={buildClassDiagnosis((meta as { corrections?: unknown }).corrections)}
+      questionStats={questionStats}
       impact={resolveImpactComparisons({
         corrections: (meta as { corrections?: unknown }).corrections,
         remediations: resources

@@ -449,6 +449,34 @@ export default function CorrectPage() {
               </div>
             </div>
 
+            {/* P4.4: العلامات الجزئية لكل وضعية — أين تعثر التلميذ تحديدًا */}
+            {(result.result.questionScores ?? []).length > 0 && (
+              <div className="mt-3 rounded-xl border border-brand-200 bg-white p-3">
+                <p className="text-xs font-black text-brand-900">
+                  علاماته في كل وضعية (تشخيصي)
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(result.result.questionScores as { index: number; score: number; max: number }[]).map((q) => {
+                    const r = q.max ? q.score / q.max : 0;
+                    return (
+                      <span
+                        key={q.index}
+                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                          r < 0.5
+                            ? "border-red-200 bg-red-50 text-red-700"
+                            : r < 0.7
+                              ? "border-amber-200 bg-amber-50 text-amber-800"
+                              : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        }`}
+                      >
+                        الوضعية {q.index}: {q.score}/{q.max}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
             {result.result.teacherPrivateNote ? (
               <div className="mt-3 rounded-xl border border-dashed border-gray-400 bg-gray-50 p-3 text-xs leading-relaxed text-gray-700">
                 <b>🔒 خاص بك (لا يُعرض للتلميذ):</b> {result.result.teacherPrivateNote}
@@ -655,7 +683,8 @@ export default function CorrectPage() {
                 <p className="mt-2.5 flex items-start gap-1.5 text-xs leading-relaxed text-ink-700">
                   <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-amber-600" aria-hidden />
                   اقتراح المعالجة: أضعف معيار هو «{classStats.weakest?.label}» — ولّد «نسخة الدعم 🧡»
-                  للتقويم من صفحة الدرس وركّزها على هذا المعيار تحديدًا في حصة المعالجة القادمة.
+                  للتقويم من صفحة الدرس: منذ P4.4 تُوجَّه نسخة الدعم تلقائيًا بهذا التشخيص الفعلي
+                  (أسماء المتعثرين وأضعف معيار) لا بتبسيط عام.
                 </p>
               </div>
             ) : null}
