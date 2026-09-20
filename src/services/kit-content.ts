@@ -801,6 +801,16 @@ export function extractMemoBody(fixed: string): MemoBody | null {
   while ((m = re.exec(fixed)) !== null) {
     hits.push({ label: `التعليمة ${m[1]}`, start: m.index, textStart: m.index + m[0].length });
   }
+  /* P6-ter: تعليمة بلا ترقيم أسقطه OCR — «… من :التعليمة اعتمادا على …»
+     تُلتقط بشرط ألا تكون موقع تعليمة مرقمة قائمة */
+  const bareRe =
+    /[:：]\s*التعليمة\s+(?!(?:الأولى|الاولى|الثانية|الثالثة|الرابعة|الخامسة))/g;
+  while ((m = bareRe.exec(fixed)) !== null) {
+    const textStart = m.index + m[0].length;
+    if (hits.some((h) => Math.abs(h.textStart - textStart) < 40)) continue;
+    hits.push({ label: `التعليمة ${hits.length + 1}`, start: m.index, textStart });
+  }
+  hits.sort((a, b) => a.start - b.start);
   hits.forEach((h, i) => {
     const end = i + 1 < hits.length ? hits[i + 1]!.start : Math.min(h.textStart + 1000, fixed.length);
     const seg = fixed.slice(h.textStart, end).replace(/\s+/g, " ").trim();

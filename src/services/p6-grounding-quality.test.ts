@@ -113,4 +113,11 @@ describe("P6 — مستخرج الحقائق على المذكرة الحقيق�
       expect(body!.blocks[0]!.instruction.length).toBeGreaterThan(15);
     }
   });
+
+  it("P6-ter: التعليمة الثانية بلا ترقيم (أسقطه OCR) تُلتقط — تعليمتان على الأقل", () => {
+    const body = facts.memoBody as { blocks: { instruction: string }[] } | null;
+    expect((body?.blocks ?? []).length).toBeGreaterThanOrEqual(2);
+    /* الثانية تبدأ بـ«اعتمادا على مكتسباتك القبلية…» كما في المذكرة */
+    expect(body!.blocks[1]!.instruction).toContain("اعتماد");
+  });
 });
