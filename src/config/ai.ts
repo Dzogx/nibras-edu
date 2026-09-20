@@ -37,7 +37,9 @@ export const aiConfig = {
   /** Groq — مجاني بلا بطاقة، سريع جدًا */
   groq: {
     baseUrl: process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1",
-    model: process.env.GROQ_MODEL || "groq/compound-mini",
+    /* compound-mini أُوقف في 2026-09-21 (رسالة Groq الرسمية) —
+       البديل المعتمد في كتالوج الإنتاج: gpt-oss-120b (سياق 131k) */
+    model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
     /** نموذج خفيف للمهام الصغيرة — حصة رموز منفصلة عن النموذج الأساسي */
     lightModel: process.env.GROQ_LIGHT_MODEL || "openai/gpt-oss-20b",
     /** المذكرة الغنية تصل إلى 5000+ رمز — يجب ألا يقطعها السقف */

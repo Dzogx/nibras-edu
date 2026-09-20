@@ -212,8 +212,8 @@ export function createGroqProvider(): AIProvider {
     baseUrl,
     model,
     apiKey: () => process.env.GROQ_API_KEY,
-    // compound حده الخارجي 70k رمز/دقيقة — لكن المذكرة الغنية
-    // تصل إلى 5000+ رمز إخراج فيجب ألا يقطعها السقف
+    // المذكرة الغنية تصل إلى 5000+ رمز إخراج — يجب ألا يقطعها السقف
+    // (gpt-oss-120b: سياق 131k — الافتراضي منذ إيقاف compound في 2026-09-21)
     maxOutputTokens: 8000,
 // إعادة محاولة ذكية عند حدود المعدل الداخلية وفق retry-after
     // (نافذة الحصة تسترد خلال ~30-60 ثانية)
