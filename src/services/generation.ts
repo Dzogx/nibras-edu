@@ -734,12 +734,9 @@ export async function generateLessonPackage(
           documentType: "rubric",
           prompt: rubPrompt,
           schema: rubricContentSchema,
-          input: {
-            task: rubricTask,
-            level: parsed.meta.level,
-            competency: parsed.competency.target,
-            criteriaCount: 4,
-          },
+          /* نفس بنية مسار المورد المنفرد: task سلسلة (كان يمرَّر كائنًا
+             فيفشل المحرك التجريبي في بنية الناتج — اكتشفه E2E في P5.0) */
+          input: rubricTask,
           userId,
           anchor: anchorFromMeta(parsed.meta),
           validationExtra: { criteriaCount: rubricTask.criteriaCount },
