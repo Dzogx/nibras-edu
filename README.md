@@ -177,3 +177,5 @@ docs/ARCHITECTURE.md   # المخطط المعماري الكامل
 ## الترخيص
 
 خاص — © Nibras Edu
+
+<!-- P8-config 1789935631 -->
