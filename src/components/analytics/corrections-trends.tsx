@@ -40,7 +40,6 @@ export function CorrectionsTrendsSection() {
       </Card>
     );
   }
-  const maxPapers = Math.max(...t.monthly.map((m) => m.papers), 1);
   return (
     <Card>
       <CardContent className="p-5">
