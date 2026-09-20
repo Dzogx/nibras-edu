@@ -24,8 +24,16 @@ import {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="avoid-break mt-6">
-      <h2 className="mb-2 border-b-2 border-brand-700 pb-1 text-base font-black text-brand-800">
+    <section className="avoid-break mt-5">
+      <h2
+        className="mb-2.5 flex items-center gap-2 border-b pb-1 text-[13px] font-black"
+        style={{ borderColor: "#cbd5e1", color: "#0a5c3f" }}
+      >
+        <span
+          className="inline-block h-4 w-1 rounded-full"
+          style={{ background: "#b8860b" }}
+          aria-hidden
+        />
         {title}
       </h2>
       {children}

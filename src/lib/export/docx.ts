@@ -30,7 +30,7 @@ import { assessmentKindLabels, questionTypeLabels } from "@/schemas/assessment";
  * تصدير DOCX — عربي RTL بالكامل، جاهز للطباعة A4
  * ============================================================ */
 
-const BRAND = "0d9488"
+const BRAND = "0a5c3f"
 const AMBER = "B45309";
 
 function rtlText(text: string, opts: { bold?: boolean; size?: number; color?: string } = {}) {
@@ -40,7 +40,7 @@ function rtlText(text: string, opts: { bold?: boolean; size?: number; color?: st
     bold: opts.bold,
     size: opts.size ?? 24, // نصف نقطة => 12pt
     color: opts.color,
-    font: "Arial",
+    font: "Traditional Arabic",
   });
 }
 

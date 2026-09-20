@@ -1,114 +1,48 @@
 import { NextResponse } from "next/server";
-import { fail, handleRoute } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
-import { checkExportGate, DRAFT_BANNER_TEXT } from "@/lib/document-lifecycle";
-import { logger } from "@/lib/logger";
+import { resourceTypeSchema } from "@/schemas/common";
+import { checkExportGate } from "@/lib/document-lifecycle";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
 
 /* ============================================================
- * تصدير PDF مباشر — GET /api/export/pdf/lesson/[id]
- * يعيد ملف PDF جاهزًا للتنزيل عبر pdfmake
+ * P9 — تصدير PDF: توجيه إلى صفحة الطباعة
+ *
+ * pdfmake لا يدعم العربية RTL بشكل صحيح (نص مقطوع/معكوس).
+ * الحل الصحيح: فتح صفحة الطباعة HTML/CSS ← Ctrl+P ← حفظ كـ PDF
+ * — النتيجة مثالية: خط أميري، ألوان، فواصل صفحات ذكية.
  * ============================================================ */
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ type: string; id: string }> },
 ) {
-  return handleRoute(async () => {
-    const { type, id } = await params;
-    if (type !== "lesson") {
-      return fail("نوع التصدير غير مدعوم بعد.", "UNSUPPORTED", 400);
-    }
+  const user = await requireUser(request).catch(() => null);
+  if (!user) return NextResponse.json({ error: "الجلسة منتهية." }, { status: 401 });
+  const { type, id } = await params;
+  const parsedType = resourceTypeSchema.safeParse(type);
+  if (!parsedType.success) {
+    return NextResponse.json({ error: "نوع غير معروف." }, { status: 400 });
+  }
+  const repo = await getRepository();
+  const resource = await repo.getResource(user.id, parsedType.data, id).catch(() => null);
+  if (!resource) {
+    return NextResponse.json({ error: "الوثيقة غير موجودة." }, { status: 404 });
+  }
 
-    const user = await requireUser(request);
-    const repo = await getRepository();
+  /* بوابة التصدير — نفس قواعد DOCX */
+  const gate = checkExportGate(resource.content ?? {}, {});
+  if (!gate.allowed) {
+    return NextResponse.json(
+      { error: gate.reason ?? "الوثيقة تحتاج مراجعة قبل التصدير.", code: gate.code },
+      { status: gate.httpStatus },
+    );
+  }
 
-    const resources = await repo.listResources(user.id, { lessonId: id });
-    const planResource = resources.find((r) => r.type === "lesson_plan");
-    if (!planResource) {
-      return fail("لا توجد مذكرة لهذا الدرس.", "NOT_FOUND", 404);
-    }
-    const plan: LessonPlanContent = lessonPlanContentSchema.parse(planResource.content);
-
-    /* بوابة التصدير (P2.1-D) — ?draft=1 لتصدير مسودة موسومة */
-    const url = new URL(request.url);
-    const gate = checkExportGate(planResource.content, { draftRequested: url.searchParams.get("draft") === "1" });
-    if (!gate.allowed) {
-      return fail(gate.reason ?? "الوثيقة تحتاج مراجعة قبل التصدير النهائي.", gate.code, gate.httpStatus);
-    }
-
-    try {
-      // ولّد الـ PDF عبر pdfmake
-      const pdfBuffer = await generatePdf(plan, { draftBanner: gate.mode === "draft" });
-
-      /* ختم حالة Exported — لا يُفشل التصدير أبدًا */
-      repo
-        .updateResource(user.id, "lesson_plan", planResource.id, {
-          content: { ...(planResource.content as Record<string, unknown>), exportedAt: new Date().toISOString() },
-        })
-        .catch(() => undefined);
-      const fileName = `نبراس-${plan.meta.title.replace(/[\\/:*?"<>|]/g, "").slice(0, 40)}.pdf`;
-
-      return new NextResponse(new Uint8Array(pdfBuffer), {
-        status: 200,
-        headers: {
-          "Content-Type": "application/pdf",
-          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(fileName)}`,
-          "Cache-Control": "no-store",
-        },
-      });
-    } catch (error) {
-      logger.error("PDF generation failed", {
-        error: String(error),
-        lessonId: id,
-      });
-      return fail("تعذّر توليد ملف PDF — جرّب الطباعة من المتصفح.", "PDF_ERROR", 500);
-    }
-  });
-}
-
-async function generatePdf(plan: LessonPlanContent, opts: { draftBanner?: boolean } = {}): Promise<Buffer> {
-  // استيراد ديناميكي — pdfmake يعمل في Node فقط
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const PdfPrinter = (await (import("pdfmake") as Promise<any>)).default;
-  const { buildLessonPdfDoc, getPdfStyles, getPdfFonts } = await import(
-    "@/lib/export/pdf/pdfmake-doc"
-  );
-
-  const fonts = getPdfFonts();
-  const printer = new PdfPrinter(fonts);
-
-  const baseDoc = buildLessonPdfDoc(plan);
-  const docDefinition = {
-    ...baseDoc,
-    content: opts.draftBanner
-      ? [
-          {
-            text: DRAFT_BANNER_TEXT,
-            alignment: "center",
-            margin: [0, 0, 0, 16],
-            color: "#B45309",
-            bold: true,
-            fontSize: 11,
-          },
-          ...(Array.isArray(baseDoc.content) ? baseDoc.content : []),
-        ]
-      : baseDoc.content,
-    styles: getPdfStyles(),
-  };
-
-  const doc = printer.createPdfKitDocument(docDefinition);
-
-  // اجمع الـ PDF في Buffer
-  return new Promise<Buffer>((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    doc.on("data", (chunk: Buffer) => chunks.push(chunk));
-    doc.on("end", () => resolve(Buffer.concat(chunks)));
-    doc.on("error", reject);
-    doc.end();
-  });
+  /* توجيه إلى صفحة الطباعة — الأستاذ يضغط Ctrl+P ثم يحفظ كـ PDF */
+  const url = new URL(request.url);
+  const origin = url.origin;
+  const printType = parsedType.data === "lesson_plan" ? "lesson_plan" : parsedType.data;
+  return NextResponse.redirect(`${origin}/print/${printType}/${id}`, 302);
 }

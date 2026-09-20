@@ -113,11 +113,10 @@ a,
 @media print {
   @page {
     size: A4;
-    margin: 14mm 12mm;
+    margin: 12mm 10mm;
   }
   html, body {
     background: #fff !important;
-    /* P5.x: طباعة الألوان والحدود كما تُرى — المتصفحات تجرد الخلفيات افتراضيًا */
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
@@ -130,12 +129,35 @@ a,
     margin: 0 !important;
     padding: 0 !important;
     max-width: 100% !important;
+    font-size: 11px !important;
+    line-height: 1.65 !important;
   }
   .print-break {
     break-before: page;
   }
   .avoid-break {
     break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  /* P9: لا تقطع جدولًا في منتصفه — أقصى سطرين قبل النقل لصفحة جديدة */
+  table {
+    break-inside: auto;
+  }
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  thead {
+    display: table-header-group;
+  }
+  /* P9: عناوين الأقسام لا تُفصل عن محتواها */
+  h1, h2, h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  /* P9: الخط الأميري يطبع بشكل أنظف (بلا تحويل خط النظام) */
+  .print-sheet * {
+    -webkit-font-smoothing: antialiased;
   }
 }
 
