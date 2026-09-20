@@ -117,6 +117,9 @@ a,
   }
   html, body {
     background: #fff !important;
+    /* P5.x: طباعة الألوان والحدود كما تُرى — المتصفحات تجرد الخلفيات افتراضيًا */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
   .no-print {
     display: none !important;
@@ -134,6 +137,12 @@ a,
   .avoid-break {
     break-inside: avoid;
   }
+}
+
+/* ═══ P5.x: تجربة اللمس على الجوال — بلا أثر على سطح المكتب ═══
+   إلغاء تأخير النقر/تكبير النقر المزدوج على العناصر التفاعلية */
+button, a, summary, [role="button"], input, select, textarea {
+  touch-action: manipulation;
 }
 
 /* حركات لطيفة */
