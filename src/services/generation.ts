@@ -245,8 +245,23 @@ export async function generateLessonPackage(
       const { buildStrategyProfileContent } = await import("@/lib/strategies/recommend");
 
       const realComp = { ...comp };
-      const finalComp = body.finalCompetency || facts.competency;
+      /* P6: تنظيف نصوص الكفاءة من بقايا OCR وتوحيد الفراغات — قبل العرض */
+      const cleanTxt = (x: string | undefined | null): string =>
+        (x ?? "").replace(/\s+/g, " ").replace(/[.،؛:]$/, "").trim();
+      const finalComp = cleanTxt(body.finalCompetency) || cleanTxt(facts.competency);
       if (finalComp && finalComp.length >= 15) realComp.target = finalComp;
+      /* P6: مكونات الكفاءة والكفاءات الختامية والمعارف — من المذكرة الرسمية، لا فراغات */
+      const globalComp = cleanTxt(body.globalCompetency);
+      const clusterTxt = cleanTxt(body.cluster);
+      if (clusterTxt.length >= 10 && (realComp.components ?? []).length === 0) {
+        realComp.components = [clusterTxt];
+      }
+      if (globalComp.length >= 20 && (realComp.finals ?? []).length === 0) {
+        realComp.finals = [globalComp.slice(0, 320)];
+      }
+      if (facts.concepts.length > 0 && (realComp.knowledgeResources ?? []).length === 0) {
+        realComp.knowledgeResources = facts.concepts.slice(0, 6);
+      }
 
       const plan = lessonPlanDemo({ meta, objectives: objs, competency: realComp, strategy: strat });
       plan.strategyProfile = buildStrategyProfileContent(strat, {
@@ -290,12 +305,36 @@ export async function generateLessonPackage(
         dm.product = dm.product || "الأثر الكتابي (من المذكرة الأصلية)";
       }
 
+      /* P6: واجب منزلي مُأرَّض بالمفاهيم الفعلية (لا غياب) */
+      const planWithHomework = plan as { homework?: string };
+      if (!planWithHomework.homework && facts.concepts.length > 0) {
+        planWithHomework.homework = `تثبيت المصطلحات الأساسية (${facts.concepts.slice(0, 3).join("، ")}) في الدفتر، وإنجاز تمارين التقويم المرحلي.`;
+      }
+
       /* المفاهيم */
       if (facts.concepts.length >= 2) {
         plan.keyTerms = facts.concepts.slice(0, 6).map((term) => ({
           term,
           definition: facts.definitions.find((d) => d.term === term)?.text ?? "",
         }));
+      }
+
+      /* P6: إدراج الوضعية والوثائق الفعلية من المذكرة الرسمية في مراحل السير
+             بدل القالب العام — الأستاذ يرى سند درسه الحقيقي */
+      const launchClean = cleanTxt(launch);
+      const firstBlock = body.blocks[0];
+      for (const ph of plan.phases ?? []) {
+        const title = String(ph.title ?? "");
+        if (/انطلاق|تمهيد|وضعية/i.test(title) && launchClean.length > 40) {
+          ph.activity = `وضعية الانطلاق من المذكرة الرسمية: «${launchClean.slice(0, 220)}${launchClean.length > 220 ? "…" : ""}»`;
+          if (firstBlock?.source) {
+            ph.tools = [...new Set([...(ph.tools ?? []), `السند: ${firstBlock.source}`])];
+          }
+        }
+        if (/بناء التعلمات|بناء/.test(title) && firstBlock) {
+          const blkContent = cleanTxt(firstBlock.content).slice(0, 180);
+          ph.activity = `${firstBlock.instruction}${firstBlock.source ? ` (السند: ${firstBlock.source})` : ""}${blkContent ? ` — ${blkContent}${firstBlock.content && cleanTxt(firstBlock.content).length > 180 ? "…" : ""}` : ""}`;
+        }
       }
 
       /* بنك السندات */
@@ -359,6 +398,15 @@ export async function generateLessonPackage(
             matchingStatus: memoFactsEarly.found && isOfficial ? "confirmed" : "probable_needs_review",
             confidence: memoFactsEarly.found && isOfficial ? 0.95 : 0.6,
           });
+          /* P6: سجل تحقق كامل بنفس شكل العقد — تقرأه دورة الحياة والواجهة */
+          planContent.validation = {
+            state: localValidation.passed ? "validated" : "needs_review",
+            checkedAt: new Date().toISOString(),
+            checkedBy: "local_grounded",
+            score: localValidation.score,
+            issues: localValidation.issues,
+            suggestions: localValidation.suggestions ?? [],
+          };
           if (!localValidation.passed) {
             planContent.needsReview = true;
             planContent.validationIssues = localValidation.issues;

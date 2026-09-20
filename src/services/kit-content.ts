@@ -282,12 +282,20 @@ function extractConcepts(fixed: string, refsText: string, topic: string): string
     if (norm.length >= 3) topicDisplay.set(norm, w.replace(/^(?:و|ب|ل|ف|ك)(?=ال)/, ""));
   }
   const topicNouns = contentWords(topic)
-    .filter((w) => w.length >= 4)
+    /* P6: لا أرقام ولا تواريخ كمفاهيم («1954» ليست مفهومًا) */
+    .filter((w) => w.length >= 4 && !/\d/.test(w))
     .map((w) => topicDisplay.get(w) ?? `ال${w}`)
     .filter((t) => t.length >= 4);
   for (const t of topicNouns) {
     if (out.length >= 8) break;
-    if (!out.includes(t)) out.push(t);
+    /* P6: لا إضافة جزء عنوان مكرر ببادخال داخل مفهوم قائم
+       («التحريرية» داخل «الحركات التحررية») */
+    const tn = normalizeAr(t);
+    const dup = out.some((o) => {
+      const on = normalizeAr(o);
+      return on.includes(tn) || tn.includes(on);
+    });
+    if (!dup) out.push(t);
   }
   /* مطابقة الإملاء مع العنوان: «الكبري» المكسورة ← «الكبرى» السليمة */
   for (let i = 0; i < out.length; i += 1) {
@@ -760,8 +768,9 @@ export function extractMemoBody(fixed: string): MemoBody | null {
     /الكفاءة الختامية|المدة الزمنية/,
     340,
   );
+  /* P6: النقطتان اختياريتان — OCR يضعهما قبل التسمية (« :الكفاءة الختامية مشيدا…») */
   const finalCompetency = between(
-    /الكفاءة الختامية\s*[:：]\s*/,
+    /الكفاءة الختامية\s*(?:[:：]\s*)?/,
     /المدة الزمنية|النشاط|المقطع/,
     300,
   );
