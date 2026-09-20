@@ -340,6 +340,32 @@ describe("P4.4-C — الفحص الدلالي لتقويم التحقق", () =>
     expect(check.passed).toBe(true);
   });
 
+  it("C3-bis. الجموع تطابق: «لوثائق» و«الخرائط» و«جداول» (ثغرة الإنتاج)", () => {
+    const check = checkReassessmentFocus(
+      [{ text: "بناءً على دراستك لوثائق الاحتلال، حدد التاريخ الدقيق" }],
+      "toolsScore",
+    );
+    expect(check.passed).toBe(true);
+    expect(check.matchedTerms).toContain("وثائق");
+    const check2 = checkReassessmentFocus(
+      [{ text: "اعتمادًا على الخرائط والجداول استخرج المعطيات" }],
+      "toolsScore",
+    );
+    expect(check2.passed).toBe(true);
+  });
+
+  it("C3-ter. مؤشر بنيوي: سند مرفق (document/sources) = استعمال أدوات المادة", () => {
+    const check = checkReassessmentFocus(
+      [{ text: "أجب عن المطلوب", document: "نص وثائقي عن الاحتلال" }],
+      "toolsScore",
+    );
+    expect(check.passed).toBe(true);
+    expect(check.matchedTerms).toContain("سند مرفق (وثيقة/نص/جدول)");
+    /* نفس السؤال بلا سند ولا مصطلحات → لا يطابق الأدوات */
+    const noDoc = checkReassessmentFocus([{ text: "أجب عن المطلوب" }], "toolsScore");
+    expect(noDoc.passed).toBe(false);
+  });
+
   it("C4. criterionKeyFromLabel: التسميات المعيارية والمختصرة والتسمية الأجنبية", () => {
     expect(criterionKeyFromLabel("الوجاهة (فهم التعليمة)")).toBe("relevanceScore");
     expect(criterionKeyFromLabel("الوجاهة")).toBe("relevanceScore");
