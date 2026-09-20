@@ -285,34 +285,41 @@ export function buildLearningSituationPrompt(input: {
   competency?: string;
   objectives?: string[];
   durationMin?: number;
+  /** P8.1: سياق الجدول الأسبوعي (القسم/اليوم/الحصة) — اختياري */
+  timetableContext?: { section: string; day: string; timeSlot: string } | null;
 }): PromptSpec {
   const { anchor } = input;
   const objectives = input.objectives ?? [];
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "learning-situation-v1",
+    version: "learning-situation-v2",
     user: `أنشئ وضعية تعليمية تعلمية (وضعية-مشكلة) للدرس.
 
 السياق الدراسي:
 - المستوى: ${anchor.level}
 - المادة: ${anchor.subject}
-${anchor.unit ? `- المقطع: ${anchor.unit}\n` : ""}${anchor.lessonTitle ? `- الدرس: «${anchor.lessonTitle}»\n` : ""}${input.competency ? `- الكفاءة المستهدفة: ${input.competency}\n` : ""}${objectives.length > 0 ? `- الأهداف المرتبطة:\n${objectives.map((o) => `  - ${o}`).join("\n")}\n` : ""}
+${anchor.unit ? `- المقطع: ${anchor.unit}\n` : ""}${anchor.lessonTitle ? `- الدرس: «${anchor.lessonTitle}»\n` : ""}${input.competency ? `- الكفاءة المستهدفة: ${input.competency}\n` : ""}${objectives.length > 0 ? `- الأهداف المرتبطة:\n${objectives.map((o) => `  - ${o}`).join("\n")}\n` : ""}${input.timetableContext ? `\nالسياق الزمني (من الجدول الأسبوعي):
+- القسم: ${input.timetableContext.section}
+- اليوم: ${input.timetableContext.day} — الحصة: ${input.timetableContext.timeSlot}
+- صُغ الوضعية بضمير المتعلمين في هذا القسم تحديدًا\n` : ""}
 قواعد صارمة:
+- **العنوان = عنوان الدرس الرسمي «${anchor.lessonTitle ?? anchor.subject}»** — لا تخترع عنوانًا من السياق
 - السياق من واقع المتعلم الجزائري (حياته اليومية، محيطه، ولايته) — لا قصص عامة
 - ≤ 5 أسطر للسياق ثم مشكلة دافعة للتعلم
 - التعليمة بفعل إجرائي واضح (حدد، قارن، علل، أنجز...)
-- الإنتاج المنتظر ملموس وقابل للتقويم
+- **عناصر المنتوج المقترح**: 2 إلى 4 عناصر قابلة للتقويم كل عنصر على حدة (جدول، فقرة، خريطة...) — لا نصًا واحدًا عامًا
 - قابلة للإنجاز في ${input.durationMin ?? 30} دقيقة
 - مرتبطة بالدرس تحديدًا — ليست وضعية أي درس آخر
 
 أعد JSON:
 {
   "docType": "learning_situation",
-  "title": "عنوان الوضعية (من واقع المتعلم)",
+  "title": "«${anchor.lessonTitle ?? "عنوان الدرس الرسمي"}»",
   "context": "السياق الواقعي (≤ 5 أسطر)",
   "problem": "المشكلة/السند الدافع للتعلم",
   "instruction": "التعليمة الإجرائية للمتعلم",
-  "expectedOutput": "الإنتاج المنتظر",
+  "expectedOutput": "الإنتاج المنتظر (خلاصة موجزة)",
+  "productElements": ["عنصر منتوج 1 قابل للتقويم", "عنصر منتوج 2", "عنصر منتوج 3"],
   "objectives": [${objectives.length > 0 ? '"الأهداف المستهدفة كما وردت"' : '"الهدف الأساسي للوضعية"'}],
   "competency": "${input.competency ?? ""}",
   "durationMin": ${input.durationMin ?? 30},

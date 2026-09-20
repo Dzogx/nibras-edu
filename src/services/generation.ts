@@ -922,6 +922,33 @@ export async function generateSingleResource(
   if (type === "learning_situation") {
     /* الوضعية التعليمية — مورد نشاط بوسم docType داخلي (بلا تغيير قاعدة بيانات) */
     const options = body.options ?? {};
+
+    /* P8.1: الربط بالجدول الأسبوعي — إن وُجدت حصة مطابقة (نفس المادة + قرب المستوى)
+       نمرر القسم/اليوم/الحصة للموجّه فتصوغ الوضعية بسياق القسم تحديدًا */
+    let timetableContext: { section: string; day: string; timeSlot: string } | null = null;
+    try {
+      const profile = await repo.getProfile(userId);
+      const tt = (profile as { settings?: Record<string, unknown> } | null)?.settings?.timetable;
+      if (tt && typeof tt === "object") {
+        const slots = ((tt as { slots?: unknown[] }).slots ?? []) as {
+          section: string; subject: string; day: number; startTime: string; endTime: string;
+        }[];
+        const match = slots.find(
+          (sl) => sl.subject === anchor.subject && sl.section.includes(anchor.level.replace("السنة ", "").split(" ")[0] ?? ""),
+        );
+        if (match) {
+          const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+          timetableContext = {
+            section: match.section,
+            day: DAYS[match.day] ?? "",
+            timeSlot: `${match.startTime}-${match.endTime}`,
+          };
+        }
+      }
+    } catch {
+      /* الجدول غير مهيأ — الوضعية تُولَّد بلا قيد */
+    }
+
     const run = await runDocumentGenerator({
       task: "activities",
       documentType: "learning_situation",
@@ -930,6 +957,7 @@ export async function generateSingleResource(
         competency: (options.competency as string) || "",
         objectives: (options.objectives as string[]) ?? [],
         durationMin: (options.durationMin as number) ?? 30,
+        timetableContext,
       }),
       schema: learningSituationContentSchema,
       input: { anchor, options },

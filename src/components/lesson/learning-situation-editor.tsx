@@ -5,7 +5,7 @@ import { Save, Target, ClipboardList, FileCheck2 } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input, Label } from "@/components/ui/form-controls";
+import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import type { ResourceInfo } from "./lesson-view";
 import type { LearningSituationContent } from "@/schemas/learning-situation";
@@ -86,6 +86,22 @@ export function LearningSituationEditor({ resource }: { resource: ResourceInfo }
             <Field label="الإنتاج المنتظر" icon={<FileCheck2 className="size-4 text-brand-700" aria-hidden />}>
               <Input value={content.expectedOutput} onChange={(e) => set("expectedOutput", e.target.value)} />
             </Field>
+            {/* P8.1: عناصر المنتوج المقترح — عناصر قابلة للتقويم كل عنصر على حدة */}
+            <Field label="عناصر المنتوج المقترح (عنصر في كل سطر)" icon={<ClipboardList className="size-4 text-brand-700" aria-hidden />}>
+              <Textarea
+                rows={3}
+                value={(content.productElements ?? []).join("\n")}
+                placeholder={"جدول معطيات حول...\nفقرة تحليلية تربط...\nخريطة مبسطة تبين..."}
+                onChange={(e) =>
+                  set("productElements", e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))
+                }
+              />
+            </Field>
+            {(content.timetableContext?.section ?? "") !== "" ? (
+              <div className="rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2 text-xs font-bold text-teal-800">
+                📅 من الجدول الأسبوعي: {content.timetableContext?.section} — {content.timetableContext?.day} ({content.timetableContext?.timeSlot})
+              </div>
+            ) : null}
           </div>
 
           {content.successCriteria.length > 0 ? (

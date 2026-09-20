@@ -21,6 +21,23 @@ export const learningSituationContentSchema = z.object({
   instruction: z.string().min(15, "التعليمة الإجرائية مطلوبة"),
   /** الإنتاج المنتظر من المتعلم */
   expectedOutput: z.string().min(10, "الإنتاج المنتظر مطلوب"),
+  /**
+   * P8.1: عناصر المنتوج المقترح — المنتوج في المنهاج الجزائري
+   * ليس نصًا واحدًا بل عناصر قابلة للتقويم كل عنصر على حدة
+   * (جدول معطيات + فقرة تحليلية + خريطة مبسطة…)
+   */
+  productElements: z.array(z.string()).default([]),
+  /**
+   * P8.1: سياق الجدول الأسبوعي — القسم واليوم والحصة
+   * يُستنتج تلقائيًا من الجدول عند التوليد إن وُجدت حصة مطابقة
+   */
+  timetableContext: z
+    .object({
+      section: z.string().default(""),
+      day: z.string().default(""),
+      timeSlot: z.string().default(""),
+    })
+    .optional(),
   /** الأهداف المستهدفة (من مذكرة الدرس عبر السلسلة) */
   objectives: z.array(z.string()).default([]),
   /** الكفاءة المستهدفة */
