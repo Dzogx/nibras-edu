@@ -73,6 +73,9 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
           activity: "",
           tools: [],
           assessment: "",
+          promptingQuestions: [],
+          expectedOutput: "",
+          remediationTips: "",
         },
       ],
     }));
@@ -386,9 +389,28 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
       {content.strategyProfile && content.strategyProfile.name ? (
         <Card className="border-brand-200 bg-brand-50/40">
           <CardContent className="p-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            {/* P7 «الدرس أولًا»: سطر الربط — التفاصيل في بطاقة الاستراتيجية المستقلة */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Users className="size-5 text-brand-700" aria-hidden />
+              <p className="text-sm font-black text-ink-900">
+                الاستراتيجية المعتمدة: {content.strategyProfile.name}
+              </p>
+              <Badge tone="blue">🧩 التفاصيل في بطاقة الاستراتيجية</Badge>
+            </div>
+            {content.strategyProfile.rationale ? (
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-600">
+                <Sparkles className="me-1 inline size-3.5 text-brand-700" aria-hidden />
+                {content.strategyProfile.rationale}
+              </p>
+            ) : null}
+            {(content.strategyProfile.teacherRole?.length ?? 0) === 0 &&
+            (content.strategyProfile.implementationSteps?.length ?? 0) === 0 ? null : (
+              <details className="mt-2">
+                <summary className="cursor-pointer list-none text-xs font-bold text-brand-700">
+                  ▸ تفاصيل الاستراتيجية (من نسخة قديمة من المذكرة)
+                </summary>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
-                <Users className="size-5 text-brand-700" aria-hidden />
                 استراتيجية التعلم النشط: {content.strategyProfile.name}
               </h2>
               {content.strategyProfile.grouping ? (
@@ -438,6 +460,8 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                 ) : null}
               </div>
             ) : null}
+              </details>
+            )}
           </CardContent>
         </Card>
       ) : null}
@@ -642,6 +666,21 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                       <Label>التقويم</Label>
                       <Textarea rows={1} value={phase.assessment} onChange={(e) => updatePhase(i, { assessment: e.target.value })} />
                     </div>
+                    <div>
+                      <Label>المنتوج المنتظر</Label>
+                      <Textarea rows={1} value={phase.expectedOutput ?? ""} placeholder="ماذا ينتج المتعلم في هذه المرحلة؟"
+                        onChange={(e) => updatePhase(i, { expectedOutput: e.target.value })} />
+                    </div>
+                    <div>
+                      <Label>تدخل الأستاذ عند التعثر</Label>
+                      <Textarea rows={1} value={phase.remediationTips ?? ""} placeholder="كيف يتدخل الأستاذ إذا تعثر المتعلمون؟"
+                        onChange={(e) => updatePhase(i, { remediationTips: e.target.value })} />
+                    </div>
+                  </div>
+                  <div className="md:col-span-2">
+                    <Label>الأسئلة الموجهة (سؤال في كل سطر)</Label>
+                    <Textarea rows={2} value={(phase.promptingQuestions ?? []).join("\n")} placeholder={"سؤال موجه بفعل إجرائي…\nسؤال آخر…"}
+                      onChange={(e) => updatePhase(i, { promptingQuestions: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} />
                   </div>
                 </div>
               </div>

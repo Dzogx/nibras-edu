@@ -189,38 +189,15 @@ function LessonPlanPrint({ content, teacher }: { content: LessonPlanContent; tea
       </section>
 
       {content.strategyProfile && content.strategyProfile.name ? (
-        <Section title={`استراتيجية التعلم النشط: ${content.strategyProfile.name}`}>
+        /* P7 «الدرس أولًا»: سطر الربط فقط في المذكرة المطبوعة —
+           التفاصيل الكاملة في بطاقة الاستراتيجية المستقلة القابلة للطباعة */
+        <Section title="الاستراتيجية المعتمدة">
+          <p className="text-sm leading-relaxed">
+            <span className="font-black">{content.strategyProfile.name}</span>
+            {" — انظر بطاقة الاستراتيجية المرافقة (وثيقة مستقلة)."}
+          </p>
           {content.strategyProfile.rationale ? (
-            <p className="mb-2 text-sm leading-relaxed text-ink-700">{content.strategyProfile.rationale}</p>
-          ) : null}
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="rounded-lg border border-brand-200 bg-brand-50/50 p-2.5">
-              <p className="text-sm font-bold text-brand-900">دور الأستاذ</p>
-              <ul className="mt-1 space-y-0.5 text-[13px] leading-relaxed">
-                {content.strategyProfile.teacherRole.map((role, i) => <li key={i}>• {role}</li>)}
-              </ul>
-            </div>
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50/50 p-2.5">
-              <p className="text-sm font-bold text-emerald-900">دور المتعلم</p>
-              <ul className="mt-1 space-y-0.5 text-[13px] leading-relaxed">
-                {content.strategyProfile.learnerRole.map((role, i) => <li key={i}>• {role}</li>)}
-              </ul>
-            </div>
-          </div>
-          {content.strategyProfile.implementationSteps.length > 0 ? (
-            <ol className="mt-2 space-y-0.5 text-[13px] leading-relaxed">
-              {content.strategyProfile.implementationSteps.map((step, i) => (
-                <li key={i}>
-                  {i + 1}. <span className="font-bold">{step.title}</span>
-                  {step.description ? ` — ${step.description}` : ""}
-                </li>
-              ))}
-            </ol>
-          ) : null}
-          {content.strategyProfile.techniques.length > 0 ? (
-            <p className="mt-1.5 text-xs text-ink-600">
-              <span className="font-bold">تقنيات مرافقة:</span> {content.strategyProfile.techniques.join("، ")}
-            </p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-600">{content.strategyProfile.rationale}</p>
           ) : null}
         </Section>
       ) : null}
@@ -318,6 +295,15 @@ function LessonPlanPrint({ content, teacher }: { content: LessonPlanContent; tea
                   <tr><th className="p-1.5 text-start align-top font-bold">دور المتعلم</th><td className="p-1.5">{phase.learnerRole || "—"}</td></tr>
                   <tr><th className="p-1.5 text-start align-top font-bold">النشاط</th><td className="p-1.5">{phase.activity || "—"}</td></tr>
                   <tr><th className="p-1.5 text-start align-top font-bold">الوسائل</th><td className="p-1.5">{phase.tools.join("، ") || "—"}</td></tr>
+                  {(phase.promptingQuestions ?? []).length > 0 ? (
+                    <tr><th className="p-1.5 text-start align-top font-bold">الأسئلة الموجهة</th><td className="p-1.5">{phase.promptingQuestions.join(" · ")}</td></tr>
+                  ) : null}
+                  {phase.expectedOutput ? (
+                    <tr><th className="p-1.5 text-start align-top font-bold">المنتوج المنتظر</th><td className="p-1.5">{phase.expectedOutput}</td></tr>
+                  ) : null}
+                  {phase.remediationTips ? (
+                    <tr><th className="p-1.5 text-start align-top font-bold">تدخل عند التعثر</th><td className="p-1.5">{phase.remediationTips}</td></tr>
+                  ) : null}
                   <tr><th className="p-1.5 text-start align-top font-bold">التقويم</th><td className="p-1.5">{phase.assessment || "—"}</td></tr>
                 </tbody>
               </table>
@@ -406,6 +392,22 @@ function ActiveCardPrint({ content, teacher, lessonMeta }: { content: ActiveCard
       <Section title="التقويم">
         <p className="text-sm leading-relaxed">{content.assessment || "—"}</p>
       </Section>
+      {/* P7 «الدرس أولًا»: البطاقة مرجع مستقل — لماذا وكيف مع هذا الدرس */}
+      {content.whyThisLesson ? (
+        <Section title="لماذا هذه الاستراتيجية لهذا الدرس؟">
+          <p className="text-sm leading-relaxed">{content.whyThisLesson}</p>
+        </Section>
+      ) : null}
+      {content.lessonApplication ? (
+        <Section title="كيف تُطبَّق على هذا الدرس؟">
+          <p className="text-sm leading-relaxed">{content.lessonApplication}</p>
+        </Section>
+      ) : null}
+      {(content.watchouts ?? []).length > 0 ? (
+        <Section title="نقاط الانتباه والأخطاء المحتملة">
+          <ul className="list-inside list-disc space-y-1 text-sm">{content.watchouts.map((w, i) => <li key={i}>{w}</li>)}</ul>
+        </Section>
+      ) : null}
       <ApprovalStamp content={content} />
       <FormalSignature teacher={teacher} />
       <FormalFooter />

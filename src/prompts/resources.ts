@@ -32,7 +32,7 @@ export function buildActiveCardPrompt(input: {
 }): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "active-card-v3",
+    version: "active-card-v4",
     user: `أنشئ بطاقة تعلم نشط مستقلة قابلة للطباعة.
 
 الدرس:
@@ -56,9 +56,13 @@ ${noMixRuleText(input.meta)}
   "steps": [{ "title": "...", "description": "...", "durationMin": 5 }],
   "promptingQuestions": ["أسئلة محفزة للتفكير"],
   "outcomes": ["نواتج التعلم المتوقعة"],
-  "assessment": "طريقة تقويم النشاط"
+  "assessment": "طريقة تقويم النشاط",
+  "whyThisLesson": "لماذا تناسب هذه الاستراتيجية هذا الدرس تحديدًا — من طبيعة وضعيته ومادته ومستوى متعلميه",
+  "lessonApplication": "كيف تُطبَّق الاستراتيجية على هذا الدرس بالذات — مثال تطبيقي ملموس من مضمونه لا كلام عام",
+  "watchouts": ["نقطة انتباه أو خطأ محتمل أثناء التنفيذ مع طريقة تفاديه"]
 }
-اجعل مجموع زمن الخطوات قريبًا من durationMin، وعدد الخطوات من 3 إلى 5.`,
+اجعل مجموع زمن الخطوات قريبًا من durationMin، وعدد الخطوات من 3 إلى 5.
+البطاقة مرجع مستقل يعتمد وحده: whyThisLesson وlessonApplication يجب أن يذكرا اسم الدرس ومضمونه تحديدًا لا عبارات عامة.`,
   };
 }
 

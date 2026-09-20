@@ -1,10 +1,9 @@
 import { randomUUID } from "crypto";
 import { getRepository } from "@/lib/data";
 import { logger } from "@/lib/logger";
-import { generateStructured, strategyChoiceSchema } from "./ai";
+import { generateStructured } from "./ai";
 import {
   buildObjectivesPrompt,
-  buildStrategyPrompt,
   buildLessonPlanPrompt,
   buildActiveCardPrompt,
   buildMindMapPrompt,
@@ -16,7 +15,7 @@ import {
 } from "@/prompts";
 import { referenceDocumentSection } from "@/prompts/base";
 import { pickBankTexts, bankTextsSection } from "@/lib/bank-texts";
-import {
+import { leanStrategyProfile,
   objectivesSetSchema,
   quickSuggestSchema,
   quickSuggestionSchema,
@@ -41,8 +40,6 @@ import {
 } from "@/schemas/assessment";
 import { rubricContentSchema, rubricInputSchema, type RubricContent } from "@/schemas/rubric";
 import { validateLessonPlan } from "@/lib/validation/pedagogical";
-import { strategyLabels } from "@/data/strategies";
-import { STRATEGIES_BANK } from "@/data/strategies-bank";
 import { buildKitFacts } from "./kit-content";
 import { validateLessonPlanDoc } from "./pedagogical-spec";
 import { isOfficialSituationTitle } from "./teacher-context";
@@ -61,7 +58,7 @@ import {
 import { learningSituationContentSchema } from "@/schemas/learning-situation";
 
 
-import { buildStrategyProfileContent } from "@/lib/strategies/recommend";
+import { topStrategyForMeta, buildStrategyProfileContent } from "@/lib/strategies/recommend";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
 import { getAssessmentRule, getCombinedExamStructure } from "@/data/assessment-rules";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
@@ -88,25 +85,24 @@ function anchorFromMeta(meta: { level: string; subject: string; title: string; s
   };
 }
 
-/** حل الاستراتيجية الفعلية عندما يختار المستخدم اقتراح الذكاء الاصطناعي */
-async function resolveStrategy(
-  userId: string,
+/* P7 «الدرس أولًا»: ترشيح حتمي من طبيعة الدرس (بنك الـ34) — بلا نداء AI.
+ * الأستاذ يفرض اختياره عبر strategyMode=manual، والقرار النهائي له دائمًا. */
+function resolveStrategy(
   input: LessonPackageInput,
-): Promise<string> {
+): { strategy: string; rationale: string } {
   if (input.strategyMode === "manual" && input.strategy && input.strategy !== "ai_choice") {
-    return input.strategy;
+    return { strategy: input.strategy, rationale: "اختيار الأستاذ" };
   }
-  const result = await generateStructured({
-    task: "strategy",
-    prompt: buildStrategyPrompt(input.meta),
-    schema: strategyChoiceSchema,
-    input: { meta: input.meta },
-    userId,
+  const top = topStrategyForMeta({
+    subject: input.meta.subject,
+    level: input.meta.level,
+    title: input.meta.title,
+    sequence: input.meta.sequence,
+    unit: input.meta.unit,
+    situationKind: input.meta.situationKind,
+    situationType: input.meta.situationType === "integration" ? "integration" : "learning",
   });
-  const choice = result.data.strategy as string;
-  /* نقبل المعرفات القديمة ومعرفات بنك الـ34 معًا */
-  const bankIds = new Set(STRATEGIES_BANK.map((s) => s.id));
-  return choice in strategyLabels || bankIds.has(choice) ? choice : "cooperative_learning";
+  return { strategy: top.strategy, rationale: top.rationale || "من طبيعة الوضعية" };
 }
 
 async function resolveObjectives(
@@ -187,10 +183,12 @@ export async function generateLessonPackage(
        كلتاهما تعتمدان على معطيات الوضعية فقط — لا إحداهما على الأخرى */
     await report("objectives", "running");
     await report("strategy", "running");
-    const [objectives, strategy] = await Promise.all([
+    const [objectives, strategyPick] = await Promise.all([
       resolveObjectives(userId, parsed, reference),
-      resolveStrategy(userId, parsed),
+      Promise.resolve(resolveStrategy(parsed)),
     ]);
+    const strategy = strategyPick.strategy;
+    const strategyRationale = strategyPick.rationale;
     await repo.updateLesson(userId, lesson.id, { objectives, strategy });
     await report("objectives", "done");
     await report("strategy", "done");
@@ -227,6 +225,9 @@ export async function generateLessonPackage(
 
     const stages: Promise<void>[] = [];
     let planForLater: LessonPlanContent | null = null;
+    /* P7: معرفا المذكرة والبطاقة — يُختم النسب بينهما بعد اكتمال المراحل */
+    let planResourceId: string | null = null;
+    let activeCardResourceId: string | null = null;
 
     /**
      * البناء المحلي المؤرَّض — مذكرة من بنية مذكرات الميدان في أقل من ثانية.
@@ -264,13 +265,17 @@ export async function generateLessonPackage(
       }
 
       const plan = lessonPlanDemo({ meta, objectives: objs, competency: realComp, strategy: strat });
-      plan.strategyProfile = buildStrategyProfileContent(strat, {
-        subject: meta.subject,
-        level: meta.level,
-        title: meta.title,
-        sequence: meta.sequence,
-        unit: meta.unit,
-      });
+      /* P7: سطر الربط فقط — التفاصيل في بطاقة الاستراتيجية المستقلة */
+      plan.strategyProfile = leanStrategyProfile(
+        buildStrategyProfileContent(strat, {
+          subject: meta.subject,
+          level: meta.level,
+          title: meta.title,
+          sequence: meta.sequence,
+          unit: meta.unit,
+        }).name,
+        strategyRationale,
+      );
 
       if (!plan.dailyMemo) {
         plan.dailyMemo = {
@@ -412,7 +417,7 @@ export async function generateLessonPackage(
             planContent.validationIssues = localValidation.issues;
             planContent.validationScore = localValidation.score;
           }
-          await repo.createResource(userId, {
+          const localPlanRes = await repo.createResource(userId, {
             id: randomUUID(),
             lessonId: lesson.id,
             userId,
@@ -423,6 +428,7 @@ export async function generateLessonPackage(
             isFavorite: false,
             tags: [],
           });
+          planResourceId = localPlanRes.id;
           created.push("lesson_plan");
           planForLater = localPlan;
           return;
@@ -450,16 +456,19 @@ export async function generateLessonPackage(
           /* التعزيز الحتمي داخل العقد قبل التحقق: سندات المذكرة والبنك والدرجات */
           postProcess: (raw) => {
             const plan = raw as LessonPlanContent;
-            // أضمن ملف استراتيجية التعلم النشط (الأدوار والخطوات) حتى لو أغفله المزود
-            if (!plan.strategyProfile || !plan.strategyProfile.name) {
-              plan.strategyProfile = buildStrategyProfileContent(strategy, {
-                subject: parsed.meta.subject,
-                level: parsed.meta.level,
-                title: parsed.meta.title,
-                sequence: parsed.meta.sequence,
-                unit: parsed.meta.unit,
-              });
-            }
+            /* P7 «الدرس أولًا»: strategyProfile خفيف دائمًا — سطر الربط لا شرح.
+               (ما يولده المزود من شرح يُستبدل حتميًا — البطاقة المستقلة تحمله) */
+            plan.strategyProfile = leanStrategyProfile(
+              plan.strategyProfile?.name ||
+                buildStrategyProfileContent(strategy, {
+                  subject: parsed.meta.subject,
+                  level: parsed.meta.level,
+                  title: parsed.meta.title,
+                  sequence: parsed.meta.sequence,
+                  unit: parsed.meta.unit,
+                }).name,
+              strategyRationale,
+            );
             // أضمن المذكرة اليومية الرسمية (وضعيات مشكلة + جدول التعليمات) عند إغفالها
             if (!plan.dailyMemo || (!plan.dailyMemo.entrySituation && plan.dailyMemo.instructions.length === 0)) {
               plan.dailyMemo = dailyMemoFallback(parsed.meta, strategy);
@@ -528,7 +537,7 @@ export async function generateLessonPackage(
           planContent.validationIssues = planRun.validation.issues;
           planContent.validationScore = planRun.validation.score;
         }
-        await repo.createResource(userId, {
+        const aiPlanRes = await repo.createResource(userId, {
           id: randomUUID(),
           lessonId: lesson.id,
           userId,
@@ -539,6 +548,7 @@ export async function generateLessonPackage(
           isFavorite: false,
           tags: [],
         });
+        planResourceId = aiPlanRes.id;
         result.plan = plan;
         created.push("lesson_plan");
       }),
@@ -604,7 +614,8 @@ export async function generateLessonPackage(
           userId,
           anchor: anchorFromMeta(parsed.meta),
         });
-        await repo.createResource(userId, {
+        /* P7: يُختم النسب بعد اكتمال المراحل (المراحل متوازية — الختم هنا سباق) */
+        const cardRes = await repo.createResource(userId, {
           id: randomUUID(),
           lessonId: lesson.id,
           userId,
@@ -615,6 +626,7 @@ export async function generateLessonPackage(
           isFavorite: false,
           tags: [],
         });
+        activeCardResourceId = cardRes.id;
         result.activeCard = run.data;
         created.push("active_card");
       }),
@@ -807,6 +819,29 @@ export async function generateLessonPackage(
 
     await Promise.all(stages);
 
+    /* P7 «الدرس أولًا»: ختم نسب البطاقة إلى المذكرة — بعد اكتمال المراحل المتوازية.
+     * البطاقة مستقل في المحتوى لكن نسبها موثق (سلسلة من المذكرة). */
+    if (activeCardResourceId && planResourceId) {
+      try {
+        const card = await repo.getResource(userId, "active_card", activeCardResourceId);
+        if (card) {
+          const cardContent = card.content as Record<string, unknown>;
+          cardContent.chain = {
+            sourceType: "lesson_plan",
+            sourceId: planResourceId,
+            lessonId: lesson.id,
+            target: "active_card",
+            resolvedAt: new Date().toISOString(),
+          };
+          await repo.updateResource(userId, "active_card", activeCardResourceId, {
+            content: cardContent,
+          });
+        }
+      } catch {
+        /* الختم توثيقي — فشله لا يفشل الحزمة */
+      }
+    }
+
     /* ربط مذكرة المسار المحلي بالنتيجة بعد اكتمال كل الموارد */
     if (planForLater) {
       result.plan = planForLater;
@@ -904,7 +939,24 @@ export async function generateSingleResource(
     content = applyPipelineMeta(run.data as Record<string, unknown>, run);
     kind = "learning_situation";
   } else if (type === "active_card") {
-    const strategy = (body.options.strategy as string) || lesson?.strategy || "cooperative_learning";
+    /* P7 «الدرس أولًا»: ترشيح حتمي من طبيعة الدرس عند غياب اختيار الأستاذ */
+    const strategy =
+      (body.options.strategy as string) ||
+      lesson?.strategy ||
+      (lesson
+        ? topStrategyForMeta({
+            subject: (lesson.meta as { subject?: string }).subject ?? "",
+            level: (lesson.meta as { level?: string }).level ?? "",
+            title: (lesson.meta as { title?: string }).title ?? "",
+            sequence: (lesson.meta as { sequence?: string }).sequence ?? "",
+            unit: (lesson.meta as { unit?: string }).unit,
+            situationType:
+              (lesson.meta as { situationType?: "learning" | "integration" }).situationType ===
+              "integration"
+                ? "integration"
+                : "learning",
+          }).strategy
+        : "cooperative_learning");
     const objective = (body.options.objective as string) || "";
     const run = await runDocumentGenerator({
       task: "active_card",

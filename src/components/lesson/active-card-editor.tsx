@@ -76,6 +76,24 @@ export function ActiveCardEditor({ resource }: { resource: ResourceInfo }) {
             <Label>طريقة التقويم</Label>
             <Textarea rows={2} value={content.assessment}
               onChange={(e) => patch((p) => ({ ...p, assessment: e.target.value }))} />
+          {/*
+            P7 «الدرس أولًا»: البطاقة مرجع مستقل — لماذا وكيف مع هذا الدرس تحديدًا
+          */}
+          <div>
+            <Label>لماذا تناسب هذا الدرس؟</Label>
+            <Textarea rows={2} value={content.whyThisLesson ?? ""} placeholder="من طبيعة الوضعية والمادة والمستوى…"
+              onChange={(e) => patch((p) => ({ ...p, whyThisLesson: e.target.value }))} />
+          </div>
+          <div>
+            <Label>كيف تُطبَّق على هذا الدرس؟</Label>
+            <Textarea rows={3} value={content.lessonApplication ?? ""} placeholder="مثال تطبيقي ملموس من مضمون الدرس…"
+              onChange={(e) => patch((p) => ({ ...p, lessonApplication: e.target.value }))} />
+          </div>
+          <div>
+            <Label>نقاط الانتباه والأخطاء المحتملة (نقطة في كل سطر)</Label>
+            <Textarea rows={2} value={(content.watchouts ?? []).join("\n")}
+              onChange={(e) => patch((p) => ({ ...p, watchouts: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) }))} />
+          </div>
           </div>
         </CardContent>
       </Card>

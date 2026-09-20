@@ -1,7 +1,7 @@
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, noMixRuleText, type PromptSpec } from "./base";
 import { buildPedagogicalPrompt } from "@/data/pedagogy";
 import { getCompetencyData } from "@/data/competencies";
-import { strategyPromptText, levelShortFromName } from "@/lib/strategies/recommend";
+import { levelShortFromName } from "@/lib/strategies/recommend";
 import { referenceSituationExamples } from "@/data/reference-situations";
 import { verifiedFactsPromptSection, knowledgeGrounding } from "@/data/verified-facts";
 import { curriculumContentPrompt } from "@/data/curriculum-content";
@@ -44,9 +44,6 @@ export async function buildLessonPlanPrompt(input: {
     comprehensiveCompetency: official.comprehensive,
     finalCompetency: official.final || meta.domain || "",
   });
-
-  // ملف استراتيجية التعلم النشط المعتمدة — الأدوار والخطوات
-  const strategyText = strategyPromptText(strategy);
 
   // قاعدة عدم الخلط: الوضعيات الشقيقة في نفس المقطع دروس مستقلة
   const noMixText = noMixRuleText(meta);
@@ -144,8 +141,8 @@ ${lessonContextText(meta)}${social}
 الأهداف:
 ${objText || "استنتجها من الدرس"}
 
-استراتيجية التعلم النشط المعتمدة: ${strategy}
-${strategyText}
+الاستراتيجية البيداغوجية المعتمدة: ${strategy}
+(P7 «الدرس أولًا»: شرح الاستراتيجية وخطواتها الكاملة في بطاقة مستقلة — ليس هنا. وظّفها عمليًا في صياغة الأنشطة فحسب، ولا تخصص لها أي شرح أو خطوات في المذكرة.)
 
 أعد JSON بهذه الحقول حرفيًا (الأعداد أعدادًا صحيحة، وbloom من: remember/understand/apply/analyze/synthesize/evaluate):
 - meta: نسخ من سياق الدرس أعلاه (country, cycle, level, subject, unit, sequence, domain, title, durationMin=${meta.durationMin}, learnerCount=${meta.learnerCount ?? 30})
@@ -153,17 +150,16 @@ ${strategyText}
 - competency: { target, finals[], components[], knowledgeResources[], methodologicalResources[] }
 - prerequisites[], materials[]
 - teachingMethods: أدرج فيها "${strategy}"
-- strategyProfile: { name, rationale, grouping, teacherRole[], learnerRole[], implementationSteps: [{title, description}], techniques[] } — من ملف الاستراتيجية أعلاه مكيفًا لهذه الوضعية
+- strategyProfile: { name: "${strategy}" } فقط — بلا شرح ولا خطوات (تفاصيلها في بطاقة الاستراتيجية المستقلة)
 - dailyMemo (المذكرة اليومية الرسمية — إلزامي): { competencyComponent: مركب الكفاءة المستهدف، product: المنتوج المتوقع (الأثر الكتابي)، entrySituation: نص الوضعية المشكلة الانطلاقية كاملًا بأسلوب المثالين أعلاه (موقف حياتي جزائري ينتهي بطلب مساعدة أو حل مشكل)، partialSituations: [وضعيات مشكلة جزئية]، instructions: [{ text: التعليمة بفعل إجرائي، sources: السندات ومراجع صفحات الكتاب (مثل: صور ص 10-11-12)، knowledge: المضامين المعرفية، concepts: [المفاهيم الأساسية]، indicators: مؤشر الكفاءة }] من 3 إلى 4 تعليمات متدرجة، integrationSituation: وضعية الإدماج الجزئي }
-- phases[]: كل مرحلة { title, durationMin, teacherRole, learnerRole, activity, tools[], assessment } — رتّبها: مرحلة الانطلاق (تقديم الوضعية المشكلة ومحاولة الحل) ← مرحلة بناء التعلمات (معالجة التعليمات والسندات بمراجعها) ← مرحلة التركيب/الخلاصة ← مرحلة التقويم
+- phases[]: كل مرحلة { title, durationMin, teacherRole, learnerRole, activity, tools[], assessment, promptingQuestions: [سؤالان إلى ثلاثة موجهة للمتعلمين في هذه المرحلة بفعل إجرائي], expectedOutput: "المنتوج/الإجابة المنتظرة من هذه المرحلة", remediationTips: "كيف يتدخل الأستاذ إذا تعثر المتعلمون" } — رتّبها: مرحلة الانطلاق (تقديم الوضعية المشكلة ومحاولة الحل) ← مرحلة بناء التعلمات (معالجة التعليمات والسندات بمراجعها) ← مرحلة التركيب/الخلاصة ← مرحلة التقويم
 - assessment: خطة التقويم نصًّا (سلسلة نصية فقط — ليس كائنًا)، summary: فقرة نصية، keyTerms: [{term, definition}]
 
 ملاحظات:
 - اجعل مجموع "durationMin" في phases يساوي ${meta.durationMin} بالضبط.
-- كل مرحلة تحمل الحقول (title, durationMin, teacherRole, learnerRole, activity, tools, assessment) كاملة دون استثناء.
+- كل مرحلة تحمل الحقول (title, durationMin, teacherRole, learnerRole, activity, tools, assessment, promptingQuestions, expectedOutput, remediationTips) كاملة دون استثناء.
 - رتّب المراحل تربويًا (وضعية الانطلاق، بناء التعلمات، الاستثمار، التقويم، الخلاصة...) بما يناسب النظام التعليمي المذكور.
-- اجعل أنشطة كل مرحلة مرتبطة صراحة بأهداف الدرس وتُنفَّذ بـ«${strategy}»، واجعل حقلي teacherRole وlearnerRole في كل مرحلة يجسّدان دوري الأستاذ والمتعلم في هذه الاستراتيجية تحديدًا (لا أدوار عامة).
-- strategyProfile إلزامي: انقل أدوار الملف أعلاه وكيّفها لهذه الوضعية بالذات، وخطوات implementationSteps تتبع خطوات الاستراتيجية بأزمنة موزعة على مدة الحصة.
+- P7 «الدرس أولًا»: اجعل أنشطة كل مرحلة وحقلي teacherRole وlearnerRole مستمدين من طبيعة الدرس ومضمونه تحديدًا (الوضعية، السندات، المفاهيم، المنتوج) — لا من شرح الاستراتيجية.
 - keyTerms: من 4 إلى 8 مصطلحات.
 - entrySituation بأسلوب المذكرات الحقيقية: زيارة متحف، شريط وثائقي، رسالة صديق، نقاش في القسم… ينتهي بطلب مساعدة أو حل مشكل — وبنفس لهجة المثالين المعطيين.
 - كل تعليمة في instructions تبدأ بفعل إجرائي (استنادًا إلى… صنّف… استنتج…) وسندها بأرقام صفحات كتاب المستوى.

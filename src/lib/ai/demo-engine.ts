@@ -11,6 +11,7 @@ import type {
   LessonPlanContent,
   DailyMemoContent,
 } from "@/schemas/lesson";
+import { leanStrategyProfile } from "@/schemas/lesson";
 import type { QuickSuggestInput, QuickSuggestion } from "@/schemas/lesson";
 import type { ActiveCardContent } from "@/schemas/active-learning";
 import type { MindMapContent } from "@/schemas/mind-map";
@@ -515,6 +516,24 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
       assessment: title.includes("التقويم")
         ? "تقويم مرحلي بأسئلة مباشرة وفهم، مع معالجة فورية."
         : "ملاحظة وتوجيه أثناء استثمار السندات.",
+      /* P7 «الدرس أولًا» — عناصر التدريس الفعلي في كل مرحلة */
+      promptingQuestions: title.includes("تقديم")
+        ? [`ماذا تلاحظون في هذا السند المتعلق بـ«${t}»؟`, `ما المشكلة التي يطرحها؟`]
+        : title.includes("بناء")
+          ? [`استخرجوا المعطيات الأساسية من السند.`, `ما العلاقة بين هذه المعطيات و«${t}»؟`]
+          : title.includes("تركيب")
+            ? [`لخصوا خلاصة المرحلة في سطرين.`]
+            : [`أجب عن الأسئلة ثم صحح مع القسم.`],
+      expectedOutput: title.includes("تقديم")
+        ? "فرضيات وأسئلة المتعلمين حول المشكلة المطروحة."
+        : title.includes("بناء")
+          ? "معطيات منظمة (جدول/خطاطة) من استثمار السندات."
+          : title.includes("تركيب")
+            ? "خلاصة تركيبية مكتوبة في الدفتر."
+            : "أجوبة التقويم مع تصحيح جماعي.",
+      remediationTips: title.includes("بناء")
+        ? "تبسيط السند وإعادة صياغة السؤال، ثم عمل ثنائي قصير قبل الجماعي."
+        : "توجيه فردي بملاحظة الأستاذ أثناء الإنجاز.",
     }));
     return {
       meta: { ...meta },
@@ -523,13 +542,17 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
       prerequisites: [`المكتسبات السابقة المرتبطة بـ${segLabel} في ${meta.subject}`],
       materials: ["الوثائق والسندات المرافقة للوضعية", "الكتاب المدرسي", "السبورة", "أدوات الرسم والخرائط"],
       teachingMethods: [stratLabel, "التعلم بالوضعيات المشكلات", "استثمار الوثائق والسندات", "الحوار والمناقشة"],
-      strategyProfile: buildStrategyProfileContent(strategy, {
-        subject: meta.subject,
-        level: meta.level,
-        title: meta.title,
-        sequence: meta.sequence,
-        unit: meta.unit,
-      }),
+      /* P7: سطر الربط فقط — التفاصيل في بطاقة الاستراتيجية المستقلة */
+      strategyProfile: leanStrategyProfile(
+        buildStrategyProfileContent(strategy, {
+          subject: meta.subject,
+          level: meta.level,
+          title: meta.title,
+          sequence: meta.sequence,
+          unit: meta.unit,
+        }).name,
+        "رُشِّحت من طبيعة الوضعية — التفاصيل في بطاقة الاستراتيجية.",
+      ),
       dailyMemo: dailyMemoDemo(meta, stratLabel),
       bankResources: bankResourcesDemo(meta),
       phases,
@@ -609,7 +632,23 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
     title,
     durationMin: durations[i] ?? 10,
     ...(phaseBodies[title] ?? phaseBodies["بناء التعلمات"]!),
-  }));
+        /* P7 «الدرس أولًا» — عناصر التدريس الفعلي */
+      promptingQuestions: title.includes("انطلاق") || title.includes("تمهيد")
+        ? [`ماذا تعرفون عن «${t}»؟`, `ما المشكلة المطروحة؟`]
+        : title.includes("بناء")
+          ? [`استخرجوا الفكرة الأساسية.`, `عللوا ما لاحظتموه.`]
+          : title.includes("تقويم")
+            ? [`أجب ثم صحح مع زميلك.`]
+            : [`لخص ما تعلمته في سطر.`],
+      expectedOutput: title.includes("انطلاق") || title.includes("تمهيد")
+        ? "مكتسبات قبلية وفرضيات."
+        : title.includes("بناء")
+          ? "معطيات وخلاصات مرحلية."
+          : title.includes("تقويم")
+            ? "أجوبة التقويم مصححة."
+            : "خلاصة مكتوبة.",
+      remediationTips: "إعادة صياغة الطلب ومثال موجه، ثم متابعة فردية.",
+    }));
 
   return {
     meta: { ...meta },
@@ -622,13 +661,17 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
     ],
     materials: ["الكتاب المدرسي", "السبورة", "أوراق العمل", "وسائل بصرية مرتبطة بالدرس"],
     teachingMethods: [stratLabel, "الحوار والمناقشة", "العمل بالوضعيات المشكلة", "التعلم بالأنشطة"],
-    strategyProfile: buildStrategyProfileContent(strategy, {
-      subject: meta.subject,
-      level: meta.level,
-      title: meta.title,
-      sequence: meta.sequence,
-      unit: meta.unit,
-    }),
+    /* P7: سطر الربط فقط */
+    strategyProfile: leanStrategyProfile(
+      buildStrategyProfileContent(strategy, {
+        subject: meta.subject,
+        level: meta.level,
+        title: meta.title,
+        sequence: meta.sequence,
+        unit: meta.unit,
+      }).name,
+      "رُشِّحت من طبيعة الدرس — التفاصيل في بطاقة الاستراتيجية.",
+    ),
     dailyMemo: dailyMemoDemo(meta, stratLabel),
     bankResources: bankResourcesDemo(meta),
     phases,
@@ -887,8 +930,16 @@ export function activeCardDemo(input: {
     allocated += share;
     return { ...st, durationMin: share };
   });
+  const lessonTitle = input.meta.sequence || input.meta.title;
   return {
     strategy: label,
+    /* P7 «الدرس أولًا» — البطاقة مرجع مستقل خاص بهذا الدرس */
+    whyThisLesson: `تناسب استراتيجية «${label}» درس «${lessonTitle}» في ${input.meta.subject} لـ${input.meta.level} لأنها تشرك المتعلم في معالجة سند الدرس بأنفسهم بدل تلقي شرحه جاهزًا.`,
+    lessonApplication: `تُطبَّق على «${lessonTitle}» بتوزيع سند الدرس على المجموعات وتوجيهها بالأسئلة المحفزة أسفل، ثم عرض النواتج ومناقشتها جماعيًا.`,
+    watchouts: [
+      "احتفظ بزمن كافٍ للعرض الختامي — لا تبتلعه الأنشطة.",
+      "مرّ على المجموعات مبكرًا لاكتشاف سوء الفهم قبل أن يترسخ.",
+    ],
     objective: input.objective || `تفعيل هدف الدرس عبر استراتيجية «${label}».`,
     durationMin,
     learnerCount: input.meta.learnerCount ?? 30,

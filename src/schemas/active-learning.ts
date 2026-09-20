@@ -23,6 +23,13 @@ export const activeCardContentSchema = z.object({
   promptingQuestions: z.array(z.string()).default([]),
   outcomes: z.array(z.string()).default([]),
   assessment: z.string().default(""),
+  /* P7 «الدرس أولًا» — البطاقة مرجع مستقل يجيب: لماذا وكيف مع هذا الدرس تحديدًا */
+  /** لماذا تناسب هذه الاستراتيجية هذا الدرس تحديدًا */
+  whyThisLesson: z.string().default(""),
+  /** كيف تُطبَّق على هذا الدرس بالذات — مثال من مضمونه */
+  lessonApplication: z.string().default(""),
+  /** نقاط الانتباه والأخطاء المحتملة */
+  watchouts: z.array(z.string()).default([]),
   approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
 });

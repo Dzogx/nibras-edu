@@ -77,6 +77,13 @@ export const lessonPhaseSchema = z.object({
   activity: z.string().default(""),
   tools: z.array(z.string()).default([]),
   assessment: z.string().default(""),
+  /* P7 «الدرس أولًا» — عناصر التدريس الفعلي الناقصة (اختيارية: المذكرات القديمة تبقى صالحة) */
+  /** الأسئلة الموجهة للمتعلمين في هذه المرحلة */
+  promptingQuestions: z.array(z.string()).default([]),
+  /** المنتوج/الإجابة المنتظرة من المرحلة */
+  expectedOutput: z.string().default(""),
+  /** كيف يتدخل الأستاذ إذا تعثر المتعلمون */
+  remediationTips: z.string().default(""),
 });
 export type LessonPhase = z.infer<typeof lessonPhaseSchema>;
 
@@ -96,6 +103,22 @@ export const strategyProfileSchema = z.object({
   techniques: z.array(z.string()).default([]),
 });
 export type StrategyProfileContent = z.infer<typeof strategyProfileSchema>;
+
+/**
+ * P7 «الدرس أولًا»: ملف استراتيجية خفيف — سطر الربط فقط في المذكرة
+ * (الشرح والخطوات والأدوار في بطاقة الاستراتيجية المستقلة).
+ */
+export function leanStrategyProfile(name: string, rationale = ""): StrategyProfileContent {
+  return {
+    name,
+    rationale,
+    grouping: "",
+    teacherRole: [],
+    learnerRole: [],
+    implementationSteps: [],
+    techniques: [],
+  };
+}
 
 /* ============================================================
  * المذكرة اليومية الرسمية — النسق الجزائري الرسمي
