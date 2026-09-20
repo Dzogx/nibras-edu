@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { AppShell } from "@/components/layout/app-shell";
 import { AuthBoot } from "@/components/providers/auth-boot";
+import { PreviewBar } from "@/components/preview/preview-bar";
+import { isAdminEmail } from "@/services/platform-stats";
 import type { SessionUser } from "@/lib/auth/session";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -9,8 +11,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!user) {
     redirect("/login");
   }
+  /* P8: حالة المعاينة تُحسب خادميًا من البريد (متغيرات البيئة — لا تخمين عميل) */
+  const isPreview = (user.email ?? "") === (process.env.PREVIEW_ACCOUNT_EMAIL ?? "__unset__");
+  const isAdmin = isAdminEmail(user.email ?? "");
   return (
     <AuthBoot user={user}>
+      <PreviewBar isPreview={isPreview} isAdmin={isAdmin} />
       <AppShell>{children}</AppShell>
     </AuthBoot>
   );
