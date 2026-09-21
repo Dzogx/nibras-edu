@@ -12,6 +12,7 @@ import {
   HeartPulse,
   Info,
   Loader2,
+  Presentation,
   Sparkles,
   TrendingDown,
   Users,
@@ -238,6 +239,12 @@ export function LessonWorkspaceView({
               <Button variant="outline" size="sm">
                 <FileText className="size-3.5" aria-hidden />
                 فتح صفحة الدرس التفصيلية
+              </Button>
+            </Link>
+            <Link href={`/present/${lesson.id}`} target="_blank">
+              <Button variant="outline" size="sm">
+                <Presentation className="size-3.5" aria-hidden />
+                عرض تقديمي
               </Button>
             </Link>
           </div>
