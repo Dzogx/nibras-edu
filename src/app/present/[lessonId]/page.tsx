@@ -36,10 +36,19 @@ export default async function PresentPage({
   if (!planResource) notFound();
 
   const plan = lessonPlanContentSchema.safeParse(planResource.content);
-  if (!plan.success) notFound();
+  if (!plan.success) {
+    console.error("present: plan parse failed", plan.error.issues.slice(0, 3));
+    notFound();
+  }
 
-  /* بناء العرض حتميًا */
-  const presentation = buildPresentationFromPlan(plan.data);
+  /* بناء العرض حتميًا — مع التقاط الأخطاء */
+  let presentation;
+  try {
+    presentation = buildPresentationFromPlan(plan.data);
+  } catch (err) {
+    console.error("present: buildPresentationFromPlan failed", err);
+    throw err;
+  }
 
   return <Presenter content={presentation} />;
 }
