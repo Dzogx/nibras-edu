@@ -73,11 +73,11 @@ function RecommendationCard({
             <p className="text-sm font-bold text-ink-900">
               {entry.name}
               {rank === 1 ? (
-                <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                <span className="ms-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
                   الأنسب لهذه الوضعية
                 </span>
               ) : (
-                <span className="ms-2 rounded-full bg-sand-100 px-2 py-0.5 text-[10px] font-bold text-ink-600">
+                <span className="ms-2 rounded-full bg-sand-100 px-2 py-0.5 text-xs font-bold text-ink-600">
                   بديل مناسب {rank === 2 ? "٢" : "٣"}
                 </span>
               )}
@@ -86,7 +86,7 @@ function RecommendationCard({
           </div>
         </div>
         <span
-          className={`mt-1 shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold ${
+          className={`mt-1 shrink-0 rounded-lg px-2 py-1 text-xs font-bold ${
             rec.score >= 75
               ? "bg-emerald-100 text-emerald-800"
               : rec.score >= 60
@@ -106,11 +106,11 @@ function RecommendationCard({
 
       <div className="mt-2 flex flex-wrap gap-1.5">
         {entry.fits.slice(0, 2).map((f) => (
-          <span key={f} className="rounded-md border border-brand-100 bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-800">
+          <span key={f} className="rounded-md border border-brand-100 bg-brand-50 px-1.5 py-0.5 text-xs font-bold text-brand-800">
             {FITS_LABELS[f] ?? f}
           </span>
         ))}
-        <span className="rounded-md border border-sand-200 bg-sand-50 px-1.5 py-0.5 text-[10px] font-bold text-ink-600">
+        <span className="rounded-md border border-sand-200 bg-sand-50 px-1.5 py-0.5 text-xs font-bold text-ink-600">
           ⏱ من {entry.minTime} دقيقة
         </span>
       </div>
@@ -129,7 +129,7 @@ function RecommendationCard({
             setOpen((v) => !v);
           }
         }}
-        className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-brand-700 hover:underline"
+        className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-brand-700 hover:underline"
         aria-expanded={open}
       >
         <ChevronDown className={`size-3.5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
@@ -139,16 +139,16 @@ function RecommendationCard({
       {open ? (
         <div className="mt-2 grid gap-2 sm:grid-cols-2" onClick={(e) => e.stopPropagation()}>
           <div className="rounded-lg border border-sand-200 bg-sand-50 p-2.5 sm:col-span-2">
-            <p className="text-[11px] font-bold text-ink-800">خطوات التنفيذ</p>
-            <ol className="mt-1 space-y-0.5 text-[11px] leading-relaxed text-ink-700">
+            <p className="text-xs font-bold text-ink-800">خطوات التنفيذ</p>
+            <ol className="mt-1 space-y-0.5 text-xs leading-relaxed text-ink-700">
               {entry.steps.map((step, i) => (
                 <li key={i}>{i + 1}. {step}</li>
               ))}
             </ol>
           </div>
           <div className="rounded-lg border border-brand-200 bg-brand-50/70 p-2.5 sm:col-span-2">
-            <p className="text-[11px] font-bold text-brand-900">🇩🇿 التكييف في الاجتماعيات الجزائرية</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-700">{entry.socialAdaptation}</p>
+            <p className="text-xs font-bold text-brand-900">🇩🇿 التكييف في الاجتماعيات الجزائرية</p>
+            <p className="mt-1 text-xs leading-relaxed text-ink-700">{entry.socialAdaptation}</p>
           </div>
         </div>
       ) : null}
@@ -224,7 +224,7 @@ export function StrategyStep() {
         <Label>استراتيجية التعلم النشط</Label>
 
         {kind && social ? (
-          <p className="mb-2 inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-[11px] font-bold text-brand-800">
+          <p className="mb-2 inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-bold text-brand-800">
             <Sparkles className="size-3" aria-hidden />
             هذه {situationKindShortLabels[kind]} — الترشيحات أدناه مبنية عليها
           </p>
@@ -238,7 +238,7 @@ export function StrategyStep() {
           const kitUrl = (sid: string) => `/print/strategy-kit?strategy=${sid}&title=${encodeURIComponent(lessonTitle)}&subject=${encodeURIComponent(input.meta?.subject ?? "")}&level=${encodeURIComponent(input.meta?.level ?? "")}&segment=${encodeURIComponent(input.meta?.unit ?? "")}`;
           return (
             <div className="mt-3 rounded-2xl border border-gold-300 bg-gradient-to-b from-gold-100/60 to-white p-3.5">
-              <p className="mb-2 text-[11px] font-black text-gold-700">
+              <p className="mb-2 text-xs font-black text-gold-700">
                 🧪 من مختبر الاستراتيجيات — مع عدة قابلة للطباعة (بطاقات + ورقة عمل + ملصق سبورة)
               </p>
               <div className="flex flex-wrap gap-1.5">
@@ -250,7 +250,7 @@ export function StrategyStep() {
                     className="rounded-xl border border-sand-200 bg-white px-3 py-2 text-xs font-bold text-ink-700 transition-colors hover:border-brand-400 hover:bg-brand-50"
                   >
                     {st.name}
-                    <span className="ms-1 text-[10px] text-ink-400">({st.family})</span>
+                    <span className="ms-1 text-xs text-ink-400">({st.family})</span>
                   </a>
                 ))}
               </div>
@@ -332,7 +332,7 @@ export function StrategyStep() {
           ) : null}
         </div>
 
-        <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
+        <p className="mt-2 text-xs leading-relaxed text-ink-500">
           يُدمج ملف الاستراتيجية كاملًا (دور الأستاذ، دور المتعلم، خطوات التنفيذ) في مذكرة الدرس وبطاقة التعلم النشط.
         </p>
       </div>
@@ -355,13 +355,13 @@ export function StrategyStep() {
                 </span>
                 <div className="flex-1">
                   <p className="text-xs font-bold text-ink-900 group-hover:text-brand-800">{r.title}</p>
-                  <p className="mt-0.5 text-[10.5px] leading-relaxed text-ink-500">{r.description}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{r.description}</p>
                 </div>
                 <ExternalLink className="mt-0.5 size-3.5 shrink-0 text-brand-700" aria-hidden />
               </a>
             ))}
           </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
+          <p className="mt-1.5 text-xs leading-relaxed text-ink-500">
             💡 نصيحة مهنية: افتح السند المناسب واستعن به عند التوليد — أو أرفق صفحات الكتاب المدرسي
             كوثيقة مرجعية في الخطوة الأولى ليولّد المحرك من مصدر رسمي مباشرة.
           </p>

@@ -41,7 +41,7 @@ const INCLUDE_DIRS = ["src", "public", "supabase", "docs", "scripts"];
 const ROOT_FILES = [
   "package.json", "tsconfig.json", "next.config.ts", "postcss.config.mjs",
   "eslint.config.mjs", ".prettierrc", ".gitignore", ".env.example",
-  "README.md", "vercel.json",
+  "README.md", "vercel.json", "DESIGN.md",
 ];
 const EXCLUDE = new Set([".data", "node_modules", ".next", "__pycache__"]);
 const SKIP_DIRS = new Set(["screenshots", "latex"]);

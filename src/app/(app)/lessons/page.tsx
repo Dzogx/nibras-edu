@@ -1,12 +1,25 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { BookOpen } from "lucide-react";
+import { BookOpen, GraduationCap } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { Card, CardContent, EmptyState } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { timeAgoAr } from "@/lib/utils";
+
+/* ============================================================
+ * دروسي — v1.1: بطاقة واحدة لكل درس بلا عناصر متراكبة:
+ * شريط مادة ملوّن + عنوان واضح + تذييل بإجراءين صريحين
+ * ============================================================ */
+
+/** لون شريط المادة — هوية بصرية بنظرة واحدة */
+function subjectStrip(subject: string | undefined): string {
+  if (!subject) return "bg-sand-300";
+  if (/مدني/.test(subject)) return "bg-violet-400";
+  if (/جغراف/.test(subject)) return "bg-blue-400";
+  return "bg-brand-400"; /* التاريخ */
+}
 
 export default async function LessonsPage() {
   const user = await getSessionUser().catch(() => null);
@@ -22,7 +35,7 @@ export default async function LessonsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-ink-900 md:text-3xl">دروسي</h1>
+        <h1 className="text-2xl font-extrabold text-ink-900 md:text-3xl">دروسي</h1>
         <p className="mt-1 text-sm text-ink-500">
           كل درس يحتوي حزمته التعليمية الكاملة — {lessons.length} درس
         </p>
@@ -42,36 +55,57 @@ export default async function LessonsPage() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {lessons.map((lesson) => (
-            <div key={lesson.id} className="relative">
-              <Link href={`/lessons/${lesson.id}`}>
-                <Card className="h-full cursor-pointer transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
-                  <CardContent className="p-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="text-lg font-black text-ink-900">{lesson.title}</h2>
-                      <Badge tone={lesson.status === "complete" ? "default" : "sand"}>
-                        {lesson.status === "complete" ? "مكتمل" : "مسودة"}
-                      </Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-ink-500">
-                      {lesson.meta.subject} — {lesson.meta.level}
-                  </p>
-                  <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-500">
-                    <Badge tone="sand">{counts.get(lesson.id) ?? 0} موردًا</Badge>
-                    <Badge tone="sand">{lesson.meta.durationMin} دقيقة</Badge>
-                    {lesson.isFavorite ? <Badge tone="amber">⭐ مفضل</Badge> : null}
-                    <span>آخر تحديث {timeAgoAr(lesson.updatedAt)}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-            <Link
-              href={`/workspace/lesson/${lesson.id}`}
-              className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-lg bg-brand-50 border border-brand-200 px-2 py-1 text-[10px] font-bold text-brand-800 hover:bg-brand-100 transition-colors"
-              title="مساحة الدرس: كل المخرجات والإجراءات في مكان واحد"
+            <div
+              key={lesson.id}
+              className="group relative overflow-hidden rounded-2xl border border-sand-200 bg-white transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg"
             >
-              🎓 مساحة الدرس
-            </Link>
-          </div>
+              {/* شريط المادة — توقيع لوني على الحافة */}
+              <span
+                className={`absolute inset-y-0 start-0 w-1.5 ${subjectStrip(lesson.meta.subject)}`}
+                aria-hidden
+              />
+              <div className="p-5 ps-6">
+                <div className="flex items-start justify-between gap-2">
+                  {/* العنوان — الرابط الرئيسي بمساحة لمس كبيرة */}
+                  <Link href={`/lessons/${lesson.id}`} className="flex min-h-9 min-w-0 flex-1 items-center py-0.5">
+                    <h2 className="text-lg font-bold text-ink-900 group-hover:text-brand-800">
+                      {lesson.title}
+                    </h2>
+                  </Link>
+                  <Badge tone={lesson.status === "complete" ? "default" : "sand"}>
+                    {lesson.status === "complete" ? "مكتمل" : "مسودة"}
+                  </Badge>
+                </div>
+                <p className="mt-1 text-sm text-ink-500">
+                  {lesson.meta.subject} — {lesson.meta.level}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-ink-500">
+                  <span className="font-bold text-ink-600">{counts.get(lesson.id) ?? 0} موردًا</span>
+                  <span>{lesson.meta.durationMin} دقيقة</span>
+                  {lesson.isFavorite ? <span className="text-gold-600">⭐ مفضل</span> : null}
+                  <span>آخر تحديث {timeAgoAr(lesson.updatedAt)}</span>
+                </div>
+
+                {/* تذييل الإجراءات — هدفان صريحان بلا تراكب */}
+                <div className="mt-4 flex items-stretch gap-2 border-t border-sand-100 pt-3">
+                  <Link
+                    href={`/lessons/${lesson.id}`}
+                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg bg-brand-50 px-3 text-xs font-bold text-brand-800 transition-colors hover:bg-brand-100"
+                  >
+                    <BookOpen className="size-3.5" aria-hidden />
+                    فتح الدرس
+                  </Link>
+                  <Link
+                    href={`/workspace/lesson/${lesson.id}`}
+                    className="inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg border border-sand-200 px-3 text-xs font-bold text-ink-700 transition-colors hover:border-brand-300 hover:text-brand-800"
+                    title="كل المخرجات والإجراءات في مكان واحد"
+                  >
+                    <GraduationCap className="size-3.5" aria-hidden />
+                    مساحة الدرس
+                  </Link>
+                </div>
+              </div>
+            </div>
           ))}
         </div>
       )}

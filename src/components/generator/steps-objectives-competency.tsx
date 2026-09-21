@@ -69,7 +69,7 @@ export function ObjectivesStep() {
                 </span>
                 <div>
                   <p className="text-sm font-bold text-ink-900">{category.label}</p>
-                  <p className="text-[11px] text-ink-500">{category.hint}</p>
+                  <p className="text-xs text-ink-500">{category.hint}</p>
                 </div>
               </div>
               <div className="space-y-2">
@@ -193,7 +193,7 @@ function ListField({
           </Button>
         </div>
       )}
-      {hint ? <p className="mt-1 text-[11px] text-ink-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-ink-500">{hint}</p> : null}
     </div>
   );
 }

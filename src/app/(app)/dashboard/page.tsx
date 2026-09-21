@@ -125,13 +125,13 @@ export default function DashboardPage() {
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="text-[12.5px] font-bold tracking-wide text-gold-300">
+            <p className="text-sm font-bold tracking-wide text-gold-300">
               السلام عليكم ورحمة الله
             </p>
             <h1 className="title-illumined mt-0.5 text-[1.7rem] leading-[1.5] text-white">
               {teacherTitle(user?.fullName, user?.gender ?? getGreetingTitlePref())}
             </h1>
-            <p className="mt-1 text-[12.5px] font-bold text-brand-100/90">
+            <p className="mt-1 text-xs font-bold text-brand-100/90">
               {todayData?.today.dayName ? `${todayData.today.dayName} · ` : ""}{dualDateCompact()}
             </p>
           </div>
@@ -142,7 +142,7 @@ export default function DashboardPage() {
           {nextSession ? (
             <div className="rise-in rise-in-1 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur-sm">
               <div className="flex items-center justify-between">
-                <span className="flex items-center gap-1.5 text-[11px] font-bold">
+                <span className="flex items-center gap-1.5 text-xs font-bold">
                   {allPrepared ? (
                     <>
                       <CheckCircle2 className="size-4 text-emerald-300" aria-hidden />
@@ -155,7 +155,7 @@ export default function DashboardPage() {
                     </>
                   )}
                 </span>
-                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-bold text-white" dir="ltr">
+                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-xs font-bold text-white" dir="ltr">
                   {nextSession.startTime} — {nextSession.endTime}
                 </span>
               </div>
@@ -163,7 +163,7 @@ export default function DashboardPage() {
                 <span className="title-illumined text-xl text-white">{nextSession.subject}</span>
                 <span className="text-sm font-bold text-brand-100/90">{nextSession.section}</span>
                 {nextSession.level && (
-                  <span className="rounded-md bg-gold-500/20 px-1.5 py-0.5 text-[10.5px] font-bold text-gold-200">{nextSession.level}</span>
+                  <span className="rounded-md bg-gold-500/20 px-1.5 py-0.5 text-xs font-bold text-gold-200">{nextSession.level}</span>
                 )}
               </div>
               <div className="mt-3.5">
@@ -210,8 +210,8 @@ export default function DashboardPage() {
           <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/70 p-4 transition-colors hover:bg-brand-50">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-xl shadow-soft">🏫</span>
             <div className="flex-1">
-              <p className="text-sm font-black text-brand-900">أكمل دخول المؤسسة (دقيقتان)</p>
-              <p className="mt-0.5 text-[11.5px] font-bold leading-relaxed text-brand-700">
+              <p className="text-sm font-bold text-brand-900">أكمل دخول المؤسسة (دقيقتان)</p>
+              <p className="mt-0.5 text-xs font-bold leading-relaxed text-brand-700">
                 مستوياتك المسندة وجدولك — حتى تعرض لوحتك حصص يومك وتقترح وضعيات مستوياتك فقط
               </p>
             </div>
@@ -220,24 +220,32 @@ export default function DashboardPage() {
         </Link>
       )}
 
-      <div className="rise-in rise-in-2 grid grid-cols-3 gap-3">
-        <QuickAction
-          href="/generate?resource=lesson_plan"
-          icon={<BookOpen className="size-5" aria-hidden />}
-          label="حضّر حصة"
-          tone="brand"
-        />
+      {/* ═══ الإجراءات — واحد رئيسي واثنان ثانويان (لا ثلاثة متساوية) ═══ */}
+      <div className="rise-in rise-in-2 grid grid-cols-2 gap-3">
+        <Link href="/generate?resource=lesson_plan" className="col-span-2">
+          <button
+            type="button"
+            className="flex w-full items-center gap-3 rounded-2xl border-2 border-brand-200 bg-white px-4 py-3.5 text-start transition-all hover:-translate-y-0.5 hover:border-brand-400 hover:shadow-soft"
+          >
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-700 text-white">
+              <BookOpen className="size-5" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-ink-900">حضّر حصة</span>
+              <span className="block text-xs text-ink-500">مذكرة كاملة من الوضعية — دقائق</span>
+            </span>
+            <ChevronLeft className="size-4 shrink-0 text-brand-600" aria-hidden />
+          </button>
+        </Link>
         <QuickAction
           href="/generate?resource=activities"
           icon={<Sparkles className="size-5" aria-hidden />}
           label="أنشئ نشاطًا"
-          tone="brand"
         />
         <QuickAction
           href="/generate?resource=assessment"
           icon={<ClipboardList className="size-5" aria-hidden />}
           label="أنشئ تقويمًا"
-          tone="brand"
         />
       </div>
 
@@ -250,7 +258,7 @@ export default function DashboardPage() {
         const low = quota.remaining <= 10;
         return (
           <div className="rounded-xl border border-sand-200 bg-white px-4 py-3">
-            <div className="flex items-center justify-between text-[11px] font-bold">
+            <div className="flex items-center justify-between text-xs font-bold">
               <span className="text-ink-500">حصة التوليد — {quota.monthLabel}</span>
               <span className={low ? "text-amber-700" : "text-brand-700"}>
                 {quota.remaining} متبقية من {quota.allowance}
@@ -272,9 +280,9 @@ export default function DashboardPage() {
       <div className="rise-in rise-in-4">
       {recentResources.length > 0 && (
         <div>
-          <h2 className="mb-2 flex items-center justify-between text-sm font-black text-ink-900">
+          <h2 className="mb-2 flex items-center justify-between text-sm font-bold text-ink-900">
             آخر أعمالك
-            <Link href="/lessons" className="flex items-center gap-0.5 text-xs font-bold text-brand-600 hover:underline">
+            <Link href="/lessons" className="-my-2 flex items-center gap-0.5 py-2 text-xs font-bold text-brand-700 hover:underline">
               الكل
               <ChevronLeft className="size-3.5" aria-hidden />
             </Link>
@@ -292,9 +300,9 @@ export default function DashboardPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-bold text-ink-900">{r.title}</p>
-                    <p className="truncate text-[11px] text-ink-400">{r.lessonTitle ?? ""}</p>
+                    <p className="truncate text-xs text-ink-500">{r.lessonTitle ?? ""}</p>
                   </div>
-                  <span className="shrink-0 text-[10px] font-bold text-ink-300">
+                  <span className="shrink-0 text-xs font-bold text-ink-400">
                     {new Date(r.updatedAt).toLocaleDateString("ar-DZ", { day: "numeric", month: "short" })}
                   </span>
                 </Link>
@@ -364,28 +372,18 @@ function QuickAction({
   href,
   icon,
   label,
-  tone = "brand",
 }: {
   href: string;
   icon: React.ReactNode;
   label: string;
-  tone?: "brand" | "amber";
 }) {
   return (
     <Link href={href}>
       <button
         type="button"
-        className={`flex w-full flex-col items-center gap-2 rounded-2xl border-2 px-3 py-4 transition-all hover:-translate-y-0.5 ${
-          tone === "brand"
-            ? "border-brand-100 bg-white hover:border-brand-300 hover:shadow-soft"
-            : "border-amber-100 bg-white hover:border-amber-300"
-        }`}
+        className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-sand-200 bg-white px-3 py-3.5 transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-soft"
       >
-        <span
-          className={`flex size-10 items-center justify-center rounded-xl ${
-            tone === "brand" ? "bg-brand-50 text-brand-700" : "bg-amber-50 text-amber-700"
-          }`}
-        >
+        <span className="flex size-9 items-center justify-center rounded-xl bg-sand-100 text-ink-700">
           {icon}
         </span>
         <span className="text-xs font-bold text-ink-900">{label}</span>
@@ -403,7 +401,7 @@ function StartHereCard() {
           <Sparkles className="size-6" aria-hidden />
         </span>
         <div className="flex-1">
-          <h2 className="text-base font-black text-ink-900">ابدأ بوضعيتك القادمة</h2>
+          <h2 className="text-base font-bold text-ink-900">ابدأ بوضعيتك القادمة</h2>
           <p className="mt-0.5 text-sm leading-relaxed text-ink-500">
             اختر الوضعية التعليمية لدرسك القادم، ونبراس يجهّز لك المذكرة والتقويم وكل ما تحتاجه — في دقائق.
           </p>

@@ -225,7 +225,7 @@ export function GlobalSearch() {
               ) : (
                 groups.map((group) => (
                   <div key={group.label} className="mb-1">
-                    <p className="px-3 pb-1 pt-2 text-[11px] font-black tracking-wide text-brand-700">
+                    <p className="px-3 pb-1 pt-2 text-xs font-bold tracking-wide text-brand-700">
                       {group.label}
                     </p>
                     {group.rows.map((row) => (
@@ -252,7 +252,7 @@ export function GlobalSearch() {
             </div>
 
             {/* تذييل التلميح */}
-            <div className="flex items-center justify-between border-t border-sand-200 bg-sand-100/60 px-4 py-2 text-[11px] text-ink-500">
+            <div className="flex items-center justify-between border-t border-sand-200 bg-sand-100/60 px-4 py-2 text-xs text-ink-500">
               <span>Enter ← أول نتيجة · Esc للإغلاق</span>
               <span>Ctrl + K من أي مكان</span>
             </div>

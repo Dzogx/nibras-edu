@@ -119,7 +119,7 @@ function CollapsibleSection({
   if (!collapsed) {
     return (
       <div className="mb-1.5">
-        <p className="px-3.5 pb-1 pt-3 text-[11px] font-black tracking-wider text-ink-500">
+        <p className="px-3.5 pb-1 pt-3 text-xs font-bold tracking-wider text-ink-500">
           {label}
         </p>
         {children}
@@ -133,7 +133,7 @@ function CollapsibleSection({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between px-3.5 pb-1 pt-3 text-[11px] font-black tracking-wider text-ink-500 hover:text-brand-700"
+        className="flex w-full items-center justify-between px-3.5 pb-1 pt-3 text-xs font-bold tracking-wider text-ink-500 hover:text-brand-700"
       >
         <span>{label}</span>
         <span className="text-[11px]">{open ? "▲" : "▼"}</span>
@@ -150,14 +150,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { push } = useToast();
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
-  /* ═══ الوضع المبسّط — منصة لا نظام: 5 وجهات فقط للأساتذة ═══ */
+  /* ═══ الوضع المبسّط — منصة لا نظام: 5 وجهات فقط للأساتذة ═══
+   * v1.1: بلا تلميحات فرعية — التنقل هادئ: أيقونة + اسم، والمؤشر الذهبي للنشط */
   const SIMPLE_NAV = [
-    { href: "/dashboard", label: "الرئيسية", hint: "لوحتك اليومية", icon: LayoutDashboard },
-    { href: "/generate", label: "حضّر درسًا", hint: "حزمة كاملة في دقائق", icon: NibrasCreate },
-    { href: "/strategies-lab", label: "الاستراتيجيات", hint: "34 استراتيجية بعدة جاهزة", icon: NibrasCreate },
-    { href: "/lessons", label: "دروسي", hint: "ما أنشأته وعدّلته", icon: NibrasLessons },
-    { href: "/library", label: "مكتبتي", hint: "مواردك الجاهزة", icon: NibrasLibrary },
-    { href: "/settings", label: "الإعدادات", hint: "بياناتك وحسابك", icon: NibrasSettings },
+    { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
+    { href: "/generate", label: "حضّر درسًا", icon: NibrasCreate },
+    { href: "/strategies-lab", label: "الاستراتيجيات", icon: NibrasCreate },
+    { href: "/lessons", label: "دروسي", icon: NibrasLessons },
+    { href: "/library", label: "مكتبتي", icon: NibrasLibrary },
+    { href: "/settings", label: "الإعدادات", icon: NibrasSettings },
   ];
   const [navMode, setNavMode] = React.useState<"simple" | "full">("simple");
   React.useEffect(() => {
@@ -205,27 +206,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors",
+                    "group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors",
                     active
                       ? "bg-brand-700 text-white shadow-soft"
                       : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
                   )}
                 >
+                  {/* شريط ذهبي على الحافة — بصمة «أين أنت الآن» */}
+                  <span
+                    className={cn(
+                      "absolute inset-y-2 start-0 w-1 rounded-full bg-gold-400 transition-opacity",
+                      active ? "opacity-100" : "opacity-0",
+                    )}
+                    aria-hidden
+                  />
                   <span className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-xl",
-                    active ? "bg-white/15" : "bg-sand-100",
+                    "flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors",
+                    active ? "bg-white/15" : "bg-sand-100 group-hover:bg-white",
                   )}>
                     <item.icon className="size-5" aria-hidden />
                   </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-black">{item.label}</span>
-                    <span className={cn("block text-[11px]", active ? "text-white/75" : "text-ink-500")}>{item.hint}</span>
-                  </span>
+                  <span className="text-sm font-bold">{item.label}</span>
                 </Link>
               );
             })}
             <div className="mt-5 rounded-2xl border border-dashed border-sand-300 bg-sand-50 p-3.5">
-              <p className="text-[11px] leading-relaxed text-ink-500">
+              <p className="text-xs leading-relaxed text-ink-500">
                 هذا هو <b className="text-ink-700">الوضع المبسّط</b> — أساسيات عملك في خمس خطوات.
                 أدوات أكثر (دفتر التنقيط، الجدول، التفتيش، الاحتياطي…) في الوضع الكامل.
               </p>
@@ -276,7 +282,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="border-t border-sand-200 p-3">
         <Link
           href="/generate"
-          className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-brand-700 to-brand-600 px-4 py-2.5 text-sm font-bold text-white shadow-soft transition-opacity hover:opacity-90"
+          className="flex items-center justify-center gap-2 rounded-xl bg-gold-500 px-4 py-2.5 text-sm font-bold text-brand-950 shadow-soft transition-colors hover:bg-gold-400"
         >
           <NibrasCreate className="size-4" aria-hidden />
           حزمة تعليمية جديدة
@@ -319,7 +325,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex h-16 items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-2">
             {/* اسم القسم الحالي — يغني عن زر القائمة المكرر (المزيد في الشريط السفلي يفتحها) */}
-            <p className="min-w-0 truncate text-sm font-black text-ink-900">
+            <p className="min-w-0 truncate text-sm font-bold text-ink-900">
               {navItems.find((item) => pathname.startsWith(item.href))?.label ?? siteConfig.tagline}
             </p>
           </div>

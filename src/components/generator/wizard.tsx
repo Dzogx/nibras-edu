@@ -167,7 +167,7 @@ export function GeneratorWizard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-black text-ink-900">
+          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-ink-900">
             <Sparkles className="size-6 text-brand-700" aria-hidden />
             مولد الحزمة التعليمية
           </h1>

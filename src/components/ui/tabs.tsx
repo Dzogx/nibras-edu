@@ -91,10 +91,10 @@ export function Stepper({
             >
               <span
                 className={cn(
-                  "flex size-5 items-center justify-center rounded-full text-[11px]",
-                  state === "done" && "bg-brand-200 text-brand-900",
-                  state === "current" && "bg-white/20 text-white",
-                  state === "todo" && "bg-sand-100 text-ink-500",
+                  "flex size-5 items-center justify-center rounded-full text-xs",
+                  state === "done" && "bg-brand-200 text-brand-950",
+                  state === "current" && "bg-white/25 text-white",
+                  state === "todo" && "bg-sand-100 text-ink-700",
                 )}
               >
                 {i + 1}

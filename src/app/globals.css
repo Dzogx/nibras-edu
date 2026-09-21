@@ -23,6 +23,9 @@
   --color-gold-500: #c9a227;
   --color-gold-600: #ab831a;
   --color-gold-700: #8a6915;
+  /* v1.1: كانتا مستعملتين بلا تعريف */
+  --color-gold-50: #fdf9ec;
+  --color-gold-800: #6e5210;
 
   /* sand/ink مرجعية دلالية — تنقلب كاملة في الوضع الداكن */
   --color-sand-50: var(--nb-bg);
@@ -30,8 +33,17 @@
   --color-sand-200: var(--nb-line);
   --color-sand-300: var(--nb-line-strong);
 
+  /* درجة الحبر الكاملة — v1.1: كانت 300/400/600/800 مستعملة بلا تعريف
+   * فترث النصوص لونَ الأب ويانهار التسلسل البصري (268 موضعًا).
+   * 400 = نص ثانوي ≥4.5:1 على الأبيض والرملي · 300 = زخرفي/طوابع زمنية فقط */
+  --color-ink-100: #dde5e2;
+  --color-ink-200: #b7c6c1;
+  --color-ink-300: #78908a;
+  --color-ink-400: #5e756e;
   --color-ink-500: var(--nb-ink-soft);
+  --color-ink-600: #3f5b54;
   --color-ink-700: var(--nb-ink-mid);
+  --color-ink-800: #1b322c;
   --color-ink-900: var(--nb-ink);
 
   /* ظلال دافئة متعددة الطبقات — عمق واقعي */
@@ -462,6 +474,13 @@ html.dark {
   --nb-ink: #f5f2ea;
   --nb-ink-mid: #d6d3d1;
   --nb-ink-soft: #a8a29e;
+  /* v1.1: انقلاب درجات الحبر الجديدة (300/400/600/800) في الداكن */
+  --color-ink-100: #2f4a43;
+  --color-ink-200: #546860;
+  --color-ink-300: #7f938d;
+  --color-ink-400: #9db0aa;
+  --color-ink-600: #bcc8c3;
+  --color-ink-800: #e6e2d7;
   color-scheme: dark;
 }
 

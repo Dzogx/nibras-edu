@@ -99,7 +99,7 @@ export function LiveSupports() {
           <CloudSun className="size-4" aria-hidden />
           السندات الحية — معطيات حقيقية من مصادر موثوقة تُدرج في خصوصيات محيطك
         </span>
-        <span className="text-[10px] font-bold text-brand-700">{open ? "إخفاء ▲" : "إظهار ▼"}</span>
+        <span className="text-xs font-bold text-brand-700">{open ? "إخفاء ▲" : "إظهار ▼"}</span>
       </button>
 
       {open && (
@@ -180,7 +180,7 @@ export function LiveSupports() {
                       href={wiki.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-[11px] font-bold text-brand-700 underline"
+                      className="text-xs font-bold text-brand-700 underline"
                     >
                       المقالة الكاملة ↗
                     </a>
@@ -205,9 +205,9 @@ export function LiveSupports() {
                         key={c.name}
                         className="rounded-lg border border-sand-200 bg-white px-3 py-2 text-center"
                       >
-                        <p className="text-[11px] font-bold text-ink-500">{c.name}</p>
+                        <p className="text-xs font-bold text-ink-500">{c.name}</p>
                         <p className="text-lg font-black text-brand-800">{c.temp}°</p>
-                        <p className="text-[10.5px] text-ink-500">{c.description}</p>
+                        <p className="text-xs text-ink-500">{c.description}</p>
                       </div>
                     ))}
                   </div>
@@ -230,7 +230,7 @@ export function LiveSupports() {
             </div>
           )}
 
-          <p className="mt-3 text-[10.5px] leading-relaxed text-brand-800/80">
+          <p className="mt-3 text-xs leading-relaxed text-brand-800/80">
             ويكيبيديا العربية وOpen-Meteo — مصادر مجانية بلا مفاتيح. ما تُدرجه هنا يقرأه محرك
             التوليد قبل صياغة الوضعية الانطلاقية والتعليمات، فتنطلق من وقائع وأرقام حقيقية.
           </p>

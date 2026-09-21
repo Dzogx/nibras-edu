@@ -114,7 +114,7 @@ export function WelcomeTour() {
       <div className="w-full max-w-md rounded-3xl border border-sand-200 bg-sand-50 shadow-2xl">
         {/* شريط علوي */}
         <div className="flex items-center justify-between px-5 pt-4">
-          <span className="text-[11px] font-bold tracking-wide text-ink-400">
+          <span className="text-xs font-bold tracking-wide text-ink-500">
             اللمسة الأولى — {step + 1} من {STEPS.length}
           </span>
           <button

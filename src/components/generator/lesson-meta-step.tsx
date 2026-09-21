@@ -158,9 +158,9 @@ export function LessonMetaStep() {
           <Label>السياق</Label>
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-sand-200 bg-sand-50 px-4 py-2.5 text-sm font-bold text-ink-700">
             <span>🇩🇿 {FOCUSED_COUNTRY}</span>
-            <span aria-hidden className="text-sand-300">|</span>
+            <span aria-hidden className="text-ink-200">|</span>
             <span>{FOCUSED_CYCLE}</span>
-            <span aria-hidden className="text-sand-300">|</span>
+            <span aria-hidden className="text-ink-200">|</span>
             <span className="text-brand-700">اجتماعيات</span>
           </div>
           <input type="hidden" id="country" value={FOCUSED_COUNTRY} />
@@ -260,7 +260,7 @@ export function LessonMetaStep() {
             <button
               type="button"
               onClick={() => setManualUnit((v) => !v)}
-              className="mt-1 text-[11px] font-bold text-brand-700 hover:underline"
+              className="mt-1 text-xs font-bold text-brand-700 hover:underline"
             >
               {manualUnit ? "العودة لقائمة المقاطع" : "إدخال اسم المقطع يدويًا"}
             </button>
@@ -327,11 +327,11 @@ export function LessonMetaStep() {
                 ))}
                 <option value="__manual__">✍️ إدخال يدوي…</option>
               </Select>
-              <p className="mt-1 text-[11px] text-ink-500">
+              <p className="mt-1 text-xs text-ink-500">
                 {situations.length} وضعية موثقة من المخطط السنوي الرسمي — ★ = إدماج كلي
               </p>
               {input.meta?.situationKind ? (
-                <p className="mt-1 inline-flex items-center gap-1 rounded-lg bg-brand-50 border border-brand-200 px-2.5 py-1 text-[11px] font-bold text-brand-800">
+                <p className="mt-1 inline-flex items-center gap-1 rounded-lg bg-brand-50 border border-brand-200 px-2.5 py-1 text-xs font-bold text-brand-800">
                   <Sparkles className="size-3" aria-hidden />
                   نوع الوضعية المكتشف: {situationKindShortLabels[input.meta.situationKind]}
                 </p>
@@ -411,7 +411,7 @@ export function LessonMetaStep() {
                 </button>
               ))}
             </div>
-            <p className="mt-1 text-[11px] text-ink-500">
+            <p className="mt-1 text-xs text-ink-500">
               بنية الاجتماعيات: 3 مقاطع لكل مادة، كل مقطع 3 وضعيات تعليمية على الأقل + وضعية إدماج كلي
             </p>
           </div>
@@ -429,7 +429,7 @@ export function LessonMetaStep() {
               <option key={r.code} value={r.name}>{r.code} — {r.name}</option>
             ))}
           </Select>
-          <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
+          <p className="mt-1 text-xs leading-relaxed text-ink-500">
             عند اختيارها، تنطلق الوضعيات المشكلة من معالم ولايتك واقتصادها وتاريخها — لا من قوالب عامة
           </p>
         </div>
@@ -444,7 +444,7 @@ export function LessonMetaStep() {
             value={input.meta?.regionNotes ?? ""}
             onChange={(e) => setMeta({ regionNotes: e.target.value || undefined })}
           />
-          <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
+          <p className="mt-1 text-xs leading-relaxed text-ink-500">
             أنت أدرى بمحيط تلاميذك: كل ما تكتبه هنا يتصدر اهتمام المحرك عند صياغة الوضعيات — أمثلة من حياتهم اليومية الحقيقية
           </p>
           <div className="mt-2">
