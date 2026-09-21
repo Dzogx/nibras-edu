@@ -102,7 +102,7 @@ export default async function PrintSegmentPage({
   return (
     <div className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
-        <PrintTrigger className="mb-4" title={`سلسلة المقطع — ${valid.length} مذكرات`} />
+        <PrintTrigger className="mb-4" title="سلسلة المقطع" />
         {valid.map((lesson, i) => (
           <div
             key={lesson.plan.id}
@@ -114,7 +114,6 @@ export default async function PrintSegmentPage({
             >
               <PrintDocument
                 type="lesson_plan"
-                title={lesson.title}
                 content={lesson.plan.content}
                 teacher={teacher}
                 lessonMeta={lesson.lessonMeta}

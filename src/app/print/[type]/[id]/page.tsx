@@ -84,7 +84,7 @@ export default async function PrintPage({
   return (
     <div className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
-        <PrintTrigger className="mb-4" title={resource.title} />
+        <PrintTrigger className="mb-4" />
         {needsBanner ? (
           <div
             className="mb-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3"
@@ -106,7 +106,6 @@ export default async function PrintPage({
         >
           <PrintDocument
             type={parsedType.data}
-            title={resource.title}
             content={resource.content}
             teacher={{
               name: [user.firstName, user.lastName].filter(Boolean).join(" ") || undefined,
