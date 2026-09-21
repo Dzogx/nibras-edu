@@ -610,11 +610,15 @@ function ActivitiesDoc({
                     <DocBadge text={difficultyLabels[item.difficulty] ?? item.difficulty} theme={theme} tone="accent" />
                   </div>
                 </div>
-                <p className="text-[9.5pt] leading-relaxed">{(item as unknown as { description?: string }).description ?? ""}</p>
-                {(item.instructions ?? []).length > 0 && (
-                  <ol className="mt-1 list-inside list-decimal text-[9.5pt]">
-                    {((item as unknown as { instructions?: string[] }).instructions ?? []).map((ins: string, j: number) => <li key={j}>{ins}</li>)}
-                  </ol>
+                {item.objective && (
+                  <p className="text-[9.5pt] leading-relaxed">
+                    <span className="font-bold">الهدف:</span> {item.objective}
+                  </p>
+                )}
+                {item.instructions && (
+                  <p className="mt-0.5 text-[9.5pt] leading-relaxed">
+                    <span className="font-bold">التعليمات:</span> {item.instructions}
+                  </p>
                 )}
                 {/* مساحة إجابة المتعلم */}
                 {(content as { docType?: string }).docType === "learning_situation" && (
