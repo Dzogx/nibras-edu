@@ -241,7 +241,7 @@ export function LessonWorkspaceView({
                 فتح صفحة الدرس التفصيلية
               </Button>
             </Link>
-            <Link href={`/present/${lesson.id}`} target="_blank">
+            <Link href={`/slides/${lesson.id}`} target="_blank">
               <Button variant="outline" size="sm">
                 <Presentation className="size-3.5" aria-hidden />
                 عرض تقديمي
