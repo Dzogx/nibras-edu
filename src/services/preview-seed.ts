@@ -114,12 +114,14 @@ function buildGroundedPlan(
     | null;
 
   if (body) {
-    const finalComp = cleanTxt(body.finalCompetency) || cleanTxt(facts.competency);
-    if (finalComp.length >= 15) plan.competency.target = finalComp;
-    const globalComp = cleanTxt(body.globalCompetency);
+    const globalCompFull = cleanTxt(body.globalCompetency);
+    const finalCompShort = cleanTxt(body.finalCompetency) || cleanTxt(facts.competency);
+    const finalTarget = globalCompFull.length >= 40 ? globalCompFull : finalCompShort;
+    if (finalTarget.length >= 15) plan.competency.target = finalTarget;
+    const globalComp = globalCompFull;
     const clusterTxt = cleanTxt(body.cluster);
     if (clusterTxt.length >= 10) plan.competency.components = [clusterTxt];
-    if (globalComp.length >= 20) plan.competency.finals = [globalComp.slice(0, 320)];
+    if (globalComp.length >= 20) plan.competency.finals = [globalComp];
     if (facts.concepts.length > 0) plan.competency.knowledgeResources = facts.concepts.slice(0, 6);
 
     const dm = (plan.dailyMemo ??= {

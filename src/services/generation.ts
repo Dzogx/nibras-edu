@@ -249,16 +249,21 @@ export async function generateLessonPackage(
       /* P6: تنظيف نصوص الكفاءة من بقايا OCR وتوحيد الفراغات — قبل العرض */
       const cleanTxt = (x: string | undefined | null): string =>
         (x ?? "").replace(/\s+/g, " ").replace(/[.،؛:]$/, "").trim();
-      const finalComp = cleanTxt(body.finalCompetency) || cleanTxt(facts.competency);
-      if (finalComp && finalComp.length >= 15) realComp.target = finalComp;
+      /* P9-FIX: الكفاءة المستهدفة = الكفاءة الشاملة الكاملة (لا تُقص)
+         الكفاءة الختامية القصيرة تذهب إلى components وليس target */
+      const globalCompFull = cleanTxt(body.globalCompetency);
+      const finalCompShort = cleanTxt(body.finalCompetency) || cleanTxt(facts.competency);
+      const finalCompetencyData = globalCompFull.length >= 40 ? globalCompFull : finalCompShort;
+      if (finalCompetencyData.length >= 15) realComp.target = finalCompetencyData;
       /* P6: مكونات الكفاءة والكفاءات الختامية والمعارف — من المذكرة الرسمية، لا فراغات */
-      const globalComp = cleanTxt(body.globalCompetency);
+      const globalComp = globalCompFull;
       const clusterTxt = cleanTxt(body.cluster);
       if (clusterTxt.length >= 10 && (realComp.components ?? []).length === 0) {
         realComp.components = [clusterTxt];
       }
+      /* P9-FIX: الكفاءة الختامية كاملة — بلا قص */
       if (globalComp.length >= 20 && (realComp.finals ?? []).length === 0) {
-        realComp.finals = [globalComp.slice(0, 320)];
+        realComp.finals = [globalComp];
       }
       if (facts.concepts.length > 0 && (realComp.knowledgeResources ?? []).length === 0) {
         realComp.knowledgeResources = facts.concepts.slice(0, 6);
