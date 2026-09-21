@@ -41,5 +41,21 @@ export default async function StudioLessonPage({
   }
 
   const scenario = buildStudioScenario(lessonId, plan.data);
-  return <StudioClient scenario={scenario} />;
+
+  /* مدخلات السند المصوّر — حتمية من مذكرة الدرس */
+  const situationScene = scenario.scenes.find((s) => s.title === "الوضعية المشكلة");
+  const supportQuestion =
+    plan.data.dailyMemo?.entrySituation?.trim().slice(0, 180) ||
+    "لاحظ السند ثم صف ما تراه واربطه بما درسته.";
+  const backgroundPrompt =
+    situationScene?.promptEn ??
+    `Educational documentary photograph related to ${scenario.lessonTitle}: Algerian and North African context, natural light, authentic details, photorealistic, 4K. No text, no captions.`;
+
+  return (
+    <StudioClient
+      scenario={scenario}
+      supportQuestion={supportQuestion}
+      backgroundPrompt={backgroundPrompt}
+    />
+  );
 }

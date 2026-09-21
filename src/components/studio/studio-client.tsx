@@ -4,6 +4,7 @@ import * as React from "react";
 import {
   Clapperboard,
   Copy,
+  Image as ImageIcon,
   Check,
   Upload,
   X,
@@ -18,6 +19,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { STUDIO_VOICES, type StudioScenario, type StudioVoice } from "@/schemas/studio";
 import { api } from "@/lib/api-client";
+import { generateSceneImage, randomSeed } from "@/services/studio/scene-image";
+import { VisualSupport } from "@/components/studio/visual-support";
 
 /* ============================================================
  * استوديو نبراس — واجهة التصوير والمونتاج
@@ -39,9 +42,23 @@ interface SceneState {
   clip: File | null;
   useOriginalAudio: boolean;
   enhancedPrompt?: string;
+  /** صورة المشهد المولدة مجانًا (تُستعمل في الفيديو إذا لا مقطع) */
+  image?: Blob | null;
+  imageUrl?: string | null;
+  imageSeed?: number;
 }
 
-export function StudioClient({ scenario }: { scenario: StudioScenario }) {
+export function StudioClient({
+  scenario,
+  supportQuestion,
+  backgroundPrompt,
+}: {
+  scenario: StudioScenario;
+  /** سطر التوجيه المقترح للسند المصوّر (من الوضعية المشكلة) */
+  supportQuestion: string;
+  /** برومبت خلفية السند بالإنجليزية */
+  backgroundPrompt: string;
+}) {
   const [voice, setVoice] = React.useState<StudioVoice>("ar-DZ-AminaNeural");
   const [scenes, setScenes] = React.useState<Record<string, SceneState>>(() =>
     Object.fromEntries(
@@ -56,6 +73,29 @@ export function StudioClient({ scenario }: { scenario: StudioScenario }) {
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
   const [enhancingId, setEnhancingId] = React.useState<string | null>(null);
   const [previewingId, setPreviewingId] = React.useState<string | null>(null);
+  const [imageBusyId, setImageBusyId] = React.useState<string | null>(null);
+  const [imageError, setImageError] = React.useState<string | null>(null);
+
+  /** توليد صورة المشهد مجانًا (Pollinations من المتصفح مباشرة) */
+  async function generateImage(sceneId: string, promptEn?: string) {
+    if (!promptEn) return;
+    setImageBusyId(sceneId);
+    setImageError(null);
+    try {
+      const seed = randomSeed();
+      const blob = await generateSceneImage(promptEn, { seed });
+      const url = URL.createObjectURL(blob);
+      setScenes((prev) => {
+        const base = prev[sceneId] ?? { narration: "", clip: null, useOriginalAudio: false };
+        if (base.imageUrl) URL.revokeObjectURL(base.imageUrl);
+        return { ...prev, [sceneId]: { ...base, image: blob, imageUrl: url, imageSeed: seed } };
+      });
+    } catch (e) {
+      setImageError(e instanceof Error ? e.message : "تعذّر توليد الصورة — أعد المحاولة");
+    } finally {
+      setImageBusyId(null);
+    }
+  }
 
   const update = (id: string, patch: Partial<SceneState>) =>
     setScenes((prev) => {
@@ -215,13 +255,18 @@ export function StudioClient({ scenario }: { scenario: StudioScenario }) {
           }
         }
 
-        /* 2) المرئيات: المقطع المرفوع أو بطاقة مرسومة */
+        /* 2) المرئيات: المقطع المرفوع أو صورة مولدة أو بطاقة مرسومة */
         let visualName: string;
         let isClip = false;
+        let isImage = false;
         if (state.clip) {
           visualName = `v-${scene.id}.${state.clip.name.endsWith(".webm") ? "webm" : "mp4"}`;
           await ffmpeg.writeFile(visualName, await fetchFile(state.clip));
           isClip = true;
+        } else if (state.image) {
+          visualName = `i-${scene.id}.png`;
+          await ffmpeg.writeFile(visualName, new Uint8Array(await state.image.arrayBuffer()));
+          isImage = true;
         } else {
           const card =
             scene.kind === "ending"
@@ -234,7 +279,29 @@ export function StudioClient({ scenario }: { scenario: StudioScenario }) {
         /* 3) تركيب جزء المشهد */
         const part = `p-${scene.id}.mp4`;
         setProgressLabel(`مونتاج المشهد: ${scene.title}…`);
-        if (isClip) {
+        if (isImage && audioName) {
+          /* صورة + سرد — تكبير سينمائي بطيء (Ken Burns) */
+          await ffmpeg.exec([
+            "-loop", "1", "-i", visualName, "-i", audioName,
+            "-vf",
+            "scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,zoompan=z='min(zoom+0.0006,1.2)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=25*260:s=1280x720:fps=25,format=yuv420p",
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
+            "-c:a", "aac", "-ar", "44100", "-ac", "2",
+            "-shortest", part,
+          ]);
+        } else if (isImage) {
+          await ffmpeg.exec([
+            "-loop", "1", "-i", visualName,
+            "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
+            "-vf",
+            "scale=1600:900:force_original_aspect_ratio=increase,crop=1600:900,zoompan=z='min(zoom+0.0006,1.2)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=25*260:s=1280x720:fps=25,format=yuv420p",
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
+            "-c:a", "aac", "-ar", "44100", "-ac", "2",
+            "-t", String(scene.durationHint), part,
+          ]);
+        } else if (isClip) {
           const mapAudio = audioName ? ["-map", "0:v:0", "-map", "1:a:0"] : ["-map", "0:v:0", "-map", "0:a:0?"];
           const inputs = audioName
             ? ["-i", visualName, "-i", audioName]
@@ -420,6 +487,67 @@ export function StudioClient({ scenario }: { scenario: StudioScenario }) {
                 </div>
               )}
 
+              {/* توليد صورة المشهد — مجاني من المتصفح */}
+              {scene.kind === "clip" && prompt && (
+                <div className="mt-3 rounded-xl border border-sand-200 bg-sand-50/60 p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-ink-600">
+                      <ImageIcon className="size-3.5 text-brand-700" aria-hidden />
+                      صورة المشهد — مجانية، تصلح للبروجيكتور والسند
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {state.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => void generateImage(scene.id, prompt)}
+                          className="rounded-lg border border-sand-300 bg-white px-2.5 py-1.5 text-xs font-bold text-ink-600 transition-colors hover:border-brand-400"
+                          disabled={imageBusyId === scene.id}
+                        >
+                          جرّب أخرى
+                        </button>
+                      )}
+                      <a
+                        href={state.imageUrl ?? undefined}
+                        download={`nibras-${scene.id}.jpg`}
+                        className={state.imageUrl ? "flex items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-800" : "pointer-events-none flex items-center gap-1 rounded-lg bg-sand-200 px-2.5 py-1.5 text-xs font-bold text-ink-400"}
+                        aria-disabled={!state.imageUrl}
+                      >
+                        <Download className="size-3.5" aria-hidden />
+                        نزّل
+                      </a>
+                    </div>
+                  </div>
+                  {state.imageUrl ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img src={state.imageUrl} alt={scene.title} className="max-h-48 w-full rounded-lg border border-sand-200 object-cover" />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => void generateImage(scene.id, prompt)}
+                      className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brand-300 bg-white px-4 py-4 text-sm font-bold text-brand-700 transition-colors hover:bg-brand-50"
+                      disabled={imageBusyId === scene.id}
+                    >
+                      {imageBusyId === scene.id ? (
+                        <>
+                          <Loader2 className="size-4 animate-spin" aria-hidden />
+                          يرسم المشهد… (10-40 ثانية)
+                        </>
+                      ) : (
+                        <>
+                          <ImageIcon className="size-4" aria-hidden />
+                          ولّد صورة المشهد مجانًا
+                        </>
+                      )}
+                    </button>
+                  )}
+                  {state.image && (
+                    <p className="mt-1.5 text-xs font-bold text-emerald-700">
+                      ✓ ستُستعمل في الفيديو إذا لم ترفع مقطعًا (مع تكبير سينمائي بطيء)
+                    </p>
+                  )}
+                </div>
+              )}
+
               {/* رفع المقطع */}
               {scene.kind === "clip" && (
                 <div className="mt-3">
@@ -518,6 +646,9 @@ export function StudioClient({ scenario }: { scenario: StudioScenario }) {
         {error && (
           <p className="mb-2 rounded-lg bg-red-50 p-2.5 text-xs font-bold text-red-700">{error}</p>
         )}
+        {imageError && !error && (
+          <p className="mb-2 rounded-lg bg-amber-50 p-2.5 text-xs font-bold text-amber-800">{imageError}</p>
+        )}
         {resultUrl && phase !== "done" && null}
       </div>
 
@@ -525,8 +656,16 @@ export function StudioClient({ scenario }: { scenario: StudioScenario }) {
         <video src={resultUrl} controls className="w-full rounded-2xl border border-sand-200 bg-black" />
       )}
 
+      {/* السند المصوّر — صورة AI + نص عربي مركّب برمجيًا */}
+      <VisualSupport
+        lessonTitle={scenario.lessonTitle}
+        subject={scenario.subject}
+        suggestedQuestion={supportQuestion}
+        backgroundPrompt={backgroundPrompt}
+      />
+
       <p className="text-center text-xs text-ink-400">
-        نصيحة: الفيديوهات الناتجة عن أدوات التوليد مشاهد «تصور فني» — قدّمها كذلك لتلاميذك ولا تقدّمها كوثائق تاريخية أصلية.
+        نصيحة: الفيديوهات والصور الناتجة عن أدوات التوليد مشاهد «تصور فني» — قدّمها كذلك لتلاميذك ولا تقدّمها كوثائق تاريخية أصلية.
       </p>
     </div>
   );
