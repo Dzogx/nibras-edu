@@ -523,7 +523,7 @@ export default function GradebookPage() {
         <CardContent className="p-12 text-center">
           <p className="text-sm font-bold text-ink-700">دفتر التنقيط غير موجود أو محذوف.</p>
           <Link href="/gradebook" className="mt-3 inline-block">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" >
               <ArrowRight className="size-4" aria-hidden />
               عودة إلى الأقسام
             </Button>
@@ -537,7 +537,7 @@ export default function GradebookPage() {
     return (
       <Card className="border-amber-300 bg-amber-50">
         <CardContent className="p-6">
-          <h2 className="text-base font-black text-amber-900">خطوة واحدة فقط لتفعيل الدفتر</h2>
+          <h2 className="text-base font-bold text-amber-900">خطوة واحدة فقط لتفعيل الدفتر</h2>
           <ol className="mt-2 space-y-1 text-sm text-amber-900">
             <li>1. افتح supabase.com ← مشروعك</li>
             <li>2. «SQL Editor» ← «New query»</li>
@@ -548,11 +548,11 @@ export default function GradebookPage() {
             dir="ltr"
             rows={10}
             value={GRADEBOOKS_MIGRATION_SQL}
-            className="mt-3 w-full rounded-xl border border-amber-300 bg-white p-3 font-mono text-[10px]"
+            className="mt-3 w-full rounded-xl border border-amber-300 bg-white p-3 font-mono text-xs"
             onFocus={(e) => e.currentTarget.select()}
           />
           <Link href="/gradebook" className="mt-3 inline-block">
-            <Button variant="outline" size="sm">
+            <Button variant="outline" >
               <ArrowRight className="size-4" aria-hidden />
               عودة
             </Button>
@@ -571,7 +571,7 @@ export default function GradebookPage() {
             <Link href="/gradebook" className="rounded-lg p-1.5 text-ink-500 hover:bg-white hover:text-brand-700" title="الأقسام">
               <ArrowRight className="size-5" aria-hidden />
             </Link>
-            <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+            <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
               <NotebookPen className="size-6 text-brand-700" aria-hidden />
               دفتر التنقيط
             </h1>
@@ -580,7 +580,7 @@ export default function GradebookPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {/* مؤشر الحفظ */}
-            <span className="flex items-center gap-1.5 text-[11px] font-bold text-ink-500">
+            <span className="flex items-center gap-1.5 text-xs font-bold text-ink-500">
               {saveState === "saving" ? (
                 <>
                   <Cloud className="size-4 animate-pulse text-brand-600" aria-hidden />
@@ -603,13 +603,13 @@ export default function GradebookPage() {
                 </>
               )}
             </span>
-            <Button variant="outline" size="sm" onClick={printSheet}>
+            <Button variant="outline"  onClick={printSheet}>
               <Printer className="size-3.5" aria-hidden />
               طباعة الدفتر
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              
               onClick={() => window.open(`/api/gradebooks/${params.id}/export`, "_blank")}
             >
               <FileSpreadsheet className="size-3.5" aria-hidden />
@@ -697,7 +697,7 @@ export default function GradebookPage() {
                   }}
                 />
                 <Button
-                  size="sm"
+                  
                   variant="secondary"
                   onClick={() => {
                     if (addStudent(newStudent)) setNewStudent("");
@@ -709,7 +709,7 @@ export default function GradebookPage() {
             </div>
             <div>
               <Label>أعمدة الفروض</Label>
-              <Button size="sm" variant="outline" onClick={addDevoirColumn}>
+              <Button  variant="outline" onClick={addDevoirColumn}>
                 <Plus className="size-3.5" aria-hidden />
                 فرض إضافي
               </Button>
@@ -718,7 +718,7 @@ export default function GradebookPage() {
 
           {/* استيراد ملف الرقمنة أو لصق القائمة */}
           <details className="mt-3 rounded-xl border border-sand-200 bg-sand-50 p-3" open={content.students.length === 0}>
-            <summary className="cursor-pointer text-xs font-black text-ink-700">
+            <summary className="cursor-pointer text-xs font-bold text-ink-700">
               <ClipboardList className="me-1 inline size-3.5" aria-hidden />
               إضافة القسم كاملًا: استيراد ملف الرقمنة أو لصق القائمة
             </summary>
@@ -736,9 +736,9 @@ export default function GradebookPage() {
                   {importing ? "يقرأ الملف…" : "📥 استيراد ملف الرقمنة"}
                 </span>
               </label>
-              <span className="text-[11px] text-ink-500">PDF الرسمي أو Excel/CSV — يُقرأ تلقائيًا</span>
+              <span className="text-xs text-ink-500">PDF الرسمي أو Excel/CSV — يُقرأ تلقائيًا</span>
             </div>
-            <div className="my-2 flex items-center gap-2 text-[11px] font-bold text-ink-400">
+            <div className="my-2 flex items-center gap-2 text-xs font-bold text-ink-400">
               <span className="h-px flex-1 bg-sand-200" />
               أو يدويًا
               <span className="h-px flex-1 bg-sand-200" />
@@ -751,7 +751,7 @@ export default function GradebookPage() {
                 placeholder={"بن عيسى محمد\nقاسمي أمينة\nبلحاج سمير"}
                 className="flex-1 rounded-xl border border-sand-300 bg-white px-3 py-2 text-sm leading-relaxed"
               />
-              <Button size="sm" onClick={addRoster} className="self-end">
+              <Button  onClick={addRoster} className="self-end">
                 إضافة الجميع
               </Button>
             </div>
@@ -763,11 +763,11 @@ export default function GradebookPage() {
       <Card>
         <CardContent className="p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+            <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
               <Users className="size-5 text-brand-700" aria-hidden />
               {meta.className || "القسم"} — {content.students.length} تلميذ
             </h2>
-            <p className="text-[11px] font-bold text-ink-500">
+            <p className="text-xs font-bold text-ink-500">
               التقويم المستمر /20 = الانضباط والمواظبة /10 + إنجاز الأنشطة /10
             </p>
           </div>
@@ -775,41 +775,41 @@ export default function GradebookPage() {
           <div className="max-h-[70vh] overflow-auto rounded-xl border border-sand-200">
             <table className="table-sticky w-full min-w-[760px] border-collapse text-sm">
               <thead>
-                <tr className="border-b-2 border-gray-300 text-[10px]">
-                  <th rowSpan={2} className="w-10 p-2 text-center font-black text-ink-500">الرقم</th>
-                  <th rowSpan={2} className="sticky-name corner-sticky min-w-40 p-2 text-start font-black">الاسم واللقب</th>
+                <tr className="border-b-2 border-sand-300 text-xs">
+                  <th rowSpan={2} className="w-10 p-2 text-center font-bold text-ink-500">الرقم</th>
+                  <th rowSpan={2} className="sticky-name corner-sticky min-w-40 p-2 text-start font-bold">الاسم واللقب</th>
                   <th
                     colSpan={Math.max(1, disciplineCols.length + toolsCols.length)}
-                    className="border-b border-brand-200 p-2 text-center font-black text-brand-800"
+                    className="border-b border-brand-200 p-2 text-center font-bold text-brand-800"
                   >
                     الانضباط والمواظبة /10
                   </th>
                   <th
                     colSpan={Math.max(1, participationCols.length + homeworkCols.length)}
-                    className="border-b border-brand-200 p-2 text-center font-black text-brand-800"
+                    className="border-b border-brand-200 p-2 text-center font-bold text-brand-800"
                   >
                     إنجاز الأنشطة /10
                   </th>
-                  <th rowSpan={2} className="bg-brand-50 p-2 text-center font-black text-brand-900">
+                  <th rowSpan={2} className="bg-brand-50 p-2 text-center font-bold text-brand-900">
                     التقويم المستمر /20
                   </th>
                   <th
                     colSpan={Math.max(1, devoirCols.length)}
-                    className="border-b border-amber-300 p-2 text-center font-black text-amber-800"
+                    className="border-b border-amber-300 p-2 text-center font-bold text-amber-800"
                   >
                     الفروض /20
                   </th>
                   <th
                     colSpan={Math.max(1, examCols.length)}
-                    className="border-b border-violet-300 p-2 text-center font-black text-violet-800"
+                    className="border-b border-violet-300 p-2 text-center font-bold text-violet-800"
                   >
                     التقويم التحصيلي /20
                   </th>
-                  <th rowSpan={2} className="min-w-28 p-2 text-center font-black text-ink-600">
+                  <th rowSpan={2} className="min-w-28 p-2 text-center font-bold text-ink-600">
                     ملاحظات نوعية
                   </th>
                 </tr>
-                <tr className="border-b-2 border-gray-300 text-[10px]">
+                <tr className="border-b-2 border-sand-300 text-xs">
                   {renderColumnHeads(disciplineCols, "continuous")}
                   {renderColumnHeads(toolsCols, "continuous")}
                   {renderColumnHeads(participationCols, "continuous")}
@@ -829,14 +829,14 @@ export default function GradebookPage() {
                   content.students.map((student, i) => {
                     const continuous = continuousScore(student, content.columns);
                     return (
-                      <tr key={student.id} className="border-b border-gray-100 hover:bg-sand-50/60">
+                      <tr key={student.id} className="border-b border-sand-100 hover:bg-sand-50/60">
                         <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
                         <td className="sticky-name p-1">
                           <div className="flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => setSelectedStudentId(student.id)}
-                              className="min-w-0 flex-1 truncate rounded-lg px-2 py-1.5 text-start text-sm font-bold text-ink-900 hover:bg-brand-50"
+                              className="min-w-0 flex-1 truncate rounded-lg px-2 py-2 text-start text-sm font-bold text-ink-900 hover:bg-brand-50"
                               title="بطاقة التلميذ — انقر للقراءة التربوية"
                             >
                               {student.name}
@@ -849,7 +849,7 @@ export default function GradebookPage() {
                             <button
                               type="button"
                               onClick={() => removeStudent(student.id, student.name)}
-                              className="rounded-md p-1 text-ink-300 hover:bg-red-50 hover:text-red-500"
+                              className="rounded-md p-1.5 text-ink-300 hover:bg-red-50 hover:text-red-500"
                               title="حذف التلميذ"
                             >
                               <X className="size-3.5" aria-hidden />
@@ -863,7 +863,7 @@ export default function GradebookPage() {
                         {/* التقويم المستمر — محسوبة وملونة */}
                         <td className="p-1 text-center">
                           <span
-                            className={`inline-flex h-9 min-w-14 items-center justify-center rounded-lg px-2 text-sm font-black ${
+                            className={`inline-flex h-9 min-w-14 items-center justify-center rounded-lg px-2 text-sm font-bold ${
                               continuous === null
                                 ? "bg-sand-50 text-ink-300"
                                 : continuous >= 15
@@ -900,7 +900,7 @@ export default function GradebookPage() {
               </tbody>
               {content.students.length > 0 ? (
                 <tfoot>
-                  <tr className="border-t-2 border-gray-300 bg-sand-50 text-xs font-black text-ink-800">
+                  <tr className="border-t-2 border-sand-300 bg-sand-50 text-xs font-bold text-ink-800">
                     <td colSpan={2} className="sticky-name p-2 text-start">معدل القسم</td>
                     {[...disciplineCols, ...toolsCols, ...participationCols, ...homeworkCols].map((c) => (
                       <td key={`fc-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
@@ -921,7 +921,7 @@ export default function GradebookPage() {
             </table>
           </div>
 
-          <p className="mt-3 text-[11px] leading-relaxed text-ink-500">
+          <p className="mt-3 text-xs leading-relaxed text-ink-500">
             💡 اكتب النقطة داخل الخانة ثم اضغط Enter أو انقر خارجها — تُحفظ تلقائيًا،
             وعمود التقويم المستمر يُحسب فورًا. يمكنك تعديل عنوان عمود الفرض بالنقر عليه،
             وحذفه بعلامة ×. الملاحظات النوعية تظهر في الطباعة لدفتر المراسلة.
@@ -933,7 +933,7 @@ export default function GradebookPage() {
       <Card className="border-violet-200">
         <CardContent className="p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+            <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
               <CalendarClock className="size-5 text-violet-700" aria-hidden />
               الاستيفائي الشهري للتقويم المستمر
             </h2>
@@ -946,7 +946,7 @@ export default function GradebookPage() {
                     key={m.key}
                     type="button"
                     onClick={() => setMonthNum(m.key)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-black transition-colors ${
+                    className={`rounded-full px-3.5 py-2.5 text-xs font-bold transition-colors ${
                       monthNum === m.key
                         ? "bg-violet-700 text-white"
                         : has
@@ -963,7 +963,7 @@ export default function GradebookPage() {
             </div>
           </div>
 
-          <p className="mb-3 text-[11px] leading-relaxed text-ink-500">
+          <p className="mb-3 text-xs leading-relaxed text-ink-500">
             تقييم الشهر بالانضباط والمواظبة /10 وإنجاز الأنشطة /10 — تقويم الشهر /20 يُحسب
             فورًا. عند نهاية الشهر اطبع الاستيفائي للتوقيع، وإن رغت اعتمد علامته كعلامة
             الفصل الرسمية.
@@ -977,15 +977,15 @@ export default function GradebookPage() {
             <div className="max-h-[60vh] overflow-auto rounded-xl border border-sand-200">
               <table className="table-sticky w-full min-w-[760px] border-collapse text-sm">
                 <thead>
-                  <tr className="border-b-2 border-gray-300 text-[10px]">
-                    <th className="w-10 p-2 text-center font-black text-ink-500">الرقم</th>
-                    <th className="sticky-name corner-sticky min-w-40 p-2 text-start font-black">الاسم واللقب</th>
-                    <th className="p-2 text-center font-black text-violet-800">الانضباط /5</th>
-                    <th className="p-2 text-center font-black text-violet-800">الأدوات /5</th>
-                    <th className="p-2 text-center font-black text-violet-800">المشاركة /5</th>
-                    <th className="p-2 text-center font-black text-violet-800">الواجبات /5</th>
-                    <th className="bg-violet-50 p-2 text-center font-black text-violet-900">تقويم الشهر /20</th>
-                    <th className="min-w-28 p-2 text-center font-black text-ink-600">ملاحظة الشهر</th>
+                  <tr className="border-b-2 border-sand-300 text-xs">
+                    <th className="w-10 p-2 text-center font-bold text-ink-500">الرقم</th>
+                    <th className="sticky-name corner-sticky min-w-40 p-2 text-start font-bold">الاسم واللقب</th>
+                    <th className="p-2 text-center font-bold text-violet-800">الانضباط /5</th>
+                    <th className="p-2 text-center font-bold text-violet-800">الأدوات /5</th>
+                    <th className="p-2 text-center font-bold text-violet-800">المشاركة /5</th>
+                    <th className="p-2 text-center font-bold text-violet-800">الواجبات /5</th>
+                    <th className="bg-violet-50 p-2 text-center font-bold text-violet-900">تقويم الشهر /20</th>
+                    <th className="min-w-28 p-2 text-center font-bold text-ink-600">ملاحظة الشهر</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -999,7 +999,7 @@ export default function GradebookPage() {
                       ["homework", 5],
                     ];
                     return (
-                      <tr key={student.id} className="border-b border-gray-100 hover:bg-sand-50/60">
+                      <tr key={student.id} className="border-b border-sand-100 hover:bg-sand-50/60">
                         <td className="p-1 text-center text-xs text-ink-400">{i + 1}</td>
                         <td className="sticky-name p-1 px-2 text-sm font-bold text-ink-900">{student.name}</td>
                         {monthlyCells.map(([field, max]) => (
@@ -1014,7 +1014,7 @@ export default function GradebookPage() {
                         ))}
                         <td className="p-1 text-center">
                           <span
-                            className={`inline-flex h-9 min-w-14 items-center justify-center rounded-lg px-2 text-sm font-black ${
+                            className={`inline-flex h-9 min-w-14 items-center justify-center rounded-lg px-2 text-sm font-bold ${
                               continuous === null ? "bg-sand-50 text-ink-300" : "bg-violet-700 text-white"
                             }`}
                           >
@@ -1041,13 +1041,13 @@ export default function GradebookPage() {
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <Button
                 variant="outline"
-                size="sm"
+                
                 onClick={() => window.open(`/print/gradebook/${params.id}?month=${monthKey}`, "_blank")}
               >
                 <Printer className="size-3.5" aria-hidden />
                 ⬇ استيفائي PDF
               </Button>
-              <Button variant="secondary" size="sm" onClick={adoptMonthToSemester}>
+              <Button variant="secondary"  onClick={adoptMonthToSemester}>
                 <CalendarCheck className="size-3.5" aria-hidden />
                 اعتماد الشهر كعلامة الفصل
               </Button>
@@ -1154,7 +1154,7 @@ function ColumnHead({
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className={`min-w-16 max-w-32 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-center text-[10px] font-black outline-none hover:border-sand-300 focus:border-brand-500 focus:bg-white ${
+          className={`min-w-16 max-w-32 rounded-md border border-transparent bg-transparent px-1.5 py-1.5 text-center text-xs font-bold outline-none hover:border-sand-300 focus:border-brand-500 focus:bg-white ${
             tone === "continuous" ? "text-brand-800" : tone === "devoir" ? "text-amber-800" : "text-violet-800"
           } ${onRename ? "" : "cursor-default"}`}
           title={onRename ? "عدّل عنوان العمود" : undefined}

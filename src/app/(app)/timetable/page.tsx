@@ -92,7 +92,7 @@ export default function TimetablePage() {
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+            <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
               <CalendarDays className="size-6 text-brand-700" aria-hidden />
               الجدول الأسبوعي
             </h1>
@@ -108,7 +108,6 @@ export default function TimetablePage() {
             ) : null}
             <Button
               variant="outline"
-              size="sm"
               onClick={() => window.open("/api/timetable/print", "_blank")}
             >
               <Printer className="size-3.5" aria-hidden />
@@ -133,13 +132,13 @@ export default function TimetablePage() {
             <table className="w-full min-w-[600px] border-collapse">
               <thead>
                 <tr>
-                  <th className="w-20 border-b-2 border-gray-300 p-2 text-center text-[10px] font-black text-ink-500">
+                  <th className="w-20 border-b-2 border-sand-300 p-2 text-center text-xs font-bold text-ink-500">
                     الساعة
                   </th>
                   {DAYS.map((d) => (
                     <th
                       key={d.id}
-                      className="border-b-2 border-gray-300 p-2 text-center text-xs font-black text-ink-900"
+                      className="border-b-2 border-sand-300 p-2 text-center text-xs font-bold text-ink-900"
                     >
                       {d.name}
                     </th>
@@ -154,7 +153,7 @@ export default function TimetablePage() {
                   return (
                     <React.Fragment key={time}>
                     <tr>
-                      <td className="border-b border-gray-100 p-1 text-center text-[10px] font-bold text-ink-500">
+                      <td className="border-b border-sand-100 p-1 text-center text-xs font-bold text-ink-500">
                         {start}
                         <br />
                         {end}
@@ -166,7 +165,7 @@ export default function TimetablePage() {
                         return (
                           <td
                             key={day.id}
-                            className="border-b border-gray-100 p-1"
+                            className="border-b border-sand-100 p-1"
                           >
                             {cellSlots.length > 0 ? (
                               cellSlots.map((slot) => {
@@ -178,8 +177,8 @@ export default function TimetablePage() {
                                     onClick={() => setEditingSlot(slot)}
                                     className={`mb-1 w-full rounded-xl border-2 p-2 text-center transition-transform hover:scale-[1.02] ${color.border} ${color.bg}`}
                                   >
-                                    <p className={`text-sm font-black ${color.text}`}>{slot.section}</p>
-                                    <p className="text-[10px] font-bold text-ink-500">
+                                    <p className={`text-sm font-bold ${color.text}`}>{slot.section}</p>
+                                    <p className="text-xs font-bold text-ink-500">
                                       {slot.subject.replace("التربية ", "").replace("ال", "")}
                                     </p>
                                   </button>
@@ -211,7 +210,7 @@ export default function TimetablePage() {
                     {breakAfter ? (
                       <tr key={`break-${time}`}>
                         <td colSpan={6} className="p-1">
-                          <div className="flex items-center justify-center gap-2 rounded-lg bg-sand-100 py-1 text-[10px] font-bold text-ink-400">
+                          <div className="flex items-center justify-center gap-2 rounded-lg bg-sand-100 py-1 text-xs font-bold text-ink-500">
                             <span className="h-px flex-1 bg-sand-200" />
                             ☕ {breakAfter.label}
                             <span className="h-px flex-1 bg-sand-200" />
@@ -230,7 +229,6 @@ export default function TimetablePage() {
           <div className="mt-3 text-center">
             <Button
               variant="outline"
-              size="sm"
               onClick={() => {
                 const next = { ...timetable! };
                 const lastTime = displayTimes[displayTimes.length - 1] ?? "08:00-09:00";
@@ -294,7 +292,7 @@ function SlotEditor({
         dir="rtl"
       >
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-black text-ink-900">
+          <h2 className="text-lg font-bold text-ink-900">
             {isNew ? "إضافة حصة" : `تعديل: ${slot.section}`}
           </h2>
           <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-ink-400 hover:bg-sand-100">

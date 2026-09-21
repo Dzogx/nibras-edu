@@ -197,7 +197,7 @@ function RemindersPanel({
               >
                 <span
                   className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-black",
+                    "flex size-9 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
                     overdue ? "bg-red-100 text-red-700" : r.dueDate === today ? "bg-amber-100 text-amber-800" : "bg-sand-200 text-ink-700",
                   )}
                   title="تاريخ الاستحقاق"
@@ -211,7 +211,7 @@ function RemindersPanel({
                 <button
                   type="button"
                   onClick={() => toggle(r.id)}
-                  className="flex items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-brand-800"
+                  className="flex items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-1.5 text-xs font-bold text-white hover:bg-brand-800"
                 >
                   <Check className="size-3.5" aria-hidden />
                   تم
@@ -234,7 +234,7 @@ function RemindersPanel({
             <button
               type="button"
               onClick={() => setShowDone((v) => !v)}
-              className="mt-1 text-[11px] font-bold text-ink-500 hover:text-brand-700"
+              className="mt-1 text-xs font-bold text-ink-500 hover:text-brand-700"
             >
               {showDone ? "إخفاء" : "عرض"} المكتملة ({done.length}) ▾
             </button>
@@ -242,7 +242,7 @@ function RemindersPanel({
               done.slice(-8).reverse().map((r) => (
                 <div key={r.id} className="mt-1 flex items-center gap-2 rounded-lg bg-sand-100/60 px-3 py-1.5 text-xs text-ink-500 line-through">
                   <span className="flex-1">{nameOf(r.studentId)} — {r.note}</span>
-                  <button type="button" onClick={() => toggle(r.id)} className="text-[10px] font-bold text-brand-700">إعادة فتح</button>
+                  <button type="button" onClick={() => toggle(r.id)} className="text-xs font-bold text-brand-700">إعادة فتح</button>
                   <button type="button" onClick={() => remove(r.id)} aria-label="حذف" className="text-ink-400 hover:text-red-600">
                     <X className="size-3.5" aria-hidden />
                   </button>
@@ -303,7 +303,7 @@ function AttendancePanel({
           <span className="rounded-full bg-red-50 px-3 py-1 text-red-700">غائب {counts.absent}</span>
         </span>
         {history.length > 0 && (
-          <span className="flex flex-wrap items-center gap-1 text-[11px] text-ink-500">
+          <span className="flex flex-wrap items-center gap-1 text-xs text-ink-500">
             <CalendarDays className="size-3.5" aria-hidden /> آخر التواريخ:
             {history.map((h) => (
               <button
@@ -311,7 +311,7 @@ function AttendancePanel({
                 type="button"
                 onClick={() => setDate(h)}
                 className={cn(
-                  "rounded-md px-1.5 py-0.5 font-bold hover:bg-sand-200",
+                  "rounded-md px-2 py-1.5 font-bold hover:bg-sand-200",
                   h === date ? "bg-brand-100 text-brand-800" : "bg-sand-100",
                 )}
               >
@@ -334,7 +334,7 @@ function AttendancePanel({
               )}
             >
               <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink-800">
-                <span className="me-2 text-[10px] font-black text-ink-400">{String(i + 1).padStart(2, "0")}</span>
+                <span className="me-2 text-xs font-bold text-ink-400">{String(i + 1).padStart(2, "0")}</span>
                 {s.name}
               </span>
               <div className="flex gap-1" role="group" aria-label={`حالة ${s.name}`}>
@@ -344,7 +344,7 @@ function AttendancePanel({
                     type="button"
                     onClick={() => setStatus(s.id, st)}
                     className={cn(
-                      "rounded-md border px-2.5 py-1 text-[11px] font-bold transition-colors",
+                      "rounded-md border px-2.5 py-1 text-xs font-bold transition-colors",
                       status === st
                         ? `border-transparent ${BTN[st]}`
                         : "border-sand-300 bg-sand-50 text-ink-600 hover:bg-sand-100",
@@ -358,7 +358,7 @@ function AttendancePanel({
           );
         })}
       </div>
-      <p className="mt-2 text-[11px] text-ink-500">
+      <p className="mt-2 text-xs text-ink-500">
         كل لمسة تُحفظ تلقائيًا مع الدفتر — غير المحدد يُعد حاضرًا، فعلّم الغياب والتأخر فقط.
       </p>
     </div>
@@ -535,16 +535,16 @@ function SeatingChart({
           aria-expanded={genderPanel}
           className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5"
         >
-          <span className="text-xs font-black text-ink-800">
+          <span className="text-xs font-bold text-ink-800">
             ♂♀ جنس التلاميذ — للتوزيع الذي يحترم الفصل (لا طاولة تجمع ذكرًا بأنثى)
           </span>
-          <span className="text-[10px] font-bold text-brand-700">
+          <span className="text-xs font-bold text-brand-700">
             {autoDetected > 0 ? `${autoDetected} يُكشف تلقائيًا` : "الكل محدد ✓"} {genderPanel ? "▲" : "▼"}
           </span>
         </button>
         {genderPanel && (
           <div className="border-t border-sand-200 p-3">
-            <p className="mb-2 text-[11px] leading-relaxed text-ink-500">
+            <p className="mb-2 text-xs leading-relaxed text-ink-500">
               الكشف تلقائي من الاسم الشخصي (سارة/حمدي/مصطفى…) — راجعه وصحّح ما يلزم بلمسة، ثم استعمل «التوزيع التلقائي»:
               ذكر مع ذكر، أنثى مع أنثى. الألوان دليلك: <b className="text-brand-700">فيروزي = ذكر</b> · <b className="text-amber-600">كهرماني = أنثى</b> · <b className="text-stone-500">رمادي = غير معروف</b>.
             </p>
@@ -561,7 +561,7 @@ function SeatingChart({
                         type="button"
                         onClick={() => setGender(s.id, "m")}
                         aria-pressed={g === "m"}
-                        className={`rounded-md px-2 py-1 text-[11px] font-black transition-colors ${
+                        className={`rounded-md px-2 py-1 text-xs font-bold transition-colors ${
                           g === "m" ? "bg-brand-700 text-white" : "bg-sand-100 text-ink-500 hover:bg-brand-100"
                         }`}
                       >
@@ -571,7 +571,7 @@ function SeatingChart({
                         type="button"
                         onClick={() => setGender(s.id, "f")}
                         aria-pressed={g === "f"}
-                        className={`rounded-md px-2 py-1 text-[11px] font-black transition-colors ${
+                        className={`rounded-md px-2 py-1 text-xs font-bold transition-colors ${
                           g === "f" ? "bg-amber-500 text-white" : "bg-sand-100 text-ink-500 hover:bg-amber-100"
                         }`}
                       >
@@ -590,15 +590,15 @@ function SeatingChart({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs font-bold text-ink-600">الصفوف:</span>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => resize(Math.max(1, seating.rows - 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">−</button>
-          <span className="w-6 text-center text-sm font-black text-ink-900">{seating.rows}</span>
-          <button type="button" onClick={() => resize(Math.min(12, seating.rows + 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">+</button>
+          <button type="button" onClick={() => resize(Math.max(1, seating.rows - 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-bold text-ink-700 transition-colors hover:bg-sand-100">−</button>
+          <span className="w-6 text-center text-sm font-bold text-ink-900">{seating.rows}</span>
+          <button type="button" onClick={() => resize(Math.min(12, seating.rows + 1), seating.cols)} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-bold text-ink-700 transition-colors hover:bg-sand-100">+</button>
         </div>
         <span className="text-xs font-bold text-ink-600">الطاولات بالصف:</span>
         <div className="flex items-center gap-1">
-          <button type="button" onClick={() => resize(seating.rows, Math.max(1, seating.cols - 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">−</button>
-          <span className="w-6 text-center text-sm font-black text-ink-900">{seating.cols}</span>
-          <button type="button" onClick={() => resize(seating.rows, Math.min(8, seating.cols + 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-black text-ink-700 transition-colors hover:bg-sand-100">+</button>
+          <button type="button" onClick={() => resize(seating.rows, Math.max(1, seating.cols - 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-bold text-ink-700 transition-colors hover:bg-sand-100">−</button>
+          <span className="w-6 text-center text-sm font-bold text-ink-900">{seating.cols}</span>
+          <button type="button" onClick={() => resize(seating.rows, Math.min(8, seating.cols + 1))} className="size-7 rounded-lg border border-sand-300 bg-sand-50 font-bold text-ink-700 transition-colors hover:bg-sand-100">+</button>
         </div>
         <select
           value={strategy}
@@ -620,7 +620,7 @@ function SeatingChart({
           <Shuffle className="size-3.5" aria-hidden />
           توزيع ذكي
         </button>
-        <span className="hidden max-w-xs truncate text-[10.5px] font-semibold text-ink-400 lg:inline" title={STRATEGY_LABELS[strategy].hint}>
+        <span className="hidden max-w-xs truncate text-xs font-semibold text-ink-400 lg:inline" title={STRATEGY_LABELS[strategy].hint}>
           {STRATEGY_LABELS[strategy].hint}
         </span>
         <button
@@ -645,7 +645,7 @@ function SeatingChart({
           <Printer className="size-3.5" aria-hidden />
           طباعة المخطط
         </button>
-        <span className="text-[11px] font-semibold text-ink-500">
+        <span className="text-xs font-semibold text-ink-500">
           {seatedCount}/{capacity} مقعدًا · انقر مقعدًا ثم آخر لتبديلهما
         </span>
       </div>
@@ -654,8 +654,8 @@ function SeatingChart({
       <div className="seating-print-area relative mt-4 overflow-x-auto rounded-2xl border border-sand-200 bg-gradient-to-b from-sand-100 to-sand-50 p-4 shadow-inner">
         {/* رأس الطباعة (يظهر في الورق فقط) */}
         <div className="mb-2 hidden text-center print:block">
-          <p className="text-sm font-black text-ink-900">مخطط أماكن الجلوس — {sectionName ?? "القسم"}</p>
-          <p className="text-[11px] text-ink-500">{new Date().toLocaleDateString("ar-DZ")}</p>
+          <p className="text-sm font-bold text-ink-900">مخطط أماكن الجلوس — {sectionName ?? "القسم"}</p>
+          <p className="text-xs text-ink-500">{new Date().toLocaleDateString("ar-DZ")}</p>
         </div>
 
         {/* ── الجدار الخلفي ── */}
@@ -715,7 +715,7 @@ function SeatingChart({
               <div className="space-y-5">
                 {Array.from({ length: seating.rows }, (_, ri) => (
                   <div key={ri} className="flex items-center gap-4">
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-sand-300 bg-white text-[11px] font-black text-ink-500 shadow-sm">
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-sand-300 bg-white text-xs font-bold text-ink-500 shadow-sm">
                       {ri + 1}
                     </span>
                     <div className="flex gap-4">
@@ -736,7 +736,7 @@ function SeatingChart({
                               : undefined,
                           ) && (
                             <span
-                              className="absolute -top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[9px] font-black text-red-700 shadow-sm"
+                              className="absolute -top-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[9px] font-bold text-red-700 shadow-sm"
                               title="طاولة مختلطة — راجع التوزيع"
                             >
                               ⚠ مختلطة
@@ -770,7 +770,7 @@ function SeatingChart({
                                     aria-hidden
                                   >
                                     <span
-                                      className={`flex size-11 items-center justify-center rounded-full text-[15px] font-black text-white transition-all duration-300 ${
+                                      className={`flex size-11 items-center justify-center rounded-full text-[15px] font-bold text-white transition-all duration-300 ${
                                         occupant
                                           ? `bg-gradient-to-br ${occupantStudent ? gradientOf(occupantStudent) : "from-stone-400 to-stone-600"} shadow-[0_5px_12px_-4px_rgba(120,53,15,.5)]`
                                           : "text-ink-300"
@@ -784,7 +784,7 @@ function SeatingChart({
                                     </span>
                                   </span>
                                   <span
-                                    className={`w-full truncate rounded px-1 text-center text-[10.5px] font-bold ${
+                                    className={`w-full truncate rounded px-1 text-center text-xs font-bold ${
                                       occupant ? "text-ink-800" : "text-ink-300"
                                     }`}
                                   >
@@ -812,7 +812,7 @@ function SeatingChart({
         </div>
 
         {/* الباب */}
-        <div className="mt-4 flex items-center justify-end gap-1.5 text-[11px] font-bold text-ink-400">
+        <div className="mt-4 flex items-center justify-end gap-1.5 text-xs font-bold text-ink-400">
           <DoorOpen className="size-4" aria-hidden />
           الباب
         </div>
@@ -831,13 +831,13 @@ function SeatingChart({
                 type="button"
                 disabled={!selected}
                 onClick={() => place(s.id)}
-                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold transition-all ${
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold transition-all ${
                   selected
                     ? "border-brand-400 bg-white text-brand-800 shadow-sm hover:-translate-y-0.5 hover:bg-brand-50"
                     : "border-sand-300 bg-sand-50 text-ink-500"
                 }`}
               >
-                <span className={`flex size-5 items-center justify-center rounded-full bg-gradient-to-br ${gradientOf(s)} text-[9px] font-black text-white`} aria-hidden>
+                <span className={`flex size-5 items-center justify-center rounded-full bg-gradient-to-br ${gradientOf(s)} text-[9px] font-bold text-white`} aria-hidden>
                   {initialsOf(s.name)}
                 </span>
                 {s.name}
@@ -913,18 +913,18 @@ function ClassSnapshot({
     <div className="space-y-4">
       {/* توزيع المستويات */}
       <div>
-        <p className="mb-2 text-xs font-black text-ink-700">توزيع المستويات ({scored.length} منقوطًا)</p>
+        <p className="mb-2 text-xs font-bold text-ink-700">توزيع المستويات ({scored.length} منقوطًا)</p>
         <div className="space-y-1.5">
           {bands.map((band) => (
             <div key={band.label} className="flex items-center gap-2">
-              <span className="w-32 shrink-0 text-[11px] font-bold text-ink-600">{band.label}</span>
+              <span className="w-32 shrink-0 text-xs font-bold text-ink-600">{band.label}</span>
               <div className="h-5 flex-1 overflow-hidden rounded-full bg-sand-100">
                 <div
                   className={`h-full rounded-full ${band.color} transition-all duration-700`}
                   style={{ width: `${(band.count / maxCount) * 100}%` }}
                 />
               </div>
-              <span className="w-8 text-center text-xs font-black text-ink-800">{band.count}</span>
+              <span className="w-8 text-center text-xs font-bold text-ink-800">{band.count}</span>
             </div>
           ))}
         </div>
@@ -933,7 +933,7 @@ function ClassSnapshot({
       <div className="grid gap-3 sm:grid-cols-2">
         {/* لوحة الشرف */}
         <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-black text-amber-800">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-amber-800">
             <Trophy className="size-4" aria-hidden />
             لوحة الشرف
           </p>
@@ -941,14 +941,14 @@ function ClassSnapshot({
             <p key={x.student.id} className="flex items-center gap-2 py-0.5 text-sm font-bold text-ink-800">
               <span className="text-base">{["🥇", "🥈", "🥉"][i]}</span>
               <span className="min-w-0 flex-1 truncate">{x.student.name}</span>
-              <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-black text-amber-700">{x.score}/20</span>
+              <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-bold text-amber-700">{x.score}/20</span>
             </p>
           ))}
         </div>
 
         {/* قائمة الدعم */}
         <div className="rounded-xl border border-red-200 bg-red-50/60 p-3">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-black text-red-700">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-red-700">
             <LifeBuoy className="size-4" aria-hidden />
             يحتاجون دعمًا ({support.length})
           </p>
@@ -958,12 +958,12 @@ function ClassSnapshot({
             support.slice(0, 6).map((x) => (
               <p key={x.student.id} className="flex items-center gap-2 py-0.5 text-sm font-bold text-ink-800">
                 <span className="min-w-0 flex-1 truncate">{x.student.name}</span>
-                <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-black text-red-600">{x.score}/20</span>
+                <span className="rounded-md bg-white px-1.5 py-0.5 text-xs font-bold text-red-600">{x.score}/20</span>
               </p>
             ))
           )}
           {support.length > 0 && (
-            <p className="mt-2 text-[10.5px] font-semibold text-red-600/80">
+            <p className="mt-2 text-xs font-semibold text-red-600/80">
               💡 أجلسهم أمامًا من مخطط المقاعد باستراتيجية «الدعم أمامًا»
             </p>
           )}
@@ -973,7 +973,7 @@ function ClassSnapshot({
       {/* الغيابات */}
       {mostAbsent.length > 0 && (
         <div className="rounded-xl border border-sand-200 bg-sand-50 p-3">
-          <p className="mb-1.5 text-xs font-black text-ink-700">أكثر الغياب</p>
+          <p className="mb-1.5 text-xs font-bold text-ink-700">أكثر الغياب</p>
           <div className="flex flex-wrap gap-2">
             {mostAbsent.map((x) => (
               <span key={x.name} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-ink-700 shadow-sm">
@@ -1015,13 +1015,13 @@ export function GradebookTools(props: ToolsProps & { className?: string }) {
                   <section.icon className="size-4.5" aria-hidden />
                 </span>
                 <span className="text-start">
-                  <span className="block text-sm font-black text-ink-900">{section.label}</span>
-                  <span className="block text-[11px] text-ink-500">{section.desc}</span>
+                  <span className="block text-sm font-bold text-ink-900">{section.label}</span>
+                  <span className="block text-xs text-ink-500">{section.desc}</span>
                 </span>
               </span>
               <span className="flex items-center gap-2">
                 {badge > 0 && (
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-800">
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
                     {badge}
                   </span>
                 )}

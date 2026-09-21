@@ -77,7 +77,7 @@ export default function AnalyticsPage() {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center gap-4 text-center">
         <GraduationCap className="size-14 text-brand-300" aria-hidden />
-        <h2 className="text-xl font-black text-ink-900">لا توجد بيانات بعد</h2>
+        <h2 className="text-xl font-bold text-ink-900">لا توجد بيانات بعد</h2>
         <p className="max-w-md text-sm leading-relaxed text-ink-500">
           التحليلات تُبنى على بيانات دفتر التنقيط الفعلية. أنشئ دفترًا وأدخل
           علامات وحضور تلاميذك، ثم عد هنا لترى الصورة كاملة.
@@ -93,7 +93,7 @@ export default function AnalyticsPage() {
       {/* الترويسة */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-black text-ink-900 md:text-3xl">
+          <h1 className="text-2xl font-extrabold text-ink-900 md:text-3xl">
             لوحة تحليلات <span className="text-brand-700">الفصل</span>
           </h1>
           <p className="mt-1 text-sm text-ink-500">
@@ -133,7 +133,7 @@ export default function AnalyticsPage() {
       {data.gradebooks.map((gb) => (
         <Card key={gb.id}>
           <CardContent className="p-6">
-            <h2 className="mb-1 text-lg font-black text-ink-900">
+            <h2 className="mb-1 text-lg font-bold text-ink-900">
               {gb.className}
               <span className="ms-2 text-xs font-bold text-ink-400">{gb.level}</span>
             </h2>
@@ -148,8 +148,8 @@ export default function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={gb.marksDistribution}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                    <XAxis dataKey="range" tick={{ fontSize: 10 }} reversed />
-                    <YAxis tick={{ fontSize: 10 }} />
+                    <XAxis dataKey="range" tick={{ fontSize: 12 }} reversed />
+                    <YAxis tick={{ fontSize: 12 }} />
                     <Tooltip
                       contentStyle={{ direction: "rtl", fontFamily: "inherit" }}
                       formatter={(v) => [`${v} تلميذ`, ""]}
@@ -165,8 +165,8 @@ export default function AnalyticsPage() {
                 <ResponsiveContainer width="100%" height={220}>
                   <LineChart data={gb.monthlyTrend}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                    <XAxis dataKey="month" tick={{ fontSize: 10 }} reversed />
-                    <YAxis domain={[0, 20]} tick={{ fontSize: 10 }} />
+                    <XAxis dataKey="month" tick={{ fontSize: 12 }} reversed />
+                    <YAxis domain={[0, 20]} tick={{ fontSize: 12 }} />
                     <Tooltip
                       contentStyle={{ direction: "rtl", fontFamily: "inherit" }}
                       formatter={(v) => [`${Number(v).toFixed(1)}/20`, "المعدل"]}
@@ -238,16 +238,14 @@ function StatCard({
     warn: "text-red-600",
   };
   return (
-    <Card>
-      <CardContent className="flex items-center gap-3 p-4">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50">
-          {icon}
-        </span>
-        <div>
-          <p className={`text-xl font-black ${colors[tone]}`}>{value}</p>
-          <p className="text-[11px] font-bold text-ink-500">{label}</p>
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex items-center gap-3 rounded-xl border border-sand-200 bg-white p-4">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50">
+        {icon}
+      </span>
+      <div>
+        <p className={`font-['Cairo'] text-xl font-extrabold ${colors[tone]}`}>{value}</p>
+        <p className="text-xs font-bold text-ink-500">{label}</p>
+      </div>
+    </div>
   );
 }

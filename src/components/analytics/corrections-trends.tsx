@@ -28,7 +28,7 @@ export function CorrectionsTrendsSection() {
     return (
       <Card>
         <CardContent className="p-5">
-          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
             <Activity className="size-5 text-brand-700" aria-hidden />
             اتجاهات القسم من التصحيحات
           </h2>
@@ -44,13 +44,13 @@ export function CorrectionsTrendsSection() {
     <Card>
       <CardContent className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
             <Activity className="size-5 text-brand-700" aria-hidden />
             اتجاهات القسم من التصحيحات ({t.papers} ورقة · {t.students} تلميذًا)
           </h2>
           {t.overall && (
             <span
-              className={`rounded-xl border px-3 py-1 text-xs font-black ${
+              className={`rounded-xl border px-3 py-1 text-xs font-bold ${
                 t.overall.delta >= 1
                   ? "border-emerald-300 bg-emerald-50 text-emerald-800"
                   : t.overall.delta <= -1
@@ -69,7 +69,7 @@ export function CorrectionsTrendsSection() {
         <div className="mt-4 flex items-end gap-3 overflow-x-auto pb-2">
           {t.monthly.map((m) => (
             <div key={m.month} className="flex w-24 shrink-0 flex-col items-center gap-1">
-              <span className="text-xs font-black text-ink-800">{m.avg20}/20</span>
+              <span className="text-xs font-bold text-ink-800">{m.avg20}/20</span>
               <div
                 className="w-14 rounded-t-lg bg-gradient-to-t from-brand-600 to-brand-400"
                 style={{ height: `${Math.max(8, (m.avg20 / 20) * 120)}px` }}
@@ -91,7 +91,7 @@ export function CorrectionsTrendsSection() {
           {t.criteria.map((c) => (
             <div key={c.key} className="flex items-center justify-between gap-2 rounded-xl border border-sand-200 bg-sand-50/60 px-3 py-2">
               <span className="text-xs font-bold text-ink-700">{c.label}</span>
-              <span className="text-xs font-black text-ink-800">
+              <span className="text-xs font-bold text-ink-800">
                 {c.first}/5 ← {c.last}/5{" "}
                 <span className={c.delta >= 0.5 ? "text-emerald-700" : c.delta <= -0.5 ? "text-red-600" : "text-ink-400"}>
                   ({c.delta >= 0 ? "+" : ""}
@@ -104,7 +104,7 @@ export function CorrectionsTrendsSection() {
 
         {/* التلاميذ */}
         <details className="group mt-4">
-          <summary className="cursor-pointer list-none text-sm font-black text-brand-700">
+          <summary className="cursor-pointer list-none text-sm font-bold text-brand-700">
             ▸ تقدم كل تلميذ عبر الدروس ({t.studentsTrend.length})
           </summary>
           <div className="mt-2 overflow-x-auto">
@@ -125,7 +125,7 @@ export function CorrectionsTrendsSection() {
                     <td className="py-2 pr-2 text-xs font-semibold text-ink-800">{s.name}</td>
                     <td className="py-2 text-xs">{s.firstAvg20}</td>
                     <td className="py-2 text-xs font-bold">{s.lastAvg20}</td>
-                    <td className={`py-2 text-xs font-black ${s.delta >= 0 ? "text-emerald-700" : "text-red-600"}`}>
+                    <td className={`py-2 text-xs font-bold ${s.delta >= 0 ? "text-emerald-700" : "text-red-600"}`}>
                       {s.delta >= 0 ? "+" : ""}
                       {s.delta}
                     </td>

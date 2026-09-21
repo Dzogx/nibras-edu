@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
-import { Badge, Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import { GRADEBOOKS_MIGRATION_SQL } from "@/data/gradebooks-migration";
@@ -190,7 +190,7 @@ export default function GradebookListPage() {
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
-        <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+        <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
           <NotebookPen className="size-6 text-brand-700" aria-hidden />
           دفتر التنقيط
         </h1>
@@ -206,7 +206,7 @@ export default function GradebookListPage() {
       {tableMissing ? (
         <Card className="border-amber-300 bg-amber-50">
           <CardContent className="p-5">
-            <h2 className="flex items-center gap-2 text-base font-black text-amber-900">
+            <h2 className="flex items-center gap-2 text-base font-bold text-amber-900">
               <Database className="size-5" aria-hidden />
               خطوة واحدة فقط لتفعيل الدفتر
             </h2>
@@ -230,7 +230,7 @@ export default function GradebookListPage() {
               dir="ltr"
               rows={10}
               value={GRADEBOOKS_MIGRATION_SQL}
-              className="mt-3 w-full rounded-xl border border-amber-300 bg-white p-3 font-mono text-[10px] leading-relaxed"
+              className="mt-3 w-full rounded-xl border border-amber-300 bg-white p-3 font-mono text-xs leading-relaxed"
               onFocus={(e) => e.currentTarget.select()}
             />
           </CardContent>
@@ -240,7 +240,7 @@ export default function GradebookListPage() {
       {/* إنشاء قسم جديد */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-3 text-base font-black text-ink-900">دفتر قسم جديد</h2>
+          <h2 className="mb-3 text-base font-bold text-ink-900">دفتر قسم جديد</h2>
           <div className="grid gap-3 sm:grid-cols-4">
             <div>
               <Label>القسم</Label>
@@ -293,48 +293,17 @@ export default function GradebookListPage() {
                     {importing ? "يقرأ الملفات وينشئ الأقسام…" : "📥 استيراد ملف الرقمنة — كل الأقسام"}
                   </span>
                 </label>
-                <p className="text-[11px] leading-relaxed text-ink-600">
+                <p className="text-xs leading-relaxed text-ink-600">
                   ملف حجز النقاط الرسمي (PDF أو CSV أو Excel) — ملف واحد أو عدة ملفات معًا —
                   يُنشئ دفترًا لكل قسم بقائمته كاملة
                 </p>
-              {gradebooks !== null && gradebooks.length > 0 ? (
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const demoCount = gradebooks.filter((g) => g.className.includes("تجريبي")).length;
-                    const realCount = gradebooks.length - demoCount;
-                    const msg =
-                      demoCount > 0 && realCount === 0
-                        ? `حذف البيانات التجريبية (${gradebooks.length} أقسام) والبدء رسميًا؟`
-                        : `حذف كل الأقسام (${gradebooks.length}) بقوائمها ونقاطها نهائيًا؟`;
-                    if (!window.confirm(msg + "\nلا يمكن التراجع.")) return;
-                    let deleted = 0;
-                    for (const gb of gradebooks) {
-                      try {
-                        await api(`/api/gradebooks/${gb.id}`, { method: "DELETE" });
-                        deleted++;
-                      } catch { /* نكمل البقية */ }
-                    }
-                    push({
-                      tone: "success",
-                      title: demoCount > 0 ? "حُذفت البيانات التجريبية ✓ — جاهز للاستيراد الرسمي" : `حُذفت ${deleted} أقسام ✓`,
-                    });
-                    await load();
-                  }}
-                  className="rounded-xl border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-100"
-                >
-                  {gradebooks.some((g) => g.className.includes("تجريبي"))
-                    ? "🗑️ حذف التجريبي وابدأ رسميًا"
-                    : `🗑️ حذف كل الأقسام (${gradebooks.length})`}
-                </button>
-              ) : null}
               </div>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* الأقسام */}
+      {/* الأقسام — صفوف ماسحة سريعة، لا شبكة بطاقات متطابقة */}
       {gradebooks === null ? (
         <Card>
           <CardContent className="flex items-center justify-center gap-3 p-10 text-brand-800">
@@ -350,48 +319,88 @@ export default function GradebookListPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {gradebooks.map((gb) => {
-            const withMarks = gb.content.students.filter((s) =>
-              Object.keys(s.marks ?? {}).length > 0,
-            );
-            return (
-              <Card key={gb.id} className="transition-shadow hover:shadow-soft">
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <Link href={`/gradebook/${gb.id}`} className="min-w-0 flex-1">
-                      <p className="flex items-center gap-2 text-lg font-black text-ink-900">
-                        <Users className="size-5 shrink-0 text-brand-700" aria-hidden />
-                        {gb.className || "قسم"}
-                      </p>
-                      <p className="mt-1 text-xs font-bold text-ink-600">
+        <>
+          <h2 className="text-sm font-bold text-ink-900">أقسامك ({gradebooks.length})</h2>
+          <div className="divide-y divide-sand-100 rounded-2xl border border-sand-200 bg-white">
+            {gradebooks.map((gb) => {
+              const withMarks = gb.content.students.filter((s) =>
+                Object.keys(s.marks ?? {}).length > 0,
+              );
+              return (
+                <div key={gb.id} className="group flex items-center gap-3 px-4 py-3 transition-colors hover:bg-sand-50">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+                    <Users className="size-5" aria-hidden />
+                  </span>
+                  <Link href={`/gradebook/${gb.id}`} className="min-w-0 flex-1 py-0.5">
+                    <p className="flex flex-wrap items-baseline gap-x-2 text-base font-bold text-ink-900 group-hover:text-brand-800">
+                      {gb.className || "قسم"}
+                      <span className="text-xs font-bold text-ink-500">
                         {LEVEL_LABELS[gb.level] ?? gb.level} — {SEMESTER_LABELS[gb.semester]}
-                      </p>
-                      <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                        <Badge tone="sand">{gb.content.students?.length ?? 0} تلميذ</Badge>
-                        {withMarks.length > 0 ? (
-                          <Badge tone="default">{withMarks.length} لهم نقاط</Badge>
-                        ) : null}
-                      </div>
-                      <p className="mt-2 flex items-center gap-1 text-[11px] text-brand-700">
-                        افتح الدفتر
-                        <ArrowLeft className="size-3.5" aria-hidden />
-                      </p>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => void removeGradebook(gb)}
-                      className="rounded-lg p-1.5 text-ink-400 transition-colors hover:bg-red-50 hover:text-red-600"
-                      title="حذف الدفتر"
-                    >
-                      <Trash2 className="size-4" aria-hidden />
-                    </button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                      </span>
+                    </p>
+                    <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500">
+                      <span className="font-bold text-ink-600">{gb.content.students?.length ?? 0} تلميذ</span>
+                      {withMarks.length > 0 ? (
+                        <span className="text-emerald-700">{withMarks.length} لهم نقاط</span>
+                      ) : (
+                        <span>لا نقاط بعد</span>
+                      )}
+                    </p>
+                  </Link>
+                  <Link
+                    href={`/gradebook/${gb.id}`}
+                    className="hidden shrink-0 items-center gap-1 rounded-lg px-3 py-2.5 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-50 sm:inline-flex"
+                  >
+                    افتح الدفتر
+                    <ArrowLeft className="size-3.5" aria-hidden />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void removeGradebook(gb)}
+                    className="shrink-0 rounded-lg p-2 text-ink-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                    title="حذف الدفتر"
+                  >
+                    <Trash2 className="size-4" aria-hidden />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+          {/* حذف جماعي — بعيدًا عن منطقة الاستيراد (إجراء تخريبي لا يلامس الأساسي) */}
+          {gradebooks.length > 0 ? (
+            <div className="text-start">
+              <button
+                type="button"
+                onClick={async () => {
+                  const demoCount = gradebooks.filter((g) => g.className.includes("تجريبي")).length;
+                  const realCount = gradebooks.length - demoCount;
+                  const msg =
+                    demoCount > 0 && realCount === 0
+                      ? `حذف البيانات التجريبية (${gradebooks.length} أقسام) والبدء رسميًا؟`
+                      : `حذف كل الأقسام (${gradebooks.length}) بقوائمها ونقاطها نهائيًا؟`;
+                  if (!window.confirm(msg + "\nلا يمكن التراجع.")) return;
+                  let deleted = 0;
+                  for (const gb of gradebooks) {
+                    try {
+                      await api(`/api/gradebooks/${gb.id}`, { method: "DELETE" });
+                      deleted++;
+                    } catch { /* نكمل البقية */ }
+                  }
+                  push({
+                    tone: "success",
+                    title: demoCount > 0 ? "حُذفت البيانات التجريبية ✓ — جاهز للاستيراد الرسمي" : `حُذفت ${deleted} أقسام ✓`,
+                  });
+                  await load();
+                }}
+                className="rounded-lg px-3 py-2.5 text-xs font-bold text-ink-500 transition-colors hover:bg-red-50 hover:text-red-700"
+              >
+                {gradebooks.some((g) => g.className.includes("تجريبي"))
+                  ? "🗑️ حذف التجريبي وابدأ رسميًا"
+                  : `🗑️ حذف كل الأقسام (${gradebooks.length})`}
+              </button>
+            </div>
+          ) : null}
+        </>
       )}
     </div>
   );
