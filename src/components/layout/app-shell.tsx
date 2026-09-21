@@ -47,6 +47,7 @@ const navSections: {
       { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
       { href: "/pace", label: "ميزان التقدم", icon: TrendingUp },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
+      { href: "/studio", label: "استوديو الفيديو", icon: NibrasCreate },
       { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },
       { href: "/lessons", label: "دروسي", icon: NibrasLessons },
     ],
@@ -155,6 +156,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const SIMPLE_NAV = [
     { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
     { href: "/generate", label: "حضّر درسًا", icon: NibrasCreate },
+    { href: "/studio", label: "الاستوديو", icon: NibrasCreate },
     { href: "/strategies-lab", label: "الاستراتيجيات", icon: NibrasCreate },
     { href: "/lessons", label: "دروسي", icon: NibrasLessons },
     { href: "/library", label: "مكتبتي", icon: NibrasLibrary },

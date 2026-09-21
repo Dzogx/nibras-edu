@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ChevronLeft,
+  Clapperboard,
   ClipboardList,
   FileText,
   GraduationCap,
@@ -245,6 +246,12 @@ export function LessonWorkspaceView({
               <Button variant="outline" size="sm">
                 <Presentation className="size-3.5" aria-hidden />
                 عرض تقديمي
+              </Button>
+            </Link>
+            <Link href={`/studio/${lesson.id}`}>
+              <Button variant="outline" size="sm">
+                <Clapperboard className="size-3.5" aria-hidden />
+                استوديو الفيديو
               </Button>
             </Link>
           </div>

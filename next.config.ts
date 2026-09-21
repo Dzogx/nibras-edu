@@ -27,7 +27,7 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: true,
   poweredByHeader: false,
-  serverExternalPackages: ["docx", "pdf-parse", "mammoth", "xlsx", "mupdf"],
+  serverExternalPackages: ["docx", "pdf-parse", "mammoth", "xlsx", "mupdf", "msedge-tts"],
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
