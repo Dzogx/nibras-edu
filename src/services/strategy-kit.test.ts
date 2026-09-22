@@ -101,14 +101,14 @@ describe("عدة الاستراتيجية — التغطية الشاملة", ()
     expect(kitsBuilt).toBeGreaterThan(500);
   }, 240_000);
 
-  it("كل الاستراتيجيات الـ34 تعمل دون انهيار على وضعيات من كل المواد", () => {
+  it("كل الاستراتيجيات الـ47 تعمل دون انهيار على وضعيات من كل المواد", () => {
     const probes = [
       { title: "الثورة التحريرية", subject: "التاريخ", level: "السنة الرابعة متوسط", segment: "التاريخ الوطني" },
       { title: "المخاطر الكبرى بالجزائر", subject: "الجغرافيا", level: "السنة الرابعة متوسط", segment: "السكان والبيئة" },
       { title: "المؤسسات القضائية", subject: "التربية المدنية", level: "السنة الرابعة متوسط", segment: "الحياة الجماعية" },
       { title: "دراسة الآثار", subject: "التاريخ", level: "السنة الأولى متوسط", segment: "الوثائق التاريخية" },
     ];
-    expect(STRATEGIES_BANK.length).toBe(34);
+    expect(STRATEGIES_BANK.length).toBe(47);
     for (const p of probes) {
       for (const s of STRATEGIES_BANK) {
         const kit = buildStrategyKit({ strategyId: s.id, lesson: { ...p }, segment: p.segment });
@@ -248,5 +248,63 @@ describe("الطبقة الإبداعية الثانية", () => {
     expect(kit.timeline.length).toBeGreaterThanOrEqual(3);
     expect(kit.timeline.some((t) => t.year === "1954")).toBe(true);
     expect(kit.timeline.some((t) => t.year === "1962")).toBe(true);
+  });
+});
+
+/* ═══ اللؤلؤ الثماني — الحالات المخصصة تشتعل فعلاً ═══ */
+describe("اللؤلؤ المضاف — بطاقات وأوراق مخصصة", () => {
+  const probe = { title: "الثورة التحريرية", subject: "التاريخ", level: "السنة الرابعة متوسط", segment: "التاريخ الوطني" };
+
+  it("فراير: أربع بطاقات للأرباع الأربعة — ربع «لا أمثلة» موجود", () => {
+    const kit = buildStrategyKit({ strategyId: "frayer", lesson: probe, segment: probe.segment });
+    expect(kit.studentCards.length).toBe(4);
+    expect(kit.studentCards.some((c) => c.header.includes("لا الأمثلة"))).toBe(true);
+    expect(kit.worksheet.sections.some((s) => s.header.includes("لا أمثلة"))).toBe(true);
+  });
+
+  it("فجوة المعلومات: بطاقتا النصفين (أ/ب) + بطاقة المركّب", () => {
+    const kit = buildStrategyKit({ strategyId: "information_gap", lesson: probe, segment: probe.segment });
+    expect(kit.studentCards.some((c) => c.header.includes("سند أ"))).toBe(true);
+    expect(kit.studentCards.some((c) => c.header.includes("سند ب"))).toBe(true);
+    expect(kit.worksheet.sections.some((s) => s.header.includes("أسئلتي لزميلي"))).toBe(true);
+  });
+
+  it("استنطاق النص: النقد الخارجي والداخلي والقاضي", () => {
+    const kit = buildStrategyKit({ strategyId: "text_interrogation", lesson: probe, segment: probe.segment });
+    expect(kit.studentCards.some((c) => c.header.includes("الناقد الخارجي"))).toBe(true);
+    expect(kit.worksheet.sections.some((s) => s.header.includes("بطاقة هوية النص"))).toBe(true);
+  });
+
+  it("رافت: بطاقات الدور والجمهور والإنتاج", () => {
+    const kit = buildStrategyKit({ strategyId: "raft", lesson: probe, segment: probe.segment });
+    expect(kit.studentCards.filter((c) => c.shape === "mask").length).toBe(3);
+  });
+
+  it("خماسية لماذا: سلسلة الخمسة في ورقة العمل", () => {
+    const kit = buildStrategyKit({ strategyId: "five_whys", lesson: probe, segment: probe.segment });
+    const chain = kit.worksheet.sections.find((s) => s.header.includes("السلسلة"));
+    expect(chain).toBeTruthy();
+    expect(chain!.items.length).toBe(5);
+  });
+
+  it("شجرة المشكلات: الجذور والجذع والأفرع", () => {
+    const kit = buildStrategyKit({ strategyId: "problem_tree", lesson: probe, segment: probe.segment });
+    expect(kit.worksheet.sections.some((s) => s.header.includes("الجذور"))).toBe(true);
+    expect(kit.worksheet.sections.some((s) => s.header.includes("الأفرع"))).toBe(true);
+  });
+
+  it("اللؤلؤ كله: بطاقتان على الأقل و3 تمارين على الأقل في كل مادة", () => {
+    const pearls = ["frayer", "information_gap", "problem_tree", "raft", "inside_outside", "five_whys", "take_one_give_one", "text_interrogation", "six_hats", "four_corners", "kwl", "pmi", "lotus"];
+    const probes = [
+      { title: "المخاطر الكبرى بالجزائر", subject: "الجغرافيا", level: "السنة الرابعة متوسط", segment: "السكان والبيئة" },
+      { title: "المؤسسات القضائية", subject: "التربية المدنية", level: "السنة الرابعة متوسط", segment: "الحياة الجماعية" },
+    ];
+    for (const id of pearls) {
+      for (const p of probes) {
+        const kit = buildStrategyKit({ strategyId: id, lesson: p, segment: p.segment });
+        expect(kit.studentCards.length, `${id}/${p.subject}`).toBeGreaterThanOrEqual(2);
+        expect(kit.worksheet.sections.flatMap((s) => s.items).length, `${id}/${p.subject}`).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });

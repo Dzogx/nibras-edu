@@ -16,6 +16,7 @@ import {
   Plus,
   Printer,
   Save,
+  Smartphone,
   Trash2,
   UserPlus,
   Users,
@@ -603,7 +604,13 @@ export default function GradebookPage() {
                 </>
               )}
             </span>
-            <Button variant="outline"  onClick={printSheet}>
+            <Link href={`/gradebook/${params.id}/marking`} className="lg:hidden">
+              <Button className="bg-gold-500 text-brand-950 hover:bg-gold-400">
+                <Smartphone className="size-3.5" aria-hidden />
+                التنقيط الهاتفي
+              </Button>
+            </Link>
+            <Button variant="outline" onClick={printSheet}>
               <Printer className="size-3.5" aria-hidden />
               طباعة الدفتر
             </Button>

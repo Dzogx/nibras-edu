@@ -32,7 +32,7 @@ const FITS_AR: Record<string, string> = {
 
 export function buildStrategyPrompt(meta: LessonMeta): PromptSpec {
   const kindText = meta.situationType === "integration" ? "وضعية إدماج كلي" : "وضعية تعليمية تعلمية";
-  /* جدول البنك الموحّد — 34 استراتيجية بدل قائمة قديمة مكتوبة يدويًا */
+  /* جدول البنك الموحّد — 47 استراتيجية بدل قائمة قديمة مكتوبة يدويًا */
   const strategyTable = STRATEGIES_BANK.map(
     (s) =>
       `| ${s.id} | ${s.name} | ${s.family} — تناسب الوضعيات: ${s.fits.map((f) => FITS_AR[f] ?? f).join("، ")} |`,
