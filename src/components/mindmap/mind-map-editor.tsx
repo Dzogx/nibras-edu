@@ -66,7 +66,7 @@ function MapNodeView({ data, selected }: NodeProps<FlowNode>) {
       aria-label={`عقدة: ${data.label}`}
       className={cn(
         "flex min-w-24 max-w-64 cursor-grab items-center justify-center rounded-2xl border-2 px-3 py-2 text-center shadow-soft transition-shadow select-none",
-        isRoot ? "text-sm font-bold text-white" : "text-xs font-bold",
+        isRoot ? "text-sm font-black text-white" : "text-xs font-bold",
         isRoot ? "min-w-36 px-5 py-3 text-base" : "",
         selected ? "ring-4 ring-brand-500/30" : "",
       )}
@@ -381,7 +381,7 @@ function MindMapEditorInner({ resource }: { resource: ResourceInfo }) {
         <Card className="h-fit">
           <CardContent className="p-4">
             <Label>هيكل الخريطة</Label>
-            <p className="mb-3 text-xs text-ink-500">
+            <p className="mb-3 text-[11px] text-ink-500">
               انقر مرتين على أي عقدة في اللوحة لتعديلها، أو استعمل الأدوات هنا
             </p>
             {root ? (

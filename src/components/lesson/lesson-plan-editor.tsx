@@ -150,7 +150,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
         <Card>
           <CardContent className="grid gap-4 p-5 md:grid-cols-3">
             <div>
-              <p className="mb-2 text-xs font-bold text-emerald-700">نقاط القوة</p>
+              <p className="mb-2 text-xs font-black text-emerald-700">نقاط القوة</p>
               <ul className="space-y-1 text-xs text-ink-700">
                 {content.pedagogicalScore.strengths.slice(0, 4).map((s, i) => (
                   <li key={i}>✓ {s}</li>
@@ -158,7 +158,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
               </ul>
             </div>
             <div>
-              <p className="mb-2 text-xs font-bold text-red-600">نقاط الضعف</p>
+              <p className="mb-2 text-xs font-black text-red-600">نقاط الضعف</p>
               <ul className="space-y-1 text-xs text-ink-700">
                 {content.pedagogicalScore.weaknesses.length > 0 ? (
                   content.pedagogicalScore.weaknesses.slice(0, 4).map((s, i) => <li key={i}>• {s}</li>)
@@ -168,7 +168,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
               </ul>
             </div>
             <div>
-              <p className="mb-2 text-xs font-bold text-brand-700">اقتراحات التحسين</p>
+              <p className="mb-2 text-xs font-black text-brand-700">اقتراحات التحسين</p>
               <ul className="space-y-1 text-xs text-ink-700">
                 {content.pedagogicalScore.suggestions.slice(0, 4).map((s, i) => (
                   <li key={i}>← {s}</li>
@@ -182,7 +182,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
       {/* المعلومات العامة */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-black text-ink-900">
             <BookOpen className="size-5 text-brand-700" aria-hidden />
             المعلومات العامة
           </h2>
@@ -230,7 +230,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
       {/* الكفاءة */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-black text-ink-900">
             <Award className="size-5 text-brand-700" aria-hidden />
             الكفاءة
           </h2>
@@ -273,7 +273,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
       {/* الأهداف */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-black text-ink-900">
             <ListChecks className="size-5 text-brand-700" aria-hidden />
             الأهداف التعليمية
           </h2>
@@ -343,6 +343,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                   ))}
                   <Button
                     variant="secondary"
+                    size="sm"
                     onClick={() =>
                       patch((p) => ({
                         ...p,
@@ -391,7 +392,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             {/* P7 «الدرس أولًا»: سطر الربط — التفاصيل في بطاقة الاستراتيجية المستقلة */}
             <div className="flex flex-wrap items-center gap-2">
               <Users className="size-5 text-brand-700" aria-hidden />
-              <p className="text-sm font-bold text-ink-900">
+              <p className="text-sm font-black text-ink-900">
                 الاستراتيجية المعتمدة: {content.strategyProfile.name}
               </p>
               <Badge tone="blue">🧩 التفاصيل في بطاقة الاستراتيجية</Badge>
@@ -409,7 +410,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                   ▸ تفاصيل الاستراتيجية (من نسخة قديمة من المذكرة)
                 </summary>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+              <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
                 استراتيجية التعلم النشط: {content.strategyProfile.name}
               </h2>
               {content.strategyProfile.grouping ? (
@@ -469,7 +470,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
       {(content.bankResources ?? []).length > 0 ? (
         <Card className="border-amber-300 bg-amber-50/40">
           <CardContent className="p-5">
-            <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-ink-900">
+            <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
               🗂️ سندات حقيقية لهذه الوضعية — من بنك الزملاء
             </h2>
             <p className="mb-3 text-xs text-ink-500">
@@ -487,9 +488,9 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                   <p className="text-xs font-bold text-ink-900 group-hover:text-brand-800">
                     {r.title}
                   </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-ink-500">{r.description}</p>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-ink-500">{r.description}</p>
                   {r.category ? (
-                    <span className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-800">
+                    <span className="mt-1 inline-block rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
                       {r.category}
                     </span>
                   ) : null}
@@ -504,7 +505,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
       {content.dailyMemo && (content.dailyMemo.entrySituation || content.dailyMemo.instructions.length > 0) ? (
         <Card className="border-emerald-300">
           <CardContent className="p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-ink-900">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-ink-900">
               <ClipboardCheck className="size-5 text-emerald-700" aria-hidden />
               المذكرة اليومية الرسمية
             </h2>
@@ -512,11 +513,11 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             {content.dailyMemo.competencyComponent ? (
               <div className="mb-3 grid gap-2 sm:grid-cols-2">
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-                  <p className="text-xs font-bold text-emerald-900">مركب الكفاءة</p>
+                  <p className="text-[11px] font-bold text-emerald-900">مركب الكفاءة</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.competencyComponent}</p>
                 </div>
                 <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-                  <p className="text-xs font-bold text-emerald-900">المنتوج المتوقع (الأثر الكتابي)</p>
+                  <p className="text-[11px] font-bold text-emerald-900">المنتوج المتوقع (الأثر الكتابي)</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.product || "—"}</p>
                 </div>
               </div>
@@ -524,15 +525,15 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
 
             {content.dailyMemo.entrySituation ? (
               <div className="mb-4 rounded-xl border-2 border-amber-300 bg-amber-50 p-3.5">
-                <p className="text-xs font-bold text-amber-900">🎯 الوضعية المشكلة الانطلاقية</p>
+                <p className="text-xs font-black text-amber-900">🎯 الوضعية المشكلة الانطلاقية</p>
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-800">{content.dailyMemo.entrySituation}</p>
               </div>
             ) : null}
 
             {content.dailyMemo.instructions.length > 0 ? (
               <div className="overflow-x-auto">
-                <p className="mb-2 text-xs font-bold text-ink-900">مرحلة بناء التعلمات — جدول التعليمات</p>
-                <table className="w-full min-w-[560px] border-collapse text-xs">
+                <p className="mb-2 text-xs font-black text-ink-900">مرحلة بناء التعلمات — جدول التعليمات</p>
+                <table className="w-full min-w-[560px] border-collapse text-[11.5px]">
                   <thead>
                     <tr>
                       <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">السندات والتعليمات</th>
@@ -547,7 +548,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                         <td className="border border-emerald-200 bg-white p-2 leading-relaxed">
                           <p className="font-bold text-ink-900">{inst.text || "—"}</p>
                           {inst.sources ? (
-                            <p className="mt-1 text-xs text-emerald-800">📄 {inst.sources}</p>
+                            <p className="mt-1 text-[10.5px] text-emerald-800">📄 {inst.sources}</p>
                           ) : null}
                         </td>
                         <td className="border border-emerald-200 bg-white p-2 leading-relaxed">{inst.knowledge || "—"}</td>
@@ -555,7 +556,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                           {(inst.concepts ?? []).length > 0 ? (
                             <div className="flex flex-wrap gap-1">
                               {(inst.concepts ?? []).map((c, j) => (
-                                <span key={j} className="rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-bold text-ink-700">
+                                <span key={j} className="rounded-md bg-sand-100 px-1.5 py-0.5 text-[10px] font-bold text-ink-700">
                                   {c}
                                 </span>
                               ))}
@@ -574,7 +575,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
 
             {(content.dailyMemo.partialSituations ?? []).length > 0 ? (
               <div className="mt-3 rounded-xl border border-sand-300 bg-white p-3">
-                <p className="text-xs font-bold text-ink-900">الوضعيات المشكلة الجزئية</p>
+                <p className="text-xs font-black text-ink-900">الوضعيات المشكلة الجزئية</p>
                 <ul className="mt-1.5 space-y-1.5 text-xs leading-relaxed text-ink-700">
                   {(content.dailyMemo.partialSituations ?? []).map((s, i) => (
                     <li key={i} className="rounded-lg bg-sand-50 p-2">• {s}</li>
@@ -585,7 +586,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
 
             {content.dailyMemo.integrationSituation ? (
               <div className="mt-3 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 p-3">
-                <p className="text-xs font-bold text-emerald-900">🔗 وضعية الإدماج الجزئي</p>
+                <p className="text-xs font-black text-emerald-900">🔗 وضعية الإدماج الجزئي</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.integrationSituation}</p>
               </div>
             ) : null}
@@ -597,11 +598,11 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
       <Card>
         <CardContent className="p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
               <BookOpen className="size-5 text-brand-700" aria-hidden />
               سير الحصة ({content.phases.length} مراحل)
             </h2>
-            <Button variant="secondary" onClick={addPhase}>
+            <Button variant="secondary" size="sm" onClick={addPhase}>
               <Plus className="size-3.5" aria-hidden />
               إضافة مرحلة
             </Button>
@@ -691,7 +692,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
       {/* التقويم العام والملخص والمفاهيم */}
       <Card>
         <CardContent className="space-y-4 p-5">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
             <ClipboardCheck className="size-5 text-brand-700" aria-hidden />
             التقويم والخلاصة
           </h2>
@@ -744,6 +745,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
               ))}
               <Button
                 variant="secondary"
+                size="sm"
                 onClick={() => patch((p) => ({ ...p, keyTerms: [...p.keyTerms, { term: "", definition: "" }] }))}
               >
                 <Plus className="size-3.5" aria-hidden />

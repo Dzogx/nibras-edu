@@ -133,7 +133,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
             <ShieldQuestion className="size-6 text-amber-700" aria-hidden />
           )}
           <div>
-            <p className={`text-sm font-bold ${isApproved ? "text-emerald-900" : "text-amber-900"}`}>
+            <p className={`text-sm font-black ${isApproved ? "text-emerald-900" : "text-amber-900"}`}>
               {isApproved ? "معتمد تربويًا ✓" : "مسودة — بانتظار مراجعة الأستاذ"}
             </p>
             <p className="text-xs text-ink-600">
@@ -145,6 +145,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         </div>
         <Button
           variant={isApproved ? "outline" : "default"}
+          size="sm"
           loading={approving}
           onClick={toggleApproval}
           aria-label={isApproved ? "إرجاع مسودة" : "اعتماد المورد"}
@@ -154,19 +155,19 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         </Button>
       </div>
         {/* شارات المصدر والسياق */}
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50/60 px-4 py-2.5 text-xs">
-          <span className="font-bold text-brand-800">📚 المصدر:</span>
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50/60 px-4 py-2.5 text-[11px]">
+          <span className="font-black text-brand-800">📚 المصدر:</span>
           <span className="text-brand-700">المخطط السنوي الرسمي 2022</span>
-          <span className="mx-1 text-ink-300" aria-hidden>|</span>
-          <span className="font-bold text-brand-800">المقطع:</span>
+          <span className="mx-1 text-brand-400">|</span>
+          <span className="font-black text-brand-800">المقطع:</span>
           <span className="text-brand-700">{lessonMeta?.unit ?? "—"}</span>
-          <span className="mx-1 text-ink-300" aria-hidden>|</span>
-          <span className="font-bold text-brand-800">الوضعية:</span>
+          <span className="mx-1 text-brand-400">|</span>
+          <span className="font-black text-brand-800">الوضعية:</span>
           <span className="text-brand-700">{lessonMeta?.sequence ?? lessonMeta?.title ?? "—"}</span>
           {resource.content && typeof resource.content === "object" && "meta_info" in (resource.content as Record<string, unknown>) ? (
             <>
-              <span className="mx-1 text-ink-300" aria-hidden>|</span>
-              <span className="font-bold text-brand-800">المحرك:</span>
+              <span className="mx-1 text-brand-400">|</span>
+              <span className="font-black text-brand-800">المحرك:</span>
               <span className="text-brand-700">
                 {(resource.content as { meta_info?: { provider?: string; model?: string } }).meta_info?.provider ??
                   (resource.content as { meta_info?: { provider?: string; model?: string } }).meta_info?.model ??
@@ -174,8 +175,8 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
               </span>
             </>
           ) : null}
-          <span className="mx-1 text-ink-300" aria-hidden>|</span>
-          <span className="text-ink-500">{new Date(resource.createdAt).toLocaleDateString("ar-DZ")}</span>
+          <span className="mx-1 text-brand-400">|</span>
+          <span className="text-brand-500">{new Date(resource.createdAt).toLocaleDateString("ar-DZ")}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-soft">
@@ -188,7 +189,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <a href={`/print/${resource.type}/${resource.id}`} target="_blank" rel="noopener noreferrer">
-            <Button variant="outline">
+            <Button variant="outline" size="sm">
               <Printer className="size-3.5" aria-hidden />
               ⬇ حفظ PDF / طباعة
             </Button>
@@ -196,12 +197,12 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
           {resource.type === "assessment" ? (
             <>
               <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
-                <Button variant="default" title="صوّر إجابات التلاميذ وقيّمها بالمعايير الأربعة">
+                <Button variant="default" size="sm" title="صوّر إجابات التلاميذ وقيّمها بالمعايير الأربعة">
                   📝 تصحيح بالمعايير
                 </Button>
               </a>
               <a href={`/gradebook`} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" title="سجل نقاط الفروض والتقويم المستمر لكل قسم">
+                <Button variant="outline" size="sm" title="سجل نقاط الفروض والتقويم المستمر لكل قسم">
                   📊 دفتر التنقيط
                 </Button>
               </a>
@@ -210,17 +211,17 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
           {resource.type === "lesson_plan" ? (
             <>
               <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
-                <Button variant="default" title="عرض الوضعية والمراحل بمؤقت — للقسم">
+                <Button variant="default" size="sm" title="عرض الوضعية والمراحل بمؤقت — للقسم">
                   ▶ تشغيل الحصة
                 </Button>
               </a>
               <a href={`/api/lessons/${lessonId}/student-page`} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" title="صفحة HTML تفاعلية للتلاميذ: الوضعية + المفاهيم + الخريطة الذهنية + اختبار ذاتي مصحح فورًا">
+                <Button variant="outline" size="sm" title="صفحة HTML تفاعلية للتلاميذ: الوضعية + المفاهيم + الخريطة الذهنية + اختبار ذاتي مصحح فورًا">
                   📲 صفحة التلميذ
                 </Button>
               </a>
               <a href={`/api/lessons/${lessonId}/student-page?download=1`}>
-                <Button variant="outline" title="تنزيل ملف الصفحة لإرساله للتلاميذ (واتساب…)">
+                <Button variant="outline" size="sm" title="تنزيل ملف الصفحة لإرساله للتلاميذ (واتساب…)">
                   ⬇ ملف للمشاركة
                 </Button>
               </a>
@@ -239,7 +240,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
           return (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-l from-amber-50 to-orange-50 p-4">
               <div className="min-w-0">
-                <p className="flex items-center gap-1 text-sm font-bold text-amber-900">
+                <p className="flex items-center gap-1 text-sm font-black text-amber-900">
                   🎯 الإدماج الكلي اكتمل — أنشئ التقويم التحصيلي
                 </p>
                 <p className="mt-0.5 text-xs text-amber-700">
@@ -248,12 +249,12 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
               </div>
               <div className="flex flex-wrap gap-2">
                 <a href="/generate?type=assessment&kind=exam" target="_blank" rel="noopener noreferrer">
-                  <Button className="bg-amber-600 hover:bg-amber-700">
+                  <Button size="sm" className="bg-amber-600 hover:bg-amber-700">
                     📋 التقويم التحصيلي
                   </Button>
                 </a>
                 <a href="/exam-builder" target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" className="border-amber-300 text-amber-800">
+                  <Button size="sm" variant="outline" className="border-amber-300 text-amber-800">
                     📝 اختبار الفصل
                   </Button>
                 </a>
@@ -266,7 +267,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         return (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-emerald-300 bg-gradient-to-l from-emerald-50 to-teal-50 p-4">
             <div className="min-w-0">
-              <p className="flex items-center gap-1 text-sm font-bold text-emerald-900">
+              <p className="flex items-center gap-1 text-sm font-black text-emerald-900">
                 ✅ مذكرة معتمدة — الإدماج الجزئي مضمّن فيها
               </p>
               <p className="mt-0.5 text-xs text-emerald-700">
@@ -275,17 +276,17 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
             </div>
             <div className="flex flex-wrap gap-2">
               <a href={`/present/${lessonId}`} target="_blank" rel="noopener noreferrer">
-                <Button className="bg-emerald-700 hover:bg-emerald-800">
+                <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800">
                   ▶ شغّل الحصة
                 </Button>
               </a>
               <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="border-emerald-300 text-emerald-800">
+                <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-800">
                   📝 صحّح أوراقًا
                 </Button>
               </a>
               <a href="/generate?type=assessment&kind=formative" target="_blank" rel="noopener noreferrer">
-                <Button variant="outline" className="border-emerald-300 text-emerald-700">
+                <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-700">
                   ⚡ تكويني (اختياري)
                 </Button>
               </a>
@@ -298,7 +299,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
       {resource.type === "assessment" && isApproved ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-violet-300 bg-violet-50 p-4">
           <div className="min-w-0">
-            <p className="flex items-center gap-1 text-sm font-bold text-violet-900">
+            <p className="flex items-center gap-1 text-sm font-black text-violet-900">
               📋 تقويم معتمد — ماذا بعد التوزيع؟
             </p>
             <p className="mt-0.5 text-xs text-violet-700">
@@ -307,12 +308,12 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
-              <Button className="bg-violet-700 hover:bg-violet-800">
+              <Button size="sm" className="bg-violet-700 hover:bg-violet-800">
                 📝 صحّح بالمعايير
               </Button>
             </a>
             <a href="/gradebook" target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" className="border-violet-300 text-violet-800">
+              <Button size="sm" variant="outline" className="border-violet-300 text-violet-800">
                 📊 دفتر التنقيط
               </Button>
             </a>
@@ -324,6 +325,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
             <>
               <Button
                 variant="outline"
+                size="sm"
                 loading={diffLoading === "support"}
                 disabled={diffLoading !== null}
                 onClick={() => differentiate("support")}
@@ -333,6 +335,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
               </Button>
               <Button
                 variant="outline"
+                size="sm"
                 loading={diffLoading === "enrichment"}
                 disabled={diffLoading !== null}
                 onClick={() => differentiate("enrichment")}
@@ -343,7 +346,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
             </>
           ) : null}
           <a href={`/api/export/docx/${resource.type}/${resource.id}`}>
-            <Button variant="outline">
+            <Button variant="outline" size="sm">
               <Download className="size-3.5" aria-hidden />
               DOCX
             </Button>
@@ -353,19 +356,19 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
               href={`/api/export/tex/${resource.type}/${resource.id}`}
               title="ملف LaTeX يُجمَّع PDF بجودة نشر على overleaf.com مجانًا"
             >
-              <Button variant="outline">
+              <Button variant="outline" size="sm">
                 <Download className="size-3.5" aria-hidden />
                 LaTeX
               </Button>
             </a>
           ) : null}
-          <Button variant="outline" onClick={() => setVersionsOpen(true)}>
+          <Button variant="outline" size="sm" onClick={() => setVersionsOpen(true)}>
             <History className="size-3.5" aria-hidden />
             تاريخ النسخ
           </Button>
           <Dropdown
             trigger={
-              <Button variant="ghost" aria-label="خيارات إضافية">
+              <Button variant="ghost" size="sm" aria-label="خيارات إضافية">
                 •••
               </Button>
             }
@@ -402,7 +405,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/40" onClick={() => setConfirmDelete(false)} aria-hidden />
           <div className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-soft">
-            <h2 className="text-lg font-bold text-ink-900">حذف المورد؟</h2>
+            <h2 className="text-lg font-black text-ink-900">حذف المورد؟</h2>
             <p className="mt-2 text-sm text-ink-500">
               سيُحذف «{resource.title}» نهائيًا مع تاريخ نسخه. لا يمكن التراجع.
             </p>
@@ -514,10 +517,10 @@ export function VersionsDrawer({
                   <p className="mt-0.5 text-xs text-ink-500">{formatDateAr(version.createdAt)}</p>
                 </div>
                 <div className="flex gap-1.5">
-                  <Button variant="outline" onClick={() => setCompareVersion(compareVersion?.id === version.id ? null : version)}>
+                  <Button variant="outline" size="sm" onClick={() => setCompareVersion(compareVersion?.id === version.id ? null : version)}>
                     مقارنة
                   </Button>
-                  <Button variant="secondary" onClick={() => restore(version.version)}>
+                  <Button variant="secondary" size="sm" onClick={() => restore(version.version)}>
                     استرجاع
                   </Button>
                 </div>

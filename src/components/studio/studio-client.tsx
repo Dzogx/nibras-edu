@@ -42,7 +42,6 @@ interface SceneState {
   clip: File | null;
   useOriginalAudio: boolean;
   enhancedPrompt?: string;
-  /** صورة المشهد المولدة مجانًا (تُستعمل في الفيديو إذا لا مقطع) */
   image?: Blob | null;
   imageUrl?: string | null;
   imageSeed?: number;
@@ -54,9 +53,7 @@ export function StudioClient({
   backgroundPrompt,
 }: {
   scenario: StudioScenario;
-  /** سطر التوجيه المقترح للسند المصوّر (من الوضعية المشكلة) */
   supportQuestion: string;
-  /** برومبت خلفية السند بالإنجليزية */
   backgroundPrompt: string;
 }) {
   const [voice, setVoice] = React.useState<StudioVoice>("ar-DZ-AminaNeural");
@@ -76,7 +73,6 @@ export function StudioClient({
   const [imageBusyId, setImageBusyId] = React.useState<string | null>(null);
   const [imageError, setImageError] = React.useState<string | null>(null);
 
-  /** توليد صورة المشهد مجانًا (Pollinations من المتصفح مباشرة) */
   async function generateImage(sceneId: string, promptEn?: string) {
     if (!promptEn) return;
     setImageBusyId(sceneId);
@@ -280,7 +276,6 @@ export function StudioClient({
         const part = `p-${scene.id}.mp4`;
         setProgressLabel(`مونتاج المشهد: ${scene.title}…`);
         if (isImage && audioName) {
-          /* صورة + سرد — تكبير سينمائي بطيء (Ken Burns) */
           await ffmpeg.exec([
             "-loop", "1", "-i", visualName, "-i", audioName,
             "-vf",
@@ -382,7 +377,7 @@ export function StudioClient({
               target="_blank"
               rel="noopener noreferrer"
               title={t.note}
-              className="rounded-full border border-sand-300 bg-white px-3 py-2.5 text-xs font-bold text-brand-700 transition-colors hover:border-brand-400"
+              className="rounded-full border border-sand-300 bg-white px-2.5 py-1 text-xs font-bold text-brand-700 transition-colors hover:border-brand-400"
             >
               {t.name} ↗
             </a>
@@ -434,7 +429,7 @@ export function StudioClient({
                   <button
                     type="button"
                     onClick={() => void previewNarration(scene.id, state.narration)}
-                    className="flex items-center gap-1 rounded-lg px-2.5 py-2.5 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-50"
+                    className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-50"
                     disabled={previewingId === scene.id}
                   >
                     {previewingId === scene.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Volume2 className="size-3.5" aria-hidden />}
@@ -462,7 +457,7 @@ export function StudioClient({
                       <button
                         type="button"
                         onClick={() => void enhancePrompt(scene.id, scene.promptAr ?? scene.title)}
-                        className="flex items-center gap-1 rounded-lg border border-violet-300 bg-white px-2.5 py-2.5 text-xs font-bold text-violet-700 transition-colors hover:bg-violet-100"
+                        className="flex items-center gap-1 rounded-lg border border-violet-300 bg-white px-2.5 py-1.5 text-xs font-bold text-violet-700 transition-colors hover:bg-violet-100"
                         disabled={enhancingId === scene.id}
                       >
                         {enhancingId === scene.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
@@ -471,7 +466,7 @@ export function StudioClient({
                       <button
                         type="button"
                         onClick={() => void copyPrompt(scene.id, prompt)}
-                        className="flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-violet-800"
+                        className="flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-violet-800"
                       >
                         {copiedId === scene.id ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
                         {copiedId === scene.id ? "نُسخ" : "نسخ"}
@@ -500,7 +495,7 @@ export function StudioClient({
                         <button
                           type="button"
                           onClick={() => void generateImage(scene.id, prompt)}
-                          className="rounded-lg border border-sand-300 bg-white px-2.5 py-1.5 text-xs font-bold text-ink-600 transition-colors hover:border-brand-400"
+                          className="rounded-lg border border-sand-300 bg-white px-3 py-2.5 text-xs font-bold text-ink-600 transition-colors hover:border-brand-400"
                           disabled={imageBusyId === scene.id}
                         >
                           جرّب أخرى
@@ -509,7 +504,7 @@ export function StudioClient({
                       <a
                         href={state.imageUrl ?? undefined}
                         download={`nibras-${scene.id}.jpg`}
-                        className={state.imageUrl ? "flex items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-800" : "pointer-events-none flex items-center gap-1 rounded-lg bg-sand-200 px-2.5 py-2.5 text-xs font-bold text-ink-400"}
+                        className={state.imageUrl ? "flex items-center gap-1 rounded-lg bg-brand-700 px-3 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-800" : "pointer-events-none flex items-center gap-1 rounded-lg bg-sand-200 px-3 py-2.5 text-xs font-bold text-ink-400"}
                         aria-disabled={!state.imageUrl}
                       >
                         <Download className="size-3.5" aria-hidden />

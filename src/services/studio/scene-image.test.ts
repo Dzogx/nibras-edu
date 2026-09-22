@@ -17,11 +17,10 @@ describe("buildPollinationsUrl", () => {
 
   it("يرمّز البرومبت بأمان (رموز تكسر الاستعلام)", () => {
     const url = buildPollinationsUrl("Tassili n'Ajjer: rock art & camels? #!", {});
-    /* جزء البرومبت من المسار — يجب أن تكون الرموز الخطرة مرمّزة */
     const promptPart = url.split("/prompt/")[1]!.split("?")[0]!;
-    expect(promptPart).toContain("%26"); // &
-    expect(promptPart).toContain("%3F"); // ?
-    expect(promptPart).toContain("%23"); // #
+    expect(promptPart).toContain("%26");
+    expect(promptPart).toContain("%3F");
+    expect(promptPart).toContain("%23");
     expect(decodeURIComponent(promptPart)).toContain("Tassili n'Ajjer");
   });
 

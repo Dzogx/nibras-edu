@@ -39,15 +39,13 @@ export function randomSeed(): number {
 
 /**
  * توليد صورة مشهد من المتصفح.
- * 1) محاولة مباشرة إلى Pollinations (بلا خادم — CORS مفتوح من الأصول الحقيقية)
- * 2) إن حُجبت (مثل أصول localhost أو شبكات مقيدة) ← وكيل خادمنا يجلبه
- * يعيد Blob جاهزًا للمعاينة والرفع إلى المونتاج.
+ * 1) محاولة مباشرة إلى Pollinations (بلا خادم)
+ * 2) إن حُجبت ← وكيل خادمنا يجلبه
  */
 export async function generateSceneImage(prompt: string, opts: PollinationsOptions = {}): Promise<Blob> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 90_000);
   try {
-    /* 1) المسار المباشر */
     const directUrl = buildPollinationsUrl(prompt, { width: 1280, height: 720, ...opts });
     try {
       const res = await fetch(directUrl, { signal: controller.signal, mode: "cors" });
@@ -59,7 +57,6 @@ export async function generateSceneImage(prompt: string, opts: PollinationsOptio
       /* شبكة/CORS — نكمل للوكيل */
     }
 
-    /* 2) وكيل الخادم */
     const w = Math.min(Math.max(Math.round(opts.width ?? 1280), 256), 1536);
     const h = Math.min(Math.max(Math.round(opts.height ?? 720), 256), 1536);
     const proxy = new URL("/api/studio/image", window.location.origin);

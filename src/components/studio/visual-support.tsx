@@ -15,9 +15,7 @@ import { generateSceneImage, randomSeed } from "@/services/studio/scene-image";
 interface VisualSupportProps {
   lessonTitle: string;
   subject: string;
-  /** سطر التوجيه/السؤال — يُعبأ مسبقًا من محتوى الدرس */
   suggestedQuestion: string;
-  /** برومبت الخلفية بالإنجليزية */
   backgroundPrompt: string;
 }
 
@@ -46,7 +44,6 @@ export function VisualSupport({ lessonTitle, subject, suggestedQuestion, backgro
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [bgUrl, setBgUrl] = React.useState<string | null>(null);
-  const bgBlobRef = React.useRef<Blob | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const [ready, setReady] = React.useState(false);
 
@@ -59,7 +56,6 @@ export function VisualSupport({ lessonTitle, subject, suggestedQuestion, backgro
         width: 1024,
         height: 1024,
       });
-      bgBlobRef.current = blob;
       setBgUrl(URL.createObjectURL(blob));
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذّر توليد الخلفية — أعد المحاولة");
@@ -76,14 +72,12 @@ export function VisualSupport({ lessonTitle, subject, suggestedQuestion, backgro
     const W = 1240, H = 1754; // A4 @150dpi
     const img = new Image();
     img.onload = () => {
-      /* الخلفية: غطاء كامل بقصّ مركزي */
       const scale = Math.max(W / img.width, H / img.height);
       const iw = img.width * scale, ih = img.height * scale;
       ctx.fillStyle = "#0e211d";
       ctx.fillRect(0, 0, W, H);
       ctx.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
 
-      /* تعتيم متدرج سفلي — قابلية القراءة أولًا */
       const grad = ctx.createLinearGradient(0, H * 0.45, 0, H);
       grad.addColorStop(0, "rgba(7,41,35,0)");
       grad.addColorStop(0.55, "rgba(7,41,35,0.82)");
@@ -94,18 +88,15 @@ export function VisualSupport({ lessonTitle, subject, suggestedQuestion, backgro
       ctx.direction = "rtl";
       ctx.textAlign = "center";
 
-      /* الشارة */
       ctx.fillStyle = "#e9d28a";
       ctx.font = "700 30px 'Noto Kufi Arabic', 'Segoe UI', Tahoma, sans-serif";
       ctx.fillText(`نبراس · ${subject || "الاجتماعيات"}`, W / 2, H - 560);
 
-      /* العنوان */
       ctx.fillStyle = "#ffffff";
       ctx.font = "800 64px 'Noto Kufi Arabic', 'Segoe UI', Tahoma, sans-serif";
       const titleLines = wrapArabic(ctx, title, W - 180, 2);
       titleLines.forEach((l, i) => ctx.fillText(l, W / 2, H - 480 + i * 78));
 
-      /* السؤال/التوجيه داخل إطار ذهبي */
       const qTop = H - 460 + titleLines.length * 78;
       ctx.fillStyle = "rgba(233,210,138,0.12)";
       ctx.strokeStyle = "rgba(233,210,138,0.7)";
@@ -120,12 +111,10 @@ export function VisualSupport({ lessonTitle, subject, suggestedQuestion, backgro
       const qLines = wrapArabic(ctx, question, W - 260, 3);
       qLines.forEach((l, i) => ctx.fillText(l, W / 2, qTop + 62 + i * 52));
 
-      /* التذييل الصادق */
       ctx.fillStyle = "rgba(223,240,235,0.75)";
       ctx.font = "400 26px 'Noto Kufi Arabic', 'Segoe UI', Tahoma, sans-serif";
       ctx.fillText("تصوّر فني مولَّد بالذكاء الاصطناعي — ليس وثيقة تاريخية أصلية", W / 2, H - 66);
 
-      /* شريط الهوية */
       const strip = ctx.createLinearGradient(0, 0, W, 0);
       strip.addColorStop(0, "#c9a227");
       strip.addColorStop(0.5, "#e9d28a");
@@ -160,7 +149,6 @@ export function VisualSupport({ lessonTitle, subject, suggestedQuestion, backgro
       </p>
 
       <div className="mt-4 grid gap-5 lg:grid-cols-2">
-        {/* المدخلات */}
         <div className="space-y-3">
           <div>
             <label className="text-xs font-bold text-ink-500">عنوان السند</label>
@@ -207,7 +195,6 @@ export function VisualSupport({ lessonTitle, subject, suggestedQuestion, backgro
           </div>
         </div>
 
-        {/* المعاينة */}
         <div>
           {bgUrl ? (
             <canvas

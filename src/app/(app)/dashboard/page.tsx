@@ -282,7 +282,7 @@ export default function DashboardPage() {
         <div>
           <h2 className="mb-2 flex items-center justify-between text-sm font-bold text-ink-900">
             آخر أعمالك
-            <Link href="/lessons" className="-my-2.5 flex items-center gap-0.5 py-2.5 text-xs font-bold text-brand-700 hover:underline">
+            <Link href="/lessons" className="-my-2 flex items-center gap-0.5 py-2 text-xs font-bold text-brand-700 hover:underline">
               الكل
               <ChevronLeft className="size-3.5" aria-hidden />
             </Link>
@@ -329,7 +329,7 @@ export default function DashboardPage() {
                 <p className="mt-0.5 text-xs leading-relaxed text-amber-700">تحسين مقترح من نبراس بناءً على أعمالك</p>
                 {smart.lessonId && (
                   <Link href={`/lessons/${smart.lessonId}`} className="mt-2 inline-block">
-                    <Button variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100">
+                    <Button size="sm" variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-100">
                       {smart.actionLabel || "افتح"}
                     </Button>
                   </Link>

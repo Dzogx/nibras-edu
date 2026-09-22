@@ -89,7 +89,7 @@ export default function BemLabPage() {
     <div className="space-y-6">
       {/* الترويسة */}
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
-        <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
+        <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
           <Award className="size-6 text-brand-700" aria-hidden />
           مختبر BEM — تحليل امتحانات الشهادة
         </h1>
@@ -117,11 +117,11 @@ export default function BemLabPage() {
           <CardContent className="p-5 text-center">
             <Hourglass className="mx-auto size-6 text-brand-700" aria-hidden />
             <p className="mt-1 text-xs font-bold text-ink-500">متبقٍ لشهادة {countdown.year} (تقديري)</p>
-            <p className="text-4xl font-bold text-brand-800" style={{ fontFamily: "var(--font-cairo)" }}>
+            <p className="text-4xl font-black text-brand-800" style={{ fontFamily: "var(--font-cairo)" }}>
               {countdown.days}
             </p>
             <p className="text-xs font-bold text-ink-600">يومًا</p>
-            <p className="mt-2 flex items-center justify-center gap-1 text-xs font-bold text-gold-700">
+            <p className="mt-2 flex items-center justify-center gap-1 text-[11px] font-bold text-gold-700">
               <CalendarDays className="size-3.5" aria-hidden />
               {countdown.week ? `الأسبوع الدراسي ${countdown.week} من 32` : "قبل انطلاق السنة الدراسية"}
             </p>
@@ -137,7 +137,7 @@ export default function BemLabPage() {
         <Card className="md:col-span-2">
           <CardContent className="p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+              <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
                 <MapPinned className="size-5 text-brand-700" aria-hidden />
                 خطة مقاطع السنة الرابعة — من دروسك الفعلية
               </h2>
@@ -153,12 +153,12 @@ export default function BemLabPage() {
             <div className="space-y-3">
               {plan.map((p) => (
                 <div key={p.key}>
-                  <p className="mb-1 text-xs font-bold text-ink-700">{p.subject}</p>
+                  <p className="mb-1 text-xs font-black text-ink-700">{p.subject}</p>
                   <div className="grid gap-1.5 sm:grid-cols-3">
                     {p.segments.map((seg) => (
                       <div
                         key={seg.name}
-                        className={`flex items-center justify-between gap-1 rounded-xl border px-2.5 py-2 text-xs font-bold ${
+                        className={`flex items-center justify-between gap-1 rounded-xl border px-2.5 py-2 text-[11px] font-bold ${
                           seg.status === "done"
                             ? "border-emerald-200 bg-emerald-50 text-emerald-800"
                             : seg.status === "partial"
@@ -174,7 +174,7 @@ export default function BemLabPage() {
                 </div>
               ))}
             </div>
-            <p className="mt-2.5 text-xs leading-relaxed text-ink-500">
+            <p className="mt-2.5 text-[10.5px] leading-relaxed text-ink-500">
               «مكتمل» = درس إدماج موجود للمقطع في دروسك · الأرقام = عدد دروس المقطع — البيانات من حسابك فقط.
             </p>
           </CardContent>
@@ -184,7 +184,7 @@ export default function BemLabPage() {
       {/* المواضيع الأكثر تكرارًا */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
             <TrendingUp className="size-5 text-brand-700" aria-hidden />
             المواضيع الأكثر ورودًا في امتحانات BEM
           </h2>
@@ -195,11 +195,11 @@ export default function BemLabPage() {
           <div className="space-y-2.5">
             {BEM_TOPIC_STATS.map((t, i) => (
               <div key={t.topic} className="flex items-center gap-3">
-                <span className="w-7 shrink-0 text-center text-sm font-bold text-ink-400">{i + 1}</span>
+                <span className="w-7 shrink-0 text-center text-sm font-black text-ink-400">{i + 1}</span>
                 <div className="flex-1">
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <p className="text-sm font-bold text-ink-900">{t.topic}</p>
-                    <span className="text-xs font-bold text-brand-700">{t.count} مرة</span>
+                    <span className="text-xs font-black text-brand-700">{t.count} مرة</span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-sand-100">
                     <div
@@ -217,7 +217,7 @@ export default function BemLabPage() {
                   </div>
                 </div>
                 <span
-                  className="w-14 shrink-0 rounded-md px-1.5 py-0.5 text-center text-xs font-bold text-white"
+                  className="w-14 shrink-0 rounded-md px-1.5 py-0.5 text-center text-[10px] font-bold text-white"
                   style={{
                     background:
                       t.subjects[0] === "التاريخ" ? "#8b5e3c" : t.subjects[0] === "الجغرافيا" ? "#2d6a4f" : "#7c3aed",
@@ -234,7 +234,7 @@ export default function BemLabPage() {
       {/* الصيغ الافتتاحية */}
       <Card className="border-amber-300 bg-amber-50/40">
         <CardContent className="p-5">
-          <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
             <MessageSquareQuote className="size-5 text-amber-700" aria-hidden />
             الصيغ الافتتاحية الرسمية للوضعيات الإدماجية
           </h2>
@@ -257,7 +257,7 @@ export default function BemLabPage() {
       {/* الوضعيات الرسمية */}
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
             <FileSearch className="size-5 text-brand-700" aria-hidden />
             الوضعيات الإدماجية الرسمية ({filtered.length})
           </h2>
@@ -284,7 +284,7 @@ export default function BemLabPage() {
             <Card key={i}>
               <CardContent className="p-5">
                 <div className="mb-3 flex flex-wrap items-center gap-2">
-                  <span className="rounded-lg bg-brand-700 px-2.5 py-1 text-xs font-bold text-white">
+                  <span className="rounded-lg bg-brand-700 px-2.5 py-1 text-xs font-black text-white">
                     دورة {s.year}
                   </span>
                   <span
@@ -299,7 +299,7 @@ export default function BemLabPage() {
                   {s.topics.map((t) => (
                     <span
                       key={t}
-                      className="rounded-md bg-sand-100 border border-sand-200 px-2 py-0.5 text-xs font-bold text-ink-600"
+                      className="rounded-md bg-sand-100 border border-sand-200 px-2 py-0.5 text-[10px] font-bold text-ink-600"
                     >
                       {t}
                     </span>
@@ -307,11 +307,11 @@ export default function BemLabPage() {
                 </div>
                 <p className="text-sm font-semibold leading-relaxed text-ink-800">{s.context}</p>
                 <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-                  <p className="text-xs font-bold text-amber-900">📜 السندات:</p>
+                  <p className="text-[11px] font-black text-amber-900">📜 السندات:</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{s.sources}</p>
                 </div>
                 <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
-                  <p className="text-xs font-bold text-emerald-900">✍️ التعليمة:</p>
+                  <p className="text-[11px] font-black text-emerald-900">✍️ التعليمة:</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{s.instruction}</p>
                 </div>
                 <a
@@ -331,7 +331,7 @@ export default function BemLabPage() {
       {/* بطاقة التوليد */}
       <Card className="border-brand-300">
         <CardContent className="p-5">
-          <h2 className="mb-2 flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="mb-2 flex items-center gap-2 text-base font-black text-ink-900">
             <Target className="size-5 text-brand-700" aria-hidden />
             ولّد وضعية BEM الآن
           </h2>

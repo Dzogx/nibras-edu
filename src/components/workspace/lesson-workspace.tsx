@@ -214,9 +214,9 @@ export function LessonWorkspaceView({
     <div className="space-y-5">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-xs text-ink-400" aria-label="مسار التنقل">
-        <Link href="/dashboard" className="-my-2.5 py-2.5 hover:text-brand-700">الرئيسية</Link>
+        <Link href="/dashboard" className="hover:text-brand-700">الرئيسية</Link>
         <ChevronLeft className="size-3" aria-hidden />
-        <Link href="/lessons" className="-my-2.5 py-2.5 hover:text-brand-700">دروسي</Link>
+        <Link href="/lessons" className="hover:text-brand-700">دروسي</Link>
         <ChevronLeft className="size-3" aria-hidden />
         <span className="font-bold text-ink-700">مساحة الدرس</span>
       </nav>
@@ -227,7 +227,7 @@ export function LessonWorkspaceView({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold text-ink-900 md:text-2xl">{lesson.title}</h1>
+                <h1 className="text-xl font-black text-ink-900 md:text-2xl">{lesson.title}</h1>
                 <Badge tone={lesson.status === "complete" ? "default" : "sand"}>
                   {lesson.status === "complete" ? "مكتمل" : "مسودة"}
                 </Badge>
@@ -237,19 +237,19 @@ export function LessonWorkspaceView({
               </p>
             </div>
             <Link href={`/lessons/${lesson.id}`}>
-              <Button variant="outline">
+              <Button variant="outline" size="sm">
                 <FileText className="size-3.5" aria-hidden />
                 فتح صفحة الدرس التفصيلية
               </Button>
             </Link>
             <Link href={`/slides/${lesson.id}`} target="_blank">
-              <Button variant="outline">
+              <Button variant="outline" size="sm">
                 <Presentation className="size-3.5" aria-hidden />
                 عرض تقديمي
               </Button>
             </Link>
             <Link href={`/studio/${lesson.id}`}>
-              <Button variant="outline">
+              <Button variant="outline" size="sm">
                 <Clapperboard className="size-3.5" aria-hidden />
                 استوديو الفيديو
               </Button>
@@ -296,7 +296,7 @@ export function LessonWorkspaceView({
       {/* ═══ ب. TeacherContext ═══ */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
             <GraduationCap className="size-5 text-brand-700" aria-hidden />
             السياق التربوي
           </h2>
@@ -335,7 +335,7 @@ export function LessonWorkspaceView({
       {/* ═══ ج. قائمة المخرجات المرتبطة ═══ */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
             <ClipboardList className="size-5 text-brand-700" aria-hidden />
             المخرجات التعليمية المرتبطة بالدرس
           </h2>
@@ -380,7 +380,7 @@ export function LessonWorkspaceView({
                                     type="button"
                                     onClick={() => void generateNow(type, q.kind)}
                                     disabled={generatingType !== null}
-                                    className="inline-flex items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2 py-1 text-xs font-bold text-brand-800 transition-colors hover:bg-brand-100 disabled:opacity-50"
+                                    className="inline-flex items-center gap-1 rounded-lg border border-brand-300 bg-brand-50 px-2 py-1 text-[11px] font-bold text-brand-800 transition-colors hover:bg-brand-100 disabled:opacity-50"
                                   >
                                     {generatingType === busyKey ? (
                                       <Loader2 className="size-3 animate-spin" aria-hidden />
@@ -413,7 +413,7 @@ export function LessonWorkspaceView({
                           </span>
                           {item.chain?.target === "reassessment" && (
                             <span
-                              className={`mr-1.5 inline-flex items-center rounded-lg border px-1.5 py-0.5 text-xs font-bold ${
+                              className={`mr-1.5 inline-flex items-center rounded-lg border px-1.5 py-0.5 text-[10px] font-bold ${
                                 item.reassessmentFocus?.passed === false
                                   ? "border-amber-300 bg-amber-50 text-amber-800"
                                   : "border-violet-300 bg-violet-50 text-violet-800"
@@ -426,15 +426,15 @@ export function LessonWorkspaceView({
                             </span>
                           )}
                           {item.chain?.sourceType && (
-                            <span className="mr-1.5 text-xs text-ink-400">↗ من {item.chain.sourceType}</span>
+                            <span className="mr-1.5 text-[10px] text-ink-400">↗ من {item.chain.sourceType}</span>
                           )}
                         </td>
                         <td className="py-2.5">
-                          <span className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-xs font-bold ${lc.cls}`}>
+                          <span className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold ${lc.cls}`}>
                             {item.lifecycle.approved ? "✓ معتمد من الأستاذ" : lc.text}
                           </span>
                           {item.lifecycle.exportedAt && (
-                            <span className="mr-1 text-xs text-ink-400">⬇ صُدِّر</span>
+                            <span className="mr-1 text-[10px] text-ink-400">⬇ صُدِّر</span>
                           )}
                         </td>
                         <td className="py-2.5 text-xs">
@@ -449,7 +449,7 @@ export function LessonWorkspaceView({
                         <td className="py-2.5 text-xs text-ink-500">{formatDate(item.updatedAt)}</td>
                         <td className="py-2.5">
                           <Link href={`/lessons/${lesson.id}?tab=${type === "assessment" ? (item.kind ?? "formative") : type}&rid=${item.id}`}>
-                            <Button variant="outline">فتح</Button>
+                            <Button variant="outline" size="sm">فتح</Button>
                           </Link>
                         </td>
                       </tr>
@@ -468,7 +468,7 @@ export function LessonWorkspaceView({
           <CardContent className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+                <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
                   <Users className="size-5 text-violet-700" aria-hidden />
                   نتائج القسم وتشخيصه
                 </h2>
@@ -478,7 +478,7 @@ export function LessonWorkspaceView({
                 </p>
               </div>
               <Link href={`/correct/${lesson.id}?view=dashboard`}>
-                <Button variant="outline">
+                <Button variant="outline" size="sm">
                   <ClipboardList className="size-3.5" aria-hidden />
                   لوحة التصحيح الكاملة
                 </Button>
@@ -488,24 +488,24 @@ export function LessonWorkspaceView({
             {/* بطاقات المؤشرات */}
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl border border-violet-200 bg-violet-50 p-3 text-center">
-                <p className="text-2xl font-bold text-violet-800">{diagnosis.count}</p>
-                <p className="text-xs font-bold text-violet-600">أوراق مصححة</p>
+                <p className="text-2xl font-black text-violet-800">{diagnosis.count}</p>
+                <p className="text-[10px] font-bold text-violet-600">أوراق مصححة</p>
               </div>
               <div className="rounded-xl border border-brand-200 bg-brand-50 p-3 text-center">
-                <p className="text-2xl font-bold text-brand-800">
+                <p className="text-2xl font-black text-brand-800">
                   {diagnosis.totalAvg}/{Math.round(diagnosis.maxAvg)}
                 </p>
-                <p className="text-xs font-bold text-brand-600">متوسط القسم</p>
+                <p className="text-[10px] font-bold text-brand-600">متوسط القسم</p>
               </div>
               <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-center">
-                <p className="text-2xl font-bold text-amber-800">
+                <p className="text-2xl font-black text-amber-800">
                   {diagnosis.weakest?.label.split(" ")[0] ?? "—"}
                 </p>
-                <p className="text-xs font-bold text-amber-600">أضعف معيار</p>
+                <p className="text-[10px] font-bold text-amber-600">أضعف معيار</p>
               </div>
               <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-center">
-                <p className="text-2xl font-bold text-red-700">{diagnosis.weakStudents.length}</p>
-                <p className="text-xs font-bold text-red-500">يحتاجون دعمًا</p>
+                <p className="text-2xl font-black text-red-700">{diagnosis.weakStudents.length}</p>
+                <p className="text-[10px] font-bold text-red-500">يحتاجون دعمًا</p>
               </div>
             </div>
 
@@ -522,7 +522,7 @@ export function LessonWorkspaceView({
                         style={{ width: `${Math.max(5, ratio * 100)}%` }}
                       />
                     </div>
-                    <span className="w-14 text-left text-xs font-bold text-ink-700">
+                    <span className="w-14 text-left text-xs font-black text-ink-700">
                       {c.avg}/{Math.round(c.max * 2) / 2}
                     </span>
                   </div>
@@ -556,7 +556,7 @@ export function LessonWorkspaceView({
                         </td>
                         <td className="py-2 text-xs">
                           {a.weakCount > 0 ? (
-                            <span className="font-bold text-red-600">{a.weakCount}</span>
+                            <span className="font-black text-red-600">{a.weakCount}</span>
                           ) : (
                             <span className="text-emerald-600">0 ✓</span>
                           )}
@@ -574,7 +574,7 @@ export function LessonWorkspaceView({
             {/* التلاميذ المحتاجون للدعم */}
             {diagnosis.weakStudents.length > 0 && (
               <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5">
-                <p className="flex items-center gap-1.5 text-sm font-bold text-amber-900">
+                <p className="flex items-center gap-1.5 text-sm font-black text-amber-900">
                   <TrendingDown className="size-4" aria-hidden />
                   يحتاجون دعمًا (أقل من نصف العلامة في آخر تصحيح):
                 </p>
@@ -603,7 +603,7 @@ export function LessonWorkspaceView({
       {diagnosis && diagnosis.byStudent.length > 0 && (
         <Card>
           <CardContent className="p-5">
-            <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
               <GraduationCap className="size-5 text-brand-700" aria-hidden />
               نتائج التلاميذ ({diagnosis.byStudent.length})
             </h2>
@@ -637,7 +637,7 @@ export function LessonWorkspaceView({
       {linkedExams && linkedExams.length > 0 && (
         <Card className="border-violet-200">
           <CardContent className="p-5">
-            <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
               <ClipboardList className="size-5 text-violet-700" aria-hidden />
               التقويمات التحصيلية المرتبطة ({linkedExams.length})
             </h2>
@@ -654,7 +654,7 @@ export function LessonWorkspaceView({
                   <Link
                     href={`/lessons/${exam.lessonId ?? lesson.id}?tab=exam&rid=${exam.id}`}
                   >
-                    <Button variant="outline">فتح الاختبار</Button>
+                    <Button variant="outline" size="sm">فتح الاختبار</Button>
                   </Link>
                 </div>
               ))}
@@ -667,7 +667,7 @@ export function LessonWorkspaceView({
       {impact && impact.length > 0 && (
         <Card className="border-teal-300">
           <CardContent className="p-5">
-            <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+            <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
               <HeartPulse className="size-5 text-teal-700" aria-hidden />
               أثر المعالجة ({impact.length})
             </h2>
@@ -688,7 +688,7 @@ export function LessonWorkspaceView({
       {/* ═══ د. الإجراءات المرتبطة بالسياق ═══ */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
             <Sparkles className="size-5 text-brand-700" aria-hidden />
             إنشاء مخرج جديد من هذا الدرس
           </h2>
@@ -735,7 +735,7 @@ function InfoField({ label, value, multiline = false }: { label: string; value: 
   const missing = value === "غير محدد" || value === "";
   return (
     <div className={`rounded-xl px-3 py-2 ${missing ? "bg-sand-50/50" : "bg-sand-50"}`}>
-      <span className="block text-xs font-bold text-ink-400">{label}</span>
+      <span className="block text-[11px] font-bold text-ink-400">{label}</span>
       <span className={`block font-semibold ${missing ? "text-ink-400 italic" : "text-ink-800"} ${multiline ? "line-clamp-3" : ""}`}>
         {missing ? "غير محدد" : value}
       </span>
@@ -762,8 +762,8 @@ function ImpactCard({ entry }: { entry: ImpactEntry }) {
       {/* رأس البطاقة: المذكرة + اللقطة */}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-sm font-bold text-ink-900">{entry.remediationTitle}</p>
-          <p className="mt-0.5 text-xs text-ink-500">
+          <p className="text-sm font-black text-ink-900">{entry.remediationTitle}</p>
+          <p className="mt-0.5 text-[11px] text-ink-500">
             {entry.snapshot ? (
               <>
                 بُنيت على «{entry.snapshot.assessmentTitle}» · الأضعف وقتها:{" "}
@@ -776,7 +776,7 @@ function ImpactCard({ entry }: { entry: ImpactEntry }) {
           </p>
         </div>
         {cmp?.status === "ok" && cmp.verdict && (
-          <span className={`shrink-0 rounded-xl border px-2.5 py-1 text-xs font-bold ${verdictTone}`}>
+          <span className={`shrink-0 rounded-xl border px-2.5 py-1 text-xs font-black ${verdictTone}`}>
             {verdictText} ({cmp.delta && cmp.delta.avg20 >= 0 ? "+" : ""}
             {cmp.delta?.avg20 ?? 0}/20)
           </span>
@@ -788,25 +788,25 @@ function ImpactCard({ entry }: { entry: ImpactEntry }) {
         <>
           <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl bg-sand-50 p-2.5 text-center">
-              <p className="text-lg font-bold text-ink-800">{cmp.before.avg20}/20</p>
-              <p className="text-xs font-bold text-ink-500">قبل — {cmp.before.assessmentTitle.slice(0, 22)}</p>
+              <p className="text-lg font-black text-ink-800">{cmp.before.avg20}/20</p>
+              <p className="text-[10px] font-bold text-ink-500">قبل — {cmp.before.assessmentTitle.slice(0, 22)}</p>
             </div>
             <div className="rounded-xl bg-teal-50 border border-teal-200 p-2.5 text-center">
-              <p className="text-lg font-bold text-teal-800">{cmp.after.avg20}/20</p>
-              <p className="text-xs font-bold text-teal-600">بعد — {cmp.after.assessmentTitle.slice(0, 22)}</p>
+              <p className="text-lg font-black text-teal-800">{cmp.after.avg20}/20</p>
+              <p className="text-[10px] font-bold text-teal-600">بعد — {cmp.after.assessmentTitle.slice(0, 22)}</p>
             </div>
             <div className="rounded-xl border border-brand-200 bg-brand-50 p-2.5 text-center">
-              <p className={`text-lg font-bold ${cmp.delta.avg20 >= 0 ? "text-emerald-700" : "text-red-700"}`}>
+              <p className={`text-lg font-black ${cmp.delta.avg20 >= 0 ? "text-emerald-700" : "text-red-700"}`}>
                 {cmp.delta.avg20 >= 0 ? "+" : ""}
                 {cmp.delta.avg20}
               </p>
-              <p className="text-xs font-bold text-brand-600">الفرق على /20</p>
+              <p className="text-[10px] font-bold text-brand-600">الفرق على /20</p>
             </div>
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-center">
-              <p className="text-lg font-bold text-amber-800">
+              <p className="text-lg font-black text-amber-800">
                 {weakBefore ?? "—"} ← {weakAfter ?? "—"}
               </p>
-              <p className="text-xs font-bold text-amber-600">المحتاجون للدعم</p>
+              <p className="text-[10px] font-bold text-amber-600">المحتاجون للدعم</p>
             </div>
           </div>
 
@@ -849,7 +849,7 @@ function ImpactCard({ entry }: { entry: ImpactEntry }) {
                       <td className="py-1.5">{s.before20}</td>
                       <td className="py-1.5 font-bold">{s.after20}</td>
                       <td
-                        className={`py-1.5 font-bold ${s.delta20 >= 0 ? "text-emerald-700" : "text-red-600"}`}
+                        className={`py-1.5 font-black ${s.delta20 >= 0 ? "text-emerald-700" : "text-red-600"}`}
                       >
                         {s.delta20 >= 0 ? "+" : ""}
                         {s.delta20}
@@ -861,7 +861,7 @@ function ImpactCard({ entry }: { entry: ImpactEntry }) {
             </div>
           </details>
 
-          <p className="mt-3 text-xs leading-relaxed text-ink-400">
+          <p className="mt-3 text-[10px] leading-relaxed text-ink-400">
             ⚠ الحكم (تحسن/استقرار/تراجع) قاعدة تقنية معلنة: فرق ≥ +1 نقطة على /20 = تحسن، ≤ −1 =
             تراجع — ليست معيارًا بيداغوجيًا رسميًا.
           </p>
@@ -905,7 +905,7 @@ function ImpactCard({ entry }: { entry: ImpactEntry }) {
 
       {/* تقويمات التحقق المرتبطة */}
       {entry.reassessments.length > 0 && (
-        <p className="mt-2 text-xs text-ink-400">
+        <p className="mt-2 text-[10px] text-ink-400">
           تقويمات التحقق المرتبطة:{" "}
           {entry.reassessments.map((r) => (
             <span key={r.id} className="mx-0.5">
@@ -939,7 +939,7 @@ function a2qScores(latest?: {
   if (!latest?.questionScores?.length) return null;
   return (
     <>
-      <p className="pt-1 text-xs font-bold text-ink-500">
+      <p className="pt-1 text-[11px] font-bold text-ink-500">
         علاماته في وضعيات «{latest.assessmentTitle}»:
       </p>
       <div className="flex flex-wrap gap-1">
@@ -948,7 +948,7 @@ function a2qScores(latest?: {
           return (
             <span
               key={q.index}
-              className={`rounded-lg border px-2 py-0.5 text-xs font-bold ${
+              className={`rounded-lg border px-2 py-0.5 text-[11px] font-bold ${
                 r < 0.5
                   ? "border-red-200 bg-red-50 text-red-700"
                   : r < 0.7
@@ -988,7 +988,7 @@ function StudentRow({ student }: { student: StudentDiagnosis }) {
             </summary>
             <div className="mt-2 space-y-2 rounded-xl border border-sand-200 bg-sand-50/60 p-3">
               {/* علاماته في كل تقويم */}
-              <p className="text-xs font-bold text-ink-500">علاماته في كل تقويم:</p>
+              <p className="text-[11px] font-bold text-ink-500">علاماته في كل تقويم:</p>
               {student.byAssessment.map((a) => (
                 <div
                   key={a.assessmentId}
@@ -997,7 +997,7 @@ function StudentRow({ student }: { student: StudentDiagnosis }) {
                   <span className="min-w-0 truncate font-semibold text-ink-700">
                     {a.assessmentTitle}
                   </span>
-                  <span className="shrink-0 font-bold text-ink-800">
+                  <span className="shrink-0 font-black text-ink-800">
                     {a.totalScore}/{a.maxPoints}
                     <span className="ms-1 font-bold text-ink-400">({Math.round(a.ratio * 100)}%)</span>
                   </span>
@@ -1007,14 +1007,14 @@ function StudentRow({ student }: { student: StudentDiagnosis }) {
               {a2qScores(student.byAssessment[0])}
 
               {/* معايير آخر تصحيح */}
-              <p className="pt-1 text-xs font-bold text-ink-500">
+              <p className="pt-1 text-[11px] font-bold text-ink-500">
                 المعايير الأربعة (آخر تصحيح — {student.lastAssessmentTitle}):
               </p>
               {student.criteria.map((c) => {
                 const r = c.max ? c.score / c.max : 0;
                 return (
                   <div key={c.key} className="flex items-center gap-2">
-                    <span className="w-40 shrink-0 text-xs font-bold text-ink-600">
+                    <span className="w-40 shrink-0 text-[11px] font-bold text-ink-600">
                       {c.label}
                     </span>
                     <div className="h-2 flex-1 overflow-hidden rounded-full bg-sand-100">
@@ -1023,7 +1023,7 @@ function StudentRow({ student }: { student: StudentDiagnosis }) {
                         style={{ width: `${Math.max(5, r * 100)}%` }}
                       />
                     </div>
-                    <span className="w-12 text-left text-xs font-bold text-ink-700">
+                    <span className="w-12 text-left text-[11px] font-black text-ink-700">
                       {c.score}/{c.max}
                     </span>
                   </div>
@@ -1039,12 +1039,12 @@ function StudentRow({ student }: { student: StudentDiagnosis }) {
           </details>
         </td>
         <td className="py-2.5">
-          <span className="font-bold text-ink-800">
+          <span className="font-black text-ink-800">
             {student.totalScore}/{student.maxPoints}
           </span>
         </td>
         <td className="py-2.5">
-          <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-xs font-bold ${tone}`}>
+          <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[11px] font-bold ${tone}`}>
             {pct}% · {stateText}
           </span>
         </td>

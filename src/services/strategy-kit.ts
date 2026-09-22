@@ -538,6 +538,112 @@ function buildWorksheet(s: StrategyEntry, facts: KitFacts, lessonTitle: string):
   let puzzle: CrosswordPuzzle | null = null;
 
   switch (s.id) {
+    /* ═══ اللؤلؤ الثماني — أوراق عمل مخصصة ═══ */
+    case "frayer": {
+      type = "ideaWeb";
+      const concept = facts.concepts[0] ?? L;
+      sections = [
+        { header: "① المفهوم المركزي", hint: `نموذج فراير حول «${concept}»`, items: [...bank(), { kind: "question", n: next(), text: `بعبارتي الخاصة (لا نسخ الكتاب): «${concept}» هو…`, lines: 2 } as WorksheetItem] },
+        { header: "② الخصائص المميزة", hint: "من السند — ما يجعل المفهوم نفسه", items: [...tf(2), ...question(1, "خاصية أستخرجها: ")] },
+        { header: "③ أمثلة", hint: "من الدرس ومن محيطي", items: [{ kind: "question", n: next(), text: `مثالان يصلحان لـ«${concept}» ولماذا:`, lines: 2 } as WorksheetItem] },
+        { header: "④ لا أمثلة (الأهم!)", hint: "ما يشبه المفهوم وليس منه", items: [{ kind: "question", n: next(), text: `شيء يشبه «${concept}» لكنه ليس منه — والفرق هو:`, lines: 2 } as WorksheetItem, ...mcq(2)] },
+        { header: "⑤ حكمي النهائي", items: task() },
+      ];
+      break;
+    }
+    case "information_gap": {
+      type = "expertTable";
+      sections = [
+        { header: "① سندي (أ أو ب): أستخرج", hint: "ماذا عندي أنا تحديداً؟", items: [...question(2, ""), { kind: "question", n: next(), text: "أهم رقم/تاريخ/مصطلح في سندي:", lines: 1 } as WorksheetItem] },
+        { header: "② أسئلتي لزميلي (قبل النظر!)", hint: "الورقة مقلوبة حتى أطرح سؤالاً", items: [{ kind: "question", n: next(), text: "ثلاثة أسئلة أسألها لزميلي لأكمل الصورة:", lines: 3 } as WorksheetItem] },
+        { header: "③ جدول التركيب المشترك", hint: "سؤال ← جواب من السند الآخر", items: [...fill(4), ...question(1, "معطى أضافه زميلي: ")] },
+        { header: "④ الصورة الكاملة", items: task() },
+      ];
+      break;
+    }
+    case "problem_tree": {
+      type = "investigation";
+      sections = [
+        { header: "① الجذع: المشكلة بعبارة واحدة", items: [{ kind: "question", n: next(), text: `مشكلة «${L}» أصوغها بدقة:`, lines: 1 } as WorksheetItem] },
+        { header: "② الجذور: لماذا؟ (3 على الأقل)", hint: "كل جذر بدليل من السند", items: [...tf(3), { kind: "question", n: next(), text: "الجذر الأعمق — الذي لو زال تغيرت المشكلة:", lines: 2 } as WorksheetItem] },
+        { header: "③ الأفرع: ماذا ينتج؟", items: [...question(2, "أثر: ")] },
+        { header: "④ قلب الشجرة: الحلول", hint: "كل فرع أثر ← بذرة حل", items: task() },
+      ];
+      break;
+    }
+    case "raft": {
+      type = "characterCard";
+      sections = [
+        { header: "① تركيبة الكتابة", hint: "دور × جمهور × شكل × موضوع", items: [
+          { kind: "question", n: next(), text: "دوري (من أنا؟):", lines: 1 } as WorksheetItem,
+          { kind: "question", n: next(), text: "جمهوري (لمن أكتب؟):", lines: 1 } as WorksheetItem,
+          { kind: "question", n: next(), text: "الشكل (رسالة/تقرير/مقال…):", lines: 1 } as WorksheetItem,
+        ] },
+        { header: "② معطيات الدرس التي سأوظفها", items: [...bank(), ...question(1, "معطى سأستشهد به: ")] },
+        { header: "③ مسودتي (5 أسطر على الأقل)", items: task() },
+        { header: "④ مراجعة زميلي: هل الدور مُقنع؟", items: [{ kind: "question", n: next(), text: "ملاحظة زميلي (ماذا يفتقد دوري؟):", lines: 1 } as WorksheetItem] },
+      ];
+      break;
+    }
+    case "five_whys": {
+      type = "investigation";
+      sections = [
+        { header: "① الظاهرة", items: [{ kind: "question", n: next(), text: `أصوغ ظاهرة «${L}» بدقة (لا رأي):`, lines: 1 } as WorksheetItem] },
+        { header: "② السلسلة: لماذا؟ × لماذا؟", hint: "كل جواب بدليل — ثم يصبح سؤالاً جديداً", items: [
+          ...[1, 2, 3, 4, 5].map((i) => ({ kind: "question", n: next(), text: `لماذا ${i === 1 ? "(الأولى)" : `(${["ثانياً", "ثالثاً", "رابعاً", "خامساً"][i - 2]})`}؟ ← الجواب بدليل:`, lines: 2 }) as WorksheetItem),
+        ] },
+        { header: "③ السبب الجذري واختباره", items: [{ kind: "question", n: next(), text: "الجذر الذي وصلت إليه — هل يفسر ظواهر مشابهة؟ مثال:", lines: 2 } as WorksheetItem, ...tf(2)] },
+      ];
+      break;
+    }
+    case "take_one_give_one": {
+      sections = [
+        { header: "① خليتي الأولى (قبل الحركة)", items: [{ kind: "question", n: next(), text: "فكرتي/معطاي الذي سأهب:", lines: 1 } as WorksheetItem] },
+        { header: "② في التنقل: خذ وأعط (4 لقاءات)", hint: "الفكرة المأخوذة + توقيع صاحبها", items: [1, 2, 3, 4].map((i) => ({ kind: "question", n: next(), text: `لقاء ${i}: أخذت… (التوقيع: …)`, lines: 1 }) as WorksheetItem) },
+        { header: "③ بعد الجلوس: التركيب", items: [...question(1, "أغنى فكرة سمعتها ولماذا: "), ...task()] },
+      ];
+      break;
+    }
+    case "text_interrogation": {
+      type = "investigation";
+      sections = [
+        { header: "① بطاقة هوية النص", hint: "النقد الخارجي", items: [
+          { kind: "question", n: next(), text: "الطبيعة (نص/خريطة/إحصائية/صورة؟):", lines: 1 } as WorksheetItem,
+          { kind: "question", n: next(), text: "المصدر والمؤلف (من خلفه؟):", lines: 1 } as WorksheetItem,
+          { kind: "question", n: next(), text: "التاريخ والسياق (متى؟ في ظل ماذا؟):", lines: 1 } as WorksheetItem,
+        ] },
+        { header: "② الاستنطاق (النقد الداخلي)", hint: "ماذا يقول صراحة؟ وماذا يخفي؟", items: [...question(2, ""), ...mcq(2)] },
+        { header: "③ المحاكمة", items: [{ kind: "question", n: next(), text: "هل النص محايد؟ الدليل من نصّه (اقتبس):", lines: 2 } as WorksheetItem, ...tf(2)] },
+        { header: "④ الحكم النهائي", items: task() },
+      ];
+      break;
+    }
+    case "inside_outside": {
+      sections = [
+        { header: "① حجتي الأولى (قبل الدوران)", items: [{ kind: "question", n: next(), text: "أقوى حجة عندي حول السؤال المحوري:", lines: 2 } as WorksheetItem] },
+        { header: "② في الدوران: وجوه جديدة", hint: "حجة مختلفة كل مرة — لا تكرار!", items: [1, 2, 3].map((i) => ({ kind: "question", n: next(), text: `الوجه ${i}: حجته هي… وردي عليه:`, lines: 1 }) as WorksheetItem) },
+        { header: "③ الجولة الأخيرة: الحصيلة", items: [...question(1, "أقوى حجة سمعتها ومن قالها: "), ...task()] },
+      ];
+      break;
+    }
+    case "kwl": {
+      sections = [
+        { header: "① أعرف (قبل الدرس)", hint: "كل ما أظنه — صحيحاً كان أو خاطئاً", items: [{ kind: "question", n: next(), text: `ثلاثة أشياء أعرفها/أظنها عن «${L}»:`, lines: 3 } as WorksheetItem] },
+        { header: "② أريد أن أعرف", items: [{ kind: "question", n: next(), text: "سؤالان أريد لهما جواباً اليوم:", lines: 2 } as WorksheetItem] },
+        { header: "③ تحقق", items: [...tf(3), ...mcq(2)] },
+        { header: "④ تعلمت (في الختام)", items: [{ kind: "question", n: next(), text: "ماذا تعلمت فعلاً؟ وما بقي بلا جواب؟", lines: 2 } as WorksheetItem, ...task()] },
+      ];
+      break;
+    }
+    case "pmi": {
+      sections = [
+        { header: "① الإيجابيات (لمن؟ بأي معيار؟)", items: [...question(2, "+ ")] },
+        { header: "② السلبيات (على من؟ مؤقتة أم دائمة؟)", items: [...question(2, "− ")] },
+        { header: "③ المثير (أسئلة لا أحكام)", items: [{ kind: "question", n: next(), text: "سؤالان يحتاجان معطيات أكثر قبل الحكم:", lines: 2 } as WorksheetItem] },
+        { header: "④ ميزاني المعلل", hint: "أرجح كفة بدليل من الأعمدة", items: [...mcq(2), ...task()] },
+      ];
+      break;
+    }
     case "jigsaw":
       type = "expertTable";
       sections = [
@@ -824,6 +930,43 @@ function cardsFor(s: StrategyEntry, facts: KitFacts, lessonTitle: string): Stude
     ({ header, tag, body, mission, check, shape });
 
   switch (s.id) {
+    /* ═══ اللؤلؤ الثماني — بطاقات مخصصة ═══ */
+    case "frayer": {
+      const concept = concepts[0] ?? L;
+      return [
+        mk("📐 ربع التعريف", "فراير", [`${concept} — بعبارتي الخاصة:`, inst[0] ?? `أعتمد على ${doc} في صياغة تعريفي.`], "تعريف أفهمه أصغر زميل في القسم.", "لا نسخ حرفي", "hexagon"),
+        mk("🔍 ربع الخصائص", "فراير", [`ما يميز «${concept}» تحديداً:`, kp[0] ? `معطى أبدأ منه: ${kp[0].slice(0, 70)}` : concepts.slice(1, 3).join("، ") || "أستخرج من السند"], "ثلاث خصائص لا تنتمي لغيره.", "دليل من السند", "hexagon"),
+        mk("✅ ربع الأمثلة", "فراير", [`أمثلة تصلح لـ«${concept}»:`, dates[0] ? `مثال جاهز: ${dates[0].event} (${dates[0].year})` : "من الدرس ومن محيطي"], "مثالان مع التعليل.", "تعليل لا تخمين", "hexagon"),
+        mk("🚫 ربع لا الأمثلة (الأهم)", "فراير", ["ما يشبه المفهوم وليس منه:", defs[0] ? `حذار الخلط مع: ${defs[0].term}` : "فكّر في المشابهات"], "زوج يشبه المفهوم + الفرق.", "الفرق صريح", "hexagon"),
+      ];
+    }
+    case "information_gap": {
+      return [
+        mk("🅰 سند أ", "أملك نصف المعطيات", [`نصفك يتناول: ${concepts.slice(0, 2).join("، ") || L}.`, "لا تُظهر ورقتك مهما كان!", inst[0] ?? `سندي من ${doc}.`], "أسأل زميلي بالسؤال قبل أن أعرض معلوماتي.", "سؤال ثم جواب", "puzzle"),
+        mk("🅱 سند ب", "أملك النصف الآخر", [`نصفك المختلف: ${concepts.slice(2, 4).join("، ") || "المعطيات المكمّلة"}.`, "ما ينقصك موجود عندي — والعكس صحيح.", kp[0] ? `معطى عندي: ${kp[0].slice(0, 70)}` : ""].filter(Boolean), "أكمل جدول التركيب مع زميلي دون قراءة صمّاء.", "جدول كامل موقّع", "puzzle"),
+        mk("🔗 المركِّب", "الثنائي", ["اجمعوا الصورة كاملة في جدول واحد.", qs[0] ? `السؤال الجواب عنه: ${qs[0]}` : `ماذا نستنتج عن «${L}»؟`], "خطاطة تركيب يفهمها الغائب عن الحصة.", "كل المعطيات موجودة", "puzzle"),
+      ];
+    }
+    case "text_interrogation": {
+      return [
+        mk("🕵️ الناقد الخارجي", "هوية النص", ["أسائل المصدر: من كتبه؟ متى؟ لمن؟", dates[0] ? `إطار زمني للوثيقة: ${dates[0].year}` : "أثبّت التاريخ والسياق."], "بطاقة هوية كاملة للنص.", "لا تخمين في الهوية", "scroll"),
+        mk("⚖️ الناقد الداخلي", "المضمون", ["ماذا يقول النص صراحة؟ وماذا يتجاهل؟", kp[0] ? `معطى للتحقق: ${kp[0].slice(0, 70)}` : inst[0] ?? `أقارن بما أعرفه عن ${L}.`], "اقتباس حرفي + حكم معلل.", "اقتبس قبل أن تحكم", "scroll"),
+        mk("👨‍⚖️ القاضي", "الحكم النهائي", ["ماذا أخذنا من النص وماذا رفضنا؟", qs[0] ? `القضية: ${qs[0]}` : `ماذا يضيف النص لفهم «${L}»؟`], "حكم نهائي معلل أمام القسم.", "دليل + سبب", "scroll"),
+      ];
+    }
+    case "raft": {
+      return [
+        mk("🎭 بطاقة الدور", "من أنا؟", [concepts.length > 0 ? `أدوار ممكنة من الدرس: ${concepts.slice(0, 3).join("، ")}` : `اختر دورك في وضعية «${L}».`], "أفكر وأكتب بلسان دوري لا بلساني.", "اتساق مع الدور", "mask"),
+        mk("📮 بطاقة الجمهور والشكل", "لمن وبأي شكل؟", ["رسالة؟ تقرير؟ بلاغ؟ خطاب؟", "الجمهور يحدد اللغة: طفل/وزير/رأي عام."], "اختر جمهوراً وشكلاً واجعلهما متناسقين.", "لغة موافقة للجمهور", "mask"),
+        mk("📜 بطاقة الإنتاج", "اكتب!", [inst[0] ?? `أوظف معطيات «${L}» في نصي.`, dates[0] ? `معطى أدعم به نصي: ${dates[0].event} — ${dates[0].year}` : "معطى واحد على الأقل من الدرس."], "5 أسطر بلسان الدور، ثم مراجعة زميل.", "معطى حقيقي موظف", "mask"),
+      ];
+    }
+    case "five_whys": {
+      return [
+        mk("🪜 محقق لماذا", "السلسلة", [`ابدأ من: ${qs[0] ?? `لماذا «${L}»؟`}`, "كل جواب بدليل — ثم يصبح سؤالاً."], "أنزل خمس درجات حتى السبب الجذري.", "دليل في كل درجة", "ladder"),
+        mk("🧪 فاحص الجذر", "الاختبار", ["السبب الجذري: الذي لو زال لتغيرت الظاهرة.", kp[0] ? `مرشح للفحص: ${kp[0].slice(0, 70)}` : ""].filter(Boolean), "اختبر جذرك على ظاهرة مشابهة.", "يفسر حالات أخرى", "ladder"),
+      ];
+    }
     /* ═══ تعاونية ═══ */
     case "jigsaw": {
       const expertFocus = concepts.length >= 3 ? concepts : [L, `${L} — المعطى الأول`, `${L} — المعطى الثاني`];

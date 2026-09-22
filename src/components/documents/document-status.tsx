@@ -53,7 +53,7 @@ export function DocumentStatus({ content }: { content: unknown }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span
-        className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-xs font-bold ${tone}`}
+        className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-black ${tone}`}
         title={status.hint}
       >
         {icon}
@@ -62,7 +62,7 @@ export function DocumentStatus({ content }: { content: unknown }) {
 
       {status.provenance ? (
         <span
-          className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-xs font-bold ${provTone}`}
+          className={`inline-flex items-center gap-1 rounded-xl border px-2 py-1 text-[11px] font-bold ${provTone}`}
           title={
             status.provenance.tone === "confirmed"
               ? `المصدر: ${status.provenance.sourceTitle} (ثقة ${Math.round(status.provenance.confidence * 100)}%)`
@@ -76,7 +76,7 @@ export function DocumentStatus({ content }: { content: unknown }) {
       ) : null}
 
       {status.exportedAt ? (
-        <span className="rounded-xl border border-sand-200 bg-white px-2 py-1 text-xs font-bold text-ink-500">
+        <span className="rounded-xl border border-sand-200 bg-white px-2 py-1 text-[11px] font-bold text-ink-500">
           ⬇ صُدِّرت في {new Date(status.exportedAt).toLocaleDateString("ar-DZ")}
         </span>
       ) : null}
@@ -85,7 +85,7 @@ export function DocumentStatus({ content }: { content: unknown }) {
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex items-center gap-0.5 text-xs font-bold text-brand-700 underline-offset-2 hover:underline"
+          className="inline-flex items-center gap-0.5 text-[11px] font-bold text-brand-700 underline-offset-2 hover:underline"
         >
           {open ? <ChevronUp className="size-3" aria-hidden /> : <ChevronDown className="size-3" aria-hidden />}
           التفاصيل {status.moreIssues > 0 ? `(+${status.moreIssues})` : ""}
@@ -94,7 +94,7 @@ export function DocumentStatus({ content }: { content: unknown }) {
 
       {open ? (
         <div className="w-full rounded-2xl border border-sand-200 bg-white p-3 text-xs text-ink-700">
-          <p className="mb-1.5 font-bold text-ink-900">{status.hint}</p>
+          <p className="mb-1.5 font-black text-ink-900">{status.hint}</p>
           {status.issues.length > 0 ? (
             <ul className="mb-2 list-inside list-disc space-y-1">
               {status.issues.map((issue, i) => (

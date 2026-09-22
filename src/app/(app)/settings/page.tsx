@@ -53,7 +53,7 @@ function PhoneAppCard() {
   return (
     <Card>
       <CardContent className="p-6">
-        <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+        <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
           <Smartphone className="size-5 text-brand-700" aria-hidden />
           نسخة الهاتف — تعمل دون إنترنت
         </h2>
@@ -77,15 +77,15 @@ function PhoneAppCard() {
             </p>
             <ol className="space-y-1.5 text-sm text-ink-700">
               <li className="flex gap-2">
-                <span className="font-bold text-brand-700">1.</span>
+                <span className="font-black text-brand-700">1.</span>
                 امسح الرمز بكاميرا الهاتف (أو افتح الرابط يدويًا)
               </li>
               <li className="flex gap-2">
-                <span className="font-bold text-brand-700">2.</span>
+                <span className="font-black text-brand-700">2.</span>
                 افتح «الحزمة الاحتياطية» ثم زر المزامنة أعلى الشاشة
               </li>
               <li className="flex gap-2">
-                <span className="font-bold text-brand-700">3.</span>
+                <span className="font-black text-brand-700">3.</span>
                 دروسك في جهازك — تعمل بعدها دون أي اتصال
               </li>
             </ol>
@@ -175,7 +175,7 @@ function BackupCard() {
       {/* ═══ بقية الإعدادات ═══ */}
       <Card className="border-emerald-200">
       <CardContent className="space-y-4 p-6">
-        <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+        <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
           <Database className="size-5 text-emerald-700" aria-hidden />
           البيانات والنسخ الاحتياطي
         </h2>
@@ -211,7 +211,7 @@ function BackupCard() {
           )}
         </div>
 
-        <p className="text-xs leading-relaxed text-ink-400">
+        <p className="text-[11px] leading-relaxed text-ink-400">
           تشمل النسخة: الدروس بمذكراتها وتصحيحاتها، الموارد بأنواعها السبعة، دفاتر التنقيط
           بالاستيفائي الشهري، والوثائق المرجعية. لا تشمل سجل استخدام الذكاء الاصطناعي وتاريخ
           النسخ (لتخفيف الحجم). الاستعادة آمنة للتكرار: ما موجود لا يُمسّ، وما ناقص يُضاف.
@@ -264,7 +264,7 @@ function AIProvidersCard() {
     <Card>
       <CardContent className="space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
             <Sparkles className="size-5 text-brand-700" aria-hidden />
             مزوّدو الذكاء الاصطناعي
           </h2>
@@ -315,10 +315,10 @@ function AIProvidersCard() {
                       <Badge tone="blue">احتياط {p.order}</Badge>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 text-xs text-ink-500" dir="ltr">
+                  <p className="mt-0.5 text-[11px] text-ink-500" dir="ltr">
                     {p.model}
                   </p>
-                  <p className="mt-1 text-xs text-ink-500">
+                  <p className="mt-1 text-[11px] text-ink-500">
                     {p.configured ? (
                       "مفعّل"
                     ) : (
@@ -386,7 +386,7 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-5">
       <div>
-        <h1 className="text-2xl font-bold text-ink-900 md:text-3xl">الإعدادات</h1>
+        <h1 className="text-2xl font-black text-ink-900 md:text-3xl">الإعدادات</h1>
         <p className="mt-1 text-sm text-ink-500">هويتك المهنية والنسخ الاحتياطي وحالة الذكاء الاصطناعي</p>
       </div>
 
@@ -395,7 +395,7 @@ export default function SettingsPage() {
       {/* استخدام الذكاء الاصطناعي */}
       <Card>
         <CardContent className="space-y-4 p-6">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
             <Sparkles className="size-5 text-brand-700" aria-hidden />
             استخدام الذكاء الاصطناعي
           </h2>
@@ -409,8 +409,8 @@ export default function SettingsPage() {
                   { label: "أخطاء", value: usage.errors },
                 ].map((item) => (
                   <div key={item.label} className="rounded-xl bg-sand-50 p-3 text-center">
-                    <p className="text-xl font-bold text-ink-900">{item.value}</p>
-                    <p className="text-xs font-semibold text-ink-500">{item.label}</p>
+                    <p className="text-xl font-black text-ink-900">{item.value}</p>
+                    <p className="text-[10px] font-semibold text-ink-500">{item.label}</p>
                   </div>
                 ))}
               </div>
@@ -446,7 +446,7 @@ export default function SettingsPage() {
       {/* الأمان والخصوصية */}
       <Card>
         <CardContent className="space-y-3 p-6">
-          <h2 className="flex items-center gap-2 text-base font-bold text-ink-900">
+          <h2 className="flex items-center gap-2 text-base font-black text-ink-900">
             <ShieldCheck className="size-5 text-brand-700" aria-hidden />
             الأمان والخصوصية
           </h2>

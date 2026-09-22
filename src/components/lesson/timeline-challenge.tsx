@@ -28,7 +28,7 @@ export function TimelinePanel({
     <Card>
       <CardContent className="p-6 text-center">
         <Map className="mx-auto size-12 text-brand-700" aria-hidden />
-        <h3 className="mt-3 text-lg font-bold text-ink-900">الخط الزمني الحي</h3>
+        <h3 className="mt-3 text-lg font-black text-ink-900">الخط الزمني الحي</h3>
         <p className="mt-2 max-w-md text-sm leading-relaxed text-ink-500">
           رحلة المقطع كاملة كمحطات على خط زمني قابل للتمرير — كل محطة تحمل عنوان
           الوضعية ومفاهيمها وسؤالًا تحفيزيًا. مثالي للتاريخ والجغرافيا.
@@ -98,7 +98,7 @@ export function ChallengePanel({ lessonId }: { lessonId: string }) {
   return (
     <Card>
       <CardContent className="p-5">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-ink-900">
+        <h3 className="flex items-center gap-2 text-sm font-black text-ink-900">
           <Zap className="size-5 text-amber-600" aria-hidden />
           وضعية التحدي — من هذا الدرس بروح المنافسة
         </h3>
@@ -125,7 +125,7 @@ export function ChallengePanel({ lessonId }: { lessonId: string }) {
         {result && (
           <div className="mt-5 space-y-4 border-t border-sand-200 pt-4">
             <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4">
-              <p className="text-sm font-bold text-amber-900">{result.challenge.title}</p>
+              <p className="text-sm font-black text-amber-900">{result.challenge.title}</p>
               <p className="mt-2 text-[13px] leading-relaxed text-amber-800">
                 {result.challenge.situation}
               </p>

@@ -399,7 +399,7 @@ export default function TryPage() {
               >
                 <span className="text-3xl">🃏</span>
                 <p className="mt-2 text-base font-black text-ink-900">عدة استراتيجية النشط</p>
-                <p className="mt-1 text-[11px] leading-5 text-ink-500">بطاقات تُقص + ورقة عمل بتمارين متدرجة + سلم تصحيح — لـ34 استراتيجية</p>
+                <p className="mt-1 text-[11px] leading-5 text-ink-500">بطاقات تُقص + ورقة عمل بتمارين متدرجة + سلم تصحيح — لـ47 استراتيجية</p>
               </button>
               {level === "4AM" && (
                 <button
@@ -847,7 +847,7 @@ export default function TryPage() {
                 <div>
                   <p className="text-lg font-black md:text-xl">هذه العدة وُلّدت من مذكرات الميدان — لا من ذاكرة روبوت</p>
                   <p className="mt-1 text-sm font-bold text-white/85">
-                    داخل المنصة: 108 وضعيات رسمية × 34 استراتيجية + مذكرات وتقويمات وتصحيح بالمعايير + رفيق حصة حي — مجانًا أثناء الإطلاق
+                    داخل المنصة: 108 وضعيات رسمية × 47 استراتيجية + مذكرات وتقويمات وتصحيح بالمعايير + رفيق حصة حي — مجانًا أثناء الإطلاق
                   </p>
                 </div>
                 <Link href="/register" className="shrink-0 rounded-xl bg-white px-6 py-3 text-sm font-black text-brand-800 shadow-soft transition-transform hover:scale-105">
