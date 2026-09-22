@@ -34,7 +34,6 @@ const ALLOWED_DIRECT_CALLERS: Record<string, string> = {
   "src/services/generator-pipeline.ts": "العقد الموحد — كل مولد وثائق يمر من هنا",
   "src/services/generation.ts": "مولدات المدخلات المساعدة فقط (أهداف/استراتيجية/اقتراح) — لا تنتج وثائق",
   "src/app/api/curriculum/structure/route.ts": "استيراد بنية المناهج — أداة إدخال لا مولد وثائق بيداغوجية",
-  "src/services/studio/prompt-enhancer.ts": "محسّن برومبتات الفيديو — مدخل سينمائي لا وثيقة بيداغوجية",
 };
 
 /** مخططات الوثائق البيداغوجية — لا يجوز تمريرها للمزود خارج العقد */
