@@ -113,8 +113,18 @@ export async function POST(request: Request) {
     }
 
     if (situations.length === 0) {
+      /* إرشاد فعّال: في أي فصل مذكراتك فعلاً؟ — بدل طريق مسدود */
+      const semestersWithLessons = new Set<number>();
+      for (const lesson of matching) {
+        const order = segmentOrder(lesson.meta?.unit ?? "", lesson.meta?.subject ?? body.subject);
+        if (order >= 0) semestersWithLessons.add(order + 1);
+      }
+      const hint =
+        semestersWithLessons.size > 0
+          ? ` مذكراتك الموجودة في ${[...semestersWithLessons].sort().map((s) => semesterLabels[s as 1 | 2 | 3]).join(" و")} — بدّل الفصل في الأعلى إلى أحدها.`
+          : ` مذكراتك الحالية في مقاطع غير معروفة للقاموس الرسمي — تأكد من اختيار المقطع من قائمة الوضعيات عند التوليد.`;
       return fail(
-        `لا وضعيات مدروسة في ${semesterLabels[body.semester]} (${segName} مقطع) — تحقق من أنك ولّدت مذكرات في هذا المقطع.`,
+        `لا وضعيات مدروسة في ${semesterLabels[body.semester]} (${segName} مقطع).${hint}`,
         "BAD_REQUEST",
         400,
       );
