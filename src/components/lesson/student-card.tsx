@@ -43,7 +43,7 @@ interface Props {
 
 /* ألوان الأداء */
 const perfColor = (v: number | null, max: number) => {
-  if (v === null) return { bg: "bg-gray-50", text: "text-gray-400", label: "—" };
+  if (v === null) return { bg: "bg-sand-50", text: "text-sand-400", label: "—" };
   const ratio = v / max;
   if (ratio >= 0.75) return { bg: "bg-emerald-50", text: "text-emerald-700", label: "ممتاز" };
   if (ratio >= 0.5) return { bg: "bg-amber-50", text: "text-amber-700", label: "مقبول" };
@@ -157,10 +157,10 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
         {/* الرأس */}
         <div className="mb-4 flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-black text-ink-900">{student.name}</h2>
+            <h2 className="text-xl font-bold text-ink-900">{student.name}</h2>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {studentBadges(student, columns, null).map((b) => (
-                <span key={b.label} className={`rounded-full px-2.5 py-0.5 text-[11px] font-black ${b.color}`}>
+                <span key={b.label} className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${b.color}`}>
                   {b.icon} {b.label}
                 </span>
               ))}
@@ -170,7 +170,7 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
             <button
               type="button"
               onClick={() => void shareParentReport()}
-              className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
+              className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-2.5 py-1.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-brand-800"
               title="مشاركة تقرير الولي عبر واتساب أو نسخه"
             >
               <Share2 className="size-3.5" aria-hidden />
@@ -189,8 +189,8 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
 
         {/* التقويم المستمر — دائرة كبيرة */}
         <div className={`mb-4 rounded-2xl border-2 p-4 text-center ${perf.bg}`}>
-          <p className="text-[11px] font-bold text-ink-500">التقويم المستمر</p>
-          <p className={`mt-1 text-4xl font-black ${perf.text}`}>
+          <p className="text-xs font-bold text-ink-500">التقويم المستمر</p>
+          <p className={`mt-1 text-4xl font-bold ${perf.text}`}>
             {contAvg ?? "—"}
             <span className="text-lg"> /20</span>
           </p>
@@ -219,13 +219,13 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
 
         {/* المعايير الأربعة — أشرطة */}
         <div className="mb-4">
-          <p className="mb-2 text-xs font-black text-ink-700">المعايير الأربعة</p>
+          <p className="mb-2 text-xs font-bold text-ink-700">المعايير الأربعة</p>
           <div className="space-y-2">
             {criteria.map((c) => {
               const pct = c.value !== null ? (c.value / c.max) * 100 : 0;
               const color =
                 c.value === null
-                  ? "bg-gray-200"
+                  ? "bg-sand-200"
                   : c.value >= 4
                     ? "bg-emerald-500"
                     : c.value >= 3
@@ -233,16 +233,16 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
                       : "bg-red-400";
               return (
                 <div key={c.kind} className="flex items-center gap-2">
-                  <span className="w-20 shrink-0 text-[11px] font-bold text-ink-600">{c.label}</span>
-                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-gray-100">
+                  <span className="w-20 shrink-0 text-xs font-bold text-ink-600">{c.label}</span>
+                  <div className="h-3 flex-1 overflow-hidden rounded-full bg-sand-100">
                     <div
                       className={`h-full rounded-full transition-all ${color}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                   <span
-                    className={`w-10 shrink-0 text-center text-xs font-black ${
-                      c.value === null ? "text-gray-300" : c.value >= 4 ? "text-emerald-700" : c.value >= 3 ? "text-amber-700" : "text-red-600"
+                    className={`w-10 shrink-0 text-center text-xs font-bold ${
+                      c.value === null ? "text-sand-300" : c.value >= 4 ? "text-emerald-700" : c.value >= 3 ? "text-amber-700" : "text-red-600"
                     }`}
                   >
                     {c.value ?? "—"}/5
@@ -255,21 +255,21 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
 
         {/* الفروض والاختبار */}
         <div className="mb-4">
-          <p className="mb-2 text-xs font-black text-ink-700">التقويمات</p>
+          <p className="mb-2 text-xs font-bold text-ink-700">التقويمات</p>
           <div className="grid grid-cols-2 gap-2">
             {devoirs.map((d) => {
               const p = perfColor(d.value, 20);
               return (
                 <div key={d.label} className={`rounded-xl p-2.5 text-center ${p.bg}`}>
-                  <p className="text-[10px] font-bold text-ink-500">{d.label}</p>
-                  <p className={`text-lg font-black ${p.text}`}>{d.value ?? "—"}/20</p>
+                  <p className="text-xs font-bold text-ink-500">{d.label}</p>
+                  <p className={`text-lg font-bold ${p.text}`}>{d.value ?? "—"}/20</p>
                 </div>
               );
             })}
             {examScore !== null || examCol ? (
               <div className={`rounded-xl p-2.5 text-center ${perfColor(examScore, 20).bg}`}>
-                <p className="text-[10px] font-bold text-ink-500">الاختبار الفصلي</p>
-                <p className={`text-lg font-black ${perfColor(examScore, 20).text}`}>{examScore ?? "—"}/20</p>
+                <p className="text-xs font-bold text-ink-500">الاختبار الفصلي</p>
+                <p className={`text-lg font-bold ${perfColor(examScore, 20).text}`}>{examScore ?? "—"}/20</p>
               </div>
             ) : null}
           </div>
@@ -278,7 +278,7 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
         {/* الاستيفائي الشهري */}
         {monthsWithData.length > 0 ? (
           <div className="mb-4">
-            <p className="mb-2 text-xs font-black text-ink-700">الاستيفائي الشهري</p>
+            <p className="mb-2 text-xs font-bold text-ink-700">الاستيفائي الشهري</p>
             <div className="flex items-end justify-center gap-3">
               {monthlyData.map((m, i) => {
                 const height = m.continuous !== null ? Math.max(8, (m.continuous / 20) * 60) : 4;
@@ -294,7 +294,7 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
                     <div
                       className={`w-10 rounded-t-lg ${
                         m.continuous === null
-                          ? "bg-gray-200"
+                          ? "bg-sand-200"
                           : m.continuous >= 15
                             ? "bg-emerald-500"
                             : m.continuous >= 10
@@ -304,7 +304,7 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
                       style={{ height: `${height}px` }}
                       title={`${m.label}: ${m.continuous ?? "لا نقطة"}`}
                     />
-                    <span className="text-[10px] font-black text-ink-600">
+                    <span className="text-xs font-bold text-ink-600">
                       {m.continuous ?? "—"}
                     </span>
                     <span className="text-[9px] text-ink-400">{m.label}</span>
@@ -318,7 +318,7 @@ export function StudentCard({ student, columns, months, semester, onClose, atten
         {/* الملاحظات */}
         {student.note ? (
           <div className="rounded-xl border border-sand-200 bg-sand-50 p-3">
-            <p className="flex items-center gap-1 text-xs font-black text-ink-700">
+            <p className="flex items-center gap-1 text-xs font-bold text-ink-700">
               <Clipboard className="size-3.5" aria-hidden />
               ملاحظة نوعية
             </p>

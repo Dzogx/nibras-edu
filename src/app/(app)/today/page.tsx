@@ -270,7 +270,7 @@ export default function TodayPage() {
                     <p className="mt-0.5 text-xs leading-relaxed text-ink-600">{step.body}</p>
                   </div>
                   <a href={step.href} onClick={closeWelcome} className="shrink-0">
-                    <Button size="sm" variant="outline">
+                    <Button variant="outline">
                       {step.cta}
                     </Button>
                   </a>
@@ -400,11 +400,11 @@ export default function TodayPage() {
                           rel="noopener noreferrer"
                           title="رفيق الحصة: عرض حي بمؤقتات المراحل"
                         >
-                          <Button size="sm" variant="outline">▶ شغّل</Button>
+                          <Button variant="outline">▶ شغّل</Button>
                         </a>
                       ) : null}
                       <a href={session.suggestion.actionUrl}>
-                        <Button size="sm" variant={session.suggestion.type === "ready" ? "outline" : "default"}>
+                        <Button variant={session.suggestion.type === "ready" ? "outline" : "default"}>
                           {session.suggestion.type === "ready"
                             ? "افتح"
                             : session.suggestion.type === "remediate"
@@ -426,7 +426,7 @@ export default function TodayPage() {
             <CalendarClock className="mx-auto size-8 text-ink-300" aria-hidden />
             <p className="mt-2 text-sm font-bold text-ink-700">لا حصص مسجلة في جدولك لهذا اليوم</p>
             <a href="/timetable" className="mt-2 inline-block">
-              <Button variant="outline" size="sm">أكمل جدولك الأسبوعي</Button>
+              <Button variant="outline">أكمل جدولك الأسبوعي</Button>
             </a>
           </CardContent>
         </Card>
@@ -524,7 +524,7 @@ export default function TodayPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800">
+              <Button className="bg-emerald-700 hover:bg-emerald-800">
                 <Share2 className="size-3.5" aria-hidden />
                 واتساب
               </Button>
@@ -534,7 +534,7 @@ export default function TodayPage() {
               target="_blank"
               rel="noopener noreferrer"
             >
-              <Button size="sm" variant="outline" className="border-emerald-300 text-emerald-700">
+              <Button variant="outline" className="border-emerald-300 text-emerald-700">
                 فيسبوك
               </Button>
             </a>
@@ -553,7 +553,7 @@ export default function TodayPage() {
             </p>
           </div>
           <a href="/api/backup" onClick={() => { try { localStorage.setItem("nibras_last_backup", new Date().toISOString()); } catch { /* تجاهل */ } }}>
-            <Button size="sm" className="bg-emerald-700 hover:bg-emerald-800">
+            <Button className="bg-emerald-700 hover:bg-emerald-800">
               تنزيل النسخة الآن
             </Button>
           </a>

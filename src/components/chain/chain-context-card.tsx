@@ -81,7 +81,7 @@ export function ChainContextCard({
     <Card>
       <CardContent className="space-y-3 p-4 md:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-sm font-black text-ink-900">
+          <div className="flex items-center gap-2 text-sm font-bold text-ink-900">
             <Link2 className="size-4 text-brand-700" aria-hidden />
             سياق موروث من: {context.source.title || "وثيقة مصدر"}
           </div>
@@ -177,7 +177,7 @@ export function ChainContextCard({
                 أعد بناء السياق من المصادر الرسمية
               </Button>
             </div>
-            <p className="text-[11px] text-ink-500">
+            <p className="text-xs text-ink-500">
               التعديل يعيد بناء TeacherContext على الخادم — إن صار الدرس خارج البرنامج الرسمي ظهر تحذير المراجعة، ولا يُحتفظ بسياق قديم.
             </p>
           </div>
@@ -190,7 +190,7 @@ export function ChainContextCard({
 function ContextRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-sand-50 px-3 py-2">
-      <span className="block text-[11px] font-bold text-ink-400">{label}</span>
+      <span className="block text-xs font-bold text-ink-400">{label}</span>
       <span className="block font-semibold text-ink-800">{value}</span>
     </div>
   );

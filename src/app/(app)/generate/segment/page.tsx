@@ -149,7 +149,7 @@ export default function SegmentChainPage() {
           <ArrowLeft className="size-4" />
         </Link>
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+          <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
             <Layers className="size-6 text-brand-700" aria-hidden />
             سلسلة المقطع
           </h1>
@@ -162,7 +162,7 @@ export default function SegmentChainPage() {
       {done ? (
         <Card>
           <CardContent className="space-y-4 p-6">
-            <h2 className="flex items-center gap-2 text-lg font-black text-brand-800">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-brand-800">
               <CheckCircle2 className="size-5" aria-hidden />
               اكتملت سلسلة «{done.segment}»
             </h2>
@@ -201,7 +201,7 @@ export default function SegmentChainPage() {
                 كل دروسي
               </Link>
             </div>
-            <p className="text-[11px] text-ink-500">
+            <p className="text-xs text-ink-500">
               نصيحة: راجع كل مذكرة واعتمدها قبل التوزيع — الناتج مسودة بيدك أنت.
             </p>
           </CardContent>
@@ -211,7 +211,7 @@ export default function SegmentChainPage() {
           {/* 1) المادة والمستوى */}
           <Card>
             <CardContent className="space-y-4 p-6">
-              <h2 className="text-base font-black text-ink-900">1 · المادة والمستوى</h2>
+              <h2 className="text-base font-bold text-ink-900">1 · المادة والمستوى</h2>
               <div className="grid grid-cols-3 gap-2">
                 {SUBJECTS.map((s) => (
                   <button
@@ -225,7 +225,7 @@ export default function SegmentChainPage() {
                     )}
                   >
                     <s.icon className={cn("size-6", subjectKey === s.id ? "text-brand-700" : "text-ink-500")} aria-hidden />
-                    <span className="text-sm font-black">{s.name}</span>
+                    <span className="text-sm font-bold">{s.name}</span>
                   </button>
                 ))}
               </div>
@@ -239,12 +239,12 @@ export default function SegmentChainPage() {
                       onClick={() => setLevel(l.id)}
                       disabled={running}
                       className={cn(
-                        "rounded-2xl border p-2.5 text-xs font-black transition-colors",
+                        "rounded-2xl border p-2.5 text-xs font-bold transition-colors",
                         level === l.id ? "border-brand-600 bg-brand-50 text-brand-800" : "border-sand-200 bg-white text-ink-700 hover:bg-sand-50",
                       )}
                     >
                       {l.name}
-                      {assigned && <span className="ms-1 rounded-full bg-gold-100 px-1.5 text-[10px] text-gold-700">مسند</span>}
+                      {assigned && <span className="ms-1 rounded-full bg-gold-100 px-1.5 text-xs text-gold-700">مسند</span>}
                     </button>
                   );
                 })}
@@ -256,7 +256,7 @@ export default function SegmentChainPage() {
           {level && subjectKey && (
             <Card>
               <CardContent className="space-y-3 p-6">
-                <h2 className="text-base font-black text-ink-900">2 · اختر المقطع</h2>
+                <h2 className="text-base font-bold text-ink-900">2 · اختر المقطع</h2>
                 {segments.length === 0 ? (
                   <p className="flex items-center gap-2 text-sm text-ink-500">
                     <Loader2 className="size-4 animate-spin" aria-hidden /> يجلب المقاطع...
@@ -274,8 +274,8 @@ export default function SegmentChainPage() {
                           segment === seg.name ? "border-brand-600 bg-brand-50" : "border-sand-200 bg-white hover:bg-sand-50",
                         )}
                       >
-                        <span className="block text-sm font-black text-ink-900">{seg.name}</span>
-                        <span className="mt-1 block text-[11px] leading-relaxed text-ink-500">
+                        <span className="block text-sm font-bold text-ink-900">{seg.name}</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-ink-500">
                           {seg.situations.map((s) => (s.integration ? "إدماج كلي" : s.title)).join(" ← ")}
                         </span>
                       </button>
@@ -290,7 +290,7 @@ export default function SegmentChainPage() {
           {segment && selectedSegment && (
             <Card>
               <CardContent className="space-y-4 p-6">
-                <h2 className="text-base font-black text-ink-900">3 · خيارات السلسلة</h2>
+                <h2 className="text-base font-bold text-ink-900">3 · خيارات السلسلة</h2>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <button
                     type="button"
@@ -298,8 +298,8 @@ export default function SegmentChainPage() {
                     disabled={running}
                     className={cn("rounded-2xl border p-3 text-start transition-colors", depth === "memos" ? "border-brand-600 bg-brand-50" : "border-sand-200 bg-white hover:bg-sand-50")}
                   >
-                    <span className="block text-sm font-black">المذكرات فقط</span>
-                    <span className="block text-[11px] text-ink-500">مذكرة لكل وضعية + اختبار — الأسرع (دقيقتان تقريبًا)</span>
+                    <span className="block text-sm font-bold">المذكرات فقط</span>
+                    <span className="block text-xs text-ink-500">مذكرة لكل وضعية + اختبار — الأسرع (دقيقتان تقريبًا)</span>
                   </button>
                   <button
                     type="button"
@@ -307,8 +307,8 @@ export default function SegmentChainPage() {
                     disabled={running}
                     className={cn("rounded-2xl border p-3 text-start transition-colors", depth === "full" ? "border-brand-600 bg-brand-50" : "border-sand-200 bg-white hover:bg-sand-50")}
                   >
-                    <span className="block text-sm font-black">حزمة كاملة لكل وضعية</span>
-                    <span className="block text-[11px] text-ink-500">مذكرة + أنشطة + بطاقة + خريطة + تقويم — أطول وأثقل للحوصة</span>
+                    <span className="block text-sm font-bold">حزمة كاملة لكل وضعية</span>
+                    <span className="block text-xs text-ink-500">مذكرة + أنشطة + بطاقة + خريطة + تقويم — أطول وأثقل للحوصة</span>
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-4">
@@ -326,7 +326,7 @@ export default function SegmentChainPage() {
                     />
                   </label>
                 </div>
-                <p className="rounded-xl bg-gold-100/60 p-3 text-[11px] leading-relaxed text-ink-700">
+                <p className="rounded-xl bg-gold-100/60 p-3 text-xs leading-relaxed text-ink-700">
                   السلسلة تستهلك <b>{(selectedSegment.situations.length)} من حصتك الشهرية</b> (درس لكل وضعية).
                   {user?.wilaya ? ` الوضعيات متجذرة في ولاية ${user.wilaya}.` : ""}
                 </p>
@@ -342,14 +342,14 @@ export default function SegmentChainPage() {
           {(running || steps.length > 0) && !done && (
             <Card>
               <CardContent className="space-y-2.5 p-6">
-                <h2 className="text-base font-black text-ink-900">تقدم السلسلة</h2>
+                <h2 className="text-base font-bold text-ink-900">تقدم السلسلة</h2>
                 {steps.map((s) => (
                   <div key={s.key} className="flex items-center gap-2.5 text-sm">
                     {s.status === "running" && <Loader2 className="size-4 animate-spin text-brand-700" aria-hidden />}
                     {s.status === "done" && <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />}
                     {s.status === "failed" && <XCircle className="size-4 text-red-500" aria-hidden />}
                     <span className={cn("font-bold", s.status === "failed" ? "text-red-600" : "text-ink-800")}>{s.title}</span>
-                    {s.status === "running" && <span className="text-[11px] text-ink-500">جارٍ...</span>}
+                    {s.status === "running" && <span className="text-xs text-ink-500">جارٍ...</span>}
                   </div>
                 ))}
                 {error && (

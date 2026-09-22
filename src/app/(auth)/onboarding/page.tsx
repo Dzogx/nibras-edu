@@ -148,7 +148,7 @@ export default function OnboardingPage() {
         {/* الرأس */}
         <div className="mb-6 text-center">
           <div className="mb-3 flex justify-center"><MaqamArt height={92} /></div>
-          <h1 className="text-xl font-black text-ink-900" style={{ fontFamily: "var(--font-cairo)" }}>دخول المؤسسة</h1>
+          <h1 className="text-xl font-bold text-ink-900" style={{ fontFamily: "var(--font-cairo)" }}>دخول المؤسسة</h1>
           <p className="mt-1 text-[12.5px] font-bold text-ink-500">{STEPS[step]?.desc}</p>
         </div>
 
@@ -158,7 +158,7 @@ export default function OnboardingPage() {
             <div key={i} className={`h-1.5 flex-1 rounded-full transition-all ${i <= step ? "bg-brand-700" : "bg-sand-200"}`} />
           ))}
         </div>
-        <p className="mb-5 text-center text-[11.5px] font-black text-brand-700">
+        <p className="mb-5 text-center text-xs font-bold text-brand-700">
           الخطوة {step + 1} من {STEPS.length} — {STEPS[step]?.title}
         </p>
 
@@ -167,8 +167,8 @@ export default function OnboardingPage() {
           <div className="space-y-4">
             <div className="rounded-3xl bg-white p-5 shadow-[0_8px_24px_rgba(120,53,15,.07)]">
               <p className="text-[12px] font-bold text-ink-500">الاسم واللقب</p>
-              <p className="mt-1 text-lg font-black text-ink-900">{user?.fullName || getIdentity().fullName || "…"}</p>
-              <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold text-ink-600">
+              <p className="mt-1 text-lg font-bold text-ink-900">{user?.fullName || getIdentity().fullName || "…"}</p>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs font-bold text-ink-600">
                 {user?.wilaya && <span className="rounded-lg bg-sand-50 px-2.5 py-1">ولاية {user.wilaya}</span>}
                 <span className="rounded-lg bg-sand-50 px-2.5 py-1">{user?.gender === "f" ? "أستاذة" : "أستاذ"}</span>
               </div>
@@ -182,15 +182,15 @@ export default function OnboardingPage() {
 
             {/* المواد — قاعدة ثابتة لا سؤال */}
             <div className="rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50/60 p-5 text-center">
-              <p className="text-sm font-black text-brand-900">موادك — الاجتماعيات الثلاث</p>
+              <p className="text-sm font-bold text-brand-900">موادك — الاجتماعيات الثلاث</p>
               <div className="mt-3 flex justify-center gap-2">
                 {TIMETABLE_SUBJECTS.map((s) => (
-                  <span key={s} className="rounded-xl bg-white px-3.5 py-2 text-[12.5px] font-black text-brand-800 shadow-soft">
+                  <span key={s} className="rounded-xl bg-white px-3.5 py-2 text-[12.5px] font-bold text-brand-800 shadow-soft">
                     {s}
                   </span>
                 ))}
               </div>
-              <p className="mt-3 text-[11.5px] font-bold leading-relaxed text-brand-700">
+              <p className="mt-3 text-xs font-bold leading-relaxed text-brand-700">
                 قاعدة التعليم المتوسط: ساعة واحدة لكل مادة أسبوعيًا لكل قسم —
                 لذا ستنظم جدولك بالأقسام في الخطوة القادمة
               </p>
@@ -216,12 +216,12 @@ export default function OnboardingPage() {
                   }`}
                 >
                   <span className="text-right">
-                    <span className="block text-base font-black">{l.name}</span>
-                    <span className={`block text-[11px] font-bold ${on ? "text-white/75" : "text-ink-400"}`}>
+                    <span className="block text-base font-bold">{l.name}</span>
+                    <span className={`block text-xs font-bold ${on ? "text-white/75" : "text-ink-400"}`}>
                       {on ? "ستظهر مقاطعها ووضعياتها في اقتراحاتك" : "اضغط للإضافة"}
                     </span>
                   </span>
-                  <span className={`flex size-8 items-center justify-center rounded-full text-sm font-black ${on ? "bg-white/20" : "bg-sand-100 text-ink-400"}`}>
+                  <span className={`flex size-8 items-center justify-center rounded-full text-sm font-bold ${on ? "bg-white/20" : "bg-sand-100 text-ink-400"}`}>
                     {on ? "✓" : "+"}
                   </span>
                 </button>
@@ -239,7 +239,7 @@ export default function OnboardingPage() {
 
             {/* إضافة قسم */}
             <div className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(120,53,15,.06)]">
-              <p className="mb-3 text-sm font-black text-ink-900">أضف قسمًا</p>
+              <p className="mb-3 text-sm font-bold text-ink-900">أضف قسمًا</p>
               <div className="flex items-center gap-2">
                 <select
                   id="new-sec-level"
@@ -269,13 +269,13 @@ export default function OnboardingPage() {
                     setSections((prev) => [...prev, newSection(lvl, nm)]);
                     (document.getElementById("new-sec-name") as HTMLInputElement).value = "";
                   }}
-                  className="shrink-0 rounded-xl bg-brand-700 px-4 py-3 text-sm font-black text-white"
+                  className="shrink-0 rounded-xl bg-brand-700 px-4 py-3 text-sm font-bold text-white"
                 >
                   +
                 </button>
               </div>
               {levels.length === 0 && (
-                <p className="mt-2 text-[11px] font-bold text-amber-700">اختر مستوياتك في الخطوة السابقة أولًا (أو ارجع الآن)</p>
+                <p className="mt-2 text-xs font-bold text-amber-700">اختر مستوياتك في الخطوة السابقة أولًا (أو ارجع الآن)</p>
               )}
             </div>
 
@@ -283,9 +283,9 @@ export default function OnboardingPage() {
             {sections.map((sec) => (
               <div key={sec.id} className="rounded-3xl bg-white p-4 shadow-[0_8px_24px_rgba(120,53,15,.06)]">
                 <div className="mb-3 flex items-center justify-between">
-                  <p className="text-base font-black text-ink-900">
+                  <p className="text-base font-bold text-ink-900">
                     القسم <span className="rounded-lg bg-brand-50 px-2 py-0.5 text-brand-800" dir="ltr">{sec.level.replace("AM", "")}/{sec.name}</span>
-                    <span className="ms-2 text-[11px] font-bold text-ink-400">{levelName(sec.level)}</span>
+                    <span className="ms-2 text-xs font-bold text-ink-400">{levelName(sec.level)}</span>
                   </p>
                   <button
                     type="button"
@@ -308,7 +308,7 @@ export default function OnboardingPage() {
                       );
                     return (
                       <div key={subject} className="flex items-center gap-2 rounded-xl bg-sand-50 px-3 py-2">
-                        <span className="w-20 shrink-0 text-[12px] font-black text-ink-700">{subject}</span>
+                        <span className="w-20 shrink-0 text-[12px] font-bold text-ink-700">{subject}</span>
                         <select
                           value={s.day ?? ""}
                           onChange={(e) => setSlot({ day: e.target.value === "" ? undefined : Number(e.target.value) })}
@@ -326,7 +326,7 @@ export default function OnboardingPage() {
                           placeholder="08:00"
                           className="w-20 rounded-lg border border-sand-300 bg-white px-2 py-2 text-center text-xs font-bold"
                         />
-                        <span className="shrink-0 text-[10.5px] font-bold text-ink-400">
+                        <span className="shrink-0 text-xs font-bold text-ink-400">
                           {s.start ? `← ${plusOneHour(s.start)}` : "ساعة"}
                         </span>
                       </div>
@@ -349,7 +349,7 @@ export default function OnboardingPage() {
           <div className="space-y-4">
             <div className="rounded-3xl bg-white p-6 text-center shadow-[0_8px_24px_rgba(120,53,15,.08)]">
               <div className="mb-3 text-4xl">🌿</div>
-              <h2 className="text-lg font-black text-ink-900" style={{ fontFamily: "var(--font-cairo)" }}>
+              <h2 className="text-lg font-bold text-ink-900" style={{ fontFamily: "var(--font-cairo)" }}>
                 نبراس الآن يعرف يومك
               </h2>
               <div className="mt-4 space-y-2 text-right">
@@ -361,19 +361,19 @@ export default function OnboardingPage() {
                   ["المؤسسة", schoolName || "—"],
                 ].map(([k, v]) => (
                   <div key={k} className="flex items-center justify-between gap-3 rounded-xl bg-sand-50 px-3.5 py-2.5">
-                    <span className="shrink-0 text-[11.5px] font-bold text-ink-500">{k}</span>
-                    <span className="text-left text-[12.5px] font-black text-ink-900">{v}</span>
+                    <span className="shrink-0 text-xs font-bold text-ink-500">{k}</span>
+                    <span className="text-left text-[12.5px] font-bold text-ink-900">{v}</span>
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-[11.5px] font-bold leading-relaxed text-ink-500">
+              <p className="mt-4 text-xs font-bold leading-relaxed text-ink-500">
                 من الآن: لوحتك تعرض حصص يومك من جدولك، والاقتراحات من مستوياتك، والوضعيات من محيط ولايتك.
               </p>
             </div>
             <button
               onClick={finish}
               disabled={saving}
-              className="w-full rounded-2xl bg-gradient-to-l from-brand-700 to-brand-600 py-4 text-base font-black text-white shadow-[0_8px_20px_rgba(26,92,79,.3)] disabled:opacity-60"
+              className="w-full rounded-2xl bg-gradient-to-l from-brand-700 to-brand-600 py-4 text-base font-bold text-white shadow-[0_8px_20px_rgba(26,92,79,.3)] disabled:opacity-60"
             >
               {saving ? "جارٍ تجهيز مكتبك…" : "ادخل إلى مكتبك ←"}
             </button>
@@ -384,14 +384,14 @@ export default function OnboardingPage() {
         {step < 3 && (
           <div className="mt-6 flex gap-3">
             {step > 0 && (
-              <button onClick={() => setStep((s) => s - 1)} className="rounded-2xl border-2 border-sand-300 bg-white px-5 py-3.5 text-sm font-black text-ink-700">
+              <button onClick={() => setStep((s) => s - 1)} className="rounded-2xl border-2 border-sand-300 bg-white px-5 py-3.5 text-sm font-bold text-ink-700">
                 رجوع
               </button>
             )}
             <button
               onClick={() => setStep((s) => s + 1)}
               disabled={!canNext}
-              className="flex-1 rounded-2xl bg-gradient-to-l from-brand-700 to-brand-600 py-3.5 text-sm font-black text-white shadow-[0_8px_20px_rgba(26,92,79,.25)] disabled:opacity-50"
+              className="flex-1 rounded-2xl bg-gradient-to-l from-brand-700 to-brand-600 py-3.5 text-sm font-bold text-white shadow-[0_8px_20px_rgba(26,92,79,.25)] disabled:opacity-50"
             >
               متابعة ←
             </button>

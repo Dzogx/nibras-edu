@@ -133,11 +133,11 @@ export default function StrategiesLabPage() {
         <div className="relative z-10">
           <div className="flex items-start justify-between gap-4">
             <div>
-              <p className="flex items-center gap-2 text-[11px] font-black tracking-widest text-gold-300">
+              <p className="flex items-center gap-2 text-xs font-bold tracking-widest text-gold-300">
                 <FlaskConical className="size-4" aria-hidden />
                 مختبر نبراس — مدموج بالمنهاج
               </p>
-              <h1 className="mt-1.5 text-3xl font-black text-white" style={{ fontFamily: "var(--font-cairo)" }}>
+              <h1 className="mt-1.5 text-3xl font-bold text-white" style={{ fontFamily: "var(--font-cairo)" }}>
                 الاستراتيجيات × الوضعيات
               </h1>
               <p className="mt-1.5 text-sm text-brand-100/80">
@@ -146,11 +146,11 @@ export default function StrategiesLabPage() {
             </div>
             <div className="hidden gap-2 sm:flex">
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur-sm">
-                <p className="text-2xl font-black text-gold-300">144</p>
+                <p className="text-2xl font-bold text-gold-300">144</p>
                 <p className="text-[9px] font-bold text-brand-100/60">وضعية رسمية</p>
               </div>
               <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-center backdrop-blur-sm">
-                <p className="text-2xl font-black text-gold-300">34</p>
+                <p className="text-2xl font-bold text-gold-300">34</p>
                 <p className="text-[9px] font-bold text-brand-100/60">استراتيجية</p>
               </div>
             </div>
@@ -162,7 +162,7 @@ export default function StrategiesLabPage() {
               type="button"
               onClick={() => setMode("curriculum")}
               className={cn(
-                "rounded-xl px-4 py-2 text-xs font-black transition-all",
+                "rounded-xl px-4 py-2 text-xs font-bold transition-all",
                 mode === "curriculum" ? "bg-gold-500/20 text-gold-200 shadow-soft" : "bg-white/5 text-brand-100/70 hover:bg-white/10",
               )}
             >
@@ -172,7 +172,7 @@ export default function StrategiesLabPage() {
               type="button"
               onClick={() => setMode("browse")}
               className={cn(
-                "rounded-xl px-4 py-2 text-xs font-black transition-all",
+                "rounded-xl px-4 py-2 text-xs font-bold transition-all",
                 mode === "browse" ? "bg-gold-500/20 text-gold-200 shadow-soft" : "bg-white/5 text-brand-100/70 hover:bg-white/10",
               )}
             >
@@ -192,7 +192,7 @@ export default function StrategiesLabPage() {
             <CardContent className="p-4">
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <p className="mb-1.5 text-[11px] font-black text-ink-500">المستوى</p>
+                  <p className="mb-1.5 text-xs font-bold text-ink-500">المستوى</p>
                   <div className="grid grid-cols-4 gap-1.5">
                     {LEVELS.map((l) => (
                       <button
@@ -200,7 +200,7 @@ export default function StrategiesLabPage() {
                         type="button"
                         onClick={() => setLevel(l.id)}
                         className={cn(
-                          "rounded-xl border py-2.5 text-xs font-black transition-all",
+                          "rounded-xl border py-2.5 text-xs font-bold transition-all",
                           level === l.id
                             ? "scale-105 border-brand-600 bg-brand-700 text-white shadow-soft"
                             : "border-sand-200 bg-white text-ink-600 hover:bg-sand-50",
@@ -212,7 +212,7 @@ export default function StrategiesLabPage() {
                   </div>
                 </div>
                 <div>
-                  <p className="mb-1.5 text-[11px] font-black text-ink-500">المادة</p>
+                  <p className="mb-1.5 text-xs font-bold text-ink-500">المادة</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {SUBJECTS.map((s) => (
                       <button
@@ -220,7 +220,7 @@ export default function StrategiesLabPage() {
                         type="button"
                         onClick={() => setSubject(s.id)}
                         className={cn(
-                          "flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-black transition-all",
+                          "flex items-center justify-center gap-1.5 rounded-xl border py-2.5 text-xs font-bold transition-all",
                           subject === s.id
                             ? "scale-105 border-brand-600 bg-brand-700 text-white shadow-soft"
                             : "border-sand-200 bg-white text-ink-600 hover:bg-sand-50",
@@ -235,7 +235,7 @@ export default function StrategiesLabPage() {
               </div>
               {/* المقاطع */}
               <div className="mt-3">
-                <p className="mb-1.5 text-[11px] font-black text-ink-500">
+                <p className="mb-1.5 text-xs font-bold text-ink-500">
                   المقطع {segment ? `(محدد: ${segment})` : "(كل المقاطع)"}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -243,7 +243,7 @@ export default function StrategiesLabPage() {
                     type="button"
                     onClick={() => { setSegment(""); setSelectedSituation(null); }}
                     className={cn(
-                      "rounded-xl border px-3 py-2 text-[11px] font-bold transition-colors",
+                      "rounded-xl border px-3 py-2 text-xs font-bold transition-colors",
                       !segment ? "border-brand-600 bg-brand-50 text-brand-800" : "border-sand-200 bg-white text-ink-600 hover:bg-sand-50",
                     )}
                   >
@@ -255,7 +255,7 @@ export default function StrategiesLabPage() {
                       type="button"
                       onClick={() => { setSegment(seg); setSelectedSituation(null); }}
                       className={cn(
-                        "rounded-xl border px-3 py-2 text-[11px] font-bold transition-colors",
+                        "rounded-xl border px-3 py-2 text-xs font-bold transition-colors",
                         segment === seg ? "border-brand-600 bg-brand-50 text-brand-800" : "border-sand-200 bg-white text-ink-600 hover:bg-sand-50",
                       )}
                     >
@@ -289,14 +289,14 @@ export default function StrategiesLabPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className={cn(
-                            "rounded-lg px-2 py-0.5 text-[10px] font-black",
+                            "rounded-lg px-2 py-0.5 text-xs font-bold",
                             sit.integration ? "bg-purple-100 text-purple-800" : "bg-sand-100 text-ink-600",
                           )}>
                             {sit.integration ? "⚡ إدماج كلي" : KIND_LABELS[sit.kind]}
                           </span>
-                          <span className="text-[10px] font-bold text-ink-400">{sit.segment}</span>
+                          <span className="text-xs font-bold text-ink-400">{sit.segment}</span>
                         </div>
-                        <h3 className="mt-1.5 text-sm font-black text-ink-900">{sit.title}</h3>
+                        <h3 className="mt-1.5 text-sm font-bold text-ink-900">{sit.title}</h3>
                       </div>
                       <ChevronRight className={cn("size-5 shrink-0 text-ink-400 transition-transform", isSel && "rotate-90")} aria-hidden />
                     </div>
@@ -304,7 +304,7 @@ export default function StrategiesLabPage() {
                     {/* الاستراتيجيات الملائمة */}
                     {isSel && (
                       <div className="mt-4 border-t border-dashed border-sand-300 pt-3">
-                        <p className="mb-2 text-[11px] font-black text-brand-800">
+                        <p className="mb-2 text-xs font-bold text-brand-800">
                           🎯 الاستراتيجيات الملائمة لهذه الوضعية ({KIND_LABELS[sit.kind]}):
                         </p>
                         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -317,12 +317,12 @@ export default function StrategiesLabPage() {
                                 style={{ borderColor: f?.border, background: f?.bg }}
                               >
                                 <div className="flex items-center justify-between gap-1">
-                                  <p className="text-xs font-black" style={{ color: f?.color }}>
+                                  <p className="text-xs font-bold" style={{ color: f?.color }}>
                                     {f?.icon} {s.name}
                                   </p>
                                   <span className="text-[9px] font-bold text-ink-400">⏱{s.minTime}د</span>
                                 </div>
-                                <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-ink-600">{s.definition}</p>
+                                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-600">{s.definition}</p>
                                 {s.subjectAdaptations && (
                                   <p className="mt-1.5 text-[9px] font-bold text-ink-400">
                                     {subject === "sub-hist" ? "📜" : subject === "sub-geo" ? "🗺️" : "⚖️"} {" "}
@@ -336,7 +336,7 @@ export default function StrategiesLabPage() {
                                   href={`/print/strategy-kit?strategy=${s.id}&title=${encodeURIComponent(sit.title)}&subject=${encodeURIComponent(subjectName)}&level=${encodeURIComponent(levelName)}&segment=${encodeURIComponent(sit.segment)}`}
                                   target="_blank"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="mt-2 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-[10px] font-black text-white shadow-soft transition-opacity hover:opacity-90"
+                                  className="mt-2 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-white shadow-soft transition-opacity hover:opacity-90"
                                   style={{ background: f?.color }}
                                 >
                                   <Printer className="size-3" aria-hidden />
@@ -404,10 +404,10 @@ export default function StrategiesLabPage() {
                   style={{ borderColor: f?.border }}
                 >
                   <div className="absolute inset-x-0 top-0 h-1.5" style={{ background: f?.color }} />
-                  <p className="text-[10px] font-black" style={{ color: f?.color }}>{f?.icon} {s.family}</p>
-                  <h3 className="mt-1 text-base font-black text-ink-900" style={{ fontFamily: "var(--font-cairo)" }}>{s.name}</h3>
+                  <p className="text-xs font-bold" style={{ color: f?.color }}>{f?.icon} {s.family}</p>
+                  <h3 className="mt-1 text-base font-bold text-ink-900" style={{ fontFamily: "var(--font-cairo)" }}>{s.name}</h3>
                   <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-ink-600">{s.definition}</p>
-                  <div className="mt-2.5 flex flex-wrap gap-1.5 text-[10px] font-bold">
+                  <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-bold">
                     <span className="rounded-lg bg-sand-100 px-2 py-1 text-ink-600">⏱ {s.minTime}+ د</span>
                     <span className="rounded-lg bg-sand-100 px-2 py-1 text-ink-600">👥 ≤{s.maxClassSize}</span>
                     {s.subjectAdaptations && <span className="rounded-lg bg-brand-50 px-2 py-1 text-brand-700">📜🗺️⚖️</span>}
@@ -415,28 +415,28 @@ export default function StrategiesLabPage() {
                   {open === s.id && (
                     <div className="mt-3 space-y-2 border-t border-dashed border-sand-300 pt-3">
                       <div>
-                        <p className="text-[10px] font-black text-ink-700">📋 الخطوات</p>
-                        <ol className="mt-1 list-decimal space-y-0.5 pe-4 text-[11px] leading-relaxed text-ink-700">
+                        <p className="text-xs font-bold text-ink-700">📋 الخطوات</p>
+                        <ol className="mt-1 list-decimal space-y-0.5 pe-4 text-xs leading-relaxed text-ink-700">
                           {s.steps.map((st, i) => <li key={i}>{st}</li>)}
                         </ol>
                       </div>
                       {s.subjectAdaptations && (
                         <div className="grid gap-1">
-                          <p className="rounded-lg bg-amber-50 p-2 text-[10px] leading-relaxed text-ink-700">
+                          <p className="rounded-lg bg-amber-50 p-2 text-xs leading-relaxed text-ink-700">
                             <b className="text-amber-800">📜 تاريخ:</b> {s.subjectAdaptations.history}
                           </p>
-                          <p className="rounded-lg bg-emerald-50 p-2 text-[10px] leading-relaxed text-ink-700">
+                          <p className="rounded-lg bg-emerald-50 p-2 text-xs leading-relaxed text-ink-700">
                             <b className="text-emerald-800">🗺️ جغرافيا:</b> {s.subjectAdaptations.geography}
                           </p>
-                          <p className="rounded-lg bg-sky-50 p-2 text-[10px] leading-relaxed text-ink-700">
+                          <p className="rounded-lg bg-sky-50 p-2 text-xs leading-relaxed text-ink-700">
                             <b className="text-sky-800">⚖️ مدنية:</b> {s.subjectAdaptations.civics}
                           </p>
                         </div>
                       )}
                       {s.tips && (
                         <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-2.5">
-                          <p className="text-[10px] font-black text-purple-800">💡 تلميحات</p>
-                          {s.tips.map((t, i) => <p key={i} className="mt-0.5 text-[10px] text-ink-700">• {t}</p>)}
+                          <p className="text-xs font-bold text-purple-800">💡 تلميحات</p>
+                          {s.tips.map((t, i) => <p key={i} className="mt-0.5 text-xs text-ink-700">• {t}</p>)}
                         </div>
                       )}
                     </div>
@@ -448,7 +448,7 @@ export default function StrategiesLabPage() {
         </>
       )}
 
-      <p className="pb-4 text-center text-[10px] text-ink-400">
+      <p className="pb-4 text-center text-xs text-ink-400">
         مختبر نبراس — 144 وضعية رسمية × 34 استراتيجية × 3 مواد · مدموج بالمخطط السنوي الرسمي 2022
       </p>
     </div>

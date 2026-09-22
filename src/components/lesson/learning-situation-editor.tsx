@@ -51,7 +51,7 @@ export function LearningSituationEditor({ resource }: { resource: ResourceInfo }
       <Card>
         <CardContent className="space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-black text-ink-900">{content.title}</h2>
+            <h2 className="text-lg font-bold text-ink-900">{content.title}</h2>
             <div className="flex flex-wrap items-center gap-2">
               {needsReview ? <Badge tone="sand">⚠️ تحتاج مراجعة</Badge> : null}
               {chain.chain ? <Badge tone="blue">↗ من تسلسل: {chain.chain.sourceType}</Badge> : null}

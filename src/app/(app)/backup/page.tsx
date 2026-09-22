@@ -98,7 +98,7 @@ export default function BackupHourPage() {
           <ArrowLeft className="size-4" />
         </Link>
         <div>
-          <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+          <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
             <Zap className="size-6 text-gold-600" aria-hidden />
             حصة احتياطية
           </h1>
@@ -109,7 +109,7 @@ export default function BackupHourPage() {
       {/* 1) المستوى */}
       <Card>
         <CardContent className="space-y-3 p-6">
-          <h2 className="text-base font-black text-ink-900">1 · أي قسم معك؟</h2>
+          <h2 className="text-base font-bold text-ink-900">1 · أي قسم معك؟</h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {LEVELS.map((l) => {
               const has = lessons.some((x) => x.level === l);
@@ -119,7 +119,7 @@ export default function BackupHourPage() {
                   type="button"
                   onClick={() => { setLevel(l); setLessonId(""); setResult(null); }}
                   className={cn(
-                    "rounded-2xl border p-2.5 text-xs font-black transition-colors",
+                    "rounded-2xl border p-2.5 text-xs font-bold transition-colors",
                     level === l ? "border-brand-600 bg-brand-50 text-brand-800" : "border-sand-200 bg-white text-ink-700 hover:bg-sand-50",
                     !has && "opacity-60",
                   )}
@@ -136,7 +136,7 @@ export default function BackupHourPage() {
       {level && (
         <Card>
           <CardContent className="space-y-2.5 p-6">
-            <h2 className="text-base font-black text-ink-900">2 · على أي درس؟</h2>
+            <h2 className="text-base font-bold text-ink-900">2 · على أي درس؟</h2>
             {levelLessons.length === 0 ? (
               <p className="text-sm text-ink-500">لا دروس لهذا المستوى بعد — أولّد وضعية من المعالج ثم عد هنا.</p>
             ) : (
@@ -151,7 +151,7 @@ export default function BackupHourPage() {
                   )}
                 >
                   <span className="truncate">{l.title}</span>
-                  <span className="shrink-0 text-[10px] font-bold text-ink-500">{l.subject}</span>
+                  <span className="shrink-0 text-xs font-bold text-ink-500">{l.subject}</span>
                 </button>
               ))
             )}
@@ -163,7 +163,7 @@ export default function BackupHourPage() {
       {chosen && (
         <Card className="border-gold-300 bg-gradient-to-b from-gold-100/50 to-white">
           <CardContent className="space-y-3 p-6">
-            <h2 className="text-base font-black text-ink-900">3 · مخرج الحصة — «{chosen.title}»</h2>
+            <h2 className="text-base font-bold text-ink-900">3 · مخرج الحصة — «{chosen.title}»</h2>
             <div className="grid gap-2 sm:grid-cols-3">
               <button
                 type="button"
@@ -172,8 +172,8 @@ export default function BackupHourPage() {
                 className="flex flex-col items-center gap-1.5 rounded-2xl border border-brand-200 bg-white p-3.5 text-center transition-colors hover:bg-brand-50 disabled:opacity-50"
               >
                 {busy === "formative" ? <Loader2 className="size-6 animate-spin text-brand-700" aria-hidden /> : <ClipboardCheck className="size-6 text-brand-700" aria-hidden />}
-                <span className="text-sm font-black">تقويم خاطف</span>
-                <span className="text-[10px] leading-snug text-ink-500">5 أسئلة · 15 دقيقة · /10</span>
+                <span className="text-sm font-bold">تقويم خاطف</span>
+                <span className="text-xs leading-snug text-ink-500">5 أسئلة · 15 دقيقة · /10</span>
               </button>
               <button
                 type="button"
@@ -182,8 +182,8 @@ export default function BackupHourPage() {
                 className="flex flex-col items-center gap-1.5 rounded-2xl border border-brand-200 bg-white p-3.5 text-center transition-colors hover:bg-brand-50 disabled:opacity-50"
               >
                 {busy === "activities" ? <Loader2 className="size-6 animate-spin text-brand-700" aria-hidden /> : <Puzzle className="size-6 text-brand-700" aria-hidden />}
-                <span className="text-sm font-black">نشاط صفّي</span>
-                <span className="text-[10px] leading-snug text-ink-500">4 أنشطة · 30 دقيقة</span>
+                <span className="text-sm font-bold">نشاط صفّي</span>
+                <span className="text-xs leading-snug text-ink-500">4 أنشطة · 30 دقيقة</span>
               </button>
               {isBem ? (
                 <Link
@@ -191,8 +191,8 @@ export default function BackupHourPage() {
                   className="flex flex-col items-center gap-1.5 rounded-2xl border border-purple-200 bg-white p-3.5 text-center transition-colors hover:bg-purple-50"
                 >
                   <GraduationCap className="size-6 text-purple-700" aria-hidden />
-                  <span className="text-sm font-black">تدريب BEM</span>
-                  <span className="text-[10px] leading-snug text-ink-500">وضعية شهادة حقيقية</span>
+                  <span className="text-sm font-bold">تدريب BEM</span>
+                  <span className="text-xs leading-snug text-ink-500">وضعية شهادة حقيقية</span>
                 </Link>
               ) : (
                 <Link
@@ -201,8 +201,8 @@ export default function BackupHourPage() {
                   className="flex flex-col items-center gap-1.5 rounded-2xl border border-brand-200 bg-white p-3.5 text-center transition-colors hover:bg-brand-50"
                 >
                   <Printer className="size-6 text-brand-700" aria-hidden />
-                  <span className="text-sm font-black">أعد المذكرة</span>
-                  <span className="text-[10px] leading-snug text-ink-500">طباعة مذكرة الدرس نفسها</span>
+                  <span className="text-sm font-bold">أعد المذكرة</span>
+                  <span className="text-xs leading-snug text-ink-500">طباعة مذكرة الدرس نفسها</span>
                 </Link>
               )}
             </div>

@@ -308,7 +308,7 @@ export default function CorrectPage() {
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
-        <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+        <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
           <ClipboardCheck className="size-6 text-brand-700" aria-hidden />
           مساعد التصحيح بالمعايير
         </h1>
@@ -348,7 +348,7 @@ export default function CorrectPage() {
                 ))}
               </datalist>
               {gbStudents.length > 0 && (
-                <p className="mt-1 text-[10px] font-bold text-ink-400">
+                <p className="mt-1 text-xs font-bold text-ink-400">
                   📋 {gbStudents.length} اسمًا من قائمة دفترك — اكتب أول حروف الاسم واختر
                 </p>
               )}
@@ -397,13 +397,13 @@ export default function CorrectPage() {
         <Card className="border-brand-300">
           <CardContent className="p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-black text-ink-900">
+              <h2 className="text-base font-bold text-ink-900">
                 <GraduationCap className="me-1 inline size-5 text-brand-700" aria-hidden />
                 {result.studentName}
               </h2>
               <div className="flex items-center gap-2">
                 <Badge tone="amber">{result.assessmentTitle.slice(0, 35)}</Badge>
-                <span className="rounded-xl bg-brand-700 px-4 py-1.5 text-lg font-black text-white">
+                <span className="rounded-xl bg-brand-700 px-4 py-1.5 text-lg font-bold text-white">
                   {(result.result.totalScore as number) ?? 0} / {result.maxPoints}
                 </span>
               </div>
@@ -417,12 +417,12 @@ export default function CorrectPage() {
                 return (
                   <div key={c.key} className="rounded-xl border border-sand-300 bg-white p-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs font-black text-ink-800">{c.label}</p>
-                      <span className="rounded-lg bg-sand-100 px-2 py-0.5 text-sm font-black text-ink-800">
+                      <p className="text-xs font-bold text-ink-800">{c.label}</p>
+                      <span className="rounded-lg bg-sand-100 px-2 py-0.5 text-sm font-bold text-ink-800">
                         {score} / {Math.round(max * 2) / 2}
                       </span>
                     </div>
-                    {note ? <p className="mt-1 text-[11px] leading-relaxed text-ink-600">{note}</p> : null}
+                    {note ? <p className="mt-1 text-xs leading-relaxed text-ink-600">{note}</p> : null}
                   </div>
                 );
               })}
@@ -437,13 +437,13 @@ export default function CorrectPage() {
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
               <div className="rounded-xl bg-teal-50 border border-teal-200 p-3">
                 <p className="text-xs font-bold text-teal-900">✓ نقاط القوة</p>
-                <ul className="mt-1 space-y-0.5 text-[11.5px] text-ink-700">
+                <ul className="mt-1 space-y-0.5 text-xs text-ink-700">
                   {(result.result.strengths ?? []).map((s, i) => <li key={i}>• {s}</li>)}
                 </ul>
               </div>
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3">
                 <p className="text-xs font-bold text-amber-900">↑ للتحسين</p>
-                <ul className="mt-1 space-y-0.5 text-[11.5px] text-ink-700">
+                <ul className="mt-1 space-y-0.5 text-xs text-ink-700">
                   {(result.result.improvements ?? []).map((s, i) => <li key={i}>• {s}</li>)}
                 </ul>
               </div>
@@ -452,7 +452,7 @@ export default function CorrectPage() {
             {/* P4.4: العلامات الجزئية لكل وضعية — أين تعثر التلميذ تحديدًا */}
             {(result.result.questionScores ?? []).length > 0 && (
               <div className="mt-3 rounded-xl border border-brand-200 bg-white p-3">
-                <p className="text-xs font-black text-brand-900">
+                <p className="text-xs font-bold text-brand-900">
                   علاماته في كل وضعية (تشخيصي)
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -461,7 +461,7 @@ export default function CorrectPage() {
                     return (
                       <span
                         key={q.index}
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold ${
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
                           r < 0.5
                             ? "border-red-200 bg-red-50 text-red-700"
                             : r < 0.7
@@ -478,14 +478,14 @@ export default function CorrectPage() {
             )}
 
             {result.result.teacherPrivateNote ? (
-              <div className="mt-3 rounded-xl border border-dashed border-gray-400 bg-gray-50 p-3 text-xs leading-relaxed text-gray-700">
+              <div className="mt-3 rounded-xl border border-dashed border-sand-400 bg-sand-50 p-3 text-xs leading-relaxed text-sand-700">
                 <b>🔒 خاص بك (لا يُعرض للتلميذ):</b> {result.result.teacherPrivateNote}
               </div>
             ) : null}
 
             {/* تسجيل النقطة في دفتر التنقيط */}
             <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
-              <p className="text-xs font-black text-brand-900">📊 سجّل النقطة في دفتر التنقيط</p>
+              <p className="text-xs font-bold text-brand-900">📊 سجّل النقطة في دفتر التنقيط</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {gradebooks.length > 0 ? (
                   <>
@@ -527,13 +527,13 @@ export default function CorrectPage() {
                     </Button>
                   </>
                 ) : (
-                  <p className="text-[11px] leading-relaxed text-ink-600">
+                  <p className="text-xs leading-relaxed text-ink-600">
                     لا أقسام بعد —{" "}
                     <a
                       href="/gradebook"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-black text-brand-700 underline"
+                      className="font-bold text-brand-700 underline"
                     >
                       أنشئ دفتر قسمك
                     </a>{" "}
@@ -543,7 +543,7 @@ export default function CorrectPage() {
               </div>
             </div>
 
-            <p className="mt-3 text-center text-[11px] text-ink-500">
+            <p className="mt-3 text-center text-xs text-ink-500">
               هذا اقتراح — اضبط العلامات بما تراه، فأنت صاحب الحكم النهائي
             </p>
           </CardContent>
@@ -555,7 +555,7 @@ export default function CorrectPage() {
       {classStats ? (
         <Card className="border-violet-300">
           <CardContent className="p-5">
-            <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
+            <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-ink-900">
               <Users className="size-5 text-violet-700" aria-hidden />
               لوحة القسم — ذاكرة التصحيحات
             </h2>
@@ -565,7 +565,7 @@ export default function CorrectPage() {
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-violet-300 bg-violet-50 p-3.5">
               <div className="min-w-0">
-                <p className="text-sm font-black text-violet-900">
+                <p className="text-sm font-bold text-violet-900">
                   <ClipboardCheck className="me-1 inline size-4" aria-hidden />
                   دفعة واحدة إلى دفتر التنقيط
                 </p>
@@ -606,7 +606,7 @@ export default function CorrectPage() {
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
               <div className="min-w-0">
-                <p className="text-sm font-black text-rose-900">
+                <p className="text-sm font-bold text-rose-900">
                   <HeartPulse className="me-1 inline size-4" aria-hidden />
                   من التشخيص إلى العلاج
                 </p>
@@ -628,22 +628,22 @@ export default function CorrectPage() {
 
             <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div className="rounded-xl bg-violet-50 border border-violet-200 p-3 text-center">
-                <p className="text-2xl font-black text-violet-800">{classStats.count}</p>
-                <p className="text-[10px] font-bold text-violet-600">أوراق مصححة</p>
+                <p className="text-2xl font-bold text-violet-800">{classStats.count}</p>
+                <p className="text-xs font-bold text-violet-600">أوراق مصححة</p>
               </div>
               <div className="rounded-xl bg-brand-50 border border-brand-200 p-3 text-center">
-                <p className="text-2xl font-black text-brand-800">
+                <p className="text-2xl font-bold text-brand-800">
                   {classStats.totalAvg}/{Math.round(classStats.maxAvg)}
                 </p>
-                <p className="text-[10px] font-bold text-brand-600">متوسط القسم</p>
+                <p className="text-xs font-bold text-brand-600">متوسط القسم</p>
               </div>
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-center">
-                <p className="text-2xl font-black text-amber-800">{classStats.weakest?.label.split(" ")[0]}</p>
-                <p className="text-[10px] font-bold text-amber-600">أضعف معيار</p>
+                <p className="text-2xl font-bold text-amber-800">{classStats.weakest?.label.split(" ")[0]}</p>
+                <p className="text-xs font-bold text-amber-600">أضعف معيار</p>
               </div>
               <div className="rounded-xl bg-red-50 border border-red-200 p-3 text-center">
-                <p className="text-2xl font-black text-red-700">{classStats.weakStudents.length}</p>
-                <p className="text-[10px] font-bold text-red-500">يحتاجون دعمًا</p>
+                <p className="text-2xl font-bold text-red-700">{classStats.weakStudents.length}</p>
+                <p className="text-xs font-bold text-red-500">يحتاجون دعمًا</p>
               </div>
             </div>
 
@@ -659,7 +659,7 @@ export default function CorrectPage() {
                         style={{ width: `${Math.max(5, ratio * 100)}%` }}
                       />
                     </div>
-                    <span className="w-14 text-left text-xs font-black text-ink-700">
+                    <span className="w-14 text-left text-xs font-bold text-ink-700">
                       {c.avg}/{Math.round(c.max * 2) / 2}
                     </span>
                   </div>
@@ -669,7 +669,7 @@ export default function CorrectPage() {
 
             {classStats.weakStudents.length > 0 ? (
               <div className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3.5">
-                <p className="flex items-center gap-1.5 text-sm font-black text-amber-900">
+                <p className="flex items-center gap-1.5 text-sm font-bold text-amber-900">
                   <TrendingDown className="size-4" aria-hidden />
                   يحتاجون دعمًا (أقل من نصف العلامة):
                 </p>
@@ -696,7 +696,7 @@ export default function CorrectPage() {
       {corrections.length > 0 ? (
         <Card>
           <CardContent className="p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-base font-black text-ink-900">
+            <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-ink-900">
               <Gauge className="size-5 text-brand-700" aria-hidden />
               سجل التصحيحات ({corrections.length})
             </h2>
@@ -710,17 +710,17 @@ export default function CorrectPage() {
                     className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sand-200 bg-white p-3"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="rounded-lg bg-sand-100 px-2.5 py-1 text-sm font-black text-ink-800">
+                      <span className="rounded-lg bg-sand-100 px-2.5 py-1 text-sm font-bold text-ink-800">
                         {c.studentName}
                       </span>
                       <span className="text-xs text-ink-500">{c.assessmentTitle.slice(0, 30)}</span>
                       {c.variant === "support" ? <Badge tone="amber">دعم</Badge> : null}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-black text-brand-800">
+                      <span className="text-sm font-bold text-brand-800">
                         {(c.result.totalScore as number) ?? 0}/{c.maxPoints}
                       </span>
-                      <span className="text-[10px] text-ink-400">
+                      <span className="text-xs text-ink-400">
                         {new Date(c.createdAt).toLocaleDateString("ar-DZ")}
                       </span>
                       <button
@@ -730,7 +730,7 @@ export default function CorrectPage() {
                           setAssessmentId(c.assessmentId);
                           setResult(c);
                         }}
-                        className="rounded-lg bg-sand-100 px-2 py-1 text-[11px] font-bold text-ink-700 hover:bg-sand-200"
+                        className="rounded-lg bg-sand-100 px-2 py-1 text-xs font-bold text-ink-700 hover:bg-sand-200"
                         aria-label="فتح"
                       >
                         <Sparkles className="inline size-3" aria-hidden /> فتح

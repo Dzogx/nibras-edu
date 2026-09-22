@@ -126,7 +126,6 @@ export function ArabicSpeech({
     <Button
       type="button"
       variant={state === "speaking" ? "default" : "outline"}
-      size="sm"
       onClick={speak}
       className={state === "speaking" ? "bg-brand-700" : ""}
     >

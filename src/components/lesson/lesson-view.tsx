@@ -247,7 +247,7 @@ export function LessonView({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-black text-ink-900">{lesson.title}</h1>
+                <h1 className="text-2xl font-bold text-ink-900">{lesson.title}</h1>
                 <Badge tone={lesson.status === "complete" ? "default" : "sand"}>
                   {lesson.status === "complete" ? "مكتمل" : "مسودة"}
                 </Badge>
@@ -256,7 +256,7 @@ export function LessonView({
                     href={`/present/${lesson.id}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-black text-white shadow-soft transition-colors hover:bg-brand-800"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-2.5 text-xs font-bold text-white shadow-soft transition-colors hover:bg-brand-800"
                     title="رفيق الحصة: الوضعية ← المراحل بمؤقت ← المفاهيم ← بطاقة الخروج"
                   >
                     ▶ شغّل الحصة

@@ -114,7 +114,7 @@ export default function CurriculumPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-black text-ink-900 md:text-3xl">المناهج الدراسية</h1>
+        <h1 className="text-2xl font-bold text-ink-900 md:text-3xl">المناهج الدراسية</h1>
         <p className="mt-1 text-sm text-ink-500">
           استورد المناهج الرسمية (CSV من Excel أو JSON) — البنية data-driven جاهزة لأي نظام عربي
         </p>
@@ -123,7 +123,7 @@ export default function CurriculumPage() {
       {/* الهيكل الحالي */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-4 flex items-center gap-2 text-base font-black text-ink-900">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink-900">
             <Database className="size-5 text-brand-700" aria-hidden />
             الهيكل الحالي
           </h2>
@@ -171,7 +171,7 @@ export default function CurriculumPage() {
       {/* الاستيراد */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
+          <h2 className="mb-1 flex items-center gap-2 text-base font-bold text-ink-900">
             <Upload className="size-5 text-brand-700" aria-hidden />
             استيراد مناهج
           </h2>
@@ -277,23 +277,23 @@ export default function CurriculumPage() {
                 </p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-5">
                   <div className="rounded-lg bg-white p-2">
-                    <p className="text-lg font-black text-emerald-700">{lastResult.unitsImported}</p>
+                    <p className="text-lg font-bold text-emerald-700">{lastResult.unitsImported}</p>
                     <p className="text-ink-500">مقطع جديد</p>
                   </div>
                   <div className="rounded-lg bg-white p-2">
-                    <p className="text-lg font-black text-ink-900">{lastResult.unitsSkipped}</p>
+                    <p className="text-lg font-bold text-ink-900">{lastResult.unitsSkipped}</p>
                     <p className="text-ink-500">متخطاة (موجودة)</p>
                   </div>
                   <div className="rounded-lg bg-white p-2">
-                    <p className="text-lg font-black text-ink-900">{lastResult.levelsCreated}</p>
+                    <p className="text-lg font-bold text-ink-900">{lastResult.levelsCreated}</p>
                     <p className="text-ink-500">مستوى جديد</p>
                   </div>
                   <div className="rounded-lg bg-white p-2">
-                    <p className="text-lg font-black text-ink-900">{lastResult.subjectsCreated}</p>
+                    <p className="text-lg font-bold text-ink-900">{lastResult.subjectsCreated}</p>
                     <p className="text-ink-500">مادة جديدة</p>
                   </div>
                   <div className="rounded-lg bg-white p-2">
-                    <p className="text-lg font-black text-ink-900">{lastResult.systemCreated ? "نعم" : "لا"}</p>
+                    <p className="text-lg font-bold text-ink-900">{lastResult.systemCreated ? "نعم" : "لا"}</p>
                     <p className="text-ink-500">نظام جديد</p>
                   </div>
                 </div>
@@ -309,7 +309,7 @@ export default function CurriculumPage() {
       {/* دليل سريع */}
       <Card>
         <CardContent className="p-5">
-          <h2 className="mb-3 flex items-center gap-2 text-base font-black text-ink-900">
+          <h2 className="mb-3 flex items-center gap-2 text-base font-bold text-ink-900">
             <BookOpen className="size-5 text-brand-700" aria-hidden />
             كيف أحضّر البيانات من الملفات الرسمية؟
           </h2>

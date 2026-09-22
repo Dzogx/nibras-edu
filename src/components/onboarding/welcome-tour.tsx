@@ -152,12 +152,12 @@ export function WelcomeTour() {
           {/* أزرار */}
           <div className="flex w-full items-center gap-3">
             {step > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => setStep((s) => s - 1)}>
+              <Button variant="ghost" onClick={() => setStep((s) => s - 1)}>
                 السابق
               </Button>
             )}
             <div className="flex-1" />
-            <Button variant="ghost" size="sm" onClick={finish} className="text-ink-400">
+            <Button variant="ghost" onClick={finish} className="text-ink-400">
               تخطٍّ
             </Button>
             {isLast ? (

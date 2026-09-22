@@ -382,7 +382,7 @@ export function StudioClient({
               target="_blank"
               rel="noopener noreferrer"
               title={t.note}
-              className="rounded-full border border-sand-300 bg-white px-2.5 py-1 text-xs font-bold text-brand-700 transition-colors hover:border-brand-400"
+              className="rounded-full border border-sand-300 bg-white px-3 py-2.5 text-xs font-bold text-brand-700 transition-colors hover:border-brand-400"
             >
               {t.name} ↗
             </a>
@@ -434,7 +434,7 @@ export function StudioClient({
                   <button
                     type="button"
                     onClick={() => void previewNarration(scene.id, state.narration)}
-                    className="flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-50"
+                    className="flex items-center gap-1 rounded-lg px-2.5 py-2.5 text-xs font-bold text-brand-700 transition-colors hover:bg-brand-50"
                     disabled={previewingId === scene.id}
                   >
                     {previewingId === scene.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Volume2 className="size-3.5" aria-hidden />}
@@ -462,7 +462,7 @@ export function StudioClient({
                       <button
                         type="button"
                         onClick={() => void enhancePrompt(scene.id, scene.promptAr ?? scene.title)}
-                        className="flex items-center gap-1 rounded-lg border border-violet-300 bg-white px-2.5 py-1.5 text-xs font-bold text-violet-700 transition-colors hover:bg-violet-100"
+                        className="flex items-center gap-1 rounded-lg border border-violet-300 bg-white px-2.5 py-2.5 text-xs font-bold text-violet-700 transition-colors hover:bg-violet-100"
                         disabled={enhancingId === scene.id}
                       >
                         {enhancingId === scene.id ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : <Sparkles className="size-3.5" aria-hidden />}
@@ -471,7 +471,7 @@ export function StudioClient({
                       <button
                         type="button"
                         onClick={() => void copyPrompt(scene.id, prompt)}
-                        className="flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-violet-800"
+                        className="flex items-center gap-1 rounded-lg bg-violet-700 px-2.5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-violet-800"
                       >
                         {copiedId === scene.id ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
                         {copiedId === scene.id ? "نُسخ" : "نسخ"}
@@ -509,7 +509,7 @@ export function StudioClient({
                       <a
                         href={state.imageUrl ?? undefined}
                         download={`nibras-${scene.id}.jpg`}
-                        className={state.imageUrl ? "flex items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-brand-800" : "pointer-events-none flex items-center gap-1 rounded-lg bg-sand-200 px-2.5 py-1.5 text-xs font-bold text-ink-400"}
+                        className={state.imageUrl ? "flex items-center gap-1 rounded-lg bg-brand-700 px-2.5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-800" : "pointer-events-none flex items-center gap-1 rounded-lg bg-sand-200 px-2.5 py-2.5 text-xs font-bold text-ink-400"}
                         aria-disabled={!state.imageUrl}
                       >
                         <Download className="size-3.5" aria-hidden />

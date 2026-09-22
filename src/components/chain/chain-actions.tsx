@@ -106,7 +106,7 @@ export function ChainActions({
           type="button"
           onClick={() => runChain(action.target)}
           disabled={loadingTarget !== null}
-          className="inline-flex items-center gap-1 rounded-xl border border-brand-200 bg-brand-50 px-2.5 py-1.5 text-xs font-bold text-brand-800 transition-colors hover:bg-brand-100 disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 text-xs font-bold text-brand-800 transition-colors hover:bg-brand-100 disabled:opacity-50"
           title={`سياق جاهز من: ${source.title ?? ""}`}
         >
           {loadingTarget === action.target ? (
