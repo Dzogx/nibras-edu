@@ -88,7 +88,7 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
       if (error) throw new Error(mapAuthError(error.message));
     },
 
-    /** تحديث بيانات user_metadata (الاسم واللقب والجنس والولاية والمؤسسة والهاتف) */
+    /** تحديث بيانات user_metadata (الاسم واللقب والجنس والولاية والمؤسسة والهاتف والمستويات والمواد) */
     async updateMetadata(data: {
       fullName?: string;
       firstName?: string;
@@ -97,6 +97,9 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
       wilaya?: string;
       school?: string;
       phone?: string;
+      /** المستويات المسندة — دخول المؤسسة (كانت تُرمى صامتة: خلل 2026-09-22) */
+      levels?: string[];
+      subjects?: string[];
     }) {
       const payload: Record<string, unknown> = {};
       if (data.fullName !== undefined) payload.full_name = data.fullName;
@@ -106,6 +109,8 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
       if (data.wilaya !== undefined) payload.wilaya = data.wilaya;
       if (data.school !== undefined) payload.school = data.school;
       if (data.phone !== undefined) payload.phone = data.phone;
+      if (data.levels !== undefined) payload.levels = data.levels;
+      if (data.subjects !== undefined) payload.subjects = data.subjects;
       const { error } = await client.auth.updateUser({ data: payload });
       if (error) throw new Error(mapAuthError(error.message));
     },
