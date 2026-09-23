@@ -42,7 +42,7 @@ export function buildProvenanceGraph(provenance: Provenance, conceptId?: NodeId)
       generatedAt: provenance.generatedAt,
       generator: provenance.generator,
       model: provenance.model,
-    } as ProvenanceNodeProps,
+    } as unknown as Record<string, unknown>,
   });
 
   addEdge(g, {
@@ -87,9 +87,9 @@ export function validateProvenanceGraph(graph: Graph): { passed: boolean; issues
     const provEdge = graph.edges.find(e => e.from === c.id && e.relation === "DERIVED_FROM");
     if (provEdge) {
       const src = graph.nodes.get(provEdge.to);
-      const status = (src?.props as ProvenanceNodeProps)?.matchingStatus;
+      const status = (src?.props as unknown as ProvenanceNodeProps)?.matchingStatus;
       if (status === "unmatched") issues.push(`مفهوم ${c.label} مصدره غير مؤكد (unmatched)`);
-      const conf = (src?.props as ProvenanceNodeProps)?.confidence ?? 0;
+      const conf = (src?.props as unknown as ProvenanceNodeProps)?.confidence ?? 0;
       if (conf < 0.5) issues.push(`مفهوم ${c.label} ثقة منخفضة (${conf})`);
     }
   }
