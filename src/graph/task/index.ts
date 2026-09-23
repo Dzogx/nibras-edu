@@ -4,43 +4,13 @@
  * كل خطوة Node — الفشل لا يعيد كل العملية
  */
 import { createGraph, addNode, addEdge, type Graph, type GraphNode, type NodeId, type Relation } from "../types";
+import { TASK_ORDER, VALIDATOR_KINDS, type TaskKind, type TaskNodeProps } from "./types";
 
-export type TaskKind =
-  | "TeacherContext"
-  | "PedagogicalSpec"
-  | "ScopeResolution"
-  | "GraphRetrieval"
-  | "Blueprint"
-  | "Generation"
-  | "Validation"
-  | "Repair"
-  | "HumanReview"
-  | "Approval"
-  | "Export";
+export * from "./types";
 
-export interface TaskNodeProps {
-  task: TaskKind;
-  status: "pending" | "running" | "success" | "failed" | "skipped";
-  input?: unknown;
-  output?: unknown;
-  errorCode?: string;
-  affectedNodeId?: NodeId;
-}
-
-export function buildTaskGraph(task: TaskKind, opts?: { withRepair?: boolean }): Graph {
+export function buildTaskGraph(_task: TaskKind, opts?: { withRepair?: boolean }): Graph {
   const graph = createGraph();
-  const order: TaskKind[] = [
-    "TeacherContext",
-    "PedagogicalSpec",
-    "ScopeResolution",
-    "GraphRetrieval",
-    "Blueprint",
-    "Generation",
-    "Validation",
-    "HumanReview",
-    "Approval",
-    "Export",
-  ];
+  const order = TASK_ORDER;
   let prevId: NodeId | null = null;
   for (const kind of order) {
     const id: NodeId = `task:${kind}`;
@@ -68,7 +38,7 @@ export function buildTaskGraph(task: TaskKind, opts?: { withRepair?: boolean }):
       addEdge(graph, { from: id, to: repairId, relation: "REPAIRS" as Relation });
       addEdge(graph, { from: repairId, to: id, relation: "DEPENDS_ON" });
       // Validators كعقد فرعية
-      const validators = ["BloomValidator","ScopeValidator","CoverageValidator","PedagogicalValidator","ProvenanceValidator","DuplicateValidator"] as const;
+      const validators = VALIDATOR_KINDS;
       for (const v of validators) {
         const vid: NodeId = `validator:${v}`;
         addNode(graph, { id: vid, kind: "Validator", label: v, props: { validator: v } });
