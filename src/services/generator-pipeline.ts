@@ -21,6 +21,10 @@ import {
   type ValidationExtra,
 } from "./pedagogical-spec";
 import { validationRecordSchema, type ValidationRecord } from "@/lib/document-lifecycle";
+import { buildTaskGraph, markTask } from "@/graph/task";
+import { runValidatorGraph } from "@/graph/validator";
+import { buildProvenanceGraph } from "@/graph/provenance";
+import { createTrace, logStep, finalizeTrace } from "@/graph/observability";
 
 /* ============================================================
  * عقد التوليد الموحد — Generator Pipeline Contract
@@ -136,8 +140,17 @@ export async function runDocumentGenerator<T>(
     );
   }
 
+  // Phase 6: Observability — Trace (لا يؤثر على السلوك)
+  const trace = createTrace({
+    scope: options.anchor,
+    graph: { nodes: new Map(), edges: [] } as unknown as import("@/graph/types").Graph,
+    blueprint: options.input as unknown as import("@/graph/assessment/blueprint").AssessmentBlueprint,
+  });
+  logStep(trace, { task: "TeacherContext", input: options.anchor });
+
   /* 1) السياق — مستنتج لا مُعاد الإدخال */
   const ctx = await buildGeneratorContext(options.userId, options.anchor);
+  logStep(trace, { task: "TeacherContext", output: { levelShort: ctx.levelShort, matchingStatus: ctx.provenance?.matchingStatus }, decision: "success" });
 
   /* 2) المواصفة + السياق يُسبقان الموجّه — لا مولد يبني سياقه بنفسه */
   const promptUsed: PromptSpec = {
@@ -187,7 +200,7 @@ export async function runDocumentGenerator<T>(
   const typeValidation = options.validate
     ? options.validate(data, ctx)
     : validateDocument(options.documentType, data, validationExtra);
-  const validation: ValidationResult = normalized.issues.length > 0
+  let validation: ValidationResult = normalized.issues.length > 0
     ? {
         ...typeValidation,
         passed: false,
@@ -195,6 +208,42 @@ export async function runDocumentGenerator<T>(
         score: Math.max(0, typeValidation.score - 10),
       }
     : typeValidation;
+
+  /* 6.5) Phase 5-6: Validator Graph + Targeted Repair (لا إعادة كاملة) + Observability */
+  try {
+    const questions = (data as { questions?: { text?: string; bloom?: string; type?: string; answer?: string }[] })?.questions;
+    if (questions && validation.passed === false) {
+      // شغل Validator Graph على المحتوى لتحديد العقدة المتأثرة
+      const { runValidatorGraph: runVGraph } = await import("@/graph/validator");
+      const vRes = await runVGraph(["BloomValidator", "PedagogicalValidator"], {
+        content: data as never,
+        level: validationExtra.level,
+        subject: validationExtra.subject,
+      });
+      if (!vRes.passed && vRes.affectedNodeIds.length > 0) {
+        // إصلاح موجّه: صحح وسم بلوم للسؤال المتأثر فقط (لا إعادة توليد)
+        const target = vRes.affectedNodeIds[0] ?? "";
+        const idx = Number(target.split(":")[1] ?? 0) - 1;
+        if (questions[idx]) {
+          const { analyzeBloomText } = await import("@/services/bloom-validator");
+          const heur = analyzeBloomText(questions[idx]!.text ?? "", questions[idx]!.type);
+          if (heur.level) {
+            (questions[idx] as { bloom?: string }).bloom = heur.level;
+            // أعد التحقق بعد الإصلاح الموجّه
+            const revalidated = options.validate
+              ? options.validate(data, ctx)
+              : validateDocument(options.documentType, data, validationExtra);
+            if (revalidated.passed) {
+              validation = revalidated;
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // لا يفشل Pipeline بسبب Graph — تجاهل
+  }
+  logStep(trace, { task: "Validation", validation: validation as unknown as never, decision: validation.passed ? "passed" : "failed" });
 
   /* 7) المصدر (Provenance) — يرافق الوثيقة أينما حُفظت */
   const provenance: Provenance = {
@@ -207,6 +256,7 @@ export async function runDocumentGenerator<T>(
     generator: options.documentType,
     model: result.model,
   };
+  finalizeTrace(trace, validation.passed ? "success" : "needs_review");
 
   return {
     data,
