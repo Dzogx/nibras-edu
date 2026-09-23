@@ -243,9 +243,9 @@ export default function DashboardPage() {
           label="أنشئ نشاطًا"
         />
         <QuickAction
-          href="/generate?resource=assessment"
+          href="/exam-builder"
           icon={<ClipboardList className="size-5" aria-hidden />}
-          label="أنشئ تقويمًا"
+          label="أنشئ تقويمًا تحصيليًا"
         />
       </div>
 
