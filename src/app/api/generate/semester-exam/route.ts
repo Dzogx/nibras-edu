@@ -83,6 +83,7 @@ const bodySchema = z.object({
   level: z.string().min(1),
   subject: z.string().min(1),
   semester: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  customConcepts: z.array(z.string().min(1)).max(30).optional(),
 });
 
 export async function POST(request: Request) {
@@ -179,6 +180,35 @@ export async function POST(request: Request) {
           );
         }
       }
+    }
+
+    // مفاهيم مخصصة من الأستاذ — تتقدم على كل شيء (حتى مذكراته والرسمية)
+    if (body.customConcepts && body.customConcepts.length > 0) {
+      const customSits: TaughtSituation[] = body.customConcepts.map((title) => ({
+        title: title.trim(),
+        segment: segName,
+        subject: isCombined
+          ? title.includes("جغراف")
+            ? "الجغرافيا"
+            : "التاريخ"
+          : body.subject.includes("مدني")
+            ? "التربية المدنية"
+            : body.subject,
+        competency: "",
+      }));
+      if (isCombined && customSits.length >= 2) {
+        const hasHist = customSits.some((s) => s.subject === "التاريخ");
+        const hasGeo = customSits.some((s) => s.subject === "الجغرافيا");
+        if (!hasHist || !hasGeo) {
+          customSits.forEach((s, i) => {
+            s.subject = i % 2 === 0 ? "التاريخ" : "الجغرافيا";
+          });
+        }
+      }
+      situations.length = 0;
+      situations.push(...customSits);
+      linkedLessonIds.length = 0;
+      usedOfficialFallback = false;
     }
 
     // Phase 2: Coverage Graph + Blueprint — Graph يقرر القيود، LLM ينفذ فقط

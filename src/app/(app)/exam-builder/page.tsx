@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import {
   BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   GraduationCap,
   Lightbulb,
   Sparkles,
@@ -18,10 +20,12 @@ import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
+import { getCombinedExamStructure } from "@/data/assessment-rules";
 
 /* ============================================================
  * مولّد التقويم التحصيلي لكل مقطع
- * لكل مستوى/مادة 3 مقاطع = 3 فصول — زر واحد لكل مقطع،
+ * — التاريخ والجغرافيا ورقة واحدة مشتركة (10+10 أو 13+7)
+ * — التربية المدنية ورقة مستقلة
  * يعمل حتى بلا مذكرات مسبقة (fallback للوضعيات الرسمية)،
  * والناتج قابل للتعديل الكامل قبل الطباعة.
  * ============================================================ */
@@ -33,7 +37,7 @@ const LEVELS = [
   "السنة الرابعة متوسط",
 ];
 
-const SUBJECTS = ["التاريخ", "الجغرافيا", "التربية المدنية"];
+const SUBJECTS = ["التاريخ والجغرافيا", "التربية المدنية"] as const;
 
 interface PreviewResponse {
   bySemester: Record<
@@ -59,9 +63,12 @@ export default function ExamBuilderPage() {
   const { push } = useToast();
 
   const [level, setLevel] = React.useState("السنة الأولى متوسط");
-  const [subject, setSubject] = React.useState("التاريخ");
+  const [subject, setSubject] = React.useState<string>("التاريخ والجغرافيا");
   const [semester, setSemester] = React.useState<1 | 2 | 3>(1);
   const [generating, setGenerating] = React.useState(false);
+  const [showBlueprint, setShowBlueprint] = React.useState(false);
+  const [customConcepts, setCustomConcepts] = React.useState<string[] | null>(null);
+  const [draftText, setDraftText] = React.useState("");
 
   const { data: preview, isLoading: previewLoading } = useQuery({
     queryKey: ["exam-preview", level, subject],
@@ -76,19 +83,43 @@ export default function ExamBuilderPage() {
   const official = preview?.officialBySemester?.[String(semester)] ?? [];
   const segmentNames = preview?.segmentNames ?? ["الأول", "الثاني", "الثالث"];
   const segName = segmentNames[semester - 1] ?? `المقطع ${semester}`;
-  const isCombined = subject === "التاريخ" || subject === "الجغرافيا";
+  const isCombined = !subject.includes("مدني");
   const hasCorrections = taught.some((s) => s.hasCorrections);
   const histCountTaught = taught.filter((s) => s.subject === "التاريخ").length;
   const geoCountTaught = taught.filter((s) => s.subject === "الجغرافيا").length;
   const displaySituations = taught.length > 0 ? taught : official;
   const isFallback = taught.length === 0 && official.length > 0;
 
+  // المفاهيم التي سيبنى عليها التقويم — قابلة للتعديل
+  const concepts = customConcepts ?? displaySituations.map((s) => s.title);
+  const combined = getCombinedExamStructure(level, subject);
+  const totalPoints = combined.totalPoints;
+  const itemCount = concepts.length;
+
+  // عند تغير المقطع/المادة نعيد اقتراح Graph (إلا إذا كان الأستاذ يعدّل حاليًا)
+  React.useEffect(() => {
+    setCustomConcepts(null);
+    setDraftText("");
+    setShowBlueprint(false);
+  }, [level, subject, semester]);
+
+  // عند فتح بطاقة Blueprint نعبئ المسودة
+  React.useEffect(() => {
+    if (showBlueprint && !draftText) {
+      setDraftText(concepts.join("\n"));
+    }
+  }, [showBlueprint, concepts, draftText]);
+
   async function generate() {
     setGenerating(true);
     try {
+      const payload: Record<string, unknown> = { level, subject, semester };
+      if (customConcepts && customConcepts.length > 0) {
+        payload.customConcepts = customConcepts;
+      }
       const res = await api<GenerateResponse>("/api/generate/semester-exam", {
         method: "POST",
-        body: JSON.stringify({ level, subject, semester }),
+        body: JSON.stringify(payload),
       });
       push({
         tone: "success",
@@ -108,6 +139,25 @@ export default function ExamBuilderPage() {
     }
   }
 
+  function applyBlueprintEdit() {
+    const lines = draftText
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (lines.length === 0) {
+      push({ tone: "error", title: "أدخل مفهومًا واحدًا على الأقل" });
+      return;
+    }
+    setCustomConcepts(lines);
+    setShowBlueprint(false);
+    push({ tone: "success", title: "حُفظت المفاهيم المخصصة", description: `${lines.length} مفاهيم — ستُبنى عليها الورقة` });
+  }
+
+  function resetBlueprint() {
+    setCustomConcepts(null);
+    setDraftText(displaySituations.map((s) => s.title).join("\n"));
+  }
+
   return (
     <div className="space-y-6">
       <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
@@ -117,9 +167,10 @@ export default function ExamBuilderPage() {
         </h1>
         <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-600">
           اختر <b>المستوى والمادة والمقطع</b> — يولّد لك المنصة اختبار 20 نقطة / 90 دقيقة بالبنية الرسمية
-          (وضعيات بسيطة + وضعية إدماجية بسياق وسند وتعليمة). إن كانت لديك مذكرات في هذا المقطع
-          يستعملها؛ وإلا يولّد من <b>الوضعيات الرسمية للمقطع</b> مباشرة — الزر عملي حتى للأستاذ الجديد.
-          الناتج <b>مسودة قابلة للتعديل الكامل</b> قبل الاعتماد والطباعة.
+          (وضعيات بسيطة + وضعية إدماجية بسياق وسند وتعليمة). <b>التاريخ والجغرافيا ورقة واحدة مشتركة</b>{" "}
+          (10+10 في 1-3AM و13+7 في 4AM) — والتربية المدنية ورقة مستقلة. إن كانت لديك مذكرات في هذا المقطع
+          يستعملها؛ وإلا يولّد من <b>الوضعيات الرسمية للمقطع</b> مباشرة — الناتج{" "}
+          <b>مسودة قابلة للتعديل الكامل</b> قبل الاعتماد والطباعة.
         </p>
       </div>
 
@@ -141,6 +192,9 @@ export default function ExamBuilderPage() {
                 <option key={s} value={s}>{s}</option>
               ))}
             </Select>
+            <p className="mt-1 text-[11px] text-ink-500">
+              {isCombined ? "ورقة واحدة: تاريخ + جغرافيا" : "ورقة مستقلة: تربية مدنية"}
+            </p>
           </div>
           <div>
             <Label>المقطع (الفصل)</Label>
@@ -174,6 +228,7 @@ export default function ExamBuilderPage() {
             )}
             {isFallback && <span className="ms-2 font-bold text-amber-700">· من الوضعيات الرسمية (لا مذكرات في هذا المقطع بعد)</span>}
             {!isFallback && taught.length > 0 && <span className="ms-2 font-bold text-emerald-700">· من مذكراتك ({taught.length})</span>}
+            {customConcepts && <span className="ms-2 font-bold text-violet-700">· مفاهيم مخصصة ({customConcepts.length})</span>}
           </p>
 
           {previewLoading ? (
@@ -188,10 +243,11 @@ export default function ExamBuilderPage() {
               <div className="grid gap-2 sm:grid-cols-2">
                 {displaySituations.map((s, i) => {
                   const isTaught = taught.some((t) => t.title === s.title);
+                  const isCustom = customConcepts?.includes(s.title) ?? false;
                   return (
                     <div
                       key={i}
-                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 ${isTaught ? "border-emerald-200" : "border-amber-200 bg-amber-50/40"}`}
+                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 ${isCustom ? "border-violet-300 bg-violet-50/40" : isTaught ? "border-emerald-200" : "border-amber-200 bg-amber-50/40"}`}
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-ink-900">{s.title}</p>
@@ -224,9 +280,14 @@ export default function ExamBuilderPage() {
                   );
                 })}
               </div>
-              {isFallback && (
+              {isFallback && !customConcepts && (
                 <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
                   لا تملك مذكرات في هذا المقطع بعد — سيولّد التقويم من الوضعيات الرسمية أعلاه. بعد توليد مذكراتك سيقرأها تلقائيًا في المرة القادمة.
+                </p>
+              )}
+              {customConcepts && (
+                <p className="mt-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs leading-relaxed text-violet-800">
+                  مفاهيم مخصصة محفوظة — سيولّد التقويم منها بدقة (يمكنك التعديل من البطاقة أدناه).
                 </p>
               )}
             </>
@@ -238,6 +299,66 @@ export default function ExamBuilderPage() {
               لديك تصحيحات محفوظة في هذا المقطع — سيقرأها المحرك ويركّز أسئلة التقويم على أضعف معيار عند قسمك.
             </div>
           ) : null}
+        </CardContent>
+      </Card>
+
+      {/* ◈ ملخص Blueprint — Graph يقرر والـ LLM ينفذ */}
+      <Card className="border-violet-200 bg-violet-50/30">
+        <CardContent className="p-0">
+          <button
+            type="button"
+            onClick={() => setShowBlueprint((v) => !v)}
+            className="flex w-full items-center justify-between gap-3 p-4 text-start"
+          >
+            <span className="flex items-center gap-2 text-sm font-black text-violet-900">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-violet-100 text-violet-700">◈</span>
+              ملخص Blueprint — Graph يقرر والـ LLM ينفذ
+            </span>
+            <span className="flex items-center gap-2 text-xs text-violet-700">
+              <span className="hidden sm:inline">
+                {concepts.length} مفاهيم · {totalPoints}ن · {itemCount} وضعيات · {isCombined ? "مشترك 13+7/10+10" : "مستقل 20ن"}
+              </span>
+              <span className="sm:hidden">{concepts.length} مفاهيم · {totalPoints}ن</span>
+              {showBlueprint ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+            </span>
+          </button>
+          {showBlueprint && (
+            <div className="border-t border-violet-200 bg-white p-4">
+              <p className="text-xs font-bold text-ink-700">المفاهيم التي سيبنى عليها التقويم (سطر لكل مفهوم):</p>
+              <p className="mt-1 text-[11px] text-ink-500">عدّلها بحرية — Graph سيحترم تعديلك ويمرره للـ LLM كقيود ملزمة.</p>
+              <textarea
+                value={draftText}
+                onChange={(e) => setDraftText(e.target.value)}
+                rows={Math.min(10, Math.max(4, concepts.length + 1))}
+                className="mt-3 w-full rounded-xl border border-violet-200 bg-violet-50/50 p-3 text-sm leading-relaxed text-ink-900 placeholder:text-ink-400 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100"
+                placeholder="كل سطر مفهوم — مثال: دراسة الآثار القديمة"
+                dir="auto"
+              />
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button onClick={applyBlueprintEdit} className="flex-1 sm:flex-none">
+                  حفظ المفاهيم المخصصة
+                </Button>
+                <Button variant="outline" onClick={resetBlueprint} className="flex-1 sm:flex-none">
+                  إعادة لاقتراح Graph
+                </Button>
+                <Button variant="ghost" onClick={() => setShowBlueprint(false)} className="flex-1 sm:flex-none">
+                  تم — أغلق
+                </Button>
+              </div>
+              <p className="mt-2 text-[11px] text-ink-500">
+                التوزيع الرسمي: {combined.subjects.map((s) => `${s.name} ${s.rule.subjectPoints}ن`).join(" + ")} · المدة {combined.durationLabel}
+              </p>
+            </div>
+          )}
+          {!showBlueprint && (
+            <div className="px-4 pb-3">
+              <p className="truncate text-xs text-violet-700">
+                {concepts.slice(0, 3).join(" · ")}
+                {concepts.length > 3 ? ` + ${concepts.length - 3} أخرى` : ""}
+                {customConcepts ? " — مخصصة" : " — من Graph"}
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -260,12 +381,17 @@ export default function ExamBuilderPage() {
           <p className="mt-2 text-center text-[11px] leading-relaxed text-ink-500">
             البنية الرسمية: وضعيات بسيطة متدرجة + وضعية إدماجية (سياق+سندان+تعليمة) • التوزيع 13+7 في 4AM و10+10 في 1-3AM • مسودة قابلة للتعديل ثم اعتماد وطباعة A4
           </p>
-          {isFallback && !generating && (
+          {isFallback && !generating && !customConcepts && (
             <p className="mt-1 text-center text-[11px] font-bold text-amber-700">
               سيُبنى من الوضعيات الرسمية — يمكنك تعديل أي سؤال بعد التوليد قبل الطباعة
             </p>
           )}
-          {taught.length > 0 && !generating && (
+          {customConcepts && !generating && (
+            <p className="mt-1 text-center text-[11px] font-bold text-violet-700">
+              سيُبنى من {customConcepts.length} مفاهيم مخصصة — Graph يمررها كقيود ملزمة للـ LLM
+            </p>
+          )}
+          {taught.length > 0 && !generating && !customConcepts && (
             <p className="mt-1 text-center text-[11px] font-bold text-emerald-700">
               سيُبنى من {taught.length} وضعية من مذكراتك{hasCorrections ? " + رؤى من تصحيحاتك" : ""} — {isCombined ? `${histCountTaught} تاريخ + ${geoCountTaught} جغرافيا` : `${taught.length} وضعية`}
             </p>
