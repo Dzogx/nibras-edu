@@ -12,6 +12,48 @@ import { semesterLabels, combinedExamSubjects } from "@/data/assessment-rules";
 import { logger } from "@/lib/logger";
 import { SITUATIONS } from "@/data/situations";
 
+/** تحويل مستوى عربي إلى مختصر 1AM…4AM */
+function levelShortOf(level: string): string {
+  if (/الأولى|1/.test(level)) return "1AM";
+  if (/الثانية|2/.test(level)) return "2AM";
+  if (/الثالثة|3/.test(level)) return "3AM";
+  if (/الرابعة|4/.test(level)) return "4AM";
+  return "";
+}
+function subjectIdOf(subject: string): string {
+  if (/جغراف/.test(subject)) return "sub-geo";
+  if (/مدني/.test(subject)) return "sub-civ";
+  return "sub-hist";
+}
+/** الوضعيات الرسمية لمقطع معين — fallback عندما لا يملك الأستاذ مذكرات بعد */
+function officialSituationsForSemester(level: string, subject: string, semester: 1 | 2 | 3): TaughtSituation[] {
+  const short = levelShortOf(level);
+  if (!short) return [];
+  const subjects = combinedExamSubjects(subject);
+  const idx = semester - 1;
+  const out: TaughtSituation[] = [];
+  for (const subj of subjects) {
+    const sid = subjectIdOf(subj);
+    const segNames = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)[short]?.[sid] ?? {});
+    const segName = segNames[idx];
+    if (!segName) continue;
+    const sits = (SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)[short]?.[sid]?.[segName] ?? [];
+    for (const s of sits) {
+      if (s.integration) continue;
+      out.push({ title: s.title, segment: segName, subject: subj, competency: "" });
+    }
+  }
+  return out;
+}
+function officialSegmentNames(level: string, subject: string): string[] {
+  const short = levelShortOf(level);
+  if (!short) return ["الأول", "الثاني", "الثالث"];
+  const firstSubj = combinedExamSubjects(subject)[0] ?? subject;
+  const sid = subjectIdOf(firstSubj);
+  const segs = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, unknown>>>)[short]?.[sid] ?? {});
+  return segs.length === 3 ? segs : ["الأول", "الثاني", "الثالث"];
+}
+
 /** ترتيب المقطع حسب اسمه (0=الأول، 1=الثاني، 2=الثالث) */
 function segmentOrder(unit: string, subject: string): number {
   const subjId = /جغراف/.test(subject) ? "sub-geo" : /مدني/.test(subject) ? "sub-civ" : "sub-hist";
@@ -30,6 +72,8 @@ function segmentOrder(unit: string, subject: string): number {
  * يقرأ مذكرات الأستاذ في المستوى/المادة المحددين، يحدد الوضعيات
  * المدروسة فعلاً في فصل معين (مقطع = فصل)، يجمع رؤى من التصحيحات
  * المحفوظة (أضعف المعايير)، ثم يولّد اختباراً رسمياً كاملاً منها.
+ * إن لم تكن مذكرات في المقطع، يولّد من الوضعيات الرسمية للمقطع
+ * نفسه (لا طريق مسدود — الزر عملي حتى للأستاذ الجديد).
  */
 export const maxDuration = 300;
 
@@ -60,74 +104,79 @@ export async function POST(request: Request) {
       (l) => l.meta?.level === body.level && subjects.includes(l.meta?.subject ?? ""),
     );
 
-    if (matching.length === 0) {
-      return fail(
-        `لا مذكرات في ${isCombined ? "التاريخ والجغرافيا" : body.subject} — ${body.level}. ولّد مذكرات الوضعيات أولًا ثم عُد لبناء الاختبار.`,
-        "BAD_REQUEST",
-        400,
-      );
-    }
-
     // 2) تحديد الوضعيات المدروسة في الفصل المطلوب (مقطع = فصل)
     const segmentIndex = body.semester - 1; // 0-based
-    const segmentNames = ["الأول", "الثاني", "الثالث"];
-    const segName = segmentNames[segmentIndex] ?? "الأول";
+    const segNamesOfficial = officialSegmentNames(body.level, body.subject);
+    const segName = segNamesOfficial[segmentIndex] ?? ["الأول", "الثاني", "الثالث"][segmentIndex] ?? "الأول";
 
     const situations: TaughtSituation[] = [];
     const correctionsInsight: { subject: string; weakest?: string }[] = [];
     /* P4.5: معرفات دروس الوضعيات المغطاة — تُختم على الوثيقة
      * فيظهر الاختبار في مساحة عمل كل درس من دروسها */
     const linkedLessonIds: string[] = [];
+    let usedOfficialFallback = false;
 
-    for (const lesson of matching) {
-      const unit = lesson.meta?.unit ?? "";
-      const seq = lesson.meta?.sequence ?? lesson.meta?.title ?? "";
-      // ترتيب المقطع حسب موضوع الدرس نفسه (التاريخ في مقاطع التاريخ والجغرافيا في مقاطعها)
-      const order = segmentOrder(unit, lesson.meta?.subject ?? body.subject);
-      const isRightSegment = order === segmentIndex || (order === -1 && !unit);
+    if (matching.length > 0) {
+      for (const lesson of matching) {
+        const unit = lesson.meta?.unit ?? "";
+        const seq = lesson.meta?.sequence ?? lesson.meta?.title ?? "";
+        // ترتيب المقطع حسب موضوع الدرس نفسه (التاريخ في مقاطع التاريخ والجغرافيا في مقاطعها)
+        const order = segmentOrder(unit, lesson.meta?.subject ?? body.subject);
+        const isRightSegment = order === segmentIndex || (order === -1 && !unit);
 
-      if (!isRightSegment) continue;
+        if (!isRightSegment) continue;
 
-      situations.push({
-        title: seq || lesson.title,
-        segment: unit || "غير محدد",
-        subject: lesson.meta?.subject ?? body.subject,
-        competency: lesson.meta?.domain ?? "",
-      });
-      linkedLessonIds.push(lesson.id);
+        situations.push({
+          title: seq || lesson.title,
+          segment: unit || segName,
+          subject: lesson.meta?.subject ?? body.subject,
+          competency: lesson.meta?.domain ?? "",
+        });
+        linkedLessonIds.push(lesson.id);
 
-      // رؤى من التصحيحات
-      const corrections = (lesson.meta as { corrections?: { result?: { relevanceScore?: number; toolsScore?: number; coherenceScore?: number; masteryScore?: number } }[] })?.corrections ?? [];
-      if (corrections.length > 0) {
-        const avg = (key: string) =>
-          corrections.reduce((a, c) => a + ((c.result as Record<string, number>)?.[key] ?? 0), 0) / corrections.length;
-        const avgs = {
-          الوجاهة: avg("relevanceScore"),
-          "الاستعمال السليم": avg("toolsScore"),
-          الانسجام: avg("coherenceScore"),
-          الإتقان: avg("masteryScore"),
-        };
-        const weakest = Object.entries(avgs).sort((a, b) => a[1] - b[1])[0];
-        if (weakest) correctionsInsight.push({ subject: lesson.meta?.subject ?? body.subject, weakest: weakest[0] });
+        // رؤى من التصحيحات
+        const corrections = (lesson.meta as { corrections?: { result?: { relevanceScore?: number; toolsScore?: number; coherenceScore?: number; masteryScore?: number } }[] })?.corrections ?? [];
+        if (corrections.length > 0) {
+          const avg = (key: string) =>
+            corrections.reduce((a, c) => a + ((c.result as Record<string, number>)?.[key] ?? 0), 0) / corrections.length;
+          const avgs = {
+            الوجاهة: avg("relevanceScore"),
+            "الاستعمال السليم": avg("toolsScore"),
+            الانسجام: avg("coherenceScore"),
+            الإتقان: avg("masteryScore"),
+          };
+          const weakest = Object.entries(avgs).sort((a, b) => a[1] - b[1])[0];
+          if (weakest) correctionsInsight.push({ subject: lesson.meta?.subject ?? body.subject, weakest: weakest[0] });
+        }
       }
     }
 
     if (situations.length === 0) {
-      /* إرشاد فعّال: في أي فصل مذكراتك فعلاً؟ — بدل طريق مسدود */
-      const semestersWithLessons = new Set<number>();
-      for (const lesson of matching) {
-        const order = segmentOrder(lesson.meta?.unit ?? "", lesson.meta?.subject ?? body.subject);
-        if (order >= 0) semestersWithLessons.add(order + 1);
+      // Fallback: لا مذكرات في هذا المقطع — نولّد من الوضعيات الرسمية للمقطع نفسه
+      const official = officialSituationsForSemester(body.level, body.subject, body.semester);
+      if (official.length > 0) {
+        situations.push(...official);
+        usedOfficialFallback = true;
+      } else {
+        // لا مذكرات ولا وضعيات رسمية معروفة — طريق مسدود حقيقي
+        const semestersWithLessons = new Set<number>();
+        for (const lesson of matching) {
+          const order = segmentOrder(lesson.meta?.unit ?? "", lesson.meta?.subject ?? body.subject);
+          if (order >= 0) semestersWithLessons.add(order + 1);
+        }
+        const hint =
+          semestersWithLessons.size > 0
+            ? ` مذكراتك الموجودة في ${[...semestersWithLessons].sort().map((s) => semesterLabels[s as 1 | 2 | 3]).join(" و")} — بدّل الفصل في الأعلى إلى أحدها.`
+            : ` سيولّد التقويم من الوضعيات الرسمية للمقطع «${segName}» (لا مذكرات مطلوبة).`;
+        // إن كانت الوضعيات الرسمية موجودة فعليًا لا نصل هنا — لكن نحتاط
+        if (official.length === 0) {
+          return fail(
+            `لا وضعيات مدروسة في ${semesterLabels[body.semester]} (مقطع ${segName}).${hint}`,
+            "BAD_REQUEST",
+            400,
+          );
+        }
       }
-      const hint =
-        semestersWithLessons.size > 0
-          ? ` مذكراتك الموجودة في ${[...semestersWithLessons].sort().map((s) => semesterLabels[s as 1 | 2 | 3]).join(" و")} — بدّل الفصل في الأعلى إلى أحدها.`
-          : ` مذكراتك الحالية في مقاطع غير معروفة للقاموس الرسمي — تأكد من اختيار المقطع من قائمة الوضعيات عند التوليد.`;
-      return fail(
-        `لا وضعيات مدروسة في ${semesterLabels[body.semester]} (${segName} مقطع).${hint}`,
-        "BAD_REQUEST",
-        400,
-      );
     }
 
     // 3) أضعف معيار عام (إن وُجدت تصحيحات)
@@ -139,7 +188,7 @@ export async function POST(request: Request) {
     const semLabel = semesterLabels[body.semester];
     const examSubject = isCombined ? "التاريخ والجغرافيا" : body.subject;
     const lesson = await repo.createLesson(user.id, {
-      title: `التقويم التحصيلي ${semLabel} — ${examSubject} ${body.level}`,
+      title: `التقويم التحصيلي ${semLabel} — ${examSubject} ${body.level} — مقطع «${segName}»`,
       meta: {
         country: "الجزائر",
         cycle: "التعليم المتوسط",
@@ -178,8 +227,8 @@ export async function POST(request: Request) {
         anchor: {
           level: body.level,
           subject: body.subject,
-          lessonTitle: situations[0]?.title ?? "",
-          segment: situations[0]?.segment,
+          lessonTitle: situations[0]?.title ?? segName,
+          segment: segName,
         },
         temperature: 0.4,
         validationExtra: { expectedPoints: combined.totalPoints },
@@ -195,6 +244,7 @@ export async function POST(request: Request) {
          * مساحة عمل كل درس تعرضه ضمن «التقويمات التحصيلية المرتبطة» */
         linkedLessons: linkedLessonIds,
         approval: { status: "draft" },
+        ...(usedOfficialFallback ? { sourceNote: `مولّد من الوضعيات الرسمية لمقطع «${segName}» — بلا مذكرات مسبقة` } : {}),
       };
 
       await repo.createResource(user.id, {
@@ -203,7 +253,7 @@ export async function POST(request: Request) {
         userId: user.id,
         type: "assessment",
         kind: "exam",
-        title: `اختبار ${semLabel}: ${examSubject} ${body.level}`,
+        title: `التقويم التحصيلي ${semLabel} — مقطع «${segName}» — ${examSubject} ${body.level}`,
         content,
         isFavorite: false,
         tags: [],
@@ -222,7 +272,10 @@ export async function POST(request: Request) {
         lessonId: lesson.id,
         situationsUsed: situations.map((s) => s.title),
         overallWeakest: overallWeakest ?? null,
-        message: `وُلّد اختبار ${semLabel} — ورقة ${examSubject} من ${bySubjCount || `${situations.length} وضعية`}${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""}`,
+        usedOfficialFallback,
+        message: usedOfficialFallback
+          ? `وُلّد التقويم التحصيلي ${semLabel} — مقطع «${segName}» من الوضعيات الرسمية (${bySubjCount}) — راجعه واعتمده، وعدّل أي سؤال قبل الطباعة`
+          : `وُلّد اختبار ${semLabel} — ورقة ${examSubject} من ${bySubjCount || `${situations.length} وضعية`}${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""}`,
       });
     } catch (error) {
       logger.error("semester exam generation failed", { error: String(error).slice(0, 200) });
@@ -266,7 +319,7 @@ export async function GET(request: Request) {
       const unit = lesson.meta?.unit ?? "";
       const seq = lesson.meta?.sequence ?? lesson.meta?.title ?? "";
       // دروس الاختبارات المولدة ليست وضعيات مدروسة — تُتجاهل في المعاينة
-      if (/^اختبار/.test(seq) || /^اختبار/.test(lesson.title)) continue;
+      if (/^اختبار/.test(seq) || /^اختبار/.test(lesson.title) || /التقويم التحصيلي/.test(seq) || /التقويم التحصيلي/.test(lesson.title)) continue;
       const lessonSubject = lesson.meta?.subject ?? subject;
       const hasCorrections = Array.isArray((lesson.meta as { corrections?: unknown[] })?.corrections);
 
@@ -288,6 +341,13 @@ export async function GET(request: Request) {
       }
     }
 
-    return ok({ bySemester, total: matching.length });
+    const segmentNames = officialSegmentNames(level, subject);
+    const officialBySemester: Record<string, { title: string; segment: string; subject: string }[]> = {
+      "1": officialSituationsForSemester(level, subject, 1).map((s) => ({ title: s.title, segment: s.segment, subject: s.subject })),
+      "2": officialSituationsForSemester(level, subject, 2).map((s) => ({ title: s.title, segment: s.segment, subject: s.subject })),
+      "3": officialSituationsForSemester(level, subject, 3).map((s) => ({ title: s.title, segment: s.segment, subject: s.subject })),
+    };
+
+    return ok({ bySemester, total: matching.length, segmentNames, officialBySemester });
   });
 }
