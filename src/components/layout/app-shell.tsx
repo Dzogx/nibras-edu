@@ -66,7 +66,7 @@ const navSections: {
     label: "الوثائق الرسمية",
     items: [
       { href: "/inspection", label: "ملف التفتيش", icon: NibrasInspection },
-      { href: "/exam-builder", label: "اختبار الفصل", icon: NibrasInspection },
+      { href: "/exam-builder", label: "التقويم التحصيلي", icon: NibrasInspection },
       { href: "/schedule", label: "التوزيع السنوي", icon: NibrasToday },
     ],
   },
