@@ -34,7 +34,7 @@ function parseImports(source: string): string[] {
   let m: RegExpExecArray | null;
   while ((m = re.exec(source)) !== null) {
     const imp = m[1];
-    if (imp && imp.startsWith("@/") || imp.startsWith(".")) imports.push(imp);
+    if (imp && (imp.startsWith("@/") || imp.startsWith("."))) imports.push(imp);
   }
   // dynamic import
   const re2 = /import\s*\(\s*["']([^"']+)["']\s*\)/g;
@@ -52,7 +52,6 @@ export function buildCodeGraph(rootDir: string = "src"): Graph {
   function walk(dir: string) {
     for (const name of readdirSync(dir)) {
       const full = join(dir, name);
-      const rel = relative(process.cwd(), full);
       if (name === "node_modules" || name === ".next" || name.startsWith("__tests__")) continue;
       const st = statSync(full);
       if (st.isDirectory()) walk(full);
@@ -83,7 +82,7 @@ export function buildCodeGraph(rootDir: string = "src"): Graph {
     const fromId: NodeId = `code:${rel}`;
     const fromNode = g.nodes.get(fromId);
     if (!fromNode) continue;
-    const imports = (fromNode.props as CodeNodeProps).imports;
+    const imports = (fromNode.props as unknown as CodeNodeProps).imports;
     for (const imp of imports) {
       // حاول مطابقة الاستيراد بملف موجود
       let target: string | undefined;
@@ -113,7 +112,7 @@ export function buildCodeGraph(rootDir: string = "src"): Graph {
   }
 
   // علاقات دلالية: Generator → DEPENDS_ON → TeacherContext
-  const generators = Array.from(g.nodes.values()).filter(n => (n.props as CodeNodeProps).kind === "generator");
+  const generators = Array.from(g.nodes.values()).filter(n => (n.props as unknown as CodeNodeProps).kind === "generator");
   const teacherCtx = g.nodes.get("code:src/services/teacher-context.ts");
   if (teacherCtx) {
     for (const gen of generators) {
@@ -149,7 +148,7 @@ export function getAffectedNodes(graph: Graph, changedFile: string): GraphNode[]
 export function getCodeStats(graph: Graph): { files: number; edges: number; generators: number; validators: number } {
   const files = Array.from(graph.nodes.values()).filter(n => n.id.startsWith("code:")).length;
   const edges = graph.edges.length;
-  const generators = Array.from(graph.nodes.values()).filter(n => (n.props as CodeNodeProps).kind === "generator").length;
-  const validators = Array.from(graph.nodes.values()).filter(n => (n.props as CodeNodeProps).kind === "validator").length;
+  const generators = Array.from(graph.nodes.values()).filter(n => (n.props as unknown as CodeNodeProps).kind === "generator").length;
+  const validators = Array.from(graph.nodes.values()).filter(n => (n.props as unknown as CodeNodeProps).kind === "validator").length;
   return { files, edges, generators, validators };
 }
