@@ -11,6 +11,8 @@ import { assessmentContentSchema } from "@/schemas/assessment";
 import { semesterLabels, combinedExamSubjects } from "@/data/assessment-rules";
 import { logger } from "@/lib/logger";
 import { SITUATIONS } from "@/data/situations";
+import { buildCoverageGraph } from "@/graph/teacher/coverage";
+import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvariant } from "@/graph/assessment/blueprint";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
 function levelShortOf(level: string): string {
@@ -179,6 +181,28 @@ export async function POST(request: Request) {
       }
     }
 
+    // Phase 2: Coverage Graph + Blueprint — Graph يقرر القيود، LLM ينفذ فقط
+    const coverageGraph = buildCoverageGraph(lessons, {
+      level: body.level,
+      subject: body.subject,
+      levelShort: levelShortOf(body.level) as "1AM" | "2AM" | "3AM" | "4AM",
+      subjectId: subjectIdOf(body.subject) as "sub-hist" | "sub-geo" | "sub-civ",
+    });
+    const blueprint = buildBlueprint({
+      level: body.level,
+      subject: body.subject,
+      segment: segName,
+      semester: body.semester,
+      coverageGraph,
+      taughtTitles: situations.filter(() => !usedOfficialFallback).map((s) => s.title),
+      officialTitles: officialSituationsForSemester(body.level, body.subject, body.semester).map((s) => s.title),
+      usedOfficialFallback,
+    });
+    const bpCheck = validateBlueprintInvariant(blueprint);
+    if (!bpCheck.passed) {
+      logger.warn("blueprint invariant failed", { issues: bpCheck.issues.join(" | ").slice(0, 200) });
+    }
+
     // 3) أضعف معيار عام (إن وُجدت تصحيحات)
     const overallWeakest = correctionsInsight.length > 0
       ? correctionsInsight[0]?.weakest
@@ -205,9 +229,9 @@ export async function POST(request: Request) {
       status: "generating",
     });
 
-    // 5) توليد الاختبار — عبر عقد التوليد الموحد (سياق + مواصفة + تحقق + مصدر)
+    // 5) توليد الاختبار — عبر عقد التوليد الموحد (سياق + مواصفة + تحقق + مصدر) — Phase 2: Blueprint يقيّد LLM
     const combined = combinedStructure(body.level, body.subject);
-    const prompt = buildSemesterExamPrompt({
+    const basePrompt = buildSemesterExamPrompt({
       level: body.level,
       subject: body.subject,
       semester: body.semester,
@@ -215,6 +239,11 @@ export async function POST(request: Request) {
       overallWeakest,
       learnerCount: 32,
     });
+    const prompt = {
+      ...basePrompt,
+      user: basePrompt.user + "\n\n" + blueprintToPromptConstraints(blueprint),
+      version: basePrompt.version + "+blueprint",
+    };
 
     try {
       const run = await runDocumentGenerator({
@@ -238,6 +267,7 @@ export async function POST(request: Request) {
 
       const content = {
         ...applyPipelineMeta(run.data as Record<string, unknown>, run),
+        blueprint, // Phase 2: Graph يقرر القيود قبل LLM
         // النماذج قد تُغفل kind رغم الهيكل — الاختبار هنا رسمي دائمًا
         kind: "exam",
         /* P4.5: نسب الاختبار إلى دروس الوضعيات التي بُني منها —
