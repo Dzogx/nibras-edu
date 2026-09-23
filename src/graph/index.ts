@@ -9,7 +9,7 @@ export * as TeacherCoverage from "./teacher/coverage";
 export * as TeacherGraph from "./teacher";
 export * as PedagogicalGraph from "./pedagogical";
 export * as TaskGraph from "./task";
-export * as AssessmentGraph from "./assessment/blueprint";
+export * as AssessmentGraph from "./assessment";
 
 // واجهة صغيرة موحدة كما طُلب
 export { buildKnowledgeGraph, getUnitConcepts, getProvenance, levelShortFromLevel, subjectIdFromSubject } from "./knowledge";
