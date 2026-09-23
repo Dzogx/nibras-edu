@@ -85,7 +85,7 @@ export function buildAssessmentGraph(opts: {
       id: qId,
       kind: "AssessmentItem",
       label: `سؤال ${i+1} — ${qtype}`,
-      props: { questionId: qId, type: qtype, points: Math.round((opts.blueprint.totalPoints / opts.blueprint.itemCount)*2)/2, bloom: "understand", objective, concept } as AssessmentItemNodeProps,
+      props: { questionId: qId, type: qtype, points: Math.round((opts.blueprint.totalPoints / opts.blueprint.itemCount)*2)/2, bloom: "understand", objective, concept } as unknown as Record<string, unknown>,
     });
     addEdge(g, { from: bpId, to: qId, relation: "CONTAINS" });
     addEdge(g, { from: qId, to: bpId, relation: "BELONGS_TO" });
