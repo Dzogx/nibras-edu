@@ -10,9 +10,12 @@ export type KnowledgeRelation =
   | "CONTAINS"
   | "BELONGS_TO"
   | "TEACHES"
+  | "FOR_GRADE"
+  | "HAS_OBJECTIVE"
   | "REQUIRES"
   | "RELATES_TO"
   | "ASSESSES"
+  | "SUPPORTS"
   | "DERIVED_FROM"
   | "SUPPORTED_BY"
   | "PRECEDES"
@@ -24,33 +27,52 @@ export type TaskRelation =
   | "DEPENDS_ON"
   | "VALIDATED_BY"
   | "REPAIRS"
-  | "TRIGGERS";
+  | "TRIGGERS"
+  | "HAS_STATE";
 
-export type Relation = KnowledgeRelation | TaskRelation | "SELECTED" | "TAUGHT" | "PLANNED" | "SKIPPED" | "CONTAINS_ITEM" | "ASSESSED_BY" | "CONSTRAINED_BY";
+export type Relation = KnowledgeRelation | TaskRelation | "SELECTED" | "TAUGHT" | "PLANNED" | "SKIPPED" | "CONTAINS_ITEM" | "ASSESSED_BY" | "CONSTRAINED_BY" | "HAS_STATE";
 
 export type NodeKind =
   | "Subject"
+  | "subject"
   | "Grade"
+  | "grade"
   | "Unit"
+  | "segment"
   | "Sequence"
+  | "lesson"
   | "Lesson"
   | "LearningObjective"
+  | "objective"
   | "Competency"
+  | "competency"
   | "Concept"
+  | "concept"
   | "KnowledgeItem"
+  | "knowledge_item"
   | "Skill"
   | "Resource"
+  | "resource"
   | "Document"
   | "Source"
+  | "source"
   | "AssessmentItem"
+  | "assessment"
+  | "question"
   | "AssessmentScope"
   | "AssessmentBlueprint"
   | "Teacher"
+  | "teacher"
   | "Class"
   | "Coverage"
   | "Task"
   | "Validator"
-  | "Provenance";
+  | "validator"
+  | "Provenance"
+  | "Generator"
+  | "generator"
+  | "lifecycle_state"
+  | "constraint";
 
 export interface GraphNode {
   id: NodeId;
