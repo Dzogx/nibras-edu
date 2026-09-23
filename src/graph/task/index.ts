@@ -76,3 +76,5 @@ export function traceTask(graph: Graph): string {
   }
   return lines.join(" → ");
 }
+
+export * from "./executor";
