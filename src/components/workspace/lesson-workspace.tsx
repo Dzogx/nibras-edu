@@ -19,7 +19,6 @@ import {
   Users,
 } from "lucide-react";
 import { Badge, Card, CardContent } from "@/components/ui/card";
-import { LifecycleBadge } from "@/components/ui/lifecycle";
 import { Button } from "@/components/ui/button";
 import { ChainActions } from "@/components/chain/chain-actions";
 import { CHAIN_ACTIONS } from "@/schemas/chain";
@@ -431,7 +430,12 @@ export function LessonWorkspaceView({
                           )}
                         </td>
                         <td className="py-2.5">
-                          <LifecycleBadge status={item.lifecycle.exportedAt ? "exported" : item.lifecycle.approved ? "approved" : item.lifecycle.validationState} />
+                          <span className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-bold ${lc.cls}`}>
+                            {item.lifecycle.approved ? "✓ معتمد من الأستاذ" : lc.text}
+                          </span>
+                          {item.lifecycle.exportedAt && (
+                            <span className="mr-1 text-[10px] text-ink-400">⬇ صُدِّر</span>
+                          )}
                         </td>
                         <td className="py-2.5 text-xs">
                           {prov ? (

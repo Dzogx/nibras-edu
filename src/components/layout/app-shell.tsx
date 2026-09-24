@@ -12,6 +12,7 @@ import {
   NibrasInspection,
   NibrasReserve,
   NibrasLibrary,
+  NibrasSnapshot,
   NibrasSettings,
   NibrasLogout,
 } from "@/components/icons/nibras";
@@ -30,86 +31,102 @@ import { GlobalSearch } from "@/components/layout/global-search";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { PwaRegister } from "@/components/layout/pwa-register";
 
-/* ============================================================
- * Nibras — مساحة العمل التربوية المهنية
- * التنقل يعكس النموذج الذهني للأستاذ — 5 مجالات
- * A. Teacher Workspace  B. Authoring  C. Classroom  D. Resources  E. Platform
- * التنقل الرئيسي: 4 وجهات + المزيد (يحوي المجالات المتقدمة)
- * ============================================================ */
-
-/* ── التنقل الرئيسي — 4 وجهات ثابتة + المزيد ── */
-const primaryNav = [
-  { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
-  { href: "/generate", label: "حضّر الحصة", icon: NibrasCreate },
-  { href: "/lessons", label: "دروسي", icon: NibrasLessons },
-  { href: "/library", label: "مكتبتي", icon: NibrasLibrary },
-] as const;
-
-/* ── المزيد — 5 مجموعات منطقية (لا تُسطح كل شيء في قائمة واحدة) ── */
-const moreSections: {
+/* الأقسام المفهرسة — راحة العين في قائمة طويلة */
+const navSections: {
   label: string;
+  collapsed?: boolean;
   items: { href: string; label: string; icon: React.ComponentType<{ className?: string }> }[];
 }[] = [
+  /* ── اليوميات — ما يستعمله الأستاذ كل صباح ── */
+  {
+    label: "اليوم",
+    items: [
+      { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
+      { href: "/weekly", label: "نشرة الأسبوع", icon: NibrasToday },
+      { href: "/backup", label: "حصة طارئة", icon: Wrench },
+      { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
+      { href: "/pace", label: "ميزان التقدم", icon: TrendingUp },
+      { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
+      { href: "/studio", label: "استوديو الفيديو", icon: NibrasCreate },
+      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },
+      { href: "/lessons", label: "دروسي", icon: NibrasLessons },
+    ],
+  },
+  /* ── القسم — التسيير اليومي ── */
   {
     label: "القسم",
     items: [
       { href: "/gradebook", label: "دفتر التنقيط", icon: NibrasGradebook },
+      { href: "/analytics", label: "تحليلات الفصل", icon: TrendingUp },
       { href: "/timetable", label: "الجدول الأسبوعي", icon: NibrasTimetable },
-      { href: "/analytics", label: "التحليلات", icon: TrendingUp },
-      { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
-      { href: "/weekly", label: "نشرة الأسبوع", icon: NibrasToday },
     ],
   },
+  /* ── الوثائق الرسمية ── */
   {
     label: "الوثائق الرسمية",
     items: [
-      { href: "/curriculum", label: "المناهج", icon: NibrasInspection },
-      { href: "/schedule", label: "التوزيع السنوي", icon: NibrasToday },
-      { href: "/exam-builder", label: "التقويم التحصيلي", icon: NibrasInspection },
       { href: "/inspection", label: "ملف التفتيش", icon: NibrasInspection },
+      { href: "/exam-builder", label: "اختبار الفصل", icon: NibrasInspection },
+      { href: "/schedule", label: "التوزيع السنوي", icon: NibrasToday },
     ],
   },
+  /* ── الأمان ── */
   {
-    label: "المراجع",
+    label: "الأمان",
+    items: [{ href: "/reserve", label: "حقيبة بلا أنترنت", icon: NibrasReserve }],
+  },
+  /* ── المراجع — مطوية افتراضيًا (تُفتح عند الحاجة) ── */
+  {
+    label: "المراجع والمكتبة",
+    collapsed: true,
     items: [
-      { href: "/bank", label: "بنك السندات", icon: NibrasLibrary },
+      { href: "/library", label: "مكتبتي", icon: NibrasLibrary },
       { href: "/community", label: "مكتبة المشاركة", icon: NibrasLibrary },
+      { href: "/bank", label: "بنك السندات", icon: NibrasLibrary },
+
+      { href: "/bem", label: "مختبر BEM", icon: NibrasInspection },
+      { href: "/curriculum", label: "المناهج", icon: NibrasInspection },
     ],
   },
+  /* ── الحساب ── */
   {
-    label: "أدوات متقدمة",
+    label: "الحساب",
     items: [
-      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },
-      { href: "/bem", label: "BEM", icon: NibrasInspection },
-      { href: "/tools", label: "الأدوات", icon: Wrench },
-      { href: "/studio", label: "استوديو الفيديو", icon: NibrasCreate },
-      { href: "/pace", label: "ميزان التقدم", icon: TrendingUp },
-    ],
-  },
-  {
-    label: "النظام",
-    items: [
+      { href: "/dashboard", label: "لوحتي", icon: NibrasSnapshot },
       { href: "/settings", label: "الإعدادات", icon: NibrasSettings },
-      { href: "/reserve", label: "حقيبة بلا أنترنت", icon: NibrasReserve },
-      { href: "/backup", label: "حصة طارئة", icon: Wrench },
     ],
   },
 ];
 
-const allNavItems = [...primaryNav, ...moreSections.flatMap(s => s.items)];
+const navItems = navSections.flatMap((s) => s.items);
 
+/** قسم قابل للطي — المراجع مطوية افتراضيًا لتخفيف القائمة */
 function CollapsibleSection({
   label,
+  collapsed,
   pathname,
   children,
 }: {
   label: string;
+  collapsed: boolean;
   pathname: string;
   children: React.ReactNode;
 }) {
+  /* إن كان المستخدم في صفحة من هذا القسم → مفتوح تلقائيًا */
   const childrenArray = React.Children.toArray(children) as React.ReactElement<{ href: string }>[];
   const hasActive = childrenArray.some((child) => pathname.startsWith(child.props.href));
-  const [open, setOpen] = React.useState(hasActive);
+  const [open, setOpen] = React.useState(!collapsed || hasActive);
+
+  if (!collapsed) {
+    return (
+      <div className="mb-1.5">
+        <p className="px-3.5 pb-1 pt-3 text-xs font-bold tracking-wider text-ink-500">
+          {label}
+        </p>
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="mb-1.5">
@@ -133,13 +150,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuthStore();
   const { push } = useToast();
   const [mobileOpen, setMobileOpen] = React.useState(false);
-  const [moreOpen, setMoreOpen] = React.useState(false);
 
-  // إن كان المستخدم في أحد أقسام المزيد، افتحه تلقائيًا
+  /* ═══ الوضع المبسّط — منصة لا نظام: 5 وجهات فقط للأساتذة ═══
+   * v1.1: بلا تلميحات فرعية — التنقل هادئ: أيقونة + اسم، والمؤشر الذهبي للنشط */
+  const SIMPLE_NAV = [
+    { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
+    { href: "/generate", label: "حضّر درسًا", icon: NibrasCreate },
+    { href: "/studio", label: "الاستوديو", icon: NibrasCreate },
+    { href: "/strategies-lab", label: "الاستراتيجيات", icon: NibrasCreate },
+    { href: "/lessons", label: "دروسي", icon: NibrasLessons },
+    { href: "/library", label: "مكتبتي", icon: NibrasLibrary },
+    { href: "/settings", label: "الإعدادات", icon: NibrasSettings },
+  ];
+  const [navMode, setNavMode] = React.useState<"simple" | "full">("simple");
   React.useEffect(() => {
-    const inMore = moreSections.some(s => s.items.some(i => pathname.startsWith(i.href)));
-    if (inMore) setMoreOpen(true);
-  }, [pathname]);
+    try {
+      const saved = localStorage.getItem("nibras_nav_mode");
+      if (saved === "full" || saved === "simple") setNavMode(saved);
+    } catch { /* لا شيء */ }
+  }, []);
+  const switchNavMode = (mode: "simple" | "full") => {
+    setNavMode(mode);
+    try { localStorage.setItem("nibras_nav_mode", mode); } catch { /* لا شيء */ }
+  };
 
   React.useEffect(() => {
     setMobileOpen(false);
@@ -165,86 +198,88 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <NibrasLogo height={32} />
       </Link>
       <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="التنقل الجانبي">
-        {/* ── 4 وجهات رئيسية — دائمًا ظاهرة ── */}
-        {primaryNav.map((item) => {
-          const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors",
-                active
-                  ? "bg-brand-700 text-white shadow-soft"
-                  : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
-              )}
-            >
-              <span
-                className={cn(
-                  "absolute inset-y-2 start-0 w-1 rounded-full bg-gold-400 transition-opacity",
-                  active ? "opacity-100" : "opacity-0",
-                )}
-                aria-hidden
-              />
-              <span className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors",
-                active ? "bg-white/15" : "bg-sand-100 group-hover:bg-white",
-              )}>
-                <item.icon className="size-5" aria-hidden />
-              </span>
-              <span className="text-sm font-bold">{item.label}</span>
-            </Link>
-          );
-        })}
-
-        {/* ── المزيد — يحوي المجالات المتقدمة ── */}
-        <div className="mt-2">
-          <button
-            type="button"
-            onClick={() => setMoreOpen(v => !v)}
-            aria-expanded={moreOpen}
-            className={cn(
-              "flex w-full items-center justify-between rounded-2xl px-3.5 py-3 text-sm font-bold transition-colors",
-              moreOpen ? "bg-sand-100 text-ink-900" : "text-ink-600 hover:bg-sand-100 hover:text-ink-900"
-            )}
-          >
-            <span className="flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-xl bg-sand-100">
-                <Wrench className="size-5" aria-hidden />
-              </span>
-              المزيد
-            </span>
-            <span className="text-xs">{moreOpen ? "▲" : "▼"}</span>
-          </button>
-          {moreOpen && (
-            <div className="mt-2 space-y-1 border-t border-sand-100 pt-2">
-              {moreSections.map((section) => (
-                <CollapsibleSection key={section.label} label={section.label} pathname={pathname}>
-                  {section.items.map((item) => {
-                    const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        aria-current={active ? "page" : undefined}
-                        className={cn(
-                          "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
-                          active
-                            ? "bg-brand-700 text-white shadow-soft"
-                            : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
-                        )}
-                      >
-                        <item.icon className="size-5 shrink-0" aria-hidden />
-                        {item.label}
-                      </Link>
-                    );
-                  })}
-                </CollapsibleSection>
-              ))}
+        {navMode === "simple" ? (
+          <>
+            {SIMPLE_NAV.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors",
+                    active
+                      ? "bg-brand-700 text-white shadow-soft"
+                      : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
+                  )}
+                >
+                  {/* شريط ذهبي على الحافة — بصمة «أين أنت الآن» */}
+                  <span
+                    className={cn(
+                      "absolute inset-y-2 start-0 w-1 rounded-full bg-gold-400 transition-opacity",
+                      active ? "opacity-100" : "opacity-0",
+                    )}
+                    aria-hidden
+                  />
+                  <span className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors",
+                    active ? "bg-white/15" : "bg-sand-100 group-hover:bg-white",
+                  )}>
+                    <item.icon className="size-5" aria-hidden />
+                  </span>
+                  <span className="text-sm font-bold">{item.label}</span>
+                </Link>
+              );
+            })}
+            <div className="mt-5 rounded-2xl border border-dashed border-sand-300 bg-sand-50 p-3.5">
+              <p className="text-xs leading-relaxed text-ink-500">
+                هذا هو <b className="text-ink-700">الوضع المبسّط</b> — أساسيات عملك في خمس خطوات.
+                أدوات أكثر (دفتر التنقيط، الجدول، التفتيش، الاحتياطي…) في الوضع الكامل.
+              </p>
+              <button
+                type="button"
+                onClick={() => switchNavMode("full")}
+                className="mt-2.5 w-full rounded-xl border border-brand-300 bg-white py-2.5 text-xs font-bold text-brand-800 transition-colors hover:bg-brand-50"
+              >
+                إظهار كل الأقسام ←
+              </button>
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <>
+            {navSections.map((section) => (
+              <CollapsibleSection key={section.label} label={section.label} collapsed={section.collapsed ?? false} pathname={pathname}>
+                {section.items.map((item) => {
+                  const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+                        active
+                          ? "bg-brand-700 text-white shadow-soft"
+                          : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
+                      )}
+                    >
+                      <item.icon className="size-5 shrink-0" aria-hidden />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </CollapsibleSection>
+            ))}
+            <button
+              type="button"
+              onClick={() => switchNavMode("simple")}
+              className="mt-3 w-full rounded-xl border border-sand-300 bg-white py-2.5 text-xs font-bold text-ink-600 transition-colors hover:bg-sand-50"
+            >
+              العودة إلى الوضع المبسّط
+            </button>
+          </>
+        )}
       </nav>
       <div className="border-t border-sand-200 p-3">
         <Link
@@ -252,7 +287,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="flex items-center justify-center gap-2 rounded-xl bg-gold-500 px-4 py-2.5 text-sm font-bold text-brand-950 shadow-soft transition-colors hover:bg-gold-400"
         >
           <NibrasCreate className="size-4" aria-hidden />
-          حضّر الحصة
+          حزمة تعليمية جديدة
         </Link>
       </div>
     </div>
@@ -291,8 +326,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <OfflineBadge />
         <div className="flex h-16 items-center justify-between gap-3 px-4">
           <div className="flex min-w-0 items-center gap-2">
+            {/* اسم القسم الحالي — يغني عن زر القائمة المكرر (المزيد في الشريط السفلي يفتحها) */}
             <p className="min-w-0 truncate text-sm font-bold text-ink-900">
-              {allNavItems.find((item) => pathname.startsWith(item.href))?.label ?? siteConfig.tagline}
+              {navItems.find((item) => pathname.startsWith(item.href))?.label ?? siteConfig.tagline}
             </p>
           </div>
           <div className="flex items-center gap-2">
