@@ -179,3 +179,4 @@ docs/ARCHITECTURE.md   # المخطط المعماري الكامل
 خاص — © Nibras Edu
 
 <!-- P8-config 1789935631 -->
+# Trigger redeploy for AI provider
