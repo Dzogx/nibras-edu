@@ -10,7 +10,7 @@ import type { DisplayStatus } from "@/lib/document-lifecycle";
  * كل حالة: أيقونة + نص + لون دلالي — لا لون وحده
  * ============================================================ */
 
-type LifecycleKey = DisplayStatus | "generated" | "exported";
+type _LifecycleKey = DisplayStatus | "generated" | "exported";
 
 interface LifecycleConfig {
   label: string;
