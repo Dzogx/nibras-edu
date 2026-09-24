@@ -27,7 +27,6 @@ import { Dropdown, DropdownItem } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
 import { assessmentKindLabels } from "@/schemas/assessment";
-import { LifecycleBadge } from "@/components/ui/lifecycle";
 import { timeAgoAr } from "@/lib/utils";
 import type { ResourceListItem } from "@/schemas/api";
 

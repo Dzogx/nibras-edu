@@ -295,7 +295,7 @@ export function LessonWorkspaceView({
 
       {/* ═══ ربط سياقي بالقسم — لا دمج قسري (Phase 10) ═══ */}
       <div className="rounded-xl border border-sand-200 bg-sand-50 px-4 py-3 text-xs leading-relaxed text-ink-600">
-        <span className="font-bold text-ink-900">🔗 مرتبط بالقسم:</span> هذه الحصة تظهر في <a href="/timetable" className="font-bold text-brand-700 underline">جدولك الأسبوعي</a> و <a href="/gradebook" className="font-bold text-brand-700 underline">دفتر التنقيط</a> عند ربطها بقسم — يبقى دفتر التنقيط مستقلًا، لكن السياق يظهر هنا لتسهيل الوصول.
+        <span className="font-bold text-ink-900">🔗 مرتبط بالقسم:</span> هذه الحصة تظهر في <Link href="/timetable" className="font-bold text-brand-700 underline">جدولك الأسبوعي</Link> و <Link href="/gradebook" className="font-bold text-brand-700 underline">دفتر التنقيط</Link> عند ربطها بقسم — يبقى دفتر التنقيط مستقلًا، لكن السياق يظهر هنا لتسهيل الوصول.
       </div>
 
       {/* ═══ ب. TeacherContext ═══ */}
