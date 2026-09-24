@@ -27,6 +27,7 @@ import { Dropdown, DropdownItem } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
 import { assessmentKindLabels } from "@/schemas/assessment";
+import { LifecycleBadge } from "@/components/ui/lifecycle";
 import { timeAgoAr } from "@/lib/utils";
 import type { ResourceListItem } from "@/schemas/api";
 
@@ -62,6 +63,7 @@ export default function LibraryPage() {
   const [typeFilter, setTypeFilter] = React.useState("all");
   const [sort, setSort] = React.useState<"recent" | "oldest" | "title">("recent");
   const [favoriteOnly, setFavoriteOnly] = React.useState(false);
+  const [layer, setLayer] = React.useState<"mine" | "shared" | "reference">("mine");
 
   // نجلب كل الأنواع ثم نرشّح محليًا (أبسط وأسرع للاستعمال التفاعلي)
   const { data, isLoading } = useQuery({
@@ -113,11 +115,6 @@ export default function LibraryPage() {
   }
 
   function openResource(resource: LibraryResource) {
-    // التقويم التحصيلي (exam) يُفتح مباشرة في الطباعة الرسمية — لا في دروسي
-    if (resource.type === "assessment" && resource.kind === "exam") {
-      router.push(`/print/${resource.type}/${resource.id}`);
-      return;
-    }
     if (resource.lessonId) {
       const tab = resource.type === "assessment" ? (resource.kind ?? "formative") : resource.type;
       router.push(`/lessons/${resource.lessonId}?tab=${tab}&rid=${resource.id}`);
@@ -126,7 +123,13 @@ export default function LibraryPage() {
     }
   }
 
-  const resources = data?.resources ?? [];
+  const allResources = data?.resources ?? [];
+  // طبقات المكتبة — مواردي / المشاركة / المراجع (كما في التدقيق)
+  const resources = allResources.filter((r) => {
+    if (layer === "mine") return true; // الكل حاليًا مواردي — المشاركة والمراجع ستُفلتر لاحقًا عند توفرها
+    if (layer === "shared") return (r as unknown as { shared?: boolean }).shared === true;
+    return (r as unknown as { isReference?: boolean }).isReference === true;
+  });
 
   return (
     <div className="overflow-x-clip space-y-5">
@@ -134,12 +137,31 @@ export default function LibraryPage() {
         <div>
           <h1 className="text-2xl font-black text-ink-900 md:text-3xl">مكتبتي</h1>
           <p className="mt-1 text-sm text-ink-500">
-            كل مواردك في مكان واحد — {resources.length} موردًا
+            {layer === "mine" ? "مواردي" : layer === "shared" ? "مكتبة المشاركة" : "المراجع"} — {resources.length} موردًا
           </p>
         </div>
         <Link href="/generate">
           <Button>مورد جديد</Button>
         </Link>
+      </div>
+
+      {/* طبقات المكتبة — مواردي / المشاركة / المراجع */}
+      <div className="flex gap-1 rounded-xl bg-sand-100 p-1">
+        {[
+          { id: "mine", label: "مواردي" },
+          { id: "shared", label: "مكتبة المشاركة" },
+          { id: "reference", label: "المراجع" },
+        ].map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setLayer(tab.id as typeof layer)}
+            aria-pressed={layer === tab.id}
+            className={`flex-1 rounded-lg px-3 py-2 text-xs font-bold transition-colors ${layer === tab.id ? "bg-white text-ink-900 shadow-soft border border-sand-200" : "text-ink-600 hover:text-ink-900"}`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* أدوات الترشيح */}
