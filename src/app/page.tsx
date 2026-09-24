@@ -39,7 +39,7 @@ export default async function LandingPage() {
   const user = await getSessionUser().catch(() => null);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen overflow-x-clip">
       {/* الشبكة الكنتورية الصحراوية — خلفية الهوية (5-8%) */}
       <svg className="topo-mesh" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <g className="topo-a" fill="none" stroke="#1A5C4F" strokeWidth="1.6">
@@ -61,26 +61,26 @@ export default async function LandingPage() {
       {/* ===== Header ===== */}
       <header className="sticky top-0 z-40 border-b border-sand-200 bg-sand-50/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="نبراس — الصفحة الرئيسية">
-            <NibrasLogo height={40} />
+          <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="نبراس — الصفحة الرئيسية">
+            <NibrasLogo height={36} />
           </Link>
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-ink-700 md:flex" aria-label="التنقل الرئيسي">
+          <nav className="hidden items-center gap-5 text-sm font-semibold text-ink-700 lg:flex" aria-label="التنقل الرئيسي">
             <a href="#how" className="hover:text-brand-700">كيف تعمل؟</a>
             <a href="#features" className="hover:text-brand-700">الميزات</a>
             <a href="#examples" className="hover:text-brand-700">أمثلة</a>
           </nav>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {user ? (
               <Link href="/dashboard">
-                <Button size="sm">لوحة التحكم</Button>
+                <Button size="default" className="min-h-11">لوحة التحكم</Button>
               </Link>
             ) : (
               <>
-                <Link href="/login">
-                  <Button variant="ghost" size="sm">تسجيل الدخول</Button>
+                <Link href="/login" className="hidden sm:block">
+                  <Button variant="ghost" size="default" className="min-h-11">تسجيل الدخول</Button>
                 </Link>
                 <Link href="/register">
-                  <Button size="sm" className="btn-shimmer">ابدأ مجانًا</Button>
+                  <Button size="default" className="btn-shimmer min-h-11">ابدأ الآن مجانًا</Button>
                 </Link>
               </>
             )}
@@ -88,30 +88,30 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <main id="main-content">
+      <main id="main-content" className="overflow-x-clip">
         {/* ===== Hero ===== */}
         <section className="relative overflow-hidden">
-          {/* إضاءات محيطة: فيروزية خلف العنوان وكهرمانية خلف البطاقة */}
-          <div className="glow glow-teal" style={{ width: 520, height: 520, top: -120, right: -80 }} aria-hidden />
-          <div className="glow glow-amber" style={{ width: 460, height: 460, top: 120, left: -120 }} aria-hidden />
+          {/* إضاءات محيطة — مخفية على 360/390 لتجنب overflow */}
+          <div className="glow glow-teal hidden md:block" style={{ width: 520, height: 520, top: -120, right: -80 }} aria-hidden />
+          <div className="glow glow-amber hidden md:block" style={{ width: 460, height: 460, top: 120, left: -120 }} aria-hidden />
           <div
-            className="pointer-events-none absolute -top-32 start-1/2 size-[560px] -translate-x-1/2 rounded-full bg-brand-100/60 blur-3xl"
+            className="pointer-events-none absolute -top-32 start-1/2 hidden size-[560px] -translate-x-1/2 rounded-full bg-brand-100/60 blur-3xl md:block"
             aria-hidden
           />
-          <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center md:py-24">
+          <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:gap-10 sm:py-16 lg:grid-cols-2 lg:items-center lg:py-20 xl:py-24">
             <div className="flex flex-col items-start gap-6">
               <Badge tone="amber" className="px-3 py-1 text-xs">
                 <Sparkles className="size-3.5" aria-hidden />
                 لأساتذة الاجتماعيات — التعليم المتوسط — الجزائر 🇩🇿
               </Badge>
-              <h1 className="title-illumined text-4xl leading-[1.55] text-ink-900 md:text-[3.4rem]">
+              <h1 className="title-illumined text-[1.75rem] leading-[1.45] text-ink-900 xs:text-[1.9rem] sm:text-3xl sm:leading-[1.4] md:text-4xl lg:text-[2.8rem] lg:leading-[1.35] xl:text-[3.4rem]">
                 وضعية تعليمية واحدة…
                 <span className="relative mt-1 inline-block text-brand-800">
                   حزمة اجتماعيات كاملة
                   <GoldSwash className="absolute -bottom-1.5 start-0 h-3 w-full" />
                 </span>
               </h1>
-              <p className="max-w-lg text-base leading-relaxed text-ink-500 md:text-lg">
+              <p className="max-w-[60ch] text-[15px] leading-7 text-ink-600 sm:text-base sm:leading-relaxed">
                 حوِّل <strong className="text-ink-900">وضعيتك التعليمية</strong> في التاريخ أو الجغرافيا أو التربية المدنية إلى
                 <strong className="text-ink-900"> حزمة كاملة بالكفاءات الرسمية</strong> —
                 <strong className="text-ink-900"> مذكرة بالسندات</strong>،
@@ -120,34 +120,29 @@ export default async function LandingPage() {
                 وفق <strong className="text-ink-900">المقاطع الرسمية</strong> للمخططات السنوية 2022، ثم اعمل بها
                 <strong className="text-ink-900"> حتى دون إنترنت</strong>.
               </p>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href={user ? "/generate" : "/register"}>
-                  <Button size="lg" className="btn-shimmer">
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                <Link href={user ? "/generate" : "/register"} className="w-full sm:w-auto">
+                  <Button size="lg" className="btn-shimmer min-h-11 w-full sm:w-auto">
                     <Sparkles className="size-4" aria-hidden />
-                    ابدأ مجانًا
+                    ابدأ الآن مجانًا
                   </Button>
                 </Link>
-                <Link href="/try">
-                  <Button size="lg" variant="outline" className="border-gold-500 bg-gold-50 text-gold-800 hover:bg-gold-100">
-                    🎬 جرّب عدة كاملة الآن — بلا تسجيل
+                <Link href="/try" className="w-full sm:w-auto">
+                  <Button size="lg" variant="outline" className="min-h-11 w-full border-sand-300 bg-white text-ink-700 hover:bg-sand-50 sm:w-auto">
+                    جرب عينة كاملة
                   </Button>
                 </Link>
-                <a href="#how" className="hidden sm:block">
-                  <Button size="lg" variant="outline">
-                    شاهد كيف تعمل
-                  </Button>
-                </a>
               </div>
               {/* مصفاة سريعة — انطباع تفاعلي فوري قبل الدخول */}
               <HeroQuickFilter authenticated={Boolean(user)} />
 
-              <dl className="mt-2 flex flex-wrap gap-6 text-sm">
-                <div className="flex items-center gap-2">
+              <dl className="mt-3 flex flex-wrap gap-4 text-sm sm:gap-6">
+                <div className="flex shrink-0 items-center gap-2">
                   <Layers className="size-5 text-brand-700" aria-hidden />
                   <span className="font-bold text-ink-900">13 موردًا</span>
                   <span className="text-ink-500">لكل درس</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <ShieldCheck className="size-5 text-brand-700" aria-hidden />
                   <span className="font-bold text-ink-900">تحقق تربوي</span>
                   <span className="text-ink-500">لكل ناتج</span>
@@ -155,11 +150,12 @@ export default async function LandingPage() {
               </dl>
             </div>
 
-            {/* بطاقة معاينة */}
-            <div className="relative">
-              <div className="glow glow-teal" style={{ width: 380, height: 380, bottom: -60, right: -40 }} aria-hidden />
-              <div className="rotate-[-1deg]">
-                <div className="polish-card glass idle-float frame-illumined p-6">
+            {/* بطاقة معاينة — وثيقة حقيقية لا Card زجاجي */}
+            <div className="relative mx-auto w-full max-w-[420px] lg:mx-0 lg:ms-auto">
+              <div className="glow glow-teal hidden sm:block" style={{ width: 380, height: 380, bottom: -60, right: -40 }} aria-hidden />
+              <div className="overflow-hidden rounded-2xl border border-sand-200 bg-white shadow-soft">
+                  <div className="h-1 w-full bg-gradient-to-l from-brand-600 to-gold-500" aria-hidden />
+                  <div className="p-5 sm:p-6">
                   <div className="mb-4 flex items-center justify-between">
                     <Badge>مذكرة درس</Badge>
                     <span className="text-xs font-bold text-ink-500">السنة 2 متوسط — التاريخ — المقطع الأول</span>
@@ -201,9 +197,9 @@ export default async function LandingPage() {
                       ))}
                     </div>
                   </div>
-                  <div className="mt-4 flex items-center justify-between rounded-xl border border-amber-200/60 bg-amber-50/70 p-3">
+                  <div className="mt-4 flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
                     <span className="text-xs font-bold text-amber-800">المؤشر التربوي</span>
-                    <span className="font-head text-2xl font-bold text-gold-600">87/100</span>
+                    <span className="font-head text-xl font-bold text-gold-700">87/100</span>
                   </div>
                 </div>
               </div>
@@ -220,15 +216,15 @@ export default async function LandingPage() {
         </div>
 
         {/* ===== How it works ===== */}
-        <section id="how" className="relative overflow-hidden bg-white py-16">
-          <div className="glow glow-amber" style={{ width: 420, height: 420, top: 20, left: "8%" }} aria-hidden />
+        <section id="how" className="relative overflow-x-clip bg-white py-12 sm:py-16">
+          <div className="glow glow-amber hidden sm:block" style={{ width: 420, height: 420, top: 20, left: "8%" }} aria-hidden />
           <div className="mx-auto max-w-6xl px-4">
             <SectionTitle>كيف تعمل المنصة؟</SectionTitle>
             <StarDivider />
             <p className="mx-auto mt-3 max-w-2xl text-center text-ink-500">
               ثلاث خطوات فقط بين وضعيتك التعليمية وحزمة جاهزة للطباعة — بمقاطع الاجتماعيات الرسمية
             </p>
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
+            <div className="mt-8 grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
               {[
                 {
                   step: "1",
@@ -249,8 +245,8 @@ export default async function LandingPage() {
                   text: "ملفات Word نظيفة باتجاه عربي سليم — راجعها واختمها ✓ ثم اطبعها. كل ناتج يُحفظ في مكتبتك مع تاريخ نسخ يمكنك استرجاعه.",
                 },
               ].map((item) => (
-                <div key={item.step} className="polish-card glass relative overflow-hidden rounded-2xl shadow-sm">
-                  <span className="absolute -top-3 -start-3 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-xl font-black text-white shadow-soft" aria-hidden>
+                <div key={item.step} className="relative overflow-hidden rounded-2xl border border-sand-200 bg-white p-6 shadow-sm">
+                  <span className="absolute -top-2 -start-2 flex size-12 items-center justify-center rounded-full bg-brand-700 text-lg font-black text-white shadow-soft sm:size-14 sm:text-xl" aria-hidden>
                     {item.step}
                   </span>
                   <div className="relative p-6 pt-8">
@@ -273,7 +269,7 @@ export default async function LandingPage() {
         </div>
 
         {/* ===== Features ===== */}
-        <section id="features" className="relative overflow-hidden py-16">
+        <section id="features" className="relative overflow-x-clip py-12 sm:py-16">
           <div className="glow glow-teal" style={{ width: 460, height: 460, top: "30%", right: -140 }} aria-hidden />
           <div className="mx-auto max-w-6xl px-4">
             <SectionTitle>أهم الميزات</SectionTitle>
@@ -294,7 +290,7 @@ export default async function LandingPage() {
         </div>
 
         {/* ===== Examples ===== */}
-        <section id="examples" className="relative overflow-hidden bg-white py-16">
+        <section id="examples" className="relative overflow-x-clip bg-white py-12 sm:py-16">
           <div className="glow glow-amber" style={{ width: 440, height: 440, bottom: 0, right: "10%" }} aria-hidden />
           <div className="mx-auto max-w-6xl px-4">
             <SectionTitle>أمثلة من النواتج</SectionTitle>
@@ -318,24 +314,24 @@ export default async function LandingPage() {
         <TryNowSection />
 
         {/* ===== CTA ===== */}
-        <section className="relative overflow-hidden py-16">
-          <div className="glow glow-teal" style={{ width: 500, height: 500, top: -60, left: "30%" }} aria-hidden />
+        <section className="relative overflow-x-clip py-12 sm:py-16">
+          <div className="glow glow-teal hidden sm:block" style={{ width: 500, height: 500, top: -60, left: "30%" }} aria-hidden />
           <div className="mx-auto max-w-4xl px-4">
-            <div className="rounded-3xl bg-gradient-to-l from-brand-800 to-brand-600 p-10 text-center text-white shadow-soft">
-              <h2 className="title-illumined text-3xl md:text-4xl">جاهز لإعداد وضعيتك القادمة؟</h2>
+            <div className="rounded-2xl bg-brand-800 p-8 text-center text-white shadow-soft sm:rounded-3xl sm:p-10">
+              <h2 className="title-illumined text-2xl leading-tight sm:text-3xl md:text-4xl">جاهز لإعداد وضعيتك القادمة؟</h2>
               <p className="mx-auto mt-3 max-w-xl text-brand-100">
                 أنشئ حسابك وولّد أول حزمة لوضعيتك القادمة خلال دقائق — وضعية واحدة تكفي.
               </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-                <Link href={user ? "/generate" : "/register"}>
-                  <Button size="lg" className="btn-shimmer bg-white text-brand-800 hover:bg-brand-50">
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
+                <Link href={user ? "/generate" : "/register"} className="w-full sm:w-auto">
+                  <Button size="lg" className="min-h-11 w-full bg-white text-brand-800 hover:bg-brand-50 sm:w-auto">
                     <Sparkles className="size-4" aria-hidden />
                     ابدأ الآن مجانًا
                   </Button>
                 </Link>
-                <Link href="/login">
-                  <Button size="lg" variant="ghost" className="text-white hover:bg-white/10">
-                    لدي حساب
+                <Link href="/try" className="w-full sm:w-auto">
+                  <Button size="lg" variant="outline" className="min-h-11 w-full border-white/30 bg-transparent text-white hover:bg-white/10 sm:w-auto">
+                    جرب عينة كاملة
                   </Button>
                 </Link>
               </div>
@@ -346,7 +342,7 @@ export default async function LandingPage() {
 
       {/* ===== Footer ===== */}
       <footer className="border-t border-sand-200 bg-white py-10">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 md:flex-row md:justify-between">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 text-center md:flex-row md:justify-between md:text-start">
           <div className="flex items-center gap-2.5">
             <NibrasLogo height={30} />
             <div className="leading-tight">
