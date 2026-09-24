@@ -50,7 +50,8 @@ interface PreviewResponse {
 }
 
 interface GenerateResponse {
-  lessonId: string;
+  lessonId: string | null;
+  resourceId?: string;
   situationsUsed: string[];
   overallWeakest: string | null;
   usedOfficialFallback?: boolean;
@@ -127,7 +128,13 @@ export default function ExamBuilderPage() {
         description: res.message,
       });
       await queryClient.invalidateQueries();
-      router.push(`/lessons/${res.lessonId}?tab=exam`);
+      if (res.resourceId) {
+        router.push(`/print/assessment/${res.resourceId}`);
+      } else if (res.lessonId) {
+        router.push(`/lessons/${res.lessonId}?tab=exam`);
+      } else {
+        router.push("/library");
+      }
     } catch (e) {
       push({
         tone: "error",
@@ -406,9 +413,9 @@ export default function ExamBuilderPage() {
             <Pencil className="size-5" aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-black text-violet-900">بعد التوليد: عدّل بحرية ثم اعتمد</p>
+            <p className="text-sm font-black text-violet-900">بعد التوليد: محفوظ في المكتبة — عدّل بحرية ثم اعتمد</p>
             <p className="mt-1 text-xs leading-relaxed text-violet-700">
-              يُفتح التقويم في مساحة الدرس — تبويب «الاختبار» — محرر كامل: غيّر نص أي سؤال، نقاطه، نوعه (اختيار/صح-خطأ/مطابقة/ترتيب/قصير/تحليلي/إدماجية)، سنداته، ومفتاحه. <span className="font-bold">اعتمد</span> عند رضاك، ثم <span className="inline-flex items-center gap-1 font-bold"><Printer className="size-3" /> اطبع A4</span> أو <span className="inline-flex items-center gap-1 font-bold"><FileCheck className="size-3" /> صدّر DOCX/LaTeX</span>.
+              يُحفظ التقويم في <b>المكتبة → التقويمات والاختبارات</b> (لا في دروسي) — محرر كامل: غيّر نص أي سؤال، نقاطه، نوعه، سنداته ومفتاحه. كما يظهر تلقائيًا في <b>مساحة عمل كل درس من دروس المقطع</b> ضمن «التقويمات المرتبطة». <span className="font-bold">اعتمد</span> عند رضاك، ثم <span className="inline-flex items-center gap-1 font-bold"><Printer className="size-3" /> اطبع A4</span> أو <span className="inline-flex items-center gap-1 font-bold"><FileCheck className="size-3" /> صدّر DOCX/LaTeX</span>.
             </p>
           </div>
         </CardContent>

@@ -238,26 +238,23 @@ export async function POST(request: Request) {
       ? correctionsInsight[0]?.weakest
       : undefined;
 
-    // 4) إنشاء درس حاوي — الورقة المشتركة تحمل المادتين
+    // 4) إنشاء حاوية التقويم — **لا ننشئ درسًا في (دروسي)** — الحفظ الصحيح في المكتبة فقط
+    // تصحيح مكان الحفظ: التقويم وثيقة تقويمية مستقلة (assessment/exam) بلا درس وهمي
     const semLabel = semesterLabels[body.semester];
     const examSubject = isCombined ? "التاريخ والجغرافيا" : body.subject;
-    const lesson = await repo.createLesson(user.id, {
-      title: `التقويم التحصيلي ${semLabel} — ${examSubject} ${body.level} — مقطع «${segName}»`,
-      meta: {
-        country: "الجزائر",
-        cycle: "التعليم المتوسط",
-        level: body.level,
-        subject: examSubject,
-        unit: `مقطع ${segName}`,
-        sequence: `التقويم التحصيلي ${semLabel}`,
-        domain: "",
-        title: `التقويم التحصيلي ${semLabel}`,
-        durationMin: 90,
-        learnerCount: 32,
-        situationType: "integration" as const,
-      },
-      status: "generating",
-    });
+    const examMeta = {
+      country: "الجزائر",
+      cycle: "التعليم المتوسط",
+      level: body.level,
+      subject: examSubject,
+      unit: `مقطع ${segName}`,
+      sequence: `التقويم التحصيلي ${semLabel}`,
+      domain: "",
+      title: `التقويم التحصيلي ${semLabel}`,
+      durationMin: 90,
+      learnerCount: 32,
+      situationType: "integration" as const,
+    };
 
     // 5) توليد الاختبار — عبر عقد التوليد الموحد (سياق + مواصفة + تحقق + مصدر) — Phase 2: Blueprint يقيّد LLM
     const combined = combinedStructure(body.level, body.subject);
@@ -281,7 +278,7 @@ export async function POST(request: Request) {
         documentType: "semester_exam",
         prompt,
         schema: assessmentContentSchema,
-        input: { meta: lesson.meta, situations },
+        input: { meta: examMeta, situations },
         userId: user.id,
         anchor: {
           level: body.level,
@@ -295,11 +292,14 @@ export async function POST(request: Request) {
         maxOutputTokens: 32000,
       });
 
+      const examId = randomUUID();
       const content = {
         ...applyPipelineMeta(run.data as Record<string, unknown>, run),
         blueprint, // Phase 2: Graph يقرر القيود قبل LLM
         // النماذج قد تُغفل kind رغم الهيكل — الاختبار هنا رسمي دائمًا
         kind: "exam",
+        // الحاوية الجديدة: لا lessonId — يُحفظ في المكتبة فقط، مع ربطه بالمقطع للعرض في مساحات الدروس
+        examMeta,
         /* P4.5: نسب الاختبار إلى دروس الوضعيات التي بُني منها —
          * مساحة عمل كل درس تعرضه ضمن «التقويمات التحصيلية المرتبطة» */
         linkedLessons: linkedLessonIds,
@@ -308,18 +308,16 @@ export async function POST(request: Request) {
       };
 
       await repo.createResource(user.id, {
-        id: randomUUID(),
-        lessonId: lesson.id,
+        id: examId,
+        lessonId: null,
         userId: user.id,
         type: "assessment",
         kind: "exam",
         title: `التقويم التحصيلي ${semLabel} — مقطع «${segName}» — ${examSubject} ${body.level}`,
         content,
         isFavorite: false,
-        tags: [],
+        tags: [body.level, examSubject, `مقطع ${segName}`, semLabel],
       });
-
-      await repo.updateLesson(user.id, lesson.id, { status: "complete" });
 
       const bySubjCount = subjects
         .map((subj) => {
@@ -329,19 +327,17 @@ export async function POST(request: Request) {
         .filter(Boolean)
         .join(" و");
       return ok({
-        lessonId: lesson.id,
+        lessonId: null,
+        resourceId: examId,
         situationsUsed: situations.map((s) => s.title),
         overallWeakest: overallWeakest ?? null,
         usedOfficialFallback,
         message: usedOfficialFallback
-          ? `وُلّد التقويم التحصيلي ${semLabel} — مقطع «${segName}» من الوضعيات الرسمية (${bySubjCount}) — راجعه واعتمده، وعدّل أي سؤال قبل الطباعة`
-          : `وُلّد اختبار ${semLabel} — ورقة ${examSubject} من ${bySubjCount || `${situations.length} وضعية`}${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""}`,
+          ? `وُلّد التقويم التحصيلي ${semLabel} — مقطع «${segName}» من الوضعيات الرسمية (${bySubjCount}) — راجعه في المكتبة واعتمده، وعدّل أي سؤال قبل الطباعة`
+          : `وُلّد اختبار ${semLabel} — ورقة ${examSubject} من ${bySubjCount || `${situations.length} وضعية`}${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""} — محفوظ في المكتبة`,
       });
     } catch (error) {
       logger.error("semester exam generation failed", { error: String(error).slice(0, 200) });
-      await repo
-        .updateLesson(user.id, lesson.id, { status: "draft" })
-        .catch(() => undefined);
       return fail(
         "تعذّر توليد الاختبار — أعد المحاولة (تأكد من تفعيل مزود AI).",
         "AI_ERROR",

@@ -675,13 +675,17 @@ function AssessmentDoc({
   theme: DocTheme;
 }) {
   const isExam = content.kind === "exam";
+  // التقويم التحصيلي الجديد بلا درس — نستخدم examMeta من المحتوى إن وجد
+  const examMeta = (content as unknown as { examMeta?: LessonMetaInfo })?.examMeta ?? null;
+  const effectiveMeta = lessonMeta ?? examMeta;
 
+  const isTahseeli = isExam && Boolean(examMeta?.sequence?.includes("التقويم التحصيلي") || (content as unknown as { title?: string })?.title?.includes("التقويم التحصيلي"));
   return (
     <>
       <DocumentHeader
         info={{
-          docType: isExam ? "فرض كتابي" : "تقويم تكويني",
-          title: content.title || lessonMeta?.sequence || "تقويم",
+          docType: isExam ? (isTahseeli ? "تقويم تحصيلي" : "فرض كتابي") : "تقويم تكويني",
+          title: content.title || effectiveMeta?.sequence || effectiveMeta?.title || lessonMeta?.sequence || "تقويم",
           teacher,
         }}
         theme={theme}
@@ -689,11 +693,13 @@ function AssessmentDoc({
       <DocumentMeta
         theme={theme}
         rows={[
-          { label: "المادة", value: lessonMeta?.subject },
-          { label: "المستوى", value: lessonMeta?.level },
+          { label: "المادة", value: effectiveMeta?.subject ?? lessonMeta?.subject },
+          { label: "المستوى", value: effectiveMeta?.level ?? lessonMeta?.level },
+          { label: "المقطع", value: effectiveMeta?.unit ?? lessonMeta?.unit },
           { label: "المدة", value: `${content.durationMin} دقيقة` },
           { label: "العلامة", value: `/${content.totalPoints}` },
-        ]}
+          { label: "المصدر", value: (content as unknown as { sourceNote?: string })?.sourceNote ?? "" },
+        ].filter(r => r.value)}
       />
 
       {/* معلومات التلميذ — للفروض الرسمية */}
