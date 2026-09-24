@@ -31,17 +31,33 @@ export default async function LessonsPage() {
   for (const r of resources) {
     if (r.lessonId) counts.set(r.lessonId, (counts.get(r.lessonId) ?? 0) + 1);
   }
+  // التقويم التحصيلي لا يُعرض في (دروسي) — مكانه الصحيح في المكتبة
+  // إخفاء الدروس الوهمية القديمة التي أُنشئت قبل الإصلاح (التقويم التحصيلي)
+  const displayLessons = lessons.filter(
+    (l) => !/التقويم التحصيلي/.test(l.title) && !/التقويم التحصيلي/.test(l.meta?.sequence ?? "") && !/التقويم التحصيلي/.test(l.meta?.title ?? "")
+  );
+  const hiddenCount = lessons.length - displayLessons.length;
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-ink-900 md:text-3xl">دروسي</h1>
         <p className="mt-1 text-sm text-ink-500">
-          كل درس يحتوي حزمته التعليمية الكاملة — {lessons.length} درس
+          كل درس يحتوي حزمته التعليمية الكاملة — {displayLessons.length} درس
+          {hiddenCount > 0 ? (
+            <span className="ms-2 font-bold text-brand-700">
+              — {hiddenCount} تقويم تحصيلي محفوظ في المكتبة (لا يُحسب هنا)
+            </span>
+          ) : null}
         </p>
+        {hiddenCount > 0 ? (
+          <p className="mt-1 text-xs text-ink-400">
+            التقويمات التحصيلية الآن في <a href="/library" className="font-bold text-brand-700 underline">المكتبة → التقويمات والاختبارات</a> — ولا تظهر هنا حتى لا تختلط بالمذكرات.
+          </p>
+        ) : null}
       </div>
 
-      {lessons.length === 0 ? (
+      {displayLessons.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="size-7" aria-hidden />}
           title="لم تنشئ أي درس بعد"
@@ -54,7 +70,7 @@ export default async function LessonsPage() {
         />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {lessons.map((lesson) => (
+          {displayLessons.map((lesson) => (
             <div
               key={lesson.id}
               className="group relative overflow-hidden rounded-2xl border border-sand-200 bg-white transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg"

@@ -113,6 +113,11 @@ export default function LibraryPage() {
   }
 
   function openResource(resource: LibraryResource) {
+    // التقويم التحصيلي (exam) يُفتح مباشرة في الطباعة الرسمية — لا في دروسي
+    if (resource.type === "assessment" && resource.kind === "exam") {
+      router.push(`/print/${resource.type}/${resource.id}`);
+      return;
+    }
     if (resource.lessonId) {
       const tab = resource.type === "assessment" ? (resource.kind ?? "formative") : resource.type;
       router.push(`/lessons/${resource.lessonId}?tab=${tab}&rid=${resource.id}`);
