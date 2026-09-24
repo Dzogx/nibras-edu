@@ -293,6 +293,33 @@ export function LessonWorkspaceView({
         </CardContent>
       </Card>
 
+      {/* ═══ مسار الدرس — القلب (Context → Export) ═══ */}
+      <Card className="border-sand-200 bg-white">
+        <CardContent className="p-4">
+          <p className="text-xs font-bold tracking-wide text-ink-500">مسار الدرس — من السياق إلى الصف</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span className={`rounded-full border px-2.5 py-1 ${teacherContext ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sand-200 bg-sand-50 text-ink-500"}`}>◈ السياق{teacherContext ? " ✓" : ""}</span>
+            <span className="text-ink-300">→</span>
+            <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-800">📄 المذكرة ✓</span>
+            <span className="text-ink-300">→</span>
+            <span className={`rounded-full border px-2.5 py-1 ${(outputsByType.get("active_card")?.length ?? 0) > 0 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sand-200 bg-sand-50 text-ink-500"}`}>🎯 الاستراتيجية{(outputsByType.get("active_card")?.length ?? 0) > 0 ? " ✓" : ""}</span>
+            <span className="text-ink-300">→</span>
+            <span className={`rounded-full border px-2.5 py-1 ${(outputsByType.get("assessment")?.length ?? 0) > 0 ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sand-200 bg-sand-50 text-ink-500"}`}>📝 التقويم{(outputsByType.get("assessment")?.length ?? 0) > 0 ? " ✓" : ""}</span>
+            <span className="text-ink-300">→</span>
+            <span className={`rounded-full border px-2.5 py-1 ${outputs.some(o => Boolean(o.chain?.sourceAssessmentId)) ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sand-200 bg-sand-50 text-ink-500"}`}>✓ التصحيح{outputs.some(o => Boolean(o.chain?.sourceAssessmentId)) ? " ✓" : ""}</span>
+            <span className="text-ink-300">→</span>
+            <span className={`rounded-full border px-2.5 py-1 ${outputs.some(o => o.type === "activities" && String(o.title).includes("معالجة")) ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sand-200 bg-sand-50 text-ink-500"}`}>💡 المعالجة</span>
+            <span className="text-ink-300">→</span>
+            <span className={`rounded-full border px-2.5 py-1 ${outputs.some(o => o.lifecycle.approved) ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sand-200 bg-sand-50 text-ink-500"}`}>✔ الاعتماد</span>
+            <span className="text-ink-300">→</span>
+            <span className={`rounded-full border px-2.5 py-1 ${outputs.some(o => Boolean(o.lifecycle.exportedAt)) ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sand-200 bg-sand-50 text-ink-500"}`}>⬇ التصدير</span>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-ink-600">
+            هذا الدرس <b>→ مذكرته</b> <b>→ استراتيجيته</b> <b>→ تقويمه</b> <b>→ تصحيحه</b> <b>→ معالجته</b> <b>→ اعتماده</b> <b>→ تصديره</b> — كلها مرتبطة، لا تبحث عن التقويم في مكان آخر.
+          </p>
+        </CardContent>
+      </Card>
+
       {/* ═══ ب. TeacherContext ═══ */}
       <Card>
         <CardContent className="p-5">
