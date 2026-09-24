@@ -17,10 +17,12 @@ import { generationStages, type GenerationStage } from "@/schemas/api";
 import { lessonPackageInputSchema, type LessonPackageInput } from "@/schemas/lesson";
 
 const steps = [
-  { id: "meta", label: "وضعيتك" },
+  { id: "meta", label: "السياق" },
   { id: "objectives", label: "الأهداف" },
   { id: "competency", label: "الكفاءة" },
   { id: "strategy", label: "الاستراتيجية" },
+  { id: "generate", label: "التوليد" },
+  { id: "review", label: "المراجعة" },
 ];
 
 type Phase = "form" | "generating";
@@ -144,6 +146,10 @@ export function GeneratorWizard() {
   if (phase === "generating") {
     return (
       <div className="py-8">
+        <div className="mb-6 rounded-xl border border-sand-200 bg-white p-4">
+          <p className="text-xs font-bold tracking-wide text-ink-500">التوليد → التحقق → المراجعة</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-600">نبراس يولّد الحزمة، ثم يتحقق تربويًا، ثم يعرضها للمراجعة — أنت صاحب القرار النهائي.</p>
+        </div>
         <GenerationProgress
           stages={stages}
           error={error}
@@ -172,7 +178,7 @@ export function GeneratorWizard() {
             مولد الحزمة التعليمية
           </h1>
           <p className="mt-1 text-sm text-ink-500">
-            {mode === "quick" ? "ثلاثة حقول فقط — ونبراس يقترح الباقي" : "أربع خطوات قصيرة — ثم حزمتك جاهزة"}
+            {mode === "quick" ? "السياق فقط — ونبراس يقترح الباقي" : "6 خطوات: السياق → الأهداف → الكفاءة → الاستراتيجية → التوليد → المراجعة"}
           </p>
         </div>
       </div>
