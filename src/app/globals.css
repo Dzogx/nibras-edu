@@ -46,15 +46,19 @@
   --color-ink-800: #1b322c;
   --color-ink-900: var(--nb-ink);
 
-  /* ظلال موحدة — مستويان فقط: عادي وبارز (بدل 5 متداخلة) */
-  --shadow-soft: 0 1px 3px rgb(17 24 39 / 0.06), 0 4px 12px -4px rgb(17 24 39 / 0.08);
-  --shadow-warm-lg: 0 4px 16px rgba(120,53,15,.08), 0 12px 32px rgba(120,53,15,.10);
+  /* ظلال دافئة متعددة الطبقات — عمق واقعي */
+  --shadow-warm: 0 1px 2px rgba(120,53,15,.04), 0 4px 8px rgba(120,53,15,.06), 0 12px 28px rgba(120,53,15,.08);
+  --shadow-warm-lg: 0 2px 4px rgba(120,53,15,.06), 0 8px 16px rgba(120,53,15,.1), 0 20px 48px rgba(120,53,15,.12);
+  --shadow-float: 0 4px 12px rgba(26,92,79,.16), 0 12px 32px rgba(26,92,79,.1);
+  --shadow-illumined: 0 1px 2px rgba(26,92,79,.05), 0 6px 18px rgba(26,92,79,.08), 0 0 0 1px rgba(201,162,39,.35), 0 0 0 5px rgba(201,162,39,.07);
+  --shadow-soft: var(--shadow-warm);
 
-  /* نظام الخطوط — Cairo للعناوين · Tajawal للنص · Amiri للمحررات فقط */
-  --font-head: var(--font-cairo), var(--font-tajawal), sans-serif;
-  --font-sans: var(--font-tajawal), var(--font-cairo), "Segoe UI", Tahoma, sans-serif;
-  --font-display: var(--font-cairo), var(--font-tajawal), sans-serif;
+  /* نظام الخطوط v2 «التحرير والتذهيب»: الأميري للعناوين الكبرى (روح المخطوط) · Cairo للعناوين · Tajawal للنص */
+  --font-head: var(--font-amiri), var(--font-cairo), "Noto Naskh Arabic", serif;
+  --font-sans: var(--font-tajawal), var(--font-cairo), "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
+  --font-display: var(--font-cairo), var(--font-tajawal), "Segoe UI", Tahoma, "Noto Kufi Arabic", Arial, sans-serif;
 
+  --shadow-soft: 0 1px 3px rgb(17 24 39 / 0.06), 0 8px 24px -12px rgb(17 24 39 / 0.12);
   --radius-xl2: 1.25rem;
 }
 
@@ -192,7 +196,56 @@ button, a, summary, [role="button"], input, select, textarea {
 }
 .maqam-glow { animation: nibras-maqam-glow 3.6s ease-in-out infinite; }
 
-/* Decorative — محفوظة للحظات الهوية فقط (Dashboard hero) — لا تستعمل على كل بطاقة */
+/* ═══ شهب Aceternity (عبر 21st.dev) — translateX بعد دوران 215 درجة ═══ */
+@keyframes nibras-meteor {
+  0% { transform: rotate(215deg) translateX(0); opacity: 1; }
+  70% { opacity: 1; }
+  100% { transform: rotate(215deg) translateX(-500px); opacity: 0; }
+}
+.meteor {
+  position: absolute;
+  height: 1.5px;
+  width: 90px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #fde68a 0%, rgba(251, 191, 36, 0) 100%);
+  transform: rotate(215deg);
+  animation: nibras-meteor 5s linear infinite;
+}
+.meteor::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  right: -1px;
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: #fde68a;
+  box-shadow: 0 0 6px 1.5px rgba(253, 230, 138, 0.7);
+}
+
+/* ═══ نجوم المشهد الليلي — تتلألأ بإيقاعات مختلفة ═══ */
+@keyframes nibras-twinkle {
+  0%, 100% { opacity: 0.22; }
+  50% { opacity: 1; }
+}
+.star { animation: nibras-twinkle var(--tw, 3s) ease-in-out infinite; animation-delay: var(--td, 0s); }
+
+/* الشهاب — يعبر مرة كل تسع ثوانٍ */
+@keyframes nibras-shoot {
+  0% { transform: translate(0, 0); opacity: 0; }
+  2% { opacity: 1; }
+  11% { transform: translate(-170px, 96px); opacity: 0; }
+  100% { transform: translate(-170px, 96px); opacity: 0; }
+}
+.shooting-star { animation: nibras-shoot 9s linear infinite; animation-delay: 2.5s; }
+
+/* توهج الفجر — يتنفس ببطء */
+@keyframes nibras-dawn {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+.dawn-glow { animation: nibras-dawn 7s ease-in-out infinite; }
 
 /* زر الاشتعال — يتوهج ذهبيًا */
 @keyframes nibras-cta {
@@ -782,8 +835,3 @@ html:not(.dark)[data-personality="notebook"] aside a.bg-gradient-to-l {
 html:not(.dark)[data-personality="notebook"] aside.border-e {
   border-inline-end-color: #f3ede0;
 }
-
-/* ═══ توحيد بصري نهائي — هادئ وأكاديمي ═══ */
-.card-calm { border: 1px solid var(--color-sand-200); background: #fff; box-shadow: var(--shadow-soft); border-radius: 1rem; }
-.btn-primary { background: var(--color-brand-700); color: #fff; }
-.btn-primary:hover { background: var(--color-brand-800); }
