@@ -1500,3 +1500,4 @@ export function taggedSituationsCount(): number {
   return REFERENCE_SITUATIONS.filter((s) => Boolean(s.topic)).length;
 }
 // موافقة الأستاذ — نشر موحد: demo الشامل + Groq الحي — 2026-09-25T01:21:02Z
+// Final unified: demo 108 + Groq live 2026-09-25T01:54:48Z
