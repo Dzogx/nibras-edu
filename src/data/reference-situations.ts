@@ -1513,3 +1513,4 @@ export function referenceSituationsCount(): number {
 export function taggedSituationsCount(): number {
   return REFERENCE_SITUATIONS.filter((s) => Boolean(s.topic)).length;
 }
+// Final unified push: demo 108 + Groq 2026-09-25T03:34:27Z
