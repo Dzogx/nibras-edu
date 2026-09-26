@@ -1,5 +1,5 @@
 /**
- * T1–T7 — بروتوكول اختبار Knowledge Base (محليًا، قابل للتكرار)
+ * T1–T8 — بروتوكول اختبار Knowledge Base (محلي + حيّ، قابل للتكرار)
  * يُشغَّل: npx tsx scripts/kb-evidence.ts
  * المخرج:  docs/evidence/kb-evidence.json
  */
@@ -201,27 +201,156 @@ results.T6 = {
   note: "draft/validation/approval موجودة في المخططات وحُفظت بلا تعديل — التبديل البصري يُتحقّق في الواجهة",
 };
 
-const passed = ["T1", "T2", "T3", "T4", "T5", "T7"].filter((k) => {
-  const v = results[k] as { pass?: boolean } | { pass: boolean }[];
-  return Array.isArray(v) ? v.every((x) => x.pass) : v?.pass;
-});
+/* ── T8: سلامة قاعدة البيانات (فحص حيّ عبر PostgREST) ──────────────
+ * يتطلب: NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
+ * إن غابا → T8 = skipped (لا يُحتسب فشلًا ولا نجاحًا).
+ * ─────────────────────────────────────────────────────────────────── */
+const SB_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 
-results.summary = {
-  localPassed: passed,
-  t4AllPass: (results.T4 as { pass: boolean }[]).every((x) => x.pass),
-  note: "T8 (قاعدة البيانات) يتطلّب تطبيق migration 0010 أولًا",
-};
+async function sbCount(query: string): Promise<number | null> {
+  const res = await fetch(`${SB_URL}/rest/v1/${query}`, {
+    headers: {
+      apikey: SB_KEY,
+      Authorization: `Bearer ${SB_KEY}`,
+      Prefer: "count=exact",
+      Range: "0-0",
+    },
+  });
+  if (!res.ok) return null;
+  const cr = res.headers.get("content-range");
+  if (!cr) return null;
+  const total = cr.split("/")[1];
+  if (!total || total === "*") return null;
+  const n = Number(total);
+  return Number.isFinite(n) ? n : null;
+}
 
-const outDir = path.join(process.cwd(), "docs", "evidence");
-fs.mkdirSync(outDir, { recursive: true });
-const outFile = path.join(outDir, "kb-evidence.json");
-fs.writeFileSync(outFile, JSON.stringify(results, null, 2), "utf-8");
-console.log(`✓ evidence → ${outFile}`);
-console.log(JSON.stringify(results.summary, null, 2));
-for (const key of ["T1", "T2", "T3", "T5", "T7"]) {
-  const v = results[key] as { pass: boolean };
-  console.log(`${v?.pass ? "✅" : "❌"} ${key}`);
+async function sbRows(
+  query: string,
+): Promise<Record<string, unknown>[] | null> {
+  const res = await fetch(`${SB_URL}/rest/v1/${query}`, {
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+  });
+  if (!res.ok) return null;
+  const body = (await res.json()) as unknown;
+  return Array.isArray(body) ? (body as Record<string, unknown>[]) : null;
 }
-for (const c of results.T4 as { pass: boolean; case: string }[]) {
-  console.log(`${c.pass ? "✅" : "❌"} T4 — ${c.case}`);
+
+async function runT8(): Promise<Record<string, unknown>> {
+  if (!SB_URL || !SB_KEY) {
+    return {
+      pass: null,
+      skipped: true,
+      note: "لم يُحدَّد NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY — الفحص الحيّ مُتخطّى",
+    };
+  }
+
+  const total = await sbCount("curriculum_situations?select=id");
+  const enriched = await sbCount(
+    "curriculum_situations?select=id&problem_situation=not.is.null",
+  );
+  const bloomTagged = await sbCount(
+    "curriculum_situations?select=id&bloom_tags=not.is.null",
+  );
+  const relationsReachable =
+    (await sbRows("curriculum_relations?select=id&limit=1")) !== null;
+
+  const critical = (
+    (await sbRows(
+      "curriculum_situations?select=level_code,subject_code,unit_number,situation_number,situation_title,duration,problem_situation,supports,instructions,product,partial_integration,concepts,values_list,bloom_tags&level_code=eq.4AM&subject_code=eq.sub-hist&unit_number=eq.2&situation_number=eq.1",
+    )) ?? []
+  )[0] as Record<string, unknown> | undefined;
+
+  const len = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+  const keys = (v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? Object.keys(v as Record<string, unknown>)
+      : [];
+
+  // مطابقة القاعدة مع الخريطة المحلية (نفس المصدر، لا انحراف)
+  const local = getExtendedSituationByQuadruple("4AM", "sub-hist", 2, 1);
+  const dbGlobal = (critical?.problem_situation as { global?: string } | null)
+    ?.global;
+  const matchesLocal =
+    !!local && !!dbGlobal && local.problemSituation?.global === dbGlobal;
+
+  const checks = {
+    totalIs144: total === 144,
+    enrichedIs1: enriched === 1,
+    bloomTaggedIs1: bloomTagged === 1,
+    relationsTableExists: relationsReachable,
+    criticalRowFound: !!critical,
+    allEightFieldsPopulated:
+      !!critical &&
+      keys(critical.problem_situation).length === 2 &&
+      keys(critical.supports).length === 4 &&
+      keys(critical.instructions).length === 4 &&
+      typeof critical.product === "string" &&
+      !!critical.product &&
+      typeof critical.partial_integration === "string" &&
+      !!critical.partial_integration &&
+      len(critical.concepts) === 10 &&
+      len(critical.values_list) === 4 &&
+      len(critical.bloom_tags) === 8,
+    matchesLocalMap: matchesLocal,
+  };
+
+  return {
+    pass: Object.values(checks).every(Boolean),
+    skipped: false,
+    counts: { total, enriched, bloomTagged },
+    checks,
+    criticalQuadruple: "4AM|sub-hist|2|1",
+    criticalTitle: (critical?.situation_title as string) ?? null,
+    criticalDuration: (critical?.duration as string) ?? null,
+    verifiedAt: new Date().toISOString(),
+  };
 }
+
+runT8()
+  .catch((err: unknown) => ({
+    pass: false,
+    skipped: false,
+    error: err instanceof Error ? err.message : String(err),
+  }))
+  .then((t8) => {
+    results.T8 = t8;
+
+    const passed = ["T1", "T2", "T3", "T4", "T5", "T7"].filter((k) => {
+      const v = results[k] as { pass?: boolean } | { pass: boolean }[];
+      return Array.isArray(v) ? v.every((x) => x.pass) : v?.pass;
+    });
+
+    results.summary = {
+      localPassed: passed,
+      t4AllPass: (results.T4 as { pass: boolean }[]).every((x) => x.pass),
+      t8: t8.skipped
+        ? "skipped — حدّد NEXT_PUBLIC_SUPABASE_URL و SUPABASE_SERVICE_ROLE_KEY"
+        : t8.pass
+          ? "passed — قاعدة البيانات الحيّة (migration 0010 مُطبَّقة + الزرع الموسَّع)"
+          : "FAILED — راجع T8.checks",
+      note: t8.skipped
+        ? "T1–T7 محلية، T8 يتطلب متغيرات بيئة Supabase"
+        : "T1–T8 مكتملة: محلية + حيّة على قاعدة البيانات",
+    };
+
+    const outDir = path.join(process.cwd(), "docs", "evidence");
+    fs.mkdirSync(outDir, { recursive: true });
+    const outFile = path.join(outDir, "kb-evidence.json");
+    fs.writeFileSync(outFile, JSON.stringify(results, null, 2), "utf-8");
+    console.log(`✓ evidence → ${outFile}`);
+    console.log(JSON.stringify(results.summary, null, 2));
+    for (const key of ["T1", "T2", "T3", "T5", "T7"]) {
+      const v = results[key] as { pass: boolean };
+      console.log(`${v?.pass ? "✅" : "❌"} ${key}`);
+    }
+    for (const c of results.T4 as { pass: boolean; case: string }[]) {
+      console.log(`${c.pass ? "✅" : "❌"} T4 — ${c.case}`);
+    }
+    console.log(
+      `${t8.pass ? "✅" : t8.skipped ? "⏭️" : "❌"} T8 — ${JSON.stringify(
+        (t8 as { counts?: unknown }).counts ?? {},
+      )}`,
+    );
+  });
