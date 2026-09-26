@@ -417,13 +417,14 @@ describe("Source of Truth Audit", () => {
     expect(prompt).toContain("مراجعة");
   });
 
-  it("C: درس قريب (عنوان جزئي) → probable_needs_review", async () => {
+  it("C: درس قريب (عنوان جزئي) → unmatched (المطابقة التامة حصرًا)", async () => {
     const ctx = await buildTeacherContext("t", {
       level: "السنة الرابعة متوسط", subject: "التاريخ",
       lessonTitle: "الثورة", /* عنوان جزئي من «الثورة التحريرية» */
     });
-    /* إما confirmed (مطابقة تقريبية) أو probable */
-    expect(["confirmed", "probable_needs_review"]).toContain(ctx.provenance?.matchingStatus);
+    /* سياسة 3e7ee51: لا تشابه لغوي — الجزئي لا يُنسب لوضعية رسمية */
+    expect(ctx.isOfficialLesson).toBe(false);
+    expect(ctx.provenance?.matchingStatus).toBe("unmatched");
   });
 
   it("D: مادة مختلفة → لا يجد المذكرة", async () => {

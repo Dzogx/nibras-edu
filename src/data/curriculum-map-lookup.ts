@@ -6,6 +6,10 @@
  * المنهجية: المستوى+المادة+المقطع+الوضعية يحدد الوحدة وحدها
  */
 import curriculumMap from "./curriculum-map.json";
+import {
+  situationExtendedSchema,
+  type SituationExtended,
+} from "@/schemas/curriculum";
 
 type CurriculumMap = typeof curriculumMap;
 type LevelName = keyof CurriculumMap;
@@ -176,4 +180,102 @@ export function getCurriculumSituationForMeta(meta: {
 /** هل الوضعية موجودة بخرائطنا؟ — للتحقق قبل التوليد */
 export function hasCurriculumSituation(meta: { level: string; subject: string; unit?: string; title: string; sequence?: string }): boolean {
   return getCurriculumSituationForMeta(meta) !== null;
+}
+
+
+/* ═══════════════════════════════════════════
+ * الطبقة الموسعة (Knowledge Base) — إضافات PR-3
+ * الدوال أعلاه بقيت بلا تعديل (backward compatible)
+ * ═══════════════════════════════════════════ */
+
+/**
+ * Mapping صريح: Zod field name → SQL column name.
+ * يُستخدم في seed script وفي أي مزامنة مع Supabase.
+ *
+ * ⚠️ الاختلاف الوحيد: values (JSON/Zod) ↔ values_list (SQL)
+ * لأن VALUES كلمة محجوزة في SQL.
+ */
+export const FIELD_MAPPING = {
+  problemSituation: "problem_situation",
+  supports: "supports",
+  instructions: "instructions",
+  product: "product",
+  partialIntegration: "partial_integration",
+  concepts: "concepts",
+  values: "values_list",
+  bloomTags: "bloom_tags",
+} as const;
+
+export type MappedField = keyof typeof FIELD_MAPPING;
+
+/** جلب الوضعية الموسعة بالمفتاح الرباعي — مُتحقَّق منها بـ Zod */
+export function getExtendedSituationByQuadruple(
+  levelCode: string,
+  subjectCode: string,
+  unitNumber: number,
+  situationNumber: number,
+): SituationExtended | null {
+  const raw = (curriculumMap as any)?.[levelRev[levelCode] as string]?.[
+    subjRev[subjectCode] ?? subjectCode
+  ];
+  if (!raw) return null;
+  const unit = (raw.units ?? []).find((u: any) => u.unitNumber === unitNumber);
+  if (!unit) return null;
+  const sit = (unit.situations ?? []).find(
+    (s: any) => s.situationNumber === situationNumber,
+  );
+  if (!sit) return null;
+  const parsed = situationExtendedSchema.safeParse(sit);
+  if (!parsed.success) return null;
+  return parsed.data;
+}
+
+/** جلب الوضعيات الشقيقة في نفس المقطع (للخرائط الذهنية وتخطيط المقطع) */
+export function getSiblingSituations(
+  levelCode: string,
+  subjectCode: string,
+  unitNumber: number,
+): SituationExtended[] {
+  const raw = (curriculumMap as any)?.[levelRev[levelCode] as string]?.[
+    subjRev[subjectCode] ?? subjectCode
+  ];
+  if (!raw) return [];
+  const unit = (raw.units ?? []).find((u: any) => u.unitNumber === unitNumber);
+  if (!unit) return [];
+  return ((unit.situations ?? []) as unknown[])
+    .map((sit) => situationExtendedSchema.safeParse(sit))
+    .filter((r) => r.success)
+    .map((r) => (r as { success: true; data: SituationExtended }).data);
+}
+
+/** جلب الوضعية الموسعة من سياق الأستاذ (عنوان مطابق تمامًا) */
+export function getExtendedSituationForMeta(meta: {
+  level: string;
+  subject: string;
+  unit?: string;
+  title: string;
+  sequence?: string;
+}): SituationExtended | null {
+  const levelNameAr =
+    (levelRev[meta.level] as string) ??
+    (Object.keys(levelMap).find((k) => meta.level.includes(k)) as string) ??
+    meta.level;
+  const subjectNameAr =
+    subjRev[meta.subject] ??
+    (Object.keys(subjMap).find((k) => meta.subject.includes(k)) as string) ??
+    meta.subject;
+  const wanted = (meta.sequence || meta.title).trim();
+  const levelData = (curriculumMap as any)[levelNameAr as string]?.[
+    subjectNameAr as string
+  ];
+  if (!levelData) return null;
+  for (const u of levelData.units) {
+    for (const s of u.situations) {
+      if (s.situationTitle.trim() === wanted) {
+        const parsed = situationExtendedSchema.safeParse(s);
+        return parsed.success ? parsed.data : null;
+      }
+    }
+  }
+  return null;
 }

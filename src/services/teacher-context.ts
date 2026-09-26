@@ -14,6 +14,8 @@ import { z } from "zod";
  * ============================================================ */
 
 import { getRepository } from "@/lib/data";
+import curriculumMap from "@/data/curriculum-map.json";
+import { getExtendedSituationForMeta } from "@/data/curriculum-map-lookup";
 import { SITUATIONS } from "@/data/situations";
 import { getCompetencyData } from "@/data/competencies";
 import { buildKitFacts } from "@/services/kit-content";
@@ -91,28 +93,105 @@ function subjectKeyToId(key: string): string {
   return "sub-hist";
 }
 
-/** ابحث عن مقطع يحتوي وضعية بعنوان مطابق */
-function findSegmentForSituation(
+/** levelCode ("4AM") → الاسم العربي في curriculum-map.json */
+const LEVEL_NAME_BY_CODE: Record<string, string> = {
+  "1AM": "السنة الأولى متوسط",
+  "2AM": "السنة الثانية متوسط",
+  "3AM": "السنة الثالثة متوسط",
+  "4AM": "السنة الرابعة متوسط",
+};
+
+/** subjectCode ("sub-hist") → الاسم العربي في curriculum-map.json */
+const SUBJECT_NAME_BY_CODE: Record<string, string> = {
+  "sub-hist": "التاريخ",
+  "sub-geo": "الجغرافيا",
+  "sub-civ": "التربية المدنية",
+};
+
+/** مفتاح المادة من subjectKey ("history") → مرمّز النظام ("sub-hist") */
+function subjectCodeFromKey(key: string): string {
+  if (key === "geography") return "sub-geo";
+  if (key === "civics") return "sub-civ";
+  return "sub-hist";
+}
+
+/**
+ * إيجاد المقطع عبر المفتاح الرباعي — exact only.
+ *
+ * ⚠️ لا fuzzy، لا includes()، لا similarity.
+ * هذه سياسة صارمة بعد commit 3e7ee51:
+ *   - تطابق exact → provenance: confirmed
+ *   - لا تطابق → null → provenance: unmatched + تحذير للمراجعة
+ *
+ * سبب الحذف:
+ *   النسخة السابقة كانت تُرجع أول تطابق ضعيف عند شبه بكلمة مشتركة،
+ *   مما أدى إلى خلط بين المقطع 1 (الوثائق التاريخية) والمقطع 2
+ *   (التاريخ الوطني) في بعض المسارات.
+ */
+export function findSegmentForSituation(input: {
+  levelCode: string;
+  subjectCode: string;
+  lessonTitle: string;
+}): {
+  segment: string;
+  unitNumber: number;
+  situationTitle: string;
+  situationNumber: number;
+} | null {
+  const { levelCode, subjectCode, lessonTitle } = input;
+  const clean = lessonTitle.trim();
+  if (!clean) return null;
+
+  const levelName = LEVEL_NAME_BY_CODE[levelCode];
+  if (!levelName) return null;
+  const subjectName = SUBJECT_NAME_BY_CODE[subjectCode];
+  if (!subjectName) return null;
+
+  const year = (curriculumMap as Record<string, Record<string, { units: unknown[] }>>)[levelName];
+  if (!year) return null;
+  const subjectData = year[subjectName];
+  if (!subjectData) return null;
+
+  const units = (subjectData.units ?? []) as {
+    unitNumber: number;
+    unitTitle: string;
+    situations?: { situationNumber: number; situationTitle: string }[];
+  }[];
+
+  /* exact match فقط — مقارنة === بعد trim */
+  for (const unit of units) {
+    for (const sit of unit.situations ?? []) {
+      if (sit.situationTitle.trim() === clean) {
+        return {
+          segment: unit.unitTitle,
+          unitNumber: unit.unitNumber,
+          situationTitle: sit.situationTitle,
+          situationNumber: sit.situationNumber,
+        };
+      }
+    }
+  }
+
+  /* لا تطابق → null (لا fuzzy، لا تخمين) */
+  return null;
+}
+
+/**
+ * غلاف متوافق مع الاستدعاء الداخلي القديم (level + subjectKey + title)
+ * → { segment, isOfficial } — يستدعي المطابقة التامة حصرًا.
+ */
+function findSegmentForSituationCompat(
   levelShort: string,
   subjectKey: string,
   lessonTitle: string,
 ): { segment: string; isOfficial: boolean } {
-  const bySubject = (SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)[
-    levelShort
-  ]?.[subjectKeyToId(subjectKey)];
-  if (!bySubject) return { segment: "", isOfficial: false };
-  for (const [seg, sits] of Object.entries(bySubject)) {
-    const match = sits.find((s) => s.title === lessonTitle && !s.integration);
-    if (match) return { segment: seg, isOfficial: true };
-    /* مطابقة تقريبية: عنوان الدرس ⊂ عنوان رسمي أو العكس */
-    const fuzzy = sits.find(
-      (s) =>
-        !s.integration &&
-        (s.title.includes(lessonTitle) || lessonTitle.includes(s.title)),
-    );
-    if (fuzzy) return { segment: seg, isOfficial: true };
-  }
-  return { segment: "", isOfficial: false };
+  const found = findSegmentForSituation({
+    levelCode: levelShort,
+    subjectCode: subjectCodeFromKey(subjectKey),
+    lessonTitle,
+  });
+  if (!found) return { segment: "", isOfficial: false };
+  return { segment: found.segment, isOfficial: true };
 }
 
 /**
@@ -133,7 +212,7 @@ export async function buildTeacherContext(
   /* ابحث عن الدرس في البرنامج الرسمي */
   const lessonTitle = input.lessonTitle ?? "";
   const found = lessonTitle
-    ? findSegmentForSituation(levelShort, subjectKey, lessonTitle)
+    ? findSegmentForSituationCompat(levelShort, subjectKey, lessonTitle)
     : { segment: input.segment ?? "", isOfficial: false };
 
   /* الكفاءة الرسمية للمقطع */
@@ -210,28 +289,88 @@ export function isOfficialSituationTitle(
   lessonTitle: string,
 ): boolean {
   if (!lessonTitle) return false;
-  const levelShort = levelShortFromName(level);
-  const subjectKey = subjectKeyFromName(subject);
-  const bySubject = (SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)[
-    levelShort
-  ]?.[subjectKeyToId(subjectKey)];
-  if (!bySubject) return false;
-  for (const sits of Object.values(bySubject)) {
-    if (sits.some((s) => s.title === lessonTitle && !s.integration)) return true;
-    if (
-      sits.some(
-        (s) => !s.integration && (s.title.includes(lessonTitle) || lessonTitle.includes(s.title)),
-      )
-    ) {
-      return true;
-    }
-  }
-  return false;
+  /* مطابقة تامة حصرًا عبر الخريطة — لا fuzzy (سياسة 3e7ee51) */
+  return (
+    findSegmentForSituation({
+      levelCode: levelShortFromName(level),
+      subjectCode: subjectCodeFromKey(subjectKeyFromName(subject)),
+      lessonTitle,
+    }) !== null
+  );
 }
 
 /**
  * حقن السياق في موجّه AI — يوفر على كل مولد بناء سياقه الخاص.
  */
+/**
+ * مقطع Knowledge Base الموسّع — يُحقن فقط إن وُجدت الحقول الجديدة.
+ * المبدأ: النموذج لا يخترع — يقرأ من الخريطة.
+ */
+function knowledgeBasePromptSection(ctx: TeacherContext): string {
+  const ext = getExtendedSituationForMeta({
+    level: ctx.level,
+    subject: ctx.subject,
+    unit: ctx.segment,
+    title: ctx.lessonTitle,
+    sequence: ctx.lessonTitle,
+  });
+  if (!ext) return "";
+
+  const parts: string[] = [];
+
+  if (ext.problemSituation) {
+    parts.push(
+      `## الوضعية المشكلة الأم\n${ext.problemSituation.global}`,
+      `## الوضعية المشكلة الجزئية\n${ext.problemSituation.partial}`,
+    );
+  }
+
+  if (ext.supports) {
+    const lines: string[] = ["## السندات المتوفرة"];
+    if (ext.supports.maps?.length) lines.push(`- خرائط: ${ext.supports.maps.join("، ")}`);
+    if (ext.supports.texts?.length) lines.push(`- نصوص: ${ext.supports.texts.join("، ")}`);
+    if (ext.supports.tables?.length) lines.push(`- جداول: ${ext.supports.tables.join("، ")}`);
+    if (ext.supports.images?.length) lines.push(`- صور: ${ext.supports.images.join("، ")}`);
+    if (lines.length > 1) parts.push(lines.join("\n"));
+  }
+
+  if (ext.instructions) {
+    const lines: string[] = ["## التعليمات الرسمية"];
+    const order: (keyof typeof ext.instructions)[] = [
+      "first",
+      "second",
+      "third",
+      "fourth",
+      "fifth",
+    ];
+    let n = 1;
+    for (const key of order) {
+      const v = ext.instructions[key];
+      if (v) lines.push(`${n++}. ${v}`);
+    }
+    if (lines.length > 1) parts.push(lines.join("\n"));
+  }
+
+  if (ext.product) parts.push(`## المنتوج المتوقع\n${ext.product}`);
+  if (ext.partialIntegration) parts.push(`## الإدماج الجزئي\n${ext.partialIntegration}`);
+
+  if (ext.concepts?.length) {
+    parts.push(`## المفاهيم الأساسية\n${ext.concepts.map((c) => `- ${c}`).join("\n")}`);
+  }
+  if (ext.values?.length) {
+    parts.push(`## القيم المستهدفة\n${ext.values.map((v) => `- ${v}`).join("\n")}`);
+  }
+  if (ext.bloomTags?.length) {
+    parts.push(
+      `## توزيع Bloom المتوقع\n${ext.bloomTags
+        .map((tag) => `- [${tag.bloom}] ${tag.element}`)
+        .join("\n")}`,
+    );
+  }
+
+  return parts.join("\n\n");
+}
+
 export function teacherContextPromptSection(ctx: TeacherContext): string {
   const lines: string[] = [
     "\n## ═══ سياق الأستاذ (مستنتج تلقائيًا — لا تسأله عنه) ═══",
@@ -254,7 +393,10 @@ export function teacherContextPromptSection(ctx: TeacherContext): string {
       lines.push(`- تواريخ موثقة: ${ctx.verifiedDates.map((d) => `${d.year} (${d.event.slice(0, 40)})`).join("، ")}`);
     }
   }
-  return lines.join("\n") + "\n";
+  const base = lines.join("\n") + "\n";
+  /* Knowledge Base — يُضاف فقط للوضعيات المُثراة (بلا كسر للقديم) */
+  const kb = ctx.lessonTitle ? knowledgeBasePromptSection(ctx) : "";
+  return kb ? `${base}\n${kb}\n` : base;
 }
 
 /**

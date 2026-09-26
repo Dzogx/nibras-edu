@@ -97,15 +97,16 @@ import { lessonPlanContentSchema, lessonPhaseSchema, leanStrategyProfile } from 
 import { activeCardContentSchema } from "@/schemas/active-learning";
 import { topStrategyForMeta } from "@/lib/strategies/recommend";
 
+/* العنوان يجب أن يكون مطابقًا تمامًا لوضعية رسمية (سياسة المطابقة التامة — 3e7ee51) */
 const META = {
   country: "الجزائر",
   cycle: "التعليم المتوسط",
   level: "السنة الرابعة متوسط",
   subject: "التاريخ",
   unit: "التاريخ الوطني",
-  sequence: "الثورة التحريرية 1954",
+  sequence: "الثورة التحريرية",
   domain: "",
-  title: "الثورة التحريرية 1954",
+  title: "الثورة التحريرية",
   durationMin: 55,
   learnerCount: 40,
   situationType: "learning" as const,
@@ -185,7 +186,7 @@ describe("P7-4 — الترشيح الحتمي: الدرس أولًا بلا ن�
     const top = topStrategyForMeta({
       subject: "التاريخ",
       level: "السنة الرابعة متوسط",
-      title: "الثورة التحريرية 1954",
+      title: "الثورة التحريرية",
       situationType: "learning",
     });
     expect(top.strategy.length).toBeGreaterThan(0);
