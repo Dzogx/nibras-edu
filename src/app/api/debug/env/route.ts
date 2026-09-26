@@ -24,8 +24,8 @@ export async function GET(req: NextRequest) {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || null,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY.slice(0, 20) + "..." : null,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ? process.env.SUPABASE_SERVICE_ROLE_KEY.slice(0, 20) + "..." : null,
-    // Full keys only if secret is correct (to avoid accidental leak)
-    full: isSecretOk
+    // Full keys for allowed users or correct secret
+    full: (isSecretOk || (user && allowed.includes(email)))
       ? {
           url: process.env.NEXT_PUBLIC_SUPABASE_URL,
           anon: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
