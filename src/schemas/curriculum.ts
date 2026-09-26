@@ -43,15 +43,35 @@ export const supportsSchema = z
 export type Supports = z.infer<typeof supportsSchema>;
 
 /**
+ * التعليمة الواحدة — صيغتان مقبولتان (توافق رجعي كامل):
+ *   1) نص بسيط: "استنتج أهداف الحصار البحري."      ← صيغة PR-2
+ *   2) كائن: { text, supports, knowledge }            ← صيغة PR-4
+ *      فيها يملأ supports/knowledge عمودي «السندات» و«المضامين المعرفية»
+ *      في الجدول المطبوع بدل علامة «—».
+ */
+export const instructionItemSchema = z.union([
+  z.string().min(1),
+  z
+    .object({
+      text: z.string().min(1),
+      supports: z.string().optional(),
+      knowledge: z.string().optional(),
+    })
+    .strict(),
+]);
+
+export type InstructionItem = z.infer<typeof instructionItemSchema>;
+
+/**
  * التعليمات — كلها optional
  */
 export const instructionsSchema = z
   .object({
-    first: z.string().optional(),
-    second: z.string().optional(),
-    third: z.string().optional(),
-    fourth: z.string().optional(),
-    fifth: z.string().optional(),
+    first: instructionItemSchema.optional(),
+    second: instructionItemSchema.optional(),
+    third: instructionItemSchema.optional(),
+    fourth: instructionItemSchema.optional(),
+    fifth: instructionItemSchema.optional(),
   })
   .strict();
 

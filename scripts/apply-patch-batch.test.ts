@@ -66,6 +66,52 @@ const batch = (
   extra: Partial<BatchFile["_batch"]> = {},
 ): BatchFile => ({ _batch: { name: "test", ...extra }, patches });
 
+/* ── أدوات جعل الاختبارات مستقلة عن حالة الخريطة المتغيرة ─────────────
+ * الخرائط الحقيقية تتغيّر مع كل دفعة إثراء، فأي توقع رقمي ثابت سينكسر.
+ * الحل: fixture مُجرَّد من الإثراء + أساس يُحسب ديناميكيًا. */
+const ENRICH_FIELDS = [
+  "problemSituation","supports","instructions","product",
+  "partialIntegration","concepts","values","bloomTags",
+] as const;
+
+type DeepMap = Record<string, Record<string, { units: { unitNumber: number; situations: Record<string, unknown>[] }[] }>>;
+
+function findSituation(
+  map: unknown,
+  meta: { level: string; subject: string; unitNumber: number; situationNumber: number },
+): Record<string, unknown> | null {
+  const LVL: Record<string,string> = { "1AM":"السنة الأولى متوسط","2AM":"السنة الثانية متوسط","3AM":"السنة الثالثة متوسط","4AM":"السنة الرابعة متوسط" };
+  const SUB: Record<string,string> = { "sub-hist":"التاريخ","sub-geo":"الجغرافيا","sub-civ":"التربية المدنية" };
+  const m = map as DeepMap;
+  const year = m[LVL[meta.level] ?? meta.level];
+  if (!year) return null;
+  for (const subKey of Object.keys(year)) {
+    if (SUB[meta.subject] && subKey !== SUB[meta.subject]) continue;
+    const unit = year[subKey]!.units.find((u) => u.unitNumber === meta.unitNumber);
+    const sit = unit?.situations.find((s) => s.situationNumber === meta.situationNumber);
+    if (sit) return sit;
+  }
+  return null;
+}
+
+function isEnrichedAt(
+  map: unknown,
+  meta: { level: string; subject: string; unitNumber: number; situationNumber: number },
+): boolean {
+  const s = findSituation(map, meta);
+  return !!s && s.problemSituation != null;
+}
+
+/** خريطة حقيقية مُجرَّدة من إثراء الوضعيات المستعملة في الاختبارات */
+function strippedFixture(): unknown {
+  const m = JSON.parse(JSON.stringify(realMap())) as DeepMap;
+  for (const t of [M1_S1, M1_S2, M3_S1]) {
+    const s = findSituation(m, t);
+    if (s) for (const f of ENRICH_FIELDS) delete s[f];
+  }
+  return m;
+}
+
 function countEnriched(map: unknown): number {
   const m = map as Record<string, Record<string, { units: { situations: Record<string, unknown>[] }[] }>>;
   let n = 0;
@@ -78,24 +124,27 @@ function countEnriched(map: unknown): number {
 
 describe("apply-patch-batch — التطبيق الصحيح", () => {
   it("يطبّق دفعة من وضعيتين ويعيد تقريرًا بحجمها", () => {
+    const fixture = strippedFixture();
+    const base = countEnriched(fixture);
     const { map, report } = applyBatchToMap(
-      realMap(),
+      fixture,
       batch([entry(M1_S1), entry(M3_S1)]),
     );
     expect(report).toHaveLength(2);
     expect(report[0]!.quadruple).toBe("4AM|sub-hist|1|1");
     expect(report[1]!.quadruple).toBe("4AM|sub-hist|3|1");
     expect(report[0]!.enrichedFields).toHaveLength(Object.keys(validPatch()).length);
-    expect(countEnriched(map)).toBe(3); // 1 سابقة + 2 جديدتان
+    expect(countEnriched(map)).toBe(base + 2); // الأساس + الجديدتان
   });
 
   it("لا يلمس الوضعيات الأخرى إطلاقًا", () => {
-    const before = realMap();
+    const before = strippedFixture();
+    const base = countEnriched(before);
     const { map } = applyBatchToMap(before, batch([entry(M1_S1)]));
     const b = JSON.stringify(before);
     const a = JSON.stringify(map);
     expect(a).not.toBe(b); // تغيّر ما
-    expect(countEnriched(map)).toBe(2); // واحدة جديدة فقط
+    expect(countEnriched(map)).toBe(base + 1); // واحدة جديدة فقط
     // المقطع 3 لم يُلمس
     const m = map as never as Record<string, Record<string, { units: { unitNumber: number; situations: Record<string, unknown>[] }[] }>>;
     const u3 = m["السنة الرابعة متوسط"]!["التاريخ"]!.units.find((u) => u.unitNumber === 3)!;
@@ -103,7 +152,7 @@ describe("apply-patch-batch — التطبيق الصحيح", () => {
   });
 
   it("يعيد عدّادات دقيقة في التقرير", () => {
-    const { report } = applyBatchToMap(realMap(), batch([entry(M1_S2)]));
+    const { report } = applyBatchToMap(strippedFixture(), batch([entry(M1_S2)]));
     expect(report[0]!.counts).toEqual({
       concepts: 2,
       values: 1,
@@ -116,10 +165,12 @@ describe("apply-patch-batch — التطبيق الصحيح", () => {
   });
 
   it("إعادة تطبيق نفس الدفعة idempotent وتُعلَّم كتحديث", () => {
-    const first = applyBatchToMap(realMap(), batch([entry(M1_S1)]));
+    const fixture = strippedFixture();
+    const base = countEnriched(fixture);
+    const first = applyBatchToMap(fixture, batch([entry(M1_S1)]));
     const second = applyBatchToMap(first.map, batch([entry(M1_S1)]));
     expect(second.report[0]!.wasAlreadyEnriched).toBe(true);
-    expect(countEnriched(second.map)).toBe(2);
+    expect(countEnriched(second.map)).toBe(base + 1);
     expect(JSON.stringify(second.map)).toBe(JSON.stringify(first.map));
   });
 });
@@ -244,7 +295,8 @@ describe("apply-patch-batch — حماية البرنامج الرسمي", () =>
 
 describe("apply-patch-batch — الذرّية (all-or-nothing)", () => {
   it("إن فشل patch واحد فلا يُطبَّق أي شيء ولا يتغيّر الأصل", () => {
-    const original = realMap();
+    const original = strippedFixture();
+    const base = countEnriched(original);
     const snapshot = JSON.stringify(original);
     const badEntry = entry({ ...M3_S1, situationTitle: "عنوان خاطئ" });
 
@@ -254,11 +306,12 @@ describe("apply-patch-batch — الذرّية (all-or-nothing)", () => {
 
     // الأصل لم يُلمس
     expect(JSON.stringify(original)).toBe(snapshot);
-    expect(countEnriched(original)).toBe(1);
+    expect(countEnriched(original)).toBe(base);
   });
 
   it("فشل Zod في وضعية واحدة يُسقط الدفعة كلها", () => {
-    const original = realMap();
+    const original = strippedFixture();
+    const base = countEnriched(original);
     const invalidBloom = {
       ...validPatch(),
       bloomTags: [{ element: "عنصر", bloom: "not-a-bloom-level" }],
@@ -266,6 +319,98 @@ describe("apply-patch-batch — الذرّية (all-or-nothing)", () => {
     expect(() =>
       applyBatchToMap(original, batch([entry(M1_S1), entry(M3_S1, invalidBloom)])),
     ).toThrow();
-    expect(countEnriched(original)).toBe(1);
+    expect(countEnriched(original)).toBe(base);
+  });
+});
+
+/* ═══════════ صيغة الأستاذ: { batch, level, subject, unitNumber, items[] } ═══════════ */
+import { normalizeBatchFile, loadBatch } from "./apply-patch-batch";
+
+describe("apply-patch-batch — صيغة items (PR-4)", () => {
+  const raw = {
+    batch: "4AM-history-m1",
+    level: "4AM",
+    subject: "التاريخ",
+    unitNumber: 1,
+    unitTitle: "الوثائق التاريخية",
+    items: [
+      { situationNumber: 1, situationTitle: "الوثيقة التاريخية", patch: { product: "منتوج" } },
+      { situationNumber: 2, situationTitle: "دراسة رسالة بولينياك", patch: { product: "منتوج 2" } },
+    ],
+  };
+
+  it("يُطبِّع items إلى patches ويرث المستوى/المادة/المقطع من الرأس", () => {
+    const b = normalizeBatchFile(raw);
+    expect(b.patches).toHaveLength(2);
+    expect(b._batch?.name).toBe("4AM-history-m1");
+    expect(b._batch?.expectedCount).toBe(2);
+    expect(b.patches[0]!._meta).toMatchObject({
+      level: "4AM", subject: "التاريخ", unitNumber: 1,
+      unitTitle: "الوثائق التاريخية", situationNumber: 1,
+      situationTitle: "الوثيقة التاريخية",
+    });
+  });
+
+  it("يقبل قيمة item خاصة تتجاوز رأس الدفعة", () => {
+    const b = normalizeBatchFile({
+      ...raw,
+      items: [{ level: "1AM", subject: "sub-geo", unitNumber: 1, situationNumber: 1, situationTitle: "المعالم والإحداثيات الجغرافية", patch: { product: "م" } }],
+    });
+    expect(b.patches[0]!._meta.level).toBe("1AM");
+    expect(b.patches[0]!._meta.subject).toBe("sub-geo");
+  });
+
+  it("يرفض ملفًا بلا items ولا patches", () => {
+    expect(() => normalizeBatchFile({ batch: "x" } as never)).toThrow("لا `items` ولا `patches`");
+  });
+
+  it("صيغة patches القديمة ما تزال تعمل (توافق رجعي)", () => {
+    const b = normalizeBatchFile({ patches: raw.items.map((i) => ({ _meta: { level: "4AM", subject: "التاريخ", unitNumber: 1, situationNumber: i.situationNumber, situationTitle: i.situationTitle }, patch: i.patch })) } as never);
+    expect(b.patches).toHaveLength(2);
+  });
+});
+
+describe("apply-patch-batch — الدفعة الحقيقية 4AM-batch-1", () => {
+  const batch = loadBatch("4AM-batch-1");
+
+  it("تحمل 4 وضعيات من المقطع 1", () => {
+    expect(batch.patches).toHaveLength(4);
+    expect(batch._batch?.expectedCount).toBe(4);
+    expect(batch.patches.map((p) => p._meta.situationNumber)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("تنطبق على الخريطة الحقيقية بلا رفض (العناوين مطابقة للمرجع)", () => {
+    const before = realMap();
+    const base = countEnriched(before);
+    const newlyCount = batch.patches.filter(
+      (p) => !isEnrichedAt(before, p._meta),
+    ).length;
+    const { map, report } = applyBatchToMap(before, batch);
+    expect(report).toHaveLength(4);
+    expect(report.every((r) => r.enrichedFields.length === 8)).toBe(true);
+    expect(report[0]!.situationTitle).toBe("الوثيقة التاريخية");
+    expect(report[3]!.situationTitle).toBe("إدماج كلي: تحليل رسالة الأمير خالد");
+    expect(countEnriched(map)).toBe(base + newlyCount);
+    expect(countEnriched(map)).toBeGreaterThanOrEqual(5); /* 4AM م1 كاملة + الحرجة */
+  });
+
+  it("كل تعليمة فيها سند ومضمون (لا «—» في الجدول المطبوع)", () => {
+    const { map } = applyBatchToMap(realMap(), batch);
+    const m = map as never as Record<string, Record<string, { units: { unitNumber: number; situations: Record<string, never>[] }[] }>>;
+    const sits = m["السنة الرابعة متوسط"]!["التاريخ"]!.units.find((u) => u.unitNumber === 1)!.situations;
+    for (const s of sits) {
+      const ins = (s as never as { instructions: Record<string, { text: string; supports: string; knowledge: string }> }).instructions;
+      for (const k of ["first", "second", "third", "fourth"]) {
+        expect(ins[k]!.text.length).toBeGreaterThan(10);
+        expect(ins[k]!.supports.length).toBeGreaterThan(2);
+        expect(ins[k]!.knowledge.length).toBeGreaterThan(2);
+      }
+    }
+  });
+
+  it("العنوان المرسل الأصلي للوضعية 4 كان سيُرفض (الحارس يعمل)", () => {
+    const tampered = JSON.parse(JSON.stringify(batch)) as typeof batch;
+    tampered.patches[3]!._meta.situationTitle = "إدماج كلي: تحليل رسالة الأمير خالد إلى الرئيس ولسون";
+    expect(() => applyBatchToMap(realMap(), tampered)).toThrow("لا يطابق المفتاح الرباعي");
   });
 });

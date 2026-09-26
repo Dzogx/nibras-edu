@@ -17,7 +17,12 @@
  * ════════════════════════════════════════════════════════════════
  */
 import type { LessonPlanContent } from "@/schemas/lesson";
-import type { SituationExtended, Supports, BloomTaggedElement } from "@/schemas/curriculum";
+import type {
+  SituationExtended,
+  Supports,
+  BloomTaggedElement,
+  InstructionItem,
+} from "@/schemas/curriculum";
 
 /* ── سياق ضيق بدل استيراد KitFacts (يمنع الدورات بين الوحدات) ───────── */
 export interface KbMemoContext {
@@ -145,10 +150,38 @@ export function compactSupports(supports: Supports | undefined, max = 4): string
   return unique.slice(0, max).join(" · ");
 }
 
+/** تعليمة مُطبَّعة: الصيغتان (نص / كائن) إلى شكل واحد */
+export interface NormalizedInstruction {
+  text: string;
+  supports: string;
+  knowledge: string;
+}
+
+/**
+ * تطبيع تعليمة واحدة — يقبل النص البسيط (PR-2) والكائن (PR-4).
+ * لا يُضيف شيئًا من عنده: ما غاب يبقى فارغًا ليظهر «—» في الجدول.
+ */
+export function normalizeInstruction(
+  item: InstructionItem | string | null | undefined,
+): NormalizedInstruction | null {
+  if (item == null) return null;
+  if (typeof item === "string") {
+    const text = item.trim();
+    return text ? { text, supports: "", knowledge: "" } : null;
+  }
+  const text = (item.text ?? "").trim();
+  if (!text) return null;
+  return {
+    text,
+    supports: (item.supports ?? "").trim(),
+    knowledge: (item.knowledge ?? "").trim(),
+  };
+}
+
 /** التعليمات الرسمية first…fifth بالترتيب (لا ترتيب مبتكر) */
 export function kbInstructionList(
   instructions: SituationExtended["instructions"],
-): string[] {
+): NormalizedInstruction[] {
   if (!instructions) return [];
   return [
     instructions.first,
@@ -157,15 +190,15 @@ export function kbInstructionList(
     instructions.fourth,
     instructions.fifth,
   ]
-    .map((x) => (x ?? "").trim())
-    .filter((x) => x.length > 0);
+    .map((x) => normalizeInstruction(x))
+    .filter((x): x is NormalizedInstruction => x !== null);
 }
 
 /**
  * صفوف تعليمات المذكرة من KB.
- * `knowledge` (المضامين المعرفية) لا مصدر لها في KB — تُؤخذ من كتل البنك
- * **فقط عند تطابق العدد تطابقًا يقينيًا**، وإلا تبقى فارغة («—» في الطباعة)
- * بدل اختلاق قرينة بين تعليمة ومضمون.
+ * الأولوية: سند/مضمون التعليمة نفسها (صيغة PR-4) ← السندات العامة للوضعية ←
+ * كتل البنك القديم. والمضمون المعرفي **لا يُختلق**: إن لم تذكره التعليمة
+ * ولم يتطابق عدد كتل البنك يقينًا، يبقى فارغًا («—» في الجدول).
  */
 export function kbInstructionRows(
   kb: SituationExtended,
@@ -173,13 +206,17 @@ export function kbInstructionRows(
 ): { text: string; sources: string; knowledge: string; concepts: string[]; indicators: string }[] {
   const list = kbInstructionList(kb.instructions);
   if (list.length === 0) return [];
-  const supports = compactSupports(kb.supports);
+  const globalSupports = compactSupports(kb.supports);
   const aligned = ctx.bankBlocks.length === list.length;
   const concepts = (kb.concepts ?? []).slice(0, 3);
-  return list.map((text, i) => ({
-    text,
-    sources: supports || ctx.bankBlocks[i]?.source || "سندات المرجع الرسمي",
-    knowledge: aligned ? (ctx.bankBlocks[i]?.content ?? "").trim() : "",
+  return list.map((ins, i) => ({
+    text: ins.text,
+    sources:
+      ins.supports ||
+      globalSupports ||
+      ctx.bankBlocks[i]?.source ||
+      "سندات المرجع الرسمي",
+    knowledge: ins.knowledge || (aligned ? (ctx.bankBlocks[i]?.content ?? "").trim() : ""),
     concepts,
     indicators: ctx.cluster || "",
   }));

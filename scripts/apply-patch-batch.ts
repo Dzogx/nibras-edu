@@ -209,8 +209,12 @@ function auditPatchFields(entry: BatchPatchEntry): {
 }
 
 /* ── التطبيق الذرّي ───────────────────────────────────────────────────── */
-export function applyBatchToMap(mapInput: unknown, batch: BatchFile): BatchResult {
-  if (!batch || !Array.isArray(batch.patches))
+export function applyBatchToMap(
+  mapInput: unknown,
+  rawBatch: BatchFile | RawBatchFile,
+): BatchResult {
+  const batch = normalizeBatchFile(rawBatch);
+  if (!Array.isArray(batch.patches))
     throw new Error("ملف الدفعة غير صالح: مصفوفة patches مفقودة");
   if (batch.patches.length === 0) throw new Error("الدفعة فارغة");
 
@@ -272,11 +276,88 @@ export function applyBatchToMap(mapInput: unknown, batch: BatchFile): BatchResul
   return { map, report };
 }
 
+/* ── صيغتا ملف الدفعة ───────────────────────────────────────────────────
+ * أ) صيغة الأستاذ:  { batch, level, subject, unitNumber, unitTitle, items:[…] }
+ *    حيث يحمل كل item: situationNumber, situationTitle, patch
+ *    (وقيم المستوى/المادة/المقطع تُورَّث من رأس الدفعة إن لم تُذكر)
+ * ب) صيغة القالب:   { _batch:{…}, patches:[{ _meta:{…}, patch:{…} }] }
+ * كلتاهما تُطبَّع إلى BatchFile واحدة — لا فرق في الحرّاسات.
+ * ─────────────────────────────────────────────────────────────────────── */
+export interface RawBatchItem {
+  level?: string;
+  subject?: string;
+  unitNumber?: number;
+  unitTitle?: string;
+  situationNumber: number;
+  situationTitle: string;
+  source?: string;
+  patch: Record<string, unknown>;
+}
+
+export interface RawBatchFile {
+  batch?: string;
+  name?: string;
+  source?: string;
+  expectedCount?: number;
+  level?: string;
+  subject?: string;
+  unitNumber?: number;
+  unitTitle?: string;
+  items?: RawBatchItem[];
+  _batch?: BatchFile["_batch"];
+  patches?: BatchPatchEntry[];
+}
+
+/** تطبيع أيّ من الصيغتين إلى BatchFile (المستعمل في كل الحرّاسات) */
+export function normalizeBatchFile(raw: RawBatchFile | BatchFile): BatchFile {
+  if (!raw || typeof raw !== "object")
+    throw new Error("ملف الدفعة غير صالح");
+  const r = raw as RawBatchFile;
+
+  if (Array.isArray(r.patches)) {
+    return {
+      _batch: r._batch ?? {
+        name: r.batch ?? r.name,
+        source: r.source,
+        expectedCount: r.expectedCount,
+      },
+      patches: r.patches,
+    };
+  }
+
+  if (!Array.isArray(r.items))
+    throw new Error("ملف الدفعة غير صالح: لا `items` ولا `patches`");
+  if (r.items.length === 0) throw new Error("الدفعة فارغة");
+
+  const patches: BatchPatchEntry[] = r.items.map((it, i) => ({
+    _meta: {
+      level: it.level ?? r.level ?? "",
+      subject: it.subject ?? r.subject ?? "",
+      unitNumber: it.unitNumber ?? r.unitNumber ?? 0,
+      unitTitle: it.unitTitle ?? r.unitTitle,
+      situationNumber: it.situationNumber,
+      situationTitle: it.situationTitle,
+      source: it.source ?? r.source,
+    },
+    patch: it.patch ?? {},
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  })) as any;
+
+  return {
+    _batch: {
+      name: r.batch ?? r.name,
+      source: r.source,
+      expectedCount: r.expectedCount ?? r.items.length,
+    },
+    patches,
+  };
+}
+
 /* ── القراءة والكتابة ─────────────────────────────────────────────────── */
 export function loadBatch(name: string): BatchFile {
   const p = resolve(process.cwd(), `scripts/patches/${name}.json`);
   if (!existsSync(p)) throw new Error(`ملف الدفعة غير موجود: ${p}`);
-  return JSON.parse(readFileSync(p, "utf-8")) as BatchFile;
+  return normalizeBatchFile(JSON.parse(readFileSync(p, "utf-8")) as RawBatchFile);
 }
 
 export function loadMap(path: string = CURRICULUM_PATH): unknown {

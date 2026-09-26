@@ -509,3 +509,52 @@ describe("التحقق على الخريطة الحقيقية (144 وضعية)",
     expect(() => situationExtendedSchema.parse(s1)).not.toThrow();
   });
 });
+
+/* ═══════════ PR-4: التعليمات بصيغتين (نص / كائن) ═══════════ */
+import { instructionItemSchema } from "./curriculum";
+import { getExtendedSituationByQuadruple } from "@/data/curriculum-map-lookup";
+
+describe("instructionItemSchema — الصيغتان", () => {
+  it("يقبل النص البسيط (صيغة PR-2)", () => {
+    expect(instructionItemSchema.parse("استنتج أهداف الحصار البحري.")).toBe("استنتج أهداف الحصار البحري.");
+  });
+
+  it("يقبل الكائن الكامل (صيغة PR-4)", () => {
+    const r = instructionItemSchema.parse({ text: "قدّم الوثيقة.", supports: "نص ص51", knowledge: "تقديم الوثيقة" });
+    expect(r).toEqual({ text: "قدّم الوثيقة.", supports: "نص ص51", knowledge: "تقديم الوثيقة" });
+  });
+
+  it("يقبل الكائن بلا supports/knowledge (اختياريان)", () => {
+    expect(instructionItemSchema.parse({ text: "حلّل الوثيقة." })).toEqual({ text: "حلّل الوثيقة." });
+  });
+
+  it("يرفض كائنًا بلا text", () => {
+    expect(instructionItemSchema.safeParse({ supports: "سند" }).success).toBe(false);
+    expect(instructionItemSchema.safeParse({ text: "" }).success).toBe(false);
+  });
+
+  it("يرفض حقلًا غير معروف داخل الكائن (strict)", () => {
+    expect(instructionItemSchema.safeParse({ text: "ت", difficulty: "easy" }).success).toBe(false);
+  });
+
+  it("يرفض الأنواع الأخرى (عدد/كائن فارغ/مصفوفة)", () => {
+    expect(instructionItemSchema.safeParse(123).success).toBe(false);
+    expect(instructionItemSchema.safeParse({}).success).toBe(false);
+    expect(instructionItemSchema.safeParse(["ت"]).success).toBe(false);
+  });
+
+  it("الوضعية 4AM|sub-hist|1|2 الحقيقية تعليماتها كائنات صالحة", () => {
+    const sit = getExtendedSituationByQuadruple("4AM", "sub-hist", 1, 2);
+    expect(sit).not.toBeNull();
+    expect(typeof sit!.instructions!.first).toBe("object");
+    const first = sit!.instructions!.first as { text: string; supports: string; knowledge: string };
+    expect(first.text.length).toBeGreaterThan(10);
+    expect(first.supports).toBe("نص رسالة بولينياك");
+    expect(first.knowledge).toBe("تقديم الوثيقة التاريخية");
+  });
+
+  it("الوضعية الحرجة (PR-2) ما تزال نصوصًا بسيطة — توافق رجعي", () => {
+    const sit = getExtendedSituationByQuadruple("4AM", "sub-hist", 2, 1);
+    expect(typeof sit!.instructions!.first).toBe("string");
+  });
+});

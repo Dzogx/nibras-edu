@@ -18,6 +18,7 @@ import {
   isEnriched,
   kbConceptsOr,
   kbInstructionRows,
+  normalizeInstruction,
   kbSourceTitle,
   resolveSourceTitle,
   subjectSafeSourceTitle,
@@ -140,7 +141,7 @@ describe("PR-3b (2/5) — fallback إلى البنك القديم", () => {
       ...KB!,
       product: undefined,
       partialIntegration: undefined,
-    } as typeof KB;
+    } as NonNullable<typeof KB>;
     const plan = makePlan();
     const r = applyKnowledgeBaseToMemo(plan, partial, ctxOf());
     expect(r.applied).toContain("entrySituation");
@@ -247,5 +248,77 @@ describe("PR-3b (5/5) — حراسات البنية وعدم الاختلاق", 
     expect(kbConceptsOr(KB, ["بنك"])).toEqual(KB!.concepts);
     expect(kbConceptsOr(PLAIN, ["بنك"])).toEqual(["بنك"]);
     expect(kbConceptsOr(null, ["بنك"])).toEqual(["بنك"]);
+  });
+});
+
+/* ═══════════ PR-4: التعليمات ككائنات {text, supports, knowledge} ═══════════ */
+
+const KB_M1_S1 = getExtendedSituationByQuadruple("4AM", "sub-hist", 1, 1);
+
+describe("PR-4 — التعليمات بالصيغة الكائنية", () => {
+  it("19. normalizeInstruction يقبل النص والكائن ويرفض الفارغ", () => {
+    expect(normalizeInstruction("نص بسيط")).toEqual({ text: "نص بسيط", supports: "", knowledge: "" });
+    expect(normalizeInstruction({ text: "ت", supports: "س", knowledge: "م" })).toEqual({ text: "ت", supports: "س", knowledge: "م" });
+    expect(normalizeInstruction({ text: "ت" })).toEqual({ text: "ت", supports: "", knowledge: "" });
+    expect(normalizeInstruction("")).toBeNull();
+    expect(normalizeInstruction(undefined)).toBeNull();
+    expect(normalizeInstruction({ text: "", supports: "س" })).toBeNull();
+  });
+
+  it("20. سند كل تعليمة ومضمونها يُستعملان بدل السندات العامة (لا «—» بعد اليوم)", () => {
+    const kb = {
+      ...KB!,
+      supports: { maps: ["خريطة عامة ص99"] },
+      instructions: {
+        first: { text: "تعليمة أولى", supports: "سند الأولى ص10", knowledge: "مضمون الأولى" },
+        second: { text: "تعليمة ثانية", supports: "سند الثانية ص11", knowledge: "مضمون الثانية" },
+      },
+    } as NonNullable<typeof KB>;
+    const rows = kbInstructionRows(kb, ctxOf());
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.sources).toBe("سند الأولى ص10");
+    expect(rows[0]!.knowledge).toBe("مضمون الأولى");
+    expect(rows[1]!.sources).toBe("سند الثانية ص11");
+    expect(rows[1]!.knowledge).toBe("مضمون الثانية");
+  });
+
+  it("21. تعليمة بلا سند خاص → تسقط إلى السندات العامة للوضعية", () => {
+    const kb = {
+      ...KB!,
+      supports: { maps: ["خريطة ص33"] },
+      instructions: { first: { text: "تعليمة", knowledge: "مضمون" } },
+    } as NonNullable<typeof KB>;
+    expect(kbInstructionRows(kb, ctxOf())[0]!.sources).toBe("خريطة ص33");
+  });
+
+  it("22. الصيغتان تختلطان في الدفعة نفسها (توافق رجعي)", () => {
+    const kb = {
+      ...KB!,
+      instructions: {
+        first: "تعليمة نصية قديمة",
+        second: { text: "تعليمة كائنية", supports: "سند", knowledge: "مضمون" },
+      },
+    } as NonNullable<typeof KB>;
+    /* البنك كتلتان = عدد التعليمات → محاذاة يقينية، فـ fallback مشروع */
+    const rows = kbInstructionRows(kb, ctxOf());
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.text).toBe("تعليمة نصية قديمة");
+    expect(rows[0]!.knowledge).toBe("مضمون البنك 1");
+    expect(rows[1]!.knowledge).toBe("مضمون"); /* الخاص بال تعليمة أولى */
+
+    /* عدم تطابق العدد → لا قرينة ولا اختلاق */
+    const rows2 = kbInstructionRows(kb, ctxOf({ bankBlocks: [{ instruction: "ب", source: "س", content: "م" }] }));
+    expect(rows2[0]!.knowledge).toBe("");
+  });
+
+  it("23. بيانات PR-4 الحقيقية: 4AM|sub-hist|1|1 تعليماتها كائنات كاملة", () => {
+    expect(KB_M1_S1).not.toBeNull();
+    /* قبل تطبيق الدفعة تكون غير مُثراة؛ بعدها يجب أن تحمل الصيغة الكائنية */
+    if (!isEnriched(KB_M1_S1)) return;
+    const rows = kbInstructionRows(KB_M1_S1!, ctxOf());
+    expect(rows).toHaveLength(4);
+    expect(rows.every((r) => r.knowledge.length > 0)).toBe(true);
+    expect(rows.every((r) => r.sources.length > 0)).toBe(true);
+    expect(rows[0]!.knowledge).toBe("تعريف الوثيقة التاريخية");
   });
 });

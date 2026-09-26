@@ -1,0 +1,121 @@
+{
+  "_meta": {
+    "title": "PR-4 الدفعة 1 — إثراء 4AM | التاريخ | المقطع 1 (الوثائق التاريخية) + التحقق الحيّ",
+    "ranAt": "2026-09-26T22:02Z",
+    "batch_file": "scripts/patches/4AM-batch-1.json",
+    "sender_format": "{ batch, level, subject, unitNumber, unitTitle, items:[{situationNumber, situationTitle, patch}] } — صيغة الأستاذ، صارت مدعومة أصلًا في apply-patch-batch عبر normalizeBatchFile()",
+    "instructions_format": "كائنات {text, supports, knowledge} — اختيار الأستاذ، وتطلّب توسيع المخطط (union: نص | كائن) مع توافق رجعي كامل",
+    "verdict": "PASS — 11/11 نصًا حرفيًا في المذكرة، 15/16 في وثيقة DOCX المطبوعة، وجدول التعليمات مكتمل الأعمدة"
+  },
+
+  "corrections_applied": [
+    {
+      "item": "الوضعية 4 (إدماج كلي)",
+      "field": "situationTitle",
+      "sent": "إدماج كلي: تحليل رسالة الأمير خالد إلى الرئيس ولسون",
+      "official_in_map": "إدماج كلي: تحليل رسالة الأمير خالد",
+      "action": "اعتُمد عنوان الخريطة الرسمية (المرجع)، وحُفظ عنوان المرسل في _originalTitleFromSender داخل ملف الدفعة",
+      "why": "حارس التطابق الحرفي رفض عنوان المرسل — وهذا بالضبط سلوكه المطلوب. اختبار موثّق يثبت أن العنوان المرسل كان سيُرفض",
+      "rule": "لا تحسين ولا إعادة ترتيب للبرنامج الرسمي — يمثَّل كما هو في المرجع"
+    }
+  ],
+
+  "methodological_notes": [
+    "الوضعية 4 وضعية إدماج كلي (isIntegration=true) ومع ذلك حملت partialIntegration كما وردت من المرسل — نُقلت حرفيًا بلا تصرف، وتُسجَّل هنا للتحقق المنهجي لاحقًا",
+    "لم يُذكر مصدر في الدفعة؛ لا حاجة إليه لأن كل وضعية تحمل sourceRef رسميًّا في الخريطة (مذكرة رقم 01/02/02/04 — دحمان) وهو ما يغذي provenance.sourceTitle بالمفتاح الرباعي"
+  ],
+
+  "applied": {
+    "command": "npx tsx scripts/apply-patch-batch.ts 4AM-batch-1  (بعد --dry)",
+    "atomicity": "فُحصت الأربعة ثم دُمجت ثم Zod للوضعية ولكل خريطة ثم كتابة واحدة",
+    "map_after": { "units": 36, "situations": 144, "enriched": 5 },
+    "enriched_list": [
+      "4AM | التاريخ | م1 و1 — الوثيقة التاريخية",
+      "4AM | التاريخ | م1 و2 — دراسة رسالة بولينياك",
+      "4AM | التاريخ | م1 و3 — دراسة مقتطف من بيان أول نوفمبر 1954",
+      "4AM | التاريخ | م1 و4 — إدماج كلي: تحليل رسالة الأمير خالد",
+      "4AM | التاريخ | م2 و1 — الاحتلال الفرنسي ومقاومته (PR-2)"
+    ],
+    "per_situation_fields": { "enriched_fields_each": 8, "concepts_each": 6, "values_each": 3, "bloom_tags": [6, 4, 5, 5], "support_groups": [2, 2, 1, 2] },
+    "byte_identity": "curriculum-map/curriculum-map.json === src/data/curriculum-map.json (291148 بايت لكل منهما)",
+    "others_untouched": true
+  },
+
+  "database": {
+    "command": "npx tsx scripts/seed-curriculum-extended.ts",
+    "result": "✓ إجمالي الوضعيات: 144 · ✓ منها موسّعة: 5",
+    "note": "لا migration جديدة — الأعمدة jsonb قائمة منذ 0010، فاستوعبت صيغة الكائنات بلا تغيير"
+  },
+
+  "live_verification": {
+    "lessonId": "43299486-955d-406c-87cd-7f5ac6bf7515",
+    "planResourceId": "ea087a4f-03c5-4e86-949f-6400ed235015",
+    "quadruple": "4AM|sub-hist|1|2 — دراسة رسالة بولينياك",
+    "generation_time": "40.2 ثانية",
+    "literal_texts_in_dailyMemo": {
+      "problemSituation.global": true,
+      "problemSituation.partial": true,
+      "product": true,
+      "partialIntegration": true,
+      "instructions.first..fourth.text": true,
+      "instructions.*.knowledge": true,
+      "instructions.*.supports": true,
+      "score": "11/11"
+    },
+    "instructions_table": [
+      { "n": 1, "sources": "نص رسالة بولينياك", "knowledge": "تقديم الوثيقة التاريخية" },
+      { "n": 2, "sources": "نص رسالة بولينياك", "knowledge": "تحليل الوثيقة التاريخية" },
+      { "n": 3, "sources": "نص رسالة بولينياك + جدول الدوافع", "knowledge": "النقد التاريخي" },
+      { "n": 4, "sources": "جدول الدوافع", "knowledge": "الدوافع المباشرة وغير المباشرة" }
+    ],
+    "no_empty_knowledge_column": "عمود «المضامين المعرفية» (40% من عرض الجدول) لم يعد «—» — هذا هو المكسب المباشر لاختيار صيغة الكائنات",
+    "provenance": {
+      "matchingStatus": "confirmed",
+      "confidence": 0.95,
+      "model": "local_grounded",
+      "sourceTitle": "مذكرة رقم 02 — دحمان",
+      "sourceLocation": "الوثائق التاريخية"
+    },
+    "keyTerms": ["رسالة بولينياك", "حادثة المروحة", "معركة نافارين", "القرصنة", "الدوافع المباشرة", "الدوافع غير المباشرة"],
+    "bloom_note": "توزيع Bloom المرجعي للمقطع: 1 تذكر · 1 فهم · 1 تحليل · 1 تطبيق (من المرجع الرسمي)",
+    "dailyMemo_field_order": "product | instructions | entrySituation | partialSituations | competencyComponent | integrationSituation — بلا حقل جديد (P9 محفوظة)",
+    "printed_docx": {
+      "endpoint": "GET /api/export/docx/lesson_plan/ea087a4f… → HTTP 200 (14337 بايت)",
+      "score": "15/16",
+      "absent": ["sourceTitle — بيانات نسب تُعرض في الواجهة لا في جسم الوثيقة المطبوعة (متوقع، ليس خللًا)"],
+      "legacy_corruptions_absent": ["الاستسالم", "المق اومة"]
+    }
+  },
+
+  "schema_extension": {
+    "file": "src/schemas/curriculum.ts",
+    "change": "instructionItemSchema = z.union([ z.string().min(1), z.object({ text, supports?, knowledge? }).strict() ]) — وfirst…fifth صارت تستعمله",
+    "backward_compatible": "النصوص البسيطة ما تزال صالحة (الوضعية الحرجة PR-2 لم تتأثر) — اختبار موثّق",
+    "db_impact": "بلا migration (العمود jsonb)",
+    "priority_chain_in_memo": "سند التعليمة ومضمونها (PR-4) ← السندات العامة للوضعية ← كتل البنك القديم ← «—» (بلا اختلاق)"
+  },
+
+  "tests": {
+    "new": {
+      "src/schemas/curriculum.test.ts": "55 (كانت 47) — +8 للصيغتين",
+      "src/services/kb-memo.test.ts": "23 (كانت 18) — +5 للتعليمات الكائنية",
+      "scripts/apply-patch-batch.test.ts": "28 (كانت 20) — +4 لصيغة items و+4 للدفعة الحقيقية"
+    },
+    "test_design_fix": "6 اختبارات كانت تفترض أن الخريطة فيها وضعية مُثراة واحدة فانكسرت بعد التطبيق (12→18 إخفاقًا). أُصلح التصميم: fixture مُجرَّد من الإثراء + أساس يُحسب ديناميكيًا، لا أرقام ثابتة. رجعت المجموعة إلى أساسها",
+    "full_suite": "12 فاشل (نفس أساس main حرفيًا) / 983 ناجح / 996 إجمالي قبل إضافة اختبارات المخطط",
+    "typecheck": "tsc --noEmit: 11 خطأ كلها في src/graph (سابقة لفرعنا)، صفر في ملفاتنا",
+    "build": "next build → BUILD_OK"
+  },
+
+  "remaining_batches": {
+    "done": "1/5 (4 وضعيات)",
+    "enriched_total": "5/144",
+    "next": "4AM تاريخ م3 (4 وضعيات) ثم 4AM جغرافيا م1، م3، ثم 4AM مدنية م1 — حسب خطة الأستاذ",
+    "note": "لا حاجة لأي migration؛ المسار صار: لصق الدفعة → --dry → تطبيق → زرع → تحقق"
+  },
+
+  "cleanup": {
+    "kept": "43299486-955d-406c-87cd-7f5ac6bf7515 (دفعة PR-4 — للاطلاع)",
+    "deleted": ["38bddeb4 (دليل PR-3b، موثّق في pr3b-live-verification.json)"]
+  }
+}
