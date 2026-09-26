@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# bootstrap.sh — استعادة بيئة «نبراس» إلى حالة نظيفة موثوقة
+# bootstrap.sh — استعادة بيئة «نبراس» إلى حالة نظيفة موثوقة (الفرع الافتراضي: main بعد الدمج)
 # ----------------------------------------------------------------------------
 # السبب: مساحة العمل تفقد .git وملفات بين الأدوار (قيد بيئي في الالتقاط).
 # الحل: استعادة مرجعية من GitHub في بداية كل دور، لا استرجاع يدوي.
@@ -18,7 +18,7 @@
 set -euo pipefail
 
 REPO_DIR="${REPO_DIR:-/home/user/nibras-edu}"
-BRANCH="${BRANCH:-feat/knowledge-base-c}"
+BRANCH="${BRANCH:-main}"
 REMOTE_REPO="${REMOTE_REPO:-github.com/Dzogx/nibras-edu.git}"
 TOKEN_FILE="${NIBRAS_TOKEN_FILE:-$HOME/.nibras-gh-token}"
 SECRETS_FILE="${SECRETS_FILE:-$HOME/.nibras-secrets.env}"
