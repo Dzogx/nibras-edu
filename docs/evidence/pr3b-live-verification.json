@@ -1,0 +1,131 @@
+{
+  "_meta": {
+    "title": "PR-3b — توصيل قاعدة المعرفة بالمذكرة المطبوعة: التحقق الحيّ",
+    "ranAt": "2026-09-26T21:35Z",
+    "environment": {
+      "branch": "feat/knowledge-base-c",
+      "server": "بناء محلي next start على 0.0.0.0:3000 (لا Vercel، لا main)",
+      "database": "Supabase csyxxkwtyfmlvufonqaj (قاعدة الإنتاج نفسها)",
+      "provider": "groq (مفتاح المستخدم في .env.local المُتجاهَل) + المسار الحتمي local_grounded للمذكرة",
+      "lessonId": "38bddeb4-c34f-44f2-a4a6-2b3f783599fa",
+      "planResourceId": "8a367d30-a7f0-448f-a143-ce4c5c70e332",
+      "quadruple": "4AM|sub-hist|2|1 — الاحتلال الفرنسي ومقاومته"
+    },
+    "verdict": "PASS — 8/8 نصوص حرفية في المذكرة، 11/12 في وثيقة DOCX المطبوعة"
+  },
+
+  "before_vs_after": {
+    "before_PR3b": {
+      "problemSituation.global": "ABSENT",
+      "problemSituation.partial": "ABSENT",
+      "product": "ABSENT",
+      "partialIntegration": "ABSENT",
+      "instructions.first..fourth": "ABSENT",
+      "provenance.sourceTitle": "مذكرة رقم 10 (تاريخ) + الوضعيات المرجعية  ← من البنك القديم (مطابقة بالكلمات)",
+      "keyTerms": ["الحصار", "الاستسالم ← تشوّه", "معركة سطاوالي", "المق اومة الشعبية ← تشوّه", "المقاومة السياسية", "الاحتلال"]
+    },
+    "after_PR3b": {
+      "problemSituation.global": "PRESENT (حرفيًا، بلا قص)",
+      "problemSituation.partial": "PRESENT (حرفيًا)",
+      "product": "PRESENT (حرفيًا)",
+      "partialIntegration": "PRESENT (حرفيًا)",
+      "instructions.first..fourth": "PRESENT (4 صفوف، نصوص رسمية حرفية)",
+      "provenance.sourceTitle": "مذكرة رقم 01-06 — دحمان  ← sourceRef من المفتاح الرباعي",
+      "keyTerms": ["الحصار البحري", "معركة سطاوالي", "معركة خنق النطاح", "معركة وادي المقطع", "معاهدة دي ميشال", "معاهدة التافنة"]
+    }
+  },
+
+  "literal_text_checks": {
+    "in_dailyMemo": {
+      "problemSituation.global": true,
+      "problemSituation.partial": true,
+      "product": true,
+      "partialIntegration": true,
+      "instructions.first": true,
+      "instructions.second": true,
+      "instructions.third": true,
+      "instructions.fourth": true,
+      "score": "8/8"
+    },
+    "in_printed_DOCX": {
+      "endpoint": "GET /api/export/docx/lesson_plan/8a367d30-a7f0-448f-a143-ce4c5c70e332 → HTTP 200 (14365 بايت)",
+      "present": [
+        "الوضعية المشكلة الأم",
+        "الوضعية الجزئية",
+        "لم يقف الشعب الجزائري مكتوف الأيدي",
+        "بمناسبة عيد الاستقلال 5 جويلية",
+        "تقديم عرض يوضح سير الاحتلال",
+        "اعتمادا على سندات ص 38-39",
+        "الحصار البحري",
+        "معركة خنق النطاح",
+        "معاهدة التافنة",
+        "خرائط الاحتلال ص33",
+        "اعتمادا على مكتسباتك القبلية والسندات ذات الصلة"
+      ],
+      "absent": ["توزيع Bloom المرجعي — موجود في validation.suggestions ولا يُطبع (يتطلب قرارًا بفتح خانة مطبوعة)"],
+      "legacy_corruptions_absent": ["الاستسالم", "المق اومة"],
+      "score": "11/12"
+    }
+  },
+
+  "provenance_after": {
+    "matchingStatus": "confirmed",
+    "confidence": 0.95,
+    "model": "local_grounded",
+    "generator": "lesson_plan",
+    "sourceTitle": "مذكرة رقم 01-06 — دحمان",
+    "sourceLocation": "التاريخ الوطني",
+    "note": "لم يعد المصدر يُنتقى بالكلمات المفتاحية من بنك المذكرات؛ صار sourceRef الرسمي للوضعية نفسها بالمفتاح الرباعي — يستحيل أن يناقض المادة"
+  },
+
+  "subject_mixing_fix": {
+    "bug": "درس 1AM|sub-hist|2|1 «المجال الجغرافي للممالك الأمازيغية» (تاريخ) أخذ في الإنتاج sourceTitle = «مذكرة رقم 14 (جغرافيا)»",
+    "root_cause": "تسمية البنك تُبنى بالكلمات المفتاحية للعنوان، والعنوان يحوي «المجال الجغرافي»",
+    "fix": "subjectSafeSourceTitle() — حارس يقارن المادة لا شكل كتابتها (تاريخ/التاريخ، جغرافيا/الجغرافيا، مدنية/التربية المدنية)؛ وعند التناقض تُرفض التسمية وتنزل الدرجة إلى probable_needs_review بدل ادّعاء مصدر خاطئ",
+    "verified_by": "اختبار 10 في src/services/kb-memo.test.ts",
+    "note": "يعمل حتى للوضعيات غير المُثراة — إصلاح عام لا يخص KB"
+  },
+
+  "validation_suggestions": [
+    "المذكرة مطابقة للبنية الرسمية",
+    "توزيع Bloom المرجعي للمقطع: 3 تذكر · 3 فهم · 1 تحليل · 1 تقييم (من المرجع الرسمي)"
+  ],
+
+  "structure_preservation": {
+    "rule": "لا تلمس بنية dailyMemo — نفس الحقول، نفس الترتيب (P9 محفوظة)",
+    "verified": "اختبار 13 يقارن Object.keys قبل/بعد التطبيق؛ الحقول الستة نفسها، ولم يُضف أي حقل",
+    "fields": ["competencyComponent", "product", "entrySituation", "partialSituations", "instructions", "integrationSituation"]
+  },
+
+  "no_fabrication": {
+    "rule": "المضامين المعرفية (knowledge) لا تُختلق",
+    "behaviour": "تُؤخذ من كتل البنك فقط عند تطابق العدد يقينًا؛ وإلا تبقى فارغة فتظهر «—» في الجدول",
+    "verified_by": "اختبار 15 (حالتا التطابق وعدمه)",
+    "known_cost": "في الوضعية الحرجة عدد التعليمات 4 وكتل البنك مختلفة العدد → عمود «المضامين المعرفية» يظهر «—». الحل الأنظف: جعل instructions في PR-4 كائنات {text, supports, knowledge} بدل نصوص، وهو قرار بيانات لا كود"
+  },
+
+  "tests": {
+    "new_file": "src/services/kb-memo.test.ts — 18 اختبارًا، 18/18 ناجحة",
+    "required_by_scope": {
+      "unit_5_slots_from_kb": "1-5 ✅",
+      "fallback_3": "6-8 ✅",
+      "regression_global_verbatim": "9 ✅",
+      "sourceTitle_vs_subject": "10-12 ✅",
+      "extra_guards": "13-18 (بنية dailyMemo، السندات، عدم الاختلاق، Bloom، التركيب، kbConceptsOr)"
+    },
+    "typecheck": "tsc --noEmit: صفر خطأ في kb-memo.ts / generation.ts (الـ11 الباقية كلها في src/graph سابقة لفرعنا)",
+    "full_suite": "970 ناجح / 12 فاشل (نفس أساس main حرفيًا) / 1 متخطّى — الإجمالي 983 (+18)",
+    "build": "next build → BUILD_OK"
+  },
+
+  "remaining": {
+    "groq_rate_limit": "groq=4 / demo=3 في هذه الدفعة أيضًا (7 استدعاءات متوازية) — لا أثر له على المذكرة لأنها حتمية local_grounded، لكنه يخصم من موارد الحزمة الأخرى. الحل: PR-ai-concurrency-limit (p-limit بـ concurrency=3) كما اتفقنا",
+    "bloom_printed_slot": "إن أردت توزيع Bloom مطبوعًا في المذكرة فهذه إضافة خانة → قرار تصميم P9 لك",
+    "knowledge_column": "قرار بيانات PR-4: instructions كنصوص (الوضع الحالي) أم كائنات {text, supports, knowledge}"
+  },
+
+  "cleanup": {
+    "kept": "38bddeb4-c34f-44f2-a4a6-2b3f783599fa (مذكرة ما بعد PR-3b — للاطلاع)",
+    "deleted": ["45b8eaf0 (demo، بطلب سابق)", "d5e8fbad (ضابط T3)", "df40c4e3 (T1 ما قبل PR-3b — حلّ محله الجديد)"]
+  }
+}

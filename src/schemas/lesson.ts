@@ -133,7 +133,7 @@ export const memoInstructionSchema = z.object({
   sources: z.string().default(""),
   /** المضامين المعرفية (ما يُبنى عبر التعليمة) */
   knowledge: z.string().default(""),
-  /** المفاهيم الأساسية المتПКة */
+  /** المفاهيم الأساسية المتعلقة */
   concepts: z.array(z.string()).default([]),
   /** مؤشرات الكفاءة */
   indicators: z.string().default(""),

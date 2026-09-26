@@ -1,0 +1,320 @@
+/**
+ * PR-3b — توصيل قاعدة المعرفة بالمذكرة المطبوعة (dailyMemo).
+ *
+ * ════════════════════════════════════════════════════════════════
+ * لماذا هذه الوحدة؟
+ *   الوضعيات الرسمية (كل الـ144) تمرّ في buildLocalGroundedPlan — مسار حتمي
+ *   يقرأ بنك المذكرات القديم ولا يقرأ حقول قاعدة المعرفة. النتيجة كانت أن
+ *   الإثراء يصل إلى موارد الذكاء الاصطناعي ولا يصل إلى المذكرة.
+ *
+ * المبادئ:
+ *   1) لا تلمس بنية dailyMemo — نفس الحقول الستة، نفس الترتيب. إسناد قيم فقط.
+ *   2) KB أولًا، والبنك القديم fallback عند غياب الحقل (لا فراغات مُهدرة).
+ *   3) لا مطابقة غامضة إطلاقًا: لا includes() للانتماء، ولا قرينة بين
+ *      تعليمة ومضمون إلا عند تطابق العدد يقينًا.
+ *   4) sourceTitle يجب ألا يناقض مادة المفتاح الرباعي.
+ *   5) مفاهيم KB نظيفة (لا تقطيع عنوان، لا بقايا OCR).
+ * ════════════════════════════════════════════════════════════════
+ */
+import type { LessonPlanContent } from "@/schemas/lesson";
+import type { SituationExtended, Supports, BloomTaggedElement } from "@/schemas/curriculum";
+
+/* ── سياق ضيق بدل استيراد KitFacts (يمنع الدورات بين الوحدات) ───────── */
+export interface KbMemoContext {
+  /** تعريفات البنك القديم — تُطابق حرفيًا فقط */
+  definitions: { term: string; text: string }[];
+  /** كتل المذكرة من البنك القديم (للاستعمال كـ fallback أو كمضمون محاذاة) */
+  bankBlocks: { instruction: string; source?: string; content?: string }[];
+  /** مركّب الكفاءة (يُبقى كما هو — لا مصدر له في KB) */
+  cluster: string;
+  /** مادة الدرس كما في المفتاح الرباعي («التاريخ» / «الجغرافيا» / «التربية المدنية») */
+  subject: string;
+  /** تسمية المصدر القادمة من البنك القديم (قد تكون خاطئة المادة) */
+  bankSourceLabel: string;
+}
+
+export interface KbMemoReport {
+  /** أسماء الخانات التي مُلئت من قاعدة المعرفة */
+  applied: string[];
+  /** هل استُعمل fallback للبنك القديم في أي خانة؟ */
+  fellBack: string[];
+  /** عنوان المصدر النهائي المعتمد في provenance */
+  sourceTitle: string;
+  /** عنوان المصدر من المفتاح الرباعي وحده (فارغ إن لم تكن الوضعية مُثراة) */
+  sourceTitleFromKb: string;
+  /** تسمية البنك القديم بعد حارس المادة (فارغة إن رُفضت) */
+  safeBankLabel: string;
+  /** هل تناقضت تسمية البنك مع مادة المفتاح الرباعي؟ (خلط المواد) */
+  labelContradictsSubject: boolean;
+  bloomNote: string;
+}
+
+/* needles بلا «ال» لتغطية أشكال البنك المختلطة:
+   القيم الفعلية في بنك المذكرات: "جغرافيا" (61)، "التربية المدنية" (50)، "تاريخ" (41) */
+const SUBJECT_NEEDLES: { key: "history" | "geography" | "civics"; needles: string[] }[] = [
+  { key: "history", needles: ["تاريخ"] },
+  { key: "geography", needles: ["جغرافيا"] },
+  { key: "civics", needles: ["مدنية"] },
+];
+
+function subjectKeyOfText(text: string): "history" | "geography" | "civics" | null {
+  const t = text ?? "";
+  for (const s of SUBJECT_NEEDLES) if (s.needles.some((n) => t.includes(n))) return s.key;
+  return null;
+}
+
+/**
+ * حارس المادة: إن ذكرت التسمية مادةً تناقض مادة المفتاح الرباعي
+ * (كأن تعود «مذكرة رقم 14 (جغرافيا)» لدرس تاريخ) → تُرفض التسمية.
+ * هذا إصلاح خلط المواد المكتشف في الإنتاج، ويعمل حتى بلا إثراء KB.
+ * ⚠️ المقارنة بالمادة لا بشكل كتابتها (تاريخ/التاريخ، جغرافيا/الجغرافيا).
+ * ⚠️ إن لم تذكر التسمية مادةً، أو كانت المادة غير معروفة → لا حكم (لا رفض جزافيًا).
+ */
+export function subjectSafeSourceTitle(label: string, subject: string): string {
+  const clean = (label ?? "").trim();
+  if (!clean) return "";
+  const wanted = subjectKeyOfText(subject);
+  if (!wanted) return clean;
+  const found = subjectKeyOfText(clean);
+  if (!found) return clean;
+  return found === wanted ? clean : "";
+}
+
+/**
+ * عنوان المصدر من المفتاح الرباعي وحده — بلا أي مطابقة.
+ * sourceRef الرسمي أولًا ثم verifiedFrom. يُستعمل فقط للوضعيات المُثراة.
+ */
+export function kbSourceTitle(kb: SituationExtended | null): string {
+  const ref = (kb?.sourceRef ?? "").trim();
+  if (ref) return ref;
+  return (kb?.verifiedFrom ?? "").trim();
+}
+
+/**
+ * حسم عنوان المصدر:
+ *   مُثراة  → sourceRef/verifiedFrom من المفتاح الرباعي (دقيق بحكم البناء)
+ *   غير مُثراة → تسمية البنك القديم بعد حارس المادة
+ *   تناقضت التسمية مع المادة ولا مصدر KB → عنوان فارغ (لا ندّعي مصدرًا لا نملكه)
+ */
+export function resolveSourceTitle(
+  kb: SituationExtended | null,
+  ctx: KbMemoContext,
+): Pick<
+  KbMemoReport,
+  "sourceTitle" | "sourceTitleFromKb" | "safeBankLabel" | "labelContradictsSubject"
+> {
+  const enriched = isEnriched(kb);
+  const fromKb = enriched ? kbSourceTitle(kb) : "";
+  const bankRaw = (ctx.bankSourceLabel ?? "").trim();
+  const safeBankLabel = subjectSafeSourceTitle(bankRaw, ctx.subject);
+  const labelContradictsSubject = bankRaw.length > 0 && !safeBankLabel;
+  return {
+    sourceTitle: fromKb || safeBankLabel,
+    sourceTitleFromKb: fromKb,
+    safeBankLabel,
+    labelContradictsSubject,
+  };
+}
+
+/** الوضعية المشكلة الأم + الجزئية في خانة entrySituation نفسها (بلا حقل جديد) */
+export function composeEntrySituation(
+  ps: SituationExtended["problemSituation"],
+): string {
+  const g = (ps?.global ?? "").trim();
+  const p = (ps?.partial ?? "").trim();
+  if (!g && !p) return "";
+  return [g && `الوضعية المشكلة الأم: ${g}`, p && `الوضعية الجزئية: ${p}`]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/**
+ * السندات في سطر مضغوط: فريدة، بحدّ أقصى 4، مرتبة (خرائط ← جداول ← نصوص ← صور ← أخرى).
+ * لا اختصار للأسماء ولا حذف للأرقام — ما في المرجع كما هو.
+ */
+export function compactSupports(supports: Supports | undefined, max = 4): string {
+  if (!supports) return "";
+  const ordered: string[] = [
+    ...(supports.maps ?? []),
+    ...(supports.tables ?? []),
+    ...(supports.texts ?? []),
+    ...(supports.images ?? []),
+    ...(supports.other ?? []),
+  ];
+  const unique = [...new Set(ordered.map((s) => s.trim()).filter(Boolean))];
+  return unique.slice(0, max).join(" · ");
+}
+
+/** التعليمات الرسمية first…fifth بالترتيب (لا ترتيب مبتكر) */
+export function kbInstructionList(
+  instructions: SituationExtended["instructions"],
+): string[] {
+  if (!instructions) return [];
+  return [
+    instructions.first,
+    instructions.second,
+    instructions.third,
+    instructions.fourth,
+    instructions.fifth,
+  ]
+    .map((x) => (x ?? "").trim())
+    .filter((x) => x.length > 0);
+}
+
+/**
+ * صفوف تعليمات المذكرة من KB.
+ * `knowledge` (المضامين المعرفية) لا مصدر لها في KB — تُؤخذ من كتل البنك
+ * **فقط عند تطابق العدد تطابقًا يقينيًا**، وإلا تبقى فارغة («—» في الطباعة)
+ * بدل اختلاق قرينة بين تعليمة ومضمون.
+ */
+export function kbInstructionRows(
+  kb: SituationExtended,
+  ctx: KbMemoContext,
+): { text: string; sources: string; knowledge: string; concepts: string[]; indicators: string }[] {
+  const list = kbInstructionList(kb.instructions);
+  if (list.length === 0) return [];
+  const supports = compactSupports(kb.supports);
+  const aligned = ctx.bankBlocks.length === list.length;
+  const concepts = (kb.concepts ?? []).slice(0, 3);
+  return list.map((text, i) => ({
+    text,
+    sources: supports || ctx.bankBlocks[i]?.source || "سندات المرجع الرسمي",
+    knowledge: aligned ? (ctx.bankBlocks[i]?.content ?? "").trim() : "",
+    concepts,
+    indicators: ctx.cluster || "",
+  }));
+}
+
+/** مصطلحات نظيفة من KB — تعريفاتها بمطابقة حرفية فقط (لا تقطيع عنوان) */
+export function kbKeyTerms(
+  kb: SituationExtended,
+  ctx: KbMemoContext,
+  max = 6,
+): { term: string; definition: string }[] {
+  const concepts = (kb.concepts ?? []).map((c) => c.trim()).filter(Boolean);
+  if (concepts.length === 0) return [];
+  return concepts.slice(0, max).map((term) => ({
+    term,
+    definition: ctx.definitions.find((d) => d.term === term)?.text ?? "",
+  }));
+}
+
+/** مفاهيم KB إن وُجدت وإلا مفاهيم البنك (للاستعمال في homework وكفاءات) */
+export function kbConceptsOr(
+  kb: SituationExtended | null,
+  fallback: string[],
+): string[] {
+  const clean = (kb?.concepts ?? []).map((c) => c.trim()).filter(Boolean);
+  return clean.length > 0 ? clean : fallback;
+}
+
+/** توزيع Bloom المرجعي — سطر معلوماتي حتمي (لا إسقاط على أهداف بلا مطابقة) */
+export function bloomDistributionNote(tags: BloomTaggedElement[] | undefined): string {
+  if (!tags || tags.length === 0) return "";
+  const LABELS: Record<string, string> = {
+    remember: "تذكر",
+    understand: "فهم",
+    apply: "تطبيق",
+    analyze: "تحليل",
+    evaluate: "تقييم",
+    create: "ابتكار",
+  };
+  const counts = new Map<string, number>();
+  for (const t of tags) counts.set(t.bloom, (counts.get(t.bloom) ?? 0) + 1);
+  const parts = [...counts.entries()].map(
+    ([k, n]) => `${n} ${LABELS[k] ?? k}`,
+  );
+  return `توزيع Bloom المرجعي للمقطع: ${parts.join(" · ")} (من المرجع الرسمي)`;
+}
+
+/** هل الوضعية مُثراة فعلًا (أي حقل من الثمانية)؟ */
+export function isEnriched(kb: SituationExtended | null): boolean {
+  if (!kb) return false;
+  return Boolean(
+    kb.problemSituation ||
+      kb.supports ||
+      kb.instructions ||
+      kb.product ||
+      kb.partialIntegration ||
+      (kb.concepts && kb.concepts.length > 0) ||
+      (kb.values && kb.values.length > 0) ||
+      (kb.bloomTags && kb.bloomTags.length > 0),
+  );
+}
+
+/**
+ * التطبيق على المذكرة — يُسنِد قيمًا في الحقول القائمة فقط.
+ * ⚠️ لا يُنشئ حقلًا جديدًا في dailyMemo ولا يغيّر ترتيب الحقول (P9 محفوظة).
+ */
+export function applyKnowledgeBaseToMemo(
+  plan: LessonPlanContent,
+  kb: SituationExtended | null,
+  ctx: KbMemoContext,
+): KbMemoReport {
+  const report: KbMemoReport = {
+    applied: [],
+    fellBack: [],
+    ...resolveSourceTitle(kb, ctx),
+    bloomNote: bloomDistributionNote(kb?.bloomTags),
+  };
+  if (!isEnriched(kb) || !kb) return report;
+
+  if (!plan.dailyMemo) {
+    plan.dailyMemo = {
+      competencyComponent: "",
+      product: "",
+      entrySituation: "",
+      partialSituations: [],
+      instructions: [],
+      integrationSituation: "",
+    };
+  }
+  const dm = plan.dailyMemo;
+
+  /* 1 — وضعية الانطلاق: الأم + الجزئية */
+  const entry = composeEntrySituation(kb.problemSituation);
+  if (entry) {
+    dm.entrySituation = entry; /* نص رسمي مُنسَّق — لا يُقص */
+    report.applied.push("entrySituation");
+  } else report.fellBack.push("entrySituation");
+
+  /* 2 — المنتوج المتوقع */
+  const product = (kb.product ?? "").trim();
+  if (product) {
+    dm.product = product;
+    report.applied.push("product");
+  } else report.fellBack.push("product");
+
+  /* 3 — تعليمات بناء التعلمات (+ الوضعيات الجزئية إن كانت فارغة) */
+  const rows = kbInstructionRows(kb, ctx);
+  if (rows.length > 0) {
+    dm.instructions = rows;
+    report.applied.push("instructions");
+    if ((dm.partialSituations ?? []).length === 0) {
+      dm.partialSituations = rows.map((r) => r.text);
+      report.applied.push("partialSituations");
+    }
+  } else report.fellBack.push("instructions");
+
+  /* 4 — وضعية الإدماج الجزئي */
+  const partial = (kb.partialIntegration ?? "").trim();
+  if (partial) {
+    dm.integrationSituation = partial;
+    report.applied.push("integrationSituation");
+  } else report.fellBack.push("integrationSituation");
+
+  /* 5 — المصطلحات النظيفة */
+  const terms = kbKeyTerms(kb, ctx);
+  if (terms.length > 0) {
+    plan.keyTerms = terms;
+    report.applied.push("keyTerms");
+  } else report.fellBack.push("keyTerms");
+
+  /* 6 — الموارد المعرفية للكفاءة (من المفاهيم نفسها) */
+  if ((kb.concepts ?? []).length > 0 && plan.competency) {
+    plan.competency.knowledgeResources = (kb.concepts ?? []).slice(0, 6);
+    report.applied.push("competency.knowledgeResources");
+  }
+
+  return report;
+}

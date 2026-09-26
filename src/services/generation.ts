@@ -15,6 +15,15 @@ import {
 } from "@/prompts";
 import { referenceDocumentSection } from "@/prompts/base";
 import { pickBankTexts, bankTextsSection } from "@/lib/bank-texts";
+/* PR-3b: قاعدة المعرفة تصل إلى المذكرة المطبوعة (نفس الخانات، محتوى رسمي أدقّ) */
+import { getExtendedSituationForMeta } from "@/data/curriculum-map-lookup";
+import {
+  applyKnowledgeBaseToMemo,
+  kbConceptsOr,
+  type KbMemoContext,
+  type KbMemoReport,
+} from "@/services/kb-memo";
+import type { SituationExtended } from "@/schemas/curriculum";
 import { leanStrategyProfile,
   objectivesSetSchema,
   quickSuggestSchema,
@@ -225,6 +234,8 @@ export async function generateLessonPackage(
 
     const stages: Promise<void>[] = [];
     let planForLater: LessonPlanContent | null = null;
+    /* PR-3b: تقرير توصيل قاعدة المعرفة بالمذكرة — يُقرأ في provenance والتحقق */
+    let kbMemoReport: KbMemoReport | null = null;
     /* P7: معرفا المذكرة والبطاقة — يُختم النسب بينهما بعد اكتمال المراحل */
     let planResourceId: string | null = null;
     let activeCardResourceId: string | null = null;
@@ -239,6 +250,8 @@ export async function generateLessonPackage(
       objs: typeof objectives,
       comp: typeof parsed.competency,
       facts: ReturnType<typeof buildKitFacts>,
+      /* PR-3b: الوضعية الموسّعة بالمفتاح الرباعي (أو null إن لم توجد/لم تُثْرَ) */
+      kb: SituationExtended | null,
     ): Promise<LessonPlanContent | null> {
       const body = facts.memoBody;
       if (!body || (!body.launch && body.blocks.length === 0 && !facts.sourceExcerpt)) return null;
@@ -265,8 +278,10 @@ export async function generateLessonPackage(
       if (globalComp.length >= 20 && (realComp.finals ?? []).length === 0) {
         realComp.finals = [globalComp];
       }
-      if (facts.concepts.length > 0 && (realComp.knowledgeResources ?? []).length === 0) {
-        realComp.knowledgeResources = facts.concepts.slice(0, 6);
+      /* PR-3b: مفاهيم قاعدة المعرفة نظيفة (لا تقطيع عنوان ولا بقايا OCR) */
+      const groundedConcepts = kbConceptsOr(kb, facts.concepts);
+      if (groundedConcepts.length > 0 && (realComp.knowledgeResources ?? []).length === 0) {
+        realComp.knowledgeResources = groundedConcepts.slice(0, 6);
       }
 
       const plan = lessonPlanDemo({ meta, objectives: objs, competency: realComp, strategy: strat });
@@ -317,8 +332,8 @@ export async function generateLessonPackage(
 
       /* P6: واجب منزلي مُأرَّض بالمفاهيم الفعلية (لا غياب) */
       const planWithHomework = plan as { homework?: string };
-      if (!planWithHomework.homework && facts.concepts.length > 0) {
-        planWithHomework.homework = `تثبيت المصطلحات الأساسية (${facts.concepts.slice(0, 3).join("، ")}) في الدفتر، وإنجاز تمارين التقويم المرحلي.`;
+      if (!planWithHomework.homework && groundedConcepts.length > 0) {
+        planWithHomework.homework = `تثبيت المصطلحات الأساسية (${groundedConcepts.slice(0, 3).join("، ")}) في الدفتر، وإنجاز تمارين التقويم المرحلي.`;
       }
 
       /* المفاهيم */
@@ -360,6 +375,22 @@ export async function generateLessonPackage(
         category: bankCategoryLabels[r.category]?.label ?? "",
       }));
 
+      /* ── PR-3b: قاعدة المعرفة أولى من البنك القديم ──────────────────────
+         نفس خانات dailyMemo الستة، نفس الترتيب — إسناد قيم فقط (P9 محفوظة).
+         كل خانة غاب مصدرها في KB تبقى على البنك القديم (fallback). */
+      const kbCtx: KbMemoContext = {
+        definitions: facts.definitions,
+        bankBlocks: (body.blocks ?? []).map((b) => ({
+          instruction: b.instruction ?? "",
+          source: b.source ?? "",
+          content: b.content ?? "",
+        })),
+        cluster: body.cluster ?? "",
+        subject: meta.subject,
+        bankSourceLabel: facts.sourceLabel,
+      };
+      kbMemoReport = applyKnowledgeBaseToMemo(plan, kb, kbCtx);
+
       return plan;
     }
 
@@ -382,6 +413,8 @@ export async function generateLessonPackage(
           parsed.meta.subject,
           parsed.meta.sequence || parsed.meta.title,
         );
+        /* PR-3b: الوضعية الموسّعة بالمفتاح الرباعي — مطابقة حرفية، لا includes() */
+        const kbSituation = getExtendedSituationForMeta(parsed.meta);
         const localPlan = isOfficial
           ? await buildLocalGroundedPlan(
               parsed.meta,
@@ -389,6 +422,7 @@ export async function generateLessonPackage(
               objectives,
               parsed.competency,
               memoFactsEarly,
+              kbSituation,
             )
           : null;
         if (localPlan) {
@@ -402,11 +436,17 @@ export async function generateLessonPackage(
             parsed.meta.durationMin,
           );
           const planContent = localPlan as unknown as Record<string, unknown>;
+          /* PR-3b: عنوان المصدر من المفتاح الرباعي (sourceRef الرسمي)،
+             وحارس ضد خلط المواد: إن تناقضت تسمية البنك مع مادة الدرس
+             فلا ندّعي مصدرًا لا نملكه → تنزل الدرجة إلى probable_needs_review. */
+          const kbTitle = kbMemoReport?.sourceTitleFromKb ?? "";
+          const labelContradicts = kbMemoReport?.labelContradictsSubject ?? false;
+          const grounded = kbTitle ? true : memoFactsEarly.found && !labelContradicts;
           planContent.provenance = localProvenance("lesson_plan", {
-            sourceTitle: memoFactsEarly.sourceLabel,
+            sourceTitle: kbMemoReport?.sourceTitle ?? memoFactsEarly.sourceLabel,
             sourceLocation: parsed.meta.unit ?? "",
-            matchingStatus: memoFactsEarly.found && isOfficial ? "confirmed" : "probable_needs_review",
-            confidence: memoFactsEarly.found && isOfficial ? 0.95 : 0.6,
+            matchingStatus: grounded && isOfficial ? "confirmed" : "probable_needs_review",
+            confidence: grounded && isOfficial ? 0.95 : 0.6,
           });
           /* P6: سجل تحقق كامل بنفس شكل العقد — تقرأه دورة الحياة والواجهة */
           planContent.validation = {
@@ -415,7 +455,12 @@ export async function generateLessonPackage(
             checkedBy: "local_grounded",
             score: localValidation.score,
             issues: localValidation.issues,
-            suggestions: localValidation.suggestions ?? [],
+            /* PR-3b: توزيع Bloom المرجعي سطرٌ معلوماتي حتمي — لا إسقاط على
+               الأهداف بلا مطابقة (المطابقة الغامضة ممنوعة)، فبقي هنا مرجعًا */
+            suggestions: [
+              ...(localValidation.suggestions ?? []),
+              ...(kbMemoReport?.bloomNote ? [kbMemoReport.bloomNote] : []),
+            ],
           };
           if (!localValidation.passed) {
             planContent.needsReview = true;
