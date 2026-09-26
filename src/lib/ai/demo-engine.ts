@@ -189,7 +189,7 @@ export function objectivesDemo(meta: LessonMeta, officialCompetency?: string): O
     const cogCount = Math.min(3, les.length);
     const cognitive = les.slice(0, cogCount).map((le, i) => ({
       text: i === 0 ? `يذكر: ${le}` : i === 1 ? `يشرح: ${le}` : `يوظف: ${le}`,
-      bloom: (i === 0 ? "remember" : i === 1 ? "understand" : "apply") as const,
+      bloom: (i === 0 ? "remember" : i === 1 ? "understand" : "apply") as ObjectivesSet["cognitive"][number]["bloom"],
     }));
     // أكمل إلى 3 إن لزم
     while (cognitive.length < 3) {

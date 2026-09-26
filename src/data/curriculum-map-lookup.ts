@@ -1,4 +1,5 @@
-/**
+/* eslint-disable @typescript-eslint/no-explicit-any */
+ /**
  * خريطة المناهج — الاستعلام بالمفتاح الرباعي (لا includes للانتماء)
  * المصدر: src/data/curriculum-map.json — 144 وضعية — 36 مقطع
  * كل معلومة موسومة: النص الرسمي / الاستنتاج المنظم / غير متوفر
@@ -8,7 +9,6 @@ import curriculumMap from "./curriculum-map.json";
 
 type CurriculumMap = typeof curriculumMap;
 type LevelName = keyof CurriculumMap;
-type SubjectName = string;
 
 export interface CurriculumSituation {
   levelCode: string;
