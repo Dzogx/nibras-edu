@@ -1,9 +1,8 @@
 /**
  * عناوين الوضعيات التعليمية الرسمية — من الخريطة المنهجية الكاملة 144
- * المصدر: curriculum-map/curriculum-map.json — 36 مقطع × 4 وضعيات = 144 (108 تعليمية + 36 إدماجية)
- * كل مقطع: 3 وضعيات تعليمية + وضعية إدماج كلي = 4 وضعيات
- * المستويات: 1AM، 2AM، 3AM، 4AM | المواد: تاريخ، جغرافيا، مدنية
- * المفتاح الرباعي: المستوى|المادة|المقطع|الوضعية — لا includes() للانتماء
+ * المصدر: curriculum-map/curriculum-map.json — 36 مقطع × 4 وضعيات = 144 وضعية
+ * المنهجية: المفتاح الرباعي المستوى+المادة+المقطع+الوضعية — لا includes() للانتماء
+ * آخر تحديث: 2026-09-25 — الخريطة الذهبية 144
  */
 
 export interface Situation {
@@ -281,7 +280,7 @@ export const SITUATIONS: SituationsByLevel = {
 
 };
 
-/** جلب الوضعيات لمستوى + مادة + مقطع — مطابقة دقيقة بالمفتاح الرباعي (لا includes) */
+/** جلب الوضعيات لمستوى + مادة + مقطع — مطابقة تامة بالمفتاح الرباعي (لا includes) */
 export function getSituations(
   levelId: string,
   subjectId: string,
@@ -291,13 +290,14 @@ export function getSituations(
   if (!bySubject) return [];
   const bySegment = bySubject[subjectId];
   if (!bySegment) return [];
+  // تنظيف عنوان المقطع من البادئات (المقطع 1: ...) والمدة — معالجة دقيقة للعربية
   const cleanTitle = segmentTitle
-    .replace(/المقطع\s+\S+:\s*/g, "")
-    .replace(/\s*\(\d+\s*سا.*?\)\s*/g, "")
+    .replace(/المقطع\s*\d*\s*:?\s*/g, "")
+    .replace(/\s*\(\s*\d+.*سا.*\)\s*/g, "")
+    .replace(/^\s*\d+\s*[:.]\s*/g, "")
     .trim();
-  // مطابقة دقيقة أولاً
+  // مطابقة تامة حصرًا — المفتاح الرباعي (لا includes للانتماء)
   if (bySegment[cleanTitle]) return bySegment[cleanTitle];
-  // احتياطي: مطابقة دقيقة بعد تنظيف المفتاح
   for (const [segmentName, situations] of Object.entries(bySegment)) {
     if (segmentName === cleanTitle) return situations;
   }

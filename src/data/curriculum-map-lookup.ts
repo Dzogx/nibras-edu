@@ -1,0 +1,179 @@
+/**
+ * خريطة المناهج — الاستعلام بالمفتاح الرباعي (لا includes للانتماء)
+ * المصدر: src/data/curriculum-map.json — 144 وضعية — 36 مقطع
+ * كل معلومة موسومة: النص الرسمي / الاستنتاج المنظم / غير متوفر
+ * المنهجية: المستوى+المادة+المقطع+الوضعية يحدد الوحدة وحدها
+ */
+import curriculumMap from "./curriculum-map.json";
+
+type CurriculumMap = typeof curriculumMap;
+type LevelName = keyof CurriculumMap;
+type SubjectName = string;
+
+export interface CurriculumSituation {
+  levelCode: string;
+  levelNameAr: LevelName;
+  subjectCode: string;
+  subjectNameAr: string;
+  unitNumber: number;
+  unitTitle: string;
+  unitDuration: string;
+  situationNumber: number;
+  situationTitle: string;
+  isIntegration: boolean;
+  duration: string;
+  competency: string;
+  compositeCompetency: string;
+  resources: string[];
+  learningElements: string[];
+  sources: string[];
+  activity: string;
+  relation: string;
+  sourceRef: string;
+  verifiedFrom: string;
+  provenance: "النص الرسمي" | "الاستنتاج المنظم" | "غير متوفر في المرجع المستخدم";
+}
+
+const levelMap: Record<string, string> = {
+  "السنة الأولى متوسط": "1AM",
+  "السنة الثانية متوسط": "2AM",
+  "السنة الثالثة متوسط": "3AM",
+  "السنة الرابعة متوسط": "4AM",
+};
+const levelRev: Record<string, LevelName> = {
+  "1AM": "السنة الأولى متوسط" as LevelName,
+  "2AM": "السنة الثانية متوسط" as LevelName,
+  "3AM": "السنة الثالثة متوسط" as LevelName,
+  "4AM": "السنة الرابعة متوسط" as LevelName,
+  "السنة الأولى متوسط": "السنة الأولى متوسط" as LevelName,
+  "السنة الثانية متوسط": "السنة الثانية متوسط" as LevelName,
+  "السنة الثالثة متوسط": "السنة الثالثة متوسط" as LevelName,
+  "السنة الرابعة متوسط": "السنة الرابعة متوسط" as LevelName,
+};
+const subjMap: Record<string, string> = {
+  "التاريخ": "sub-hist",
+  "الجغرافيا": "sub-geo",
+  "التربية المدنية": "sub-civ",
+  "تاريخ": "sub-hist",
+  "جغرافيا": "sub-geo",
+  "تربية مدنية": "sub-civ",
+  "مدنية": "sub-civ",
+};
+const subjRev: Record<string, string> = {
+  "sub-hist": "التاريخ",
+  "sub-geo": "الجغرافيا",
+  "sub-civ": "التربية المدنية",
+};
+
+function cleanSegment(title: string): string {
+  return title
+    .replace(/المقطع\s*\d*\s*:?\s*/g, "")
+    .replace(/\s*\(\s*\d+.*سا.*\)\s*/g, "")
+    .replace(/^\s*\d+\s*[:.]\s*/g, "")
+    .trim();
+}
+
+/** جلب وضعية بالمفتاح الرباعي — مطابقة تامة حصرًا */
+export function getCurriculumSituationByQuadruple(
+  levelCode: string,
+  subjectCode: string,
+  unitNumber: number,
+  situationNumber: number
+): CurriculumSituation | null {
+  const levelName = levelRev[levelCode] ?? (levelCode as LevelName);
+  const subjectName = subjRev[subjectCode] ?? subjectCode;
+  const levelData = (curriculumMap as any)[levelName as string]?.[subjectName as string];
+  if (!levelData) return null;
+  const unit = levelData.units.find((u: any) => u.unitNumber === unitNumber);
+  if (!unit) return null;
+  const sit = unit.situations.find((s: any) => s.situationNumber === situationNumber);
+  if (!sit) return null;
+  const hasRealSource = sit.sourceRef && !sit.sourceRef.includes("غير متوفر");
+  return {
+    levelCode,
+    levelNameAr: levelName,
+    subjectCode,
+    subjectNameAr: subjectName as string,
+    unitNumber,
+    unitTitle: unit.unitTitle,
+    unitDuration: unit.unitDuration,
+    situationNumber: sit.situationNumber,
+    situationTitle: sit.situationTitle,
+    isIntegration: sit.isIntegration,
+    duration: sit.duration,
+    competency: sit.competency,
+    compositeCompetency: sit.compositeCompetency,
+    resources: sit.resources,
+    learningElements: sit.learningElements,
+    sources: sit.sources,
+    activity: sit.activity,
+    relation: sit.relation,
+    sourceRef: sit.sourceRef,
+    verifiedFrom: sit.verifiedFrom,
+    provenance: hasRealSource ? "النص الرسمي" : "غير متوفر في المرجع المستخدم",
+  };
+}
+
+/** جلب وضعية بعنوان المقطع والوضعية — مطابقة تامة (لا includes) */
+export function getCurriculumSituationByTitles(
+  levelNameAr: string,
+  subjectNameAr: string,
+  unitTitle: string,
+  situationTitle: string
+): CurriculumSituation | null {
+  const levelCode = levelMap[levelNameAr] ?? levelMap[cleanSegment(levelNameAr)] ?? "4AM";
+  const subjectCode = subjMap[subjectNameAr] ?? "sub-hist";
+  const cleanUnit = cleanSegment(unitTitle);
+  const levelData = (curriculumMap as any)[levelNameAr as string]?.[subjectNameAr as string];
+  if (!levelData) return null;
+  for (const u of levelData.units) {
+    if (u.unitTitle === cleanUnit) {
+      for (const s of u.situations) {
+        if (s.situationTitle === situationTitle.trim()) {
+          return getCurriculumSituationByQuadruple(levelCode, subjectCode, u.unitNumber, s.situationNumber);
+        }
+      }
+    }
+  }
+  return null;
+}
+
+/** جلب وضعية من LessonMeta — يحاول المطابقة التامة بعنوان الوضعية والمقطع */
+export function getCurriculumSituationForMeta(meta: {
+  level: string;
+  subject: string;
+  unit?: string;
+  title: string;
+  sequence?: string;
+}): CurriculumSituation | null {
+  const levelNameAr =
+    (levelRev[meta.level] as string) ??
+    (Object.keys(levelMap).find((k) => meta.level.includes(k)) as string) ??
+    meta.level;
+  const subjectNameAr =
+    subjRev[meta.subject] ??
+    (Object.keys(subjMap).find((k) => meta.subject.includes(k)) as string) ??
+    meta.subject;
+  const unitTitle = cleanSegment(meta.unit ?? "");
+  const situationTitle = (meta.sequence || meta.title).trim();
+  if (!unitTitle) {
+    const levelData = (curriculumMap as any)[levelNameAr as string]?.[subjectNameAr as string];
+    if (!levelData) return null;
+    for (const u of levelData.units) {
+      for (const s of u.situations) {
+        if (s.situationTitle === situationTitle) {
+          const lc = levelMap[levelNameAr] ?? "1AM";
+          const sc = subjMap[subjectNameAr] ?? "sub-hist";
+          return getCurriculumSituationByQuadruple(lc, sc, u.unitNumber, s.situationNumber);
+        }
+      }
+    }
+    return null;
+  }
+  return getCurriculumSituationByTitles(levelNameAr, subjectNameAr, unitTitle, situationTitle);
+}
+
+/** هل الوضعية موجودة بخرائطنا؟ — للتحقق قبل التوليد */
+export function hasCurriculumSituation(meta: { level: string; subject: string; unit?: string; title: string; sequence?: string }): boolean {
+  return getCurriculumSituationForMeta(meta) !== null;
+}

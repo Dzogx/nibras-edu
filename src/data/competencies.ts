@@ -207,14 +207,19 @@ export function getComprehensive(level: string, subject: string): string {
   return COMPETENCIES[level]?.[subject]?.comprehensive ?? "";
 }
 
-/** جلب الكفاءة الختامية لمقطع */
+/** جلب الكفاءة الختامية لمقطع — مطابقة تامة حصرًا (المفتاح الرباعي) */
 export function getFinalCompetency(level: string, subject: string, segmentName: string): string {
   const seg = COMPETENCIES[level]?.[subject]?.segments;
   if (!seg) return "";
+  // تنظيف البادئات مثل situations.ts
+  const clean = segmentName
+    .replace(/المقطع\s*\d*\s*:?\s*/g, "")
+    .replace(/\s*\(\s*\d+.*سا.*\)\s*/g, "")
+    .replace(/^\s*\d+\s*[:.]\s*/g, "")
+    .trim();
+  if (seg[clean]) return seg[clean]!.final;
   for (const [name, data] of Object.entries(seg)) {
-    if (segmentName.includes(name) || name.includes(segmentName)) {
-      return data.final;
-    }
+    if (name === clean) return data.final;
   }
   return "";
 }
