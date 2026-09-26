@@ -5,7 +5,8 @@
 -- 4 مستويات × 3 مواد = 12 مسارًا — 36 مقطع × 4 وضعيات = 144 وضعية
 -- المصدر: curriculum-map/curriculum-map.json — 2026-09-25
 -- المنهجية: لا includes() — المفتاح الرباعي هو المحدد الوحيد
--- ============================================================
+create extension if not exists "pg_trgm";
+create extension if not exists "pgcrypto";
 
 -- توسعة curriculum_units لاستيعاب الخريطة المهيكلة (مع الحفاظ على القديم)
 alter table public.curriculum_units
