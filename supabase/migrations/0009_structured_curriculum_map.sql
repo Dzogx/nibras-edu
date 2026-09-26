@@ -66,8 +66,8 @@ create index if not exists curriculum_situations_level_subject_idx
 create index if not exists curriculum_situations_unit_idx
   on public.curriculum_situations (level_code, subject_code, unit_number);
 
-create index if not exists curriculum_situations_title_trgm_idx
-  on public.curriculum_situations using gin (situation_title gin_trgm_ops);
+create index if not exists curriculum_situations_title_idx
+  on public.curriculum_situations (situation_title);
 
 -- RLS — قراءة عامة (المنهاج مرجع وطني)
 alter table public.curriculum_situations enable row level security;
