@@ -1,0 +1,85 @@
+{
+  "_readme": [
+    "قالب دفعة إثراء — انسخه إلى scripts/patches/4AM-batch-1.json واملأه.",
+    "التشغيل:  npx tsx scripts/apply-patch-batch.ts 4AM-batch-1 --dry   (معاينة بلا كتابة)",
+    "ثم:        npx tsx scripts/apply-patch-batch.ts 4AM-batch-1",
+    "ثم الزرع:  npx tsx scripts/seed-curriculum-extended.ts",
+    "",
+    "قواعد إلزامية:",
+    "1) المفتاح الرباعي + العنوان الحرفي: إن اختلف situationTitle عمّا في الخريطة تُرفض الدفعة كلها.",
+    "2) الإثراء إضافةٌ فقط. الحقول المسموحة الثمانية: problemSituation, supports, instructions, product, partialIntegration, concepts, values, bloomTags.",
+    "3) تعديل أي حقل رسمي (competency, learningElements, sources, situationTitle, duration…) يتطلب:",
+    "   _meta.allowOfficialFieldEdit: [\"اسم الحقل\"]  +  _meta.justification: \"المصدر والتبرير\".",
+    "4) الذرّية: إن فشل patch واحد لا يُكتب شيء إطلاقًا.",
+    "5) لا نقل لعناصر بين المقاطع، ولا تخمين: إن لم يوجد عنصر في المرجع → اتركه غير موجود (لا تختلقه).",
+    "6) expectedCount اختياري لكنه حارس مفيد ضد السهو."
+  ],
+
+  "_batch": {
+    "name": "4AM-batch-1",
+    "source": "مذكرة تربوية رقم … من … — الأستاذ …",
+    "expectedCount": 2
+  },
+
+  "patches": [
+    {
+      "_meta": {
+        "level": "4AM",
+        "subject": "sub-hist",
+        "unitNumber": 1,
+        "unitTitle": "الوثائق التاريخية",
+        "situationNumber": 1,
+        "situationTitle": "الوثيقة التاريخية",
+        "source": "مذكرة تربوية رقم … — الصفحة …"
+      },
+      "patch": {
+        "problemSituation": {
+          "global": "الوضعية المشكلة الأم كما وردت حرفيًا في المرجع.",
+          "partial": "الوضعية المشكلة الجزئية كما وردت حرفيًا في المرجع."
+        },
+        "supports": {
+          "texts": ["نص … ص…"],
+          "images": ["صورة … ص…"],
+          "maps": ["خريطة … ص…"],
+          "tables": ["جدول … ص…"],
+          "other": ["سند آخر … ص…"]
+        },
+        "instructions": {
+          "first": "التعليمة الأولى.",
+          "second": "التعليمة الثانية.",
+          "third": "التعليمة الثالثة.",
+          "fourth": "التعليمة الرابعة."
+        },
+        "product": "المنتوج المتوقع.",
+        "partialIntegration": "وضعية الإدماج الجزئي (تُذكر فقط في الوضعيات التعليمية، لا في الإدماج الكلي).",
+        "concepts": ["مفهوم 1", "مفهوم 2"],
+        "values": ["قيمة 1", "قيمة 2"],
+        "bloomTags": [
+          { "element": "عنصر التعلّم كما هو في الخريطة", "bloom": "remember" },
+          { "element": "عنصر تعلّم آخر", "bloom": "understand" },
+          { "element": "مهارة منهجية", "bloom": "analyze" }
+        ]
+      }
+    },
+    {
+      "_meta": {
+        "level": "4AM",
+        "subject": "sub-hist",
+        "unitNumber": 1,
+        "unitTitle": "الوثائق التاريخية",
+        "situationNumber": 2,
+        "situationTitle": "دراسة رسالة بولينياك",
+        "source": "…",
+        "_comment": "مثال على إقرار تعديل رسمي موثّق — احذفه إن لم تحتجه",
+        "allowOfficialFieldEdit": ["learningElements"],
+        "justification": "تصحيح تاريخي موثّق من المذكرة التربوية رقم … الصفحة …"
+      },
+      "patch": {
+        "problemSituation": { "global": "…", "partial": "…" },
+        "concepts": ["…"],
+        "values": ["…"],
+        "bloomTags": [{ "element": "…", "bloom": "remember" }]
+      }
+    }
+  ]
+}
