@@ -1,0 +1,111 @@
+{
+  "_meta": {
+    "test": "T8 — سلامة قاعدة البيانات (Database Integrity)",
+    "protocol": "PR-3 / Knowledge Base",
+    "method": "Supabase Management API → POST /v1/projects/{ref}/database/query (SQL حقيقي، لا استنتاج عبر PostgREST)",
+    "project": { "ref": "csyxxkwtyfmlvufonqaj", "name": "Nibras_edu", "region": "eu-central-1", "status": "ACTIVE_HEALTHY" },
+    "ranAt": "2026-09-26",
+    "verdict": "PASS"
+  },
+
+  "T8_1_counts": {
+    "query": "SELECT COUNT(*) AS total, COUNT(problem_situation) AS enriched_problem, COUNT(supports), COUNT(instructions), COUNT(product), COUNT(partial_integration), COUNT(concepts), COUNT(values_list), COUNT(bloom_tags) FROM curriculum_situations;",
+    "expected": { "total": 144, "enriched": 1 },
+    "actual": {
+      "total": 144,
+      "enriched_problem": 1,
+      "supports": 1,
+      "instructions": 1,
+      "product": 1,
+      "partial_int": 1,
+      "concepts": 1,
+      "values_list": 1,
+      "bloom_tags": 1
+    },
+    "pass": true
+  },
+
+  "T8_2_distribution": {
+    "query": "SELECT level_code, subject_code, COUNT(*) FROM curriculum_situations GROUP BY 1,2 ORDER BY 1,2;",
+    "expected": "12 وضعية لكل (مستوى × مادة) — 3 مقاطع × 4 وضعيات، و12 تركيبة = 144",
+    "actual": {
+      "1AM|sub-civ": 12, "1AM|sub-geo": 12, "1AM|sub-hist": 12,
+      "2AM|sub-civ": 12, "2AM|sub-geo": 12, "2AM|sub-hist": 12,
+      "3AM|sub-civ": 12, "3AM|sub-geo": 12, "3AM|sub-hist": 12,
+      "4AM|sub-civ": 12, "4AM|sub-geo": 12, "4AM|sub-hist": 12
+    },
+    "curriculum_map_units": 36,
+    "pass": true
+  },
+
+  "T8_3_schema_columns": {
+    "query": "SELECT column_name, data_type, is_nullable FROM information_schema.columns WHERE table_name='curriculum_situations' AND column_name IN (…8 أعمدة…);",
+    "expected": "8 أعمدة، 6 jsonb + 2 text، وكلها nullable (توافق رجعي — لا كسر لأي صف قائم)",
+    "actual": {
+      "problem_situation": "jsonb / NULL",
+      "supports": "jsonb / NULL",
+      "instructions": "jsonb / NULL",
+      "concepts": "jsonb / NULL",
+      "values_list": "jsonb / NULL",
+      "bloom_tags": "jsonb / NULL",
+      "product": "text / NULL",
+      "partial_integration": "text / NULL"
+    },
+    "pass": true
+  },
+
+  "T8_4_relations_table": {
+    "query": "SELECT COUNT(*) FROM curriculum_relations; + pg_indexes + pg_policies + pg_trigger + pg_constraint",
+    "rows": 0,
+    "indexes": [
+      "curriculum_relations_pkey",
+      "curriculum_relations_unique",
+      "idx_relations_from",
+      "idx_relations_type",
+      "idx_relations_creator",
+      "idx_relations_to_segment"
+    ],
+    "rls_enabled": true,
+    "policies": [
+      { "name": "read_relations", "cmd": "SELECT", "roles": ["anon", "authenticated"] },
+      { "name": "insert_relations_authenticated", "cmd": "INSERT", "roles": ["authenticated"] },
+      { "name": "update_own_relations", "cmd": "UPDATE", "roles": ["authenticated"] },
+      { "name": "delete_own_relations", "cmd": "DELETE", "roles": ["authenticated"] }
+    ],
+    "trigger": "trg_curriculum_relations_updated_at",
+    "constraints": {
+      "curriculum_relations_relation_type_check": "CHECK (relation_type = ANY (ARRAY['sibling','prerequisite','extends','uses_resource','assesses_competency','shares_concept']))",
+      "curriculum_relations_weight_check": "CHECK (weight >= 0.0 AND weight <= 1.0)",
+      "curriculum_relations_unique": "UNIQUE (from_level, from_subject, from_unit, from_situation, relation_type, to_level, to_subject, to_unit, to_situation, to_concept, to_resource)"
+    },
+    "known_limitation": "القيد UNIQUE يشمل أعمدة nullable، وPostgreSQL يعامل NULL كقيمة متميزة → حواف مكرّرة محتملة نظريًا. الأثر الحالي صفر (لا كود يكتب في الجدول بعد). المعالجة المقترحة عند بدء التعبئة: فهرس فريد بـ COALESCE.",
+    "pass": true
+  },
+
+  "T8_5_enriched_row": {
+    "query": "SELECT … FROM curriculum_situations WHERE problem_situation IS NOT NULL;",
+    "quadruple": "4AM|sub-hist|2|1",
+    "situation_title": "الاحتلال الفرنسي ومقاومته",
+    "duration": "5 سا و30 د",
+    "supports_breakdown": { "maps": 3, "texts": 1, "images": 3, "tables": 1 },
+    "counts": { "concepts": 10, "values": 4, "bloom_tags": 8, "learning_elements": 6 },
+    "problem_situation_global": "لم يقف الشعب الجزائري مكتوف الأيدي منذ وصول الجيوش الفرنسية إلى الجزائر يوم 14 جوان 1830 في الدفاع عن مقوماته وسيادته بشتى الطرق حتى استقلالها يوم 5 جويلية 1962 مقدما أغلى التضحيات، فكيف تم احتلال الجزائر؟ وما هي مظاهر سياسته؟ وكيف قاومها الجزائريون؟",
+    "source": "مذكرة تربوية رقم 01 من 06 — دحمان عبد الحميد",
+    "pass": true
+  },
+
+  "T8_6_historical_correction": {
+    "requirement": "أن يذكر عنصر التعلم الأساسي صراحةً: جمعية العلماء المسلمين الجزائريين 1931، ونجم شمال إفريقيا 1926",
+    "query": "SELECT (learning_elements::text LIKE '%جمعية العلماء المسلمين الجزائريين 1931%'), (learning_elements::text LIKE '%نجم شمال إفريقيا 1926%') …",
+    "actual": { "assoc_1931": true, "najm_1926": true },
+    "pass": true
+  },
+
+  "summary": {
+    "T8": "PASS — 6/6 فحوص",
+    "migration_0010": "مُطبَّقة بالكامل وسليمة البنية (أعمدة + فهارس + RLS + trigger + قيود)",
+    "seed_extended": "144/144 صفوف، منها 1 مُثراة بكل الحقول الثمانية",
+    "backward_compatibility": "لا DROP، لا تعديل على أعمدة قائمة، كل الجديد nullable",
+    "remaining_gap": "التحقق الحيّ من T1/T2 بمزود ذكاء اصطناعي حقيقي على كود قاعدة المعرفة — يتطلب مفتاح Groq محليًا، أو الدمج في main (الإنتاج يملك Groq عاملًا)، أو رفع حماية SSO عن معاينة Vercel مؤقتًا"
+  }
+}
