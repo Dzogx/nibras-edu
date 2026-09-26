@@ -1,0 +1,99 @@
+{
+  "ranAt": "2026-09-26T04:43:20.341Z",
+  "T1": {
+    "pass": true,
+    "markersFound": 9,
+    "markersMissing": [],
+    "promptChars": 2616
+  },
+  "T2": {
+    "pass": true,
+    "segment": "التاريخ الوطني",
+    "unitNumber": 2,
+    "situationNumber": 1,
+    "hasProblemSituation": true,
+    "concepts": 10,
+    "values": 4,
+    "bloomTags": 8,
+    "supports": {
+      "maps": 3,
+      "tables": 1,
+      "texts": 1,
+      "images": 3
+    }
+  },
+  "T3": {
+    "pass": true,
+    "promptChars": 242,
+    "kbMarkersFound": [],
+    "baseContextPresent": true
+  },
+  "T4": [
+    {
+      "case": "2AM | التاريخ | انتشار الإسلام في الشرق والغرب",
+      "segmentResolved": "التاريخ العام",
+      "unitNumber": 3,
+      "promptChars": 240,
+      "pass": true
+    },
+    {
+      "case": "3AM | الجغرافيا | الخصائص الطبيعية لأوقيانوسيا",
+      "segmentResolved": "المجال الجغرافي",
+      "unitNumber": 1,
+      "promptChars": 242,
+      "pass": true
+    },
+    {
+      "case": "1AM | التربية المدنية | التنوع الثقافي",
+      "segmentResolved": "الحياة الجماعية",
+      "unitNumber": 1,
+      "promptChars": 233,
+      "pass": true
+    },
+    {
+      "case": "4AM | الجغرافيا | موقع الجزائر وأهميته",
+      "segmentResolved": "المجال الجغرافي",
+      "unitNumber": 1,
+      "promptChars": 234,
+      "pass": true
+    }
+  ],
+  "T5": {
+    "pass": true,
+    "note": "demo-engine يقرأ الخريطة عبر curriculum-map-lookup — لا يعتمد على المزود",
+    "entryFromMap": "لم يقف الشعب الجزائري مكتوف الأيدي منذ وصول الجيوش الفرنسية إلى الجزائر يوم 14 جوان 1830 ف"
+  },
+  "T7": {
+    "pass": true,
+    "distribution": {
+      "remember": 3,
+      "understand": 3,
+      "apply": 0,
+      "analyze": 1,
+      "evaluate": 1,
+      "create": 0
+    },
+    "expected": {
+      "remember": 3,
+      "understand": 3,
+      "analyze": 1,
+      "evaluate": 1
+    }
+  },
+  "T6": {
+    "pass": true,
+    "note": "draft/validation/approval موجودة في المخططات وحُفظت بلا تعديل — التبديل البصري يُتحقّق في الواجهة"
+  },
+  "summary": {
+    "localPassed": [
+      "T1",
+      "T2",
+      "T3",
+      "T4",
+      "T5",
+      "T7"
+    ],
+    "t4AllPass": true,
+    "note": "T8 (قاعدة البيانات) يتطلّب تطبيق migration 0010 أولًا"
+  }
+}
