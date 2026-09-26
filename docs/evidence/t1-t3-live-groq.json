@@ -1,0 +1,107 @@
+{
+  "_meta": {
+    "title": "التحقق الحيّ T1 / T2 / T3 — بمزود ذكاء حقيقي (Groq)",
+    "protocol": "PR-3 / Knowledge Base",
+    "ranAt": "2026-09-26T20:19Z — 20:31Z",
+    "environment": {
+      "commit": "69d468d (feat/knowledge-base-c)",
+      "server": "next start 15.5.26 على 0.0.0.0:3000 — بناء محلي، لا تعديل على Vercel ولا على main",
+      "database": "Supabase csyxxkwtyfmlvufonqaj (نفس قاعدة الإنتاج)",
+      "account": "preview.sandbox@nibras-edu.dz (82b8c468-133d-480e-9034-24ac9a517968)",
+      "provider": "groq / openai/gpt-oss-120b — مفتاح المستخدم، في .env.local المُتجاهَل في Git فقط"
+    },
+    "verdict": "T2 PASS · T3 PASS · T1 PARTIAL — فجوة معمارية محددة بدقة (انظر gap)"
+  },
+
+  "T2_provenance": {
+    "lessonId": "df40c4e3-d227-4c21-a602-f71a2aea53f8",
+    "quadruple": "4AM|sub-hist|2|1 — الاحتلال الفرنسي ومقاومته",
+    "actual": {
+      "matchingStatus": "confirmed",
+      "confidence": 0.95,
+      "model": "local_grounded",
+      "generator": "lesson_plan",
+      "sourceLocation": "التاريخ الوطني",
+      "sourceTitle": "مذكرة رقم 10 (تاريخ) + الوضعيات المرجعية",
+      "validation": { "state": "validated", "score": 100, "checkedBy": "local_grounded", "issues": [] }
+    },
+    "expected": "confirmed · confidence=0.95 · model=openai/gpt-oss-120b أو local_grounded · ليس unmatched",
+    "pass": true,
+    "notes": [
+      "matchingStatus=confirmed (لا unmatched) ✅ — وهذا ثمرة المطابقة الحرفية في findSegmentForSituation",
+      "confidence=0.95 ✅ بالضبط",
+      "model=local_grounded ✅ — قيمة متوقعة صراحةً في البروتوكول",
+      "sourceLocation=التاريخ الوطني ✅ — المقطع الصحيح (م2)، لا خلط مع مقطع آخر",
+      "⚠️ انحراف واحد: sourceTitle جاء من بنك المذكرات القديم لا من _meta.source في الـ patch (مذكرة تربوية رقم 01 من 06 — دحمان عبد الحميد). سببه أن provenance يُبنى من memoFactsEarly. يُعالج في PR-3b"
+    ]
+  },
+
+  "T3_non_enriched_control": {
+    "lessonId": "d5e8fbad-821e-46b0-a72f-9f0843d032ec",
+    "quadruple": "1AM|sub-geo|1|1 — المعالم والإحداثيات الجغرافية (غير مُثراة)",
+    "checks": {
+      "kb_sections_in_plan": [],
+      "kb_sections_in_mind_map": [],
+      "leakage_of_4AM_history_concepts": [],
+      "geo_concepts_present": ["الإحداثيات", "خريطة"],
+      "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "model": "local_grounded", "sourceLocation": "المجال الجغرافي" },
+      "providers": { "groq": 5, "demo": 2 }
+    },
+    "pass": true,
+    "note": "الحقول الجديدة لا تظهر إطلاقًا في الوضعيات غير المُثراة، ولا تسرّب بين المواد/المستويات"
+  },
+
+  "T1_kb_reach": {
+    "pass": "PARTIAL",
+    "ab_evidence": {
+      "principle": "مقارنة الموارد المولّدة بمزود حقيقي مقابل المولّدة بمحرّك القوالب داخل الدرس نفسه",
+      "groq_generated": {
+        "mind_map": ["الحصار البحري", "سطاوالي", "حرب العصابات", "التنصير", "مصادرة الأراضي", "الاستيطان"],
+        "activities": ["الحصار البحري", "مصادرة الأراضي", "الاستيطان", "الأمير عبد القادر", "الزعاطشة"],
+        "active_card_regenerated": ["الحصار البحري", "سطاوالي"],
+        "rubric_regenerated": ["الحصار البحري", "سطاوالي"],
+        "assessment_regenerated": ["8 ماي 1945"]
+      },
+      "demo_generated_same_lesson": {
+        "active_card_first_attempt": 0,
+        "rubric_first_attempt": 0,
+        "assessment_first_attempts": 0
+      },
+      "conclusion": "الموارد المولّدة بالذكاء الاصطناعي تحمل مفاهيم قاعدة المعرفة، والمولّدة بالقوالب تحمل صفرًا → الحقن عبر teacherContextPromptSection يعمل فعليًا في المسار الحيّ"
+    },
+    "concept_coverage": { "covered": "16/28", "total_hits": 29 },
+    "kb_literal_texts_in_memo": {
+      "problemSituation.global": "ABSENT",
+      "problemSituation.partial": "ABSENT",
+      "product": "ABSENT",
+      "partialIntegration": "ABSENT",
+      "instructions.first": "ABSENT",
+      "instructions.second": "ABSENT"
+    },
+    "gap": {
+      "finding": "نصوص قاعدة المعرفة الحرفية لا تصل إلى المذكرة (lesson_plan / dailyMemo)",
+      "root_cause": "في generation.ts: الوضعيات الرسمية (كل الـ144) تمرّ في buildLocalGroundedPlan() — مسار حتمي بلا استدعاء ذكاء — وهو يقرأ بنك المذكرات القديم (memoFactsEarly) ولا يقرأ حقول KB الجديدة إطلاقًا. مسار AI prompt (الذي يحمل أقسام KB) يُستخدم فقط للوضعيات غير الرسمية.",
+      "observed": [
+        "dailyMemo.product = «تقديم عرض حول سير الاحتلال والمقاومة — المصدر: مذكرة رقم 01-06 — دحمان (مذكرة الأستاذ النموذجية) — [النص الرسمي]» ← من البنك القديم، لا من KB",
+        "dailyMemo.instructions[].text مشتق من learningElements («مراحل الاحتلال: الحصار العسكري…») لا من KB instructions",
+        "keyTerms فيه تشوّهات نصية: «الاستسالم» (صوابها الاستسلام) و«المق اومة الشعبية» (بمسافة زائدة) — مصدرها البنك القديم"
+      ],
+      "impact": "البروتوكول T1 يتوقع ظهور: الوضعية المشكلة الأم/الجزئية، السندات، التعليمات الرسمية، المنتوج المتوقع، الإدماج الجزئي، المفاهيم، القيم، توزيع Bloom — في /studio. حاليًا تصل إلى موارد الذكاء الاصطناعي ولا تصل إلى المذكرة المطبوعة.",
+      "does_not_regress": "لا شيء كان يعمل سابقًا وتوقف؛ المطابقة الحرفية حسّنت matchingStatus إلى confirmed. الفجوة هي أن الإثراء الجديد لم يُستثمر بعد في المذكرة.",
+      "proposed_fix": "PR-3b — تغذية buildLocalGroundedPlan من getExtendedSituationForMeta(): entrySituation ← problemSituation.partial، product ← KB product، instructions[] ← KB instructions مع sources من KB supports، إضافة الإدماج الجزئي، keyTerms ← KB concepts (يصلح التشوّهات)، توزيع Bloom على المراحل، وprovenance.sourceTitle ← مصدر الـ patch. لا يمسّ تصميم الوثيقة P9 (نفس الخانات، محتوى أدقّ)."
+    }
+  },
+
+  "provider_reliability": {
+    "observed": "الحزمة تُطلق ~7 استدعاءات متوازية؛ مفتاح Groq المجاني تجاوز حدّه (AI_RATE_LIMIT) فسقطت 4 مهام إلى demo في المحاولة الأولى، ثم نجحت كلها عند إعادة التوليد فرديًا بالتسلسل",
+    "evidence": "17 استدعاءً: groq=10 (objectives, mind_map, activities, active_card, rubric) · demo=7 (المحاولة الأولى المتوازية)",
+    "logs": "rate limit — waiting then retrying (waitMs 4000/6000/24000/32000) → AI_RATE_LIMIT → all AI providers failed — using local template engine",
+    "note": "سلوك موجود في الإنتاج أيضًا (سلسلة المزودين تعمل كما صُممت) وليس من آثار هذا PR. توصية: تحدّيد تزامن الموارد أو إطالة صبر إعادة المحاولة"
+  },
+
+  "cleanup": {
+    "deleted_before": "45b8eaf0-b6e6-44be-9777-af4677ba3fa8 (درس الاختبار demo — بطلب المستخدم، حُذف مع كل توابعه CASCADE وصفر يتامى)",
+    "kept_for_inspection": "df40c4e3-d227-4c21-a602-f71a2aea53f8 (T1 — ليطّلع عليه الأستاذ في المعاينة الحيّة)",
+    "deleted_after": "d5e8fbad-821e-46b0-a72f-9f0843d032ec (T3 — ضابط، لم نعد نحتاجه)"
+  }
+}
