@@ -24,12 +24,18 @@ export async function GET(req: NextRequest) {
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL || null,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY.slice(0, 20) + "..." : null,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY ? process.env.SUPABASE_SERVICE_ROLE_KEY.slice(0, 20) + "..." : null,
+    POSTGRES_URL: process.env.POSTGRES_URL ? process.env.POSTGRES_URL.slice(0, 30) + "..." : null,
+    DATABASE_URL: process.env.DATABASE_URL ? process.env.DATABASE_URL.slice(0, 30) + "..." : null,
+    POSTGRES_PRISMA_URL: process.env.POSTGRES_PRISMA_URL ? process.env.POSTGRES_PRISMA_URL.slice(0, 30) + "..." : null,
     // Full keys for allowed users or correct secret
     full: (isSecretOk || (user && allowed.includes(email)))
       ? {
           url: process.env.NEXT_PUBLIC_SUPABASE_URL,
           anon: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
           service: process.env.SUPABASE_SERVICE_ROLE_KEY,
+          postgres_url: process.env.POSTGRES_URL,
+          database_url: process.env.DATABASE_URL,
+          postgres_prisma_url: process.env.POSTGRES_PRISMA_URL,
         }
       : undefined,
   });
