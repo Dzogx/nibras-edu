@@ -15,6 +15,10 @@ import {
   getSiblingSituations,
   hasCurriculumSituation,
 } from "./curriculum-map-lookup";
+import { findPlainLearningRef } from "./curriculum-test-fixtures";
+
+/* حالة متطورة → تُبحث وقت التشغيل (درس الاختبارات الهشّة) */
+const PLAIN_REF = findPlainLearningRef();
 
 const CRITICAL = { level: "4AM", subject: "sub-hist", unit: 2, sit: 1 };
 
@@ -177,12 +181,17 @@ describe("الطبقة الموسعة (Knowledge Base)", () => {
     expect(r!.problemSituation).toBeTruthy();
   });
 
-  it("الوضعية غير المُثراة تمرّ بلا حقول جديدة (توافق رجعي)", () => {
-    const r = getExtendedSituationByQuadruple("1AM", "sub-geo", 1, 1);
+  it.skipIf(!PLAIN_REF)("الوضعية غير المُثراة تمرّ بلا حقول جديدة (توافق رجعي)", () => {
+    const ref = PLAIN_REF!;
+    const r = getExtendedSituationByQuadruple(ref.levelCode, ref.subjectCode, ref.unitNumber, ref.situationNumber);
     expect(r).not.toBeNull();
+    expect(r!.situationTitle).toBe(ref.situationTitle);
     expect(r!.problemSituation).toBeUndefined();
     expect(r!.concepts).toBeUndefined();
-    expect(r!.situationTitle).toBe("المعالم والإحداثيات الجغرافية");
+    expect(r!.instructions).toBeUndefined();
+    /* الحقول الرسمية الثلاثة عشر تبقى سليمة */
+    expect(r!.duration.length).toBeGreaterThan(0);
+    expect(r!.learningElements.length).toBeGreaterThan(0);
   });
 
   it("مفتاح غير موجود → null", () => {
@@ -236,5 +245,33 @@ describe("الطبقة الموسعة (Knowledge Base)", () => {
     });
     expect(r).not.toBeNull();
     expect(r!.situationTitle).toBe("دراسة رسالة بولينياك");
+  });
+});
+
+describe("getCurriculumSituationForMeta — الفروع الدفاعية", () => {
+  it("بلا مقطع وعنوان غير موجود → null (لا بحث تقريبي)", () => {
+    expect(
+      getCurriculumSituationForMeta({ level: "4AM", subject: "sub-hist", title: "عنوان لا وجود له في البرنامج" }),
+    ).toBeNull();
+    expect(
+      hasCurriculumSituation({ level: "4AM", subject: "sub-hist", title: "عنوان لا وجود له في البرنامج" }),
+    ).toBe(false);
+  });
+
+  it("اسم المادة المجرّد («تاريخ») يُطبَّع إلى رمزه", () => {
+    const r = getExtendedSituationForMeta({ level: "4AM", subject: "تاريخ", title: "الاحتلال الفرنسي ومقاومته" });
+    expect(r).not.toBeNull();
+    expect(r!.situationTitle).toBe("الاحتلال الفرنسي ومقاومته");
+  });
+
+  it("اسم المستوى المجرّد يُطبَّع كذلك", () => {
+    const r = getExtendedSituationForMeta({ level: "السنة الرابعة متوسط", subject: "تاريخ", title: "الاحتلال الفرنسي ومقاومته" });
+    expect(r).not.toBeNull();
+    expect(r!.concepts).toContain("الحصار البحري");
+  });
+
+  it("مادة مجهولة تمامًا → null بلا استثناء", () => {
+    expect(getExtendedSituationForMeta({ level: "4AM", subject: "الفلسفة", title: "الاحتلال الفرنسي ومقاومته" })).toBeNull();
+    expect(getCurriculumSituationForMeta({ level: "4AM", subject: "الفلسفة", title: "الاحتلال الفرنسي ومقاومته" })).toBeNull();
   });
 });
