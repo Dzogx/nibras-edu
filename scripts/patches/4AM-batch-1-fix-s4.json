@@ -1,0 +1,21 @@
+{
+  "_readme": [
+    "تصحيح منهجي مُقرَّر من الأستاذ: الإدماج الكلي لا تكون له وضعية إدماج جزئي.",
+    "يحذف partialIntegration من 4AM|sub-hist|1|4 فقط، ولا يمسّ أي حقل رسمي.",
+    "التشغيل: npx tsx scripts/apply-patch-batch.ts 4AM-batch-1-fix-s4 --dry  ثم بلا --dry"
+  ],
+  "batch": "4AM-history-m1-fix-s4",
+  "level": "4AM",
+  "subject": "التاريخ",
+  "unitNumber": 1,
+  "unitTitle": "الوثائق التاريخية",
+  "expectedCount": 1,
+  "items": [
+    {
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: تحليل رسالة الأمير خالد",
+      "_remove": ["partialIntegration"],
+      "patch": {}
+    }
+  ]
+}

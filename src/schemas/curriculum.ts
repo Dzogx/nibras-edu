@@ -126,6 +126,45 @@ export const situationExtendedSchema = z
 
 export type SituationExtended = z.infer<typeof situationExtendedSchema>;
 
+/* ============================================================
+ * أسماء الحقول — مصدر حقيقة واحد (تستورده الأدوات وفحوص السلامة)
+ * ============================================================ */
+
+/** الحقول الرسمية الثلاث عشرة — لا تُمسّ إلا بإقرار صريح موثّق */
+export const SITUATION_OFFICIAL_FIELDS = [
+  "situationNumber",
+  "situationTitle",
+  "isIntegration",
+  "duration",
+  "competency",
+  "compositeCompetency",
+  "resources",
+  "learningElements",
+  "sources",
+  "activity",
+  "relation",
+  "sourceRef",
+  "verifiedFrom",
+] as const;
+
+/** حقول الإثراء الثمانية (قاعدة المعرفة) — كلها اختيارية */
+export const SITUATION_ENRICHMENT_FIELDS = [
+  "problemSituation",
+  "supports",
+  "instructions",
+  "product",
+  "partialIntegration",
+  "concepts",
+  "values",
+  "bloomTags",
+] as const;
+
+/** كل ما يجوز أن يظهر في وضعية — أي اسم خارجه يعني انحرافًا عن المخطط */
+export const ENRICHABLE_OR_OFFICIAL_FIELDS: readonly string[] = [
+  ...SITUATION_OFFICIAL_FIELDS,
+  ...SITUATION_ENRICHMENT_FIELDS,
+];
+
 /**
  * الوحدة الموسعة
  */

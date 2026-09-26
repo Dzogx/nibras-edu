@@ -114,20 +114,19 @@ async function main() {
             verified_from: data.verifiedFrom,
           };
 
-          /* الأعمدة الجديدة (0010) — تُملأ فقط إن وُجدت */
-          if (data.problemSituation) {
-            row[FIELD_MAPPING.problemSituation] = data.problemSituation;
-            extended++;
-          }
-          if (data.supports) row[FIELD_MAPPING.supports] = data.supports;
-          if (data.instructions) row[FIELD_MAPPING.instructions] = data.instructions;
-          if (data.product) row[FIELD_MAPPING.product] = data.product;
-          if (data.partialIntegration) {
-            row[FIELD_MAPPING.partialIntegration] = data.partialIntegration;
-          }
-          if (data.concepts) row[FIELD_MAPPING.concepts] = data.concepts;
-          if (data.values) row[FIELD_MAPPING.values] = data.values; // → values_list
-          if (data.bloomTags) row[FIELD_MAPPING.bloomTags] = data.bloomTags;
+          /* الأعمدة الجديدة (0010) — تُكتب دائمًا، وnull عند الغياب.
+             الخريطة هي المصدر الوحيد للحقيقة: فالحذف فيها (كقرار إزالة
+             partialIntegration من الإدماج الكلي) يصل إلى القاعدة ولا تبقى
+             بقايا من زرع سابق. */
+          row[FIELD_MAPPING.problemSituation] = data.problemSituation ?? null;
+          row[FIELD_MAPPING.supports] = data.supports ?? null;
+          row[FIELD_MAPPING.instructions] = data.instructions ?? null;
+          row[FIELD_MAPPING.product] = data.product ?? null;
+          row[FIELD_MAPPING.partialIntegration] = data.partialIntegration ?? null;
+          row[FIELD_MAPPING.concepts] = data.concepts ?? null;
+          row[FIELD_MAPPING.values] = data.values ?? null; // → values_list
+          row[FIELD_MAPPING.bloomTags] = data.bloomTags ?? null;
+          if (data.problemSituation) extended++;
 
           const { error } = await supabase
             .from("curriculum_situations")

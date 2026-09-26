@@ -1,0 +1,39 @@
+{
+  "_meta": { "title": "قرارات الأستاذ الأربعة + التغطية + الدمج في main", "ranAt": "2026-09-26T22:35Z" },
+  "decision_1_remove_partialIntegration_from_integration": {
+    "decision": "الإدماج الكلي لا تكون له وضعية إدماج جزئي → تُحذف",
+    "implementation": [
+      "حُذف الحقل من scripts/patches/4AM-batch-1.json (item 4) مع توثيق النص المحذوف في _corrections",
+      "أُضيفت قدرة _remove إلى apply-patch-batch: حذف صريح مُدقَّق، مسموح فقط في حقول الإثراء الثمانية، ومرفوض قطعًا في الحقول الرسمية",
+      "طُبّق عبر scripts/patches/4AM-batch-1-fix-s4.json (--dry ثم تطبيق)",
+      "أُعيد الزرع بعد إصلاح جوهري: seed-curriculum-extended صار يكتب الأعمدة الثمانية دائمًا (null عند الغياب) — لأن الكتابة المشروطة كانت ستُبقي القيمة القديمة في القاعدة بعد الحذف"
+    ],
+    "verification": {
+      "map": "36 مقطعًا / 144 وضعية / 5 مُثراة · الوضعية 4 تحمل 7 حقول إثراء بلا partialIntegration",
+      "database": "SELECT COUNT(*) WHERE is_integration AND partial_integration IS NOT NULL → 0",
+      "db_row": "4AM|sub-hist|1|4: is_integration=true · partial_is_null=true · has_problem_situation=true · concepts=6 · bloom=5",
+      "permanent_guard": "src/data/curriculum-map-integrity.test.ts — «إدماج كلي لا يحمل partialIntegration (في كل الـ144)» يسقط فورًا إن أعادته أي دفعة قادمة"
+    }
+  },
+  "decision_2_bloom_not_printed": {
+    "decision": "يبقى في validation.suggestions (واجهة + دورة حياة)، ولا يُطبع — P9 مقدّس",
+    "action": "لا تغيير في الكود (الوضع الحالي مطابق للقرار). تقرير الأستاذ المنفصل مؤجَّل إلى PR مستقل"
+  },
+  "coverage": {
+    "question": "نسبة تغطية src/services/kb-memo.ts و src/data/curriculum-map-lookup.ts",
+    "provider": "@vitest/coverage-v8@3.2.7 (ثُبّت بـ --no-save: لم يتغير package.json ولا أي ملف متتبَّع)",
+    "before": { "kb-memo.ts": "92.72% stmts / 100% funcs", "curriculum-map-lookup.ts": "43.06% stmts / 39.13% branch / 25% funcs" },
+    "after": {
+      "kb-memo.ts": "92.72% stmts / 75.75% branch / 100% funcs / 92.72% lines",
+      "curriculum-map-lookup.ts": "97.52% stmts / 76.40% branch / 100% funcs / 97.52% lines",
+      "aggregate": "95.02% stmts / 76.01% branch / 100% funcs"
+    },
+    "how": "أُضيف src/data/curriculum-map-lookup.test.ts — 29 اختبارًا على الخريطة الحقيقية: المفتاح الرباعي، تنظيم تسمية المقطع، رفض العنوان الجزئي، عدم الخلط بين المواد، FIELD_MAPPING، الطبقة الموسعة، الأخوات",
+    "remaining_uncovered": "فروع دفاعية فقط (قيم ?? الافتراضية، وفرع provenance «غير متوفر في المرجع المستخدم» الذي لا يُبلغه أي صف حقيقي لأن الـ144 كلها تحمل sourceRef حقيقيًا)",
+    "note": "التغطية ليست هدفًا بحد ذاتها؛ القيمة أن طبقة البحث — قلب قاعدة «لا includes()» — صارت مختبَرة بالكامل"
+  },
+  "test_suite": { "passed": 1036, "failed": 12, "skipped": 1, "total": 1049, "baseline_failures_unchanged": true, "typecheck": "tsc: 11 خطأ كلها في src/graph (سابقة للفرع)، صفر خارجه" },
+  "decision_3_merge": { "decision": "ادمج feat/knowledge-base-c في main الآن، ثم احذف الفرع", "executed": "انظر سجل الدمج في رسالة الـ commit والتحقق الحيّ على الإنتاج" },
+  "decision_4_groq_key": { "decision": "يُحتفظ بالمفتاح حتى PR-7", "state": "باقٍ في .env.local المُتجاهَل في Git؛ وتحقّق أن لا وجود له في أي commit" },
+  "batch_2_status": "لم تصل بياناتها في رسالة الأستاذ (ذُكرت بلا مرفق ولا نص) — المسار جاهز: scripts/patches/4AM-batch-2.json"
+}

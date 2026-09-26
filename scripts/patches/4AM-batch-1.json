@@ -9,7 +9,6 @@
     "  npx tsx scripts/apply-patch-batch.ts 4AM-batch-1",
     "  npx tsx scripts/seed-curriculum-extended.ts"
   ],
-
   "_corrections": [
     {
       "item": "الوضعية 4",
@@ -18,21 +17,25 @@
       "official_in_map": "إدماج كلي: تحليل رسالة الأمير خالد",
       "action": "اعتُمد عنوان الخريطة الرسمية لأنه المرجع (المفتاح الرباعي 4AM|sub-hist|1|4 لا لبس فيه)، وحُفظ عنوان المرسل كما هو في _originalTitleFromSender للشفافية.",
       "rule": "لا تحسين ولا إعادة ترتيب للبرنامج الرسمي — يمثَّل كما هو في المرجع"
+    },
+    {
+      "item": "الوضعية 4 (إدماج كلي)",
+      "field": "partialIntegration",
+      "action": "حُذف بقرار الأستاذ — الإدماج الكلي منهجيًّا لا تكون له وضعية إدماج جزئي",
+      "removed_value": "رتّب خطوات دراسة الوثيقة التاريخية من خلال تطبيق كامل على رسالة الأمير خالد.",
+      "applied_via": "scripts/patches/4AM-batch-1-fix-s4.json (_remove)"
     }
   ],
-
   "_notes": [
     "لم يُذكر مصدر في الدفعة؛ لا حاجة إليه لأن كل وضعية تحمل sourceRef رسميًّا في الخريطة (مذكرة رقم 01/02/02/04 — دحمان) وهو ما يغذي provenance.sourceTitle بالمفتاح الرباعي.",
     "الوضعية 4 وضعية إدماج كلي (isIntegration=true) ومع ذلك حملت partialIntegration كما وردت من المرسل — نُقلت كما هي بلا تصرف، وتُسجَّل هنا ملاحظة منهجية للتحقق لاحقًا."
   ],
-
   "batch": "4AM-history-m1",
   "level": "4AM",
   "subject": "التاريخ",
   "unitNumber": 1,
   "unitTitle": "الوثائق التاريخية",
   "expectedCount": 4,
-
   "items": [
     {
       "situationNumber": 1,
@@ -89,12 +92,30 @@
           "الوعي بأهمية حفظ الوثائق"
         ],
         "bloomTags": [
-          { "element": "تعريف الوثيقة التاريخية", "bloom": "remember" },
-          { "element": "أنواع الوثائق", "bloom": "remember" },
-          { "element": "خطوات دراسة الوثيقة", "bloom": "understand" },
-          { "element": "تحليل الوثيقة التاريخية", "bloom": "analyze" },
-          { "element": "تقييم مصداقية الوثيقة", "bloom": "evaluate" },
-          { "element": "دراسة وثيقة تاريخية كاملة", "bloom": "apply" }
+          {
+            "element": "تعريف الوثيقة التاريخية",
+            "bloom": "remember"
+          },
+          {
+            "element": "أنواع الوثائق",
+            "bloom": "remember"
+          },
+          {
+            "element": "خطوات دراسة الوثيقة",
+            "bloom": "understand"
+          },
+          {
+            "element": "تحليل الوثيقة التاريخية",
+            "bloom": "analyze"
+          },
+          {
+            "element": "تقييم مصداقية الوثيقة",
+            "bloom": "evaluate"
+          },
+          {
+            "element": "دراسة وثيقة تاريخية كاملة",
+            "bloom": "apply"
+          }
         ]
       }
     },
@@ -152,10 +173,22 @@
           "اعتزاز بالمقاومة الوطنية"
         ],
         "bloomTags": [
-          { "element": "تقديم رسالة بولينياك", "bloom": "remember" },
-          { "element": "الفكرة العامة للرسالة", "bloom": "understand" },
-          { "element": "نقد ادعاءات الرسالة", "bloom": "analyze" },
-          { "element": "تصنيف الدوافع المباشرة وغير المباشرة", "bloom": "apply" }
+          {
+            "element": "تقديم رسالة بولينياك",
+            "bloom": "remember"
+          },
+          {
+            "element": "الفكرة العامة للرسالة",
+            "bloom": "understand"
+          },
+          {
+            "element": "نقد ادعاءات الرسالة",
+            "bloom": "analyze"
+          },
+          {
+            "element": "تصنيف الدوافع المباشرة وغير المباشرة",
+            "bloom": "apply"
+          }
         ]
       }
     },
@@ -210,11 +243,26 @@
           "الوفاء للشهداء"
         ],
         "bloomTags": [
-          { "element": "تعريف بيان أول نوفمبر", "bloom": "remember" },
-          { "element": "الفكرة العامة للبيان", "bloom": "understand" },
-          { "element": "استنتاج دلالات الحدث", "bloom": "analyze" },
-          { "element": "المقارنة بين وثيقتين", "bloom": "analyze" },
-          { "element": "تقييم أهمية البيان في مسار الثورة", "bloom": "evaluate" }
+          {
+            "element": "تعريف بيان أول نوفمبر",
+            "bloom": "remember"
+          },
+          {
+            "element": "الفكرة العامة للبيان",
+            "bloom": "understand"
+          },
+          {
+            "element": "استنتاج دلالات الحدث",
+            "bloom": "analyze"
+          },
+          {
+            "element": "المقارنة بين وثيقتين",
+            "bloom": "analyze"
+          },
+          {
+            "element": "تقييم أهمية البيان في مسار الثورة",
+            "bloom": "evaluate"
+          }
         ]
       }
     },
@@ -259,7 +307,6 @@
           }
         },
         "product": "دراسة تحليلية نقدية لرسالة الأمير خالد إلى الرئيس ولسون، مع فقرة تقييمية.",
-        "partialIntegration": "رتّب خطوات دراسة الوثيقة التاريخية من خلال تطبيق كامل على رسالة الأمير خالد.",
         "concepts": [
           "الأمير خالد",
           "مؤتمر فرساي 1919",
@@ -274,11 +321,26 @@
           "الوفاء لرواد الحركة الوطنية"
         ],
         "bloomTags": [
-          { "element": "تقديم رسالة الأمير خالد", "bloom": "remember" },
-          { "element": "الفكرة العامة للرسالة", "bloom": "understand" },
-          { "element": "تحليل مطالب الأمير خالد", "bloom": "analyze" },
-          { "element": "تقييم دلالة الرسالة", "bloom": "evaluate" },
-          { "element": "كتابة فقرة تقييمية", "bloom": "create" }
+          {
+            "element": "تقديم رسالة الأمير خالد",
+            "bloom": "remember"
+          },
+          {
+            "element": "الفكرة العامة للرسالة",
+            "bloom": "understand"
+          },
+          {
+            "element": "تحليل مطالب الأمير خالد",
+            "bloom": "analyze"
+          },
+          {
+            "element": "تقييم دلالة الرسالة",
+            "bloom": "evaluate"
+          },
+          {
+            "element": "كتابة فقرة تقييمية",
+            "bloom": "create"
+          }
         ]
       }
     }

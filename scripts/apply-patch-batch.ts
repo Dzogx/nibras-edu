@@ -25,6 +25,8 @@ import { fileURLToPath } from "node:url";
 import {
   situationExtendedSchema,
   curriculumMapExtendedSchema,
+  SITUATION_ENRICHMENT_FIELDS,
+  SITUATION_OFFICIAL_FIELDS,
 } from "../src/schemas/curriculum";
 import { LEVEL_NAME, SUBJECT_NAME } from "./apply-patch";
 
@@ -36,34 +38,25 @@ const CURRICULUM_PATH = resolve(
 const MIRROR_PATH = resolve(process.cwd(), "src/data/curriculum-map.json");
 const BACKUP_PATH = resolve(process.cwd(), "curriculum-map/curriculum-map.json.bak");
 
-/* ── حقول قاعدة المعرفة المسموح إثراؤها ───────────────────────────────── */
-export const ENRICHABLE_FIELDS = [
-  "problemSituation",
-  "supports",
-  "instructions",
-  "product",
-  "partialIntegration",
-  "concepts",
-  "values",
-  "bloomTags",
-] as const;
+/* ── حقول قاعدة المعرفة والحقول الرسمية — من المخطط (مصدر حقيقة واحد) ── */
+export const ENRICHABLE_FIELDS = SITUATION_ENRICHMENT_FIELDS;
 
 /** الحقول الرسمية التي لا تُمسّ إلا بإقرار صريح */
-export const OFFICIAL_FIELDS = [
-  "situationNumber",
-  "situationTitle",
-  "isIntegration",
-  "duration",
-  "competency",
-  "compositeCompetency",
-  "resources",
-  "learningElements",
-  "sources",
-  "activity",
-  "relation",
-  "sourceRef",
-  "verifiedFrom",
-] as const;
+export const OFFICIAL_FIELDS = SITUATION_OFFICIAL_FIELDS;
+
+/* ── توحيد المفتاح الرباعي ───────────────────────────────────────────────
+ * المرسل قد يكتب المادة بالاسم («التاريخ») أو بالرمز («sub-hist»).
+ * التقرير والدليل يعتمدان الرمز دائمًا — مفتاح واحد لا لبس فيه. */
+const SUBJECT_CODE: Record<string, string> = {
+  "التاريخ": "sub-hist",
+  "الجغرافيا": "sub-geo",
+  "التربية المدنية": "sub-civ",
+};
+
+/** مفتاح رباعي موحّد: level|subjectCode|unit|situation */
+export function quadrupleOf(m: PatchMeta): string {
+  return `${m.level}|${SUBJECT_CODE[m.subject] ?? m.subject}|${m.unitNumber}|${m.situationNumber}`;
+}
 
 /* ── الأنواع ──────────────────────────────────────────────────────────── */
 export interface PatchMeta {
@@ -82,6 +75,11 @@ export interface PatchMeta {
 export interface BatchPatchEntry {
   _meta: PatchMeta;
   patch: Record<string, unknown>;
+  /**
+   * حقول إثراء تُحذف صراحةً (تصحيح منهجي مُقرَّر).
+   * ⚠️ لا يجوز أن تمسّ حقلًا رسميًّا — الحرص نفسه الذي على الإضافة.
+   */
+  _remove?: string[];
 }
 
 export interface BatchFile {
@@ -95,6 +93,7 @@ export interface ReportEntry {
   unitTitle: string;
   enrichedFields: string[];
   officialFieldsEdited: string[];
+  removedFields: string[];
   counts: {
     concepts: number;
     values: number;
@@ -165,6 +164,25 @@ function locate(
   return { situation, unit };
 }
 
+/* ── فحص قائمة الحذف الصريح ─────────────────────────────────────────────
+ * الحذف أداة تصحيح منهجي للإثراء وحده: حقول KB الثمانية فقط.
+ * حذف حقل رسمي (competency، learningElements، situationTitle…) مرفوض قطعًا —
+ * البرنامج الرسمي لا يُمسّ، تمامًا كما في الإضافة.
+ * ─────────────────────────────────────────────────────────────────────── */
+export function auditRemovals(entry: BatchPatchEntry): string[] {
+  const list = entry._remove ?? [];
+  if (list.length === 0) return [];
+  const illegal = list.filter(
+    (f) => !(ENRICHABLE_FIELDS as readonly string[]).includes(f),
+  );
+  if (illegal.length > 0)
+    throw new Error(
+      `_remove لا يجوز أن يمسّ حقولًا رسمية أو غير معروفة: ${illegal.join("، ")} — ` +
+        `المسموح حذفه: ${ENRICHABLE_FIELDS.join("، ")}`,
+    );
+  return [...new Set(list)];
+}
+
 /* ── فحص حقول الـ patch ───────────────────────────────────────────────── */
 function auditPatchFields(entry: BatchPatchEntry): {
   enriched: string[];
@@ -172,7 +190,9 @@ function auditPatchFields(entry: BatchPatchEntry): {
 } {
   const { _meta, patch } = entry;
   const keys = Object.keys(patch);
-  if (keys.length === 0) throw new Error("patch فارغ — لا شيء ليُثري");
+  /* patch فارغ مقبول إن صاحبه حذف صريح (تصحيح منهجي بلا إضافة) */
+  if (keys.length === 0 && (entry._remove ?? []).length === 0)
+    throw new Error("patch فارغ — لا شيء ليُثري ولا _remove ليُحذف");
 
   const enriched: string[] = [];
   const official: string[] = [];
@@ -242,22 +262,25 @@ export function applyBatchToMap(
   const located = batch.patches.map((entry) => {
     const { situation, unit } = locate(map, entry._meta);
     const fields = auditPatchFields(entry);
-    return { entry, situation, unit, fields };
+    const removals = auditRemovals(entry); /* فشل مبكر قبل أي دمج */
+    return { entry, situation, unit, fields, removals };
   });
 
   /* 2) الدمج + تحقق Zod لكل وضعية */
-  for (const { entry, situation, unit, fields } of located) {
+  for (const { entry, situation, unit, fields, removals } of located) {
     const wasAlreadyEnriched = situation.problemSituation != null;
     Object.assign(situation, entry.patch);
+    for (const f of removals) delete situation[f];
     situationExtendedSchema.parse(situation);
 
     const supports = situation.supports as Record<string, unknown> | undefined;
     report.push({
-      quadruple: `${entry._meta.level}|${entry._meta.subject}|${entry._meta.unitNumber}|${entry._meta.situationNumber}`,
+      quadruple: quadrupleOf(entry._meta),
       situationTitle: situation.situationTitle,
       unitTitle: unit.unitTitle ?? "",
       enrichedFields: fields.enriched,
       officialFieldsEdited: fields.official,
+      removedFields: removals,
       counts: {
         concepts: Array.isArray(situation.concepts) ? situation.concepts.length : 0,
         values: Array.isArray(situation.values) ? situation.values.length : 0,
@@ -292,6 +315,7 @@ export interface RawBatchItem {
   situationTitle: string;
   source?: string;
   patch: Record<string, unknown>;
+  _remove?: string[];
 }
 
 export interface RawBatchFile {
@@ -340,6 +364,7 @@ export function normalizeBatchFile(raw: RawBatchFile | BatchFile): BatchFile {
       source: it.source ?? r.source,
     },
     patch: it.patch ?? {},
+    _remove: it._remove,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   })) as any;
 
@@ -398,6 +423,9 @@ async function main() {
         `     حقول: ${r.enrichedFields.length} إثراء` +
         (r.officialFieldsEdited.length
           ? ` + تعديل رسمي مُقرّ: ${r.officialFieldsEdited.join("، ")}`
+          : "") +
+        (r.removedFields.length
+          ? ` − حُذف: ${r.removedFields.join("، ")}`
           : "") +
         ` | مفاهيم ${r.counts.concepts} | قيم ${r.counts.values} | Bloom ${r.counts.bloomTags} | سندات ${r.counts.supports}` +
         (r.wasAlreadyEnriched ? " | كانت مُثراة سابقًا (تحديث)" : ""),

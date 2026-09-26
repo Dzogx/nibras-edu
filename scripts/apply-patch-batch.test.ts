@@ -387,7 +387,10 @@ describe("apply-patch-batch — الدفعة الحقيقية 4AM-batch-1", () =
     ).length;
     const { map, report } = applyBatchToMap(before, batch);
     expect(report).toHaveLength(4);
-    expect(report.every((r) => r.enrichedFields.length === 8)).toBe(true);
+    /* الوضعيات 1-3 تحمل 8 حقول، والرابعة 7 بعد قرار حذف partialIntegration */
+    expect(report.slice(0, 3).every((r) => r.enrichedFields.length === 8)).toBe(true);
+    expect(report[3]!.enrichedFields).toHaveLength(7);
+    expect(report[3]!.enrichedFields).not.toContain("partialIntegration");
     expect(report[0]!.situationTitle).toBe("الوثيقة التاريخية");
     expect(report[3]!.situationTitle).toBe("إدماج كلي: تحليل رسالة الأمير خالد");
     expect(countEnriched(map)).toBe(base + newlyCount);
@@ -412,5 +415,62 @@ describe("apply-patch-batch — الدفعة الحقيقية 4AM-batch-1", () =
     const tampered = JSON.parse(JSON.stringify(batch)) as typeof batch;
     tampered.patches[3]!._meta.situationTitle = "إدماج كلي: تحليل رسالة الأمير خالد إلى الرئيس ولسون";
     expect(() => applyBatchToMap(realMap(), tampered)).toThrow("لا يطابق المفتاح الرباعي");
+  });
+});
+
+/* ═══════════ الحذف الصريح _remove (تصحيح منهجي مُقرَّر) ═══════════ */
+import { auditRemovals } from "./apply-patch-batch";
+
+describe("apply-patch-batch — _remove", () => {
+  const S4 = {
+    level: "4AM", subject: "sub-hist", unitNumber: 1,
+    situationTitle: "إدماج كلي: تحليل رسالة الأمير خالد", situationNumber: 4,
+  };
+  const enrichedFixture = () => {
+    const { map } = applyBatchToMap(strippedFixture(), batch([
+      entry({ ...M1_S1 }, { ...validPatch(), partialIntegration: "إدماج جزئي" }),
+    ]));
+    return map;
+  };
+
+  it("يحذف حقل إثراء صراحةً ويبقي الباقي", () => {
+    const { map, report } = applyBatchToMap(enrichedFixture(), {
+      patches: [{ _meta: M1_S1 as never, patch: {}, _remove: ["partialIntegration"] }],
+    });
+    expect(report[0]!.removedFields).toEqual(["partialIntegration"]);
+    const m = map as never as Record<string, Record<string, { units: { unitNumber: number; situations: Record<string, unknown>[] }[] }>>;
+    const s = m["السنة الرابعة متوسط"]!["التاريخ"]!.units.find((u) => u.unitNumber === 1)!.situations.find((x) => x.situationNumber === 1)!;
+    expect("partialIntegration" in s).toBe(false);
+    expect(s.problemSituation).toBeTruthy(); /* الباقي سليم */
+  });
+
+  it("يرفض حذف حقل رسمي رفضًا قاطعًا", () => {
+    expect(() => auditRemovals({ _meta: M1_S1 as never, patch: {}, _remove: ["learningElements"] })).toThrow("لا يجوز أن يمسّ حقولًا رسمية");
+    expect(() => applyBatchToMap(strippedFixture(), { patches: [{ _meta: M1_S1 as never, patch: {}, _remove: ["competency"] }] })).toThrow("لا يجوز أن يمسّ");
+  });
+
+  it("يرفض حذف حقل غير معروف", () => {
+    expect(() => auditRemovals({ _meta: M1_S1 as never, patch: {}, _remove: ["teacherNote"] })).toThrow("غير معروفة");
+  });
+
+  it("patch فارغ مقبول مع _remove، ومرفوض بدونه", () => {
+    expect(() => applyBatchToMap(strippedFixture(), { patches: [{ _meta: M1_S1 as never, patch: {} }] })).toThrow("لا شيء ليُثري ولا _remove");
+    expect(() => applyBatchToMap(enrichedFixture(), { patches: [{ _meta: M1_S1 as never, patch: {}, _remove: ["product"] }] })).not.toThrow();
+  });
+
+  it("idempotent: الحذف مرتين لا يفشل ولا يغيّر", () => {
+    const once = applyBatchToMap(enrichedFixture(), { patches: [{ _meta: M1_S1 as never, patch: {}, _remove: ["partialIntegration"] }] });
+    const twice = applyBatchToMap(once.map, { patches: [{ _meta: M1_S1 as never, patch: {}, _remove: ["partialIntegration"] }] });
+    expect(JSON.stringify(twice.map)).toBe(JSON.stringify(once.map));
+  });
+
+  it("الدفعة الحقيقية fix-s4 تُطبَّق على الخريطة الحية", () => {
+    const b = loadBatch("4AM-batch-1-fix-s4");
+    expect(b.patches).toHaveLength(1);
+    expect(b.patches[0]!._remove).toEqual(["partialIntegration"]);
+    const { report } = applyBatchToMap(realMap(), b);
+    expect(report[0]!.quadruple).toBe("4AM|sub-hist|1|4");
+    expect(report[0]!.removedFields).toEqual(["partialIntegration"]);
+    void S4;
   });
 });
