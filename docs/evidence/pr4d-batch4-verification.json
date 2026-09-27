@@ -1,0 +1,108 @@
+{
+  "_meta": {
+    "title": "PR-4d — الدفعة 4: 4AM | الجغرافيا | المقطع 3 (السكان والبيئة) — التحقق الحيّ",
+    "ranAt": "2026-09-27T11:05Z",
+    "branch": "feat/pr-4d-batch-4",
+    "verdict": "PASS — و1: 12/12 في المذكرة و15/15 في DOCX · و4 (إدماج كلي): 7/7 و10/10"
+  },
+
+  "title_check_before_apply": {
+    "required_by": "شرط الأستاذ: الإبلاغ عن أي تعارض قبل التطبيق",
+    "result": "صفر تعارض — العناوين الأربعة و«السكان والبيئة» (07 ساعات) مطابقة حرفيًا",
+    "sourceRefs": ["مذكرة رقم 01 — دحمان", "مذكرة رقم 02 — دحمان", "مذكرة رقم 03 — دحمان", "مذكرة رقم 04 — دحمان"]
+  },
+
+  "applied": {
+    "dry_run_first": true,
+    "quadruples": ["4AM|sub-geo|3|1", "4AM|sub-geo|3|2", "4AM|sub-geo|3|3", "4AM|sub-geo|3|4"],
+    "fields_each": [8, 8, 8, 7],
+    "instructions_each": [4, 4, 4, 2],
+    "concepts_each": [6, 4, 4, 3],
+    "values_each": [3, 3, 3, 3],
+    "bloom_each": [5, 5, 4, 3],
+    "support_groups_each": [4, 3, 3, 3],
+    "item_4": "إدماج كلي بلا partialIntegration — قرار الأستاذ، والحارس الدائم يمنع عودته",
+    "map_after": { "units": 36, "situations": 144, "enriched": 17, "bytes": 340523, "copies_byte_identical": true },
+    "integration_with_partial_integration": 0,
+    "seed": "✓ إجمالي الوضعيات: 144 · ✓ منها موسّعة: 17"
+  },
+
+  "live_verification": {
+    "environment": "بناء محلي على الفرع (من main، أي **بلا** توليد كسول) + قاعدة الإنتاج + Groq",
+    "case_1_learning": {
+      "quadruple": "4AM|sub-geo|3|1 — المخاطر الكبرى في الجزائر وآثارها",
+      "lessonId": "615adf15-3f5b-4f54-84fc-653d3a63ce40",
+      "planResourceId": "b829b882-97c2-455a-a329-3be2c0334d5c",
+      "literal_texts_in_dailyMemo": "12/12",
+      "printed_DOCX": "15/15 (HTTP 200، 14299 بايت)",
+      "path": "buildLocalGroundedPlan",
+      "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "sourceTitle": "مذكرة رقم 01 — دحمان", "sourceLocation": "السكان والبيئة" },
+      "keyTerms": ["الزلزال", "التصحر", "الفيضانات", "الحرائق", "الجراد", "المخاطر الكبرى"],
+      "instructions_table": "4 صفوف، كلها بسندها ومضمونها",
+      "bloom_note": "1 تذكر · 1 فهم · 1 تحليل · 1 تقييم · 1 ابتكار",
+      "integrationSituation": "partialIntegration من KB",
+      "generation_time": "33.7 ثانية"
+    },
+    "case_2_integration": {
+      "quadruple": "4AM|sub-geo|3|4 — إدماج كلي: خطة مواجهة الفيضانات والحرائق",
+      "lessonId": "abc7d9f8-9192-4d01-aa2e-a23006f175b9",
+      "planResourceId": "c72f1e31-1807-456c-9512-5646110cb137",
+      "literal_texts_in_dailyMemo": "7/7",
+      "printed_DOCX": "10/10 (HTTP 200، 13743 بايت)",
+      "path": "المسار الثاني (AI/قوالب) — ما أصلحه PR-3c",
+      "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "sourceTitle": "مذكرة رقم 04 — دحمان", "sourceLocation": "السكان والبيئة" },
+      "keyTerms": ["خطة المواجهة", "الوقاية من الفيضانات", "الوقاية من الحرائق"],
+      "instructions_table": "صفان، كلاهما بسنده ومضمونه",
+      "bloom_note": "2 ابتكار · 1 تقييم",
+      "integrationSituation": "fallback صحيح (لا partialIntegration للإدماج الكلي)",
+      "generation_time": "27.1 ثانية"
+    },
+    "legacy_corruptions_absent": ["الاستسالم", "المق اومة"]
+  },
+
+  "unintended_but_valuable_measurement": {
+    "observation": "المزودون عبر هاتين الحزمتين (توليد **غير كسول**، لأن الفرع من main): groq=4 / demo=10 من 14 استدعاءً",
+    "comparison": {
+      "eager_generation_this_branch": "groq=4 / demo=10",
+      "lazy_generation_PR5": "groq=7 / demo=0 (وطلب أول في 3.1-3.7 ث)"
+    },
+    "meaning": "قياسٌ غير مقصود لكنه **أقوى دليل لصالح PR #5**: نفس المفتاح المجاني ونفس القاعدة، والفرق الوحيد هو التوليد الكسول. كما يؤكد أن PR-3c يحمي المحتوى: رغم demo=10 وصلت كل نصوص KB (12/12 و7/7 و15/15 و10/10)"
+  },
+
+  "observations_for_teacher": {
+    "principle": "لم يُغيَّر حرف من البيانات — الرصد والإبلاغ فقط",
+    "items": [
+      "و2 · problemSituation.partial: «فسألك زميلك عن الإجراءات والإجراءات الواجب اتخاذها» — تكرار «الإجراءات» مرتين، والمرجّح «عن الإجراءات الواجب اتخاذها»",
+      "و3 · problemSituation: النصّان الأم والجزئية يكادان يتطابقان (كلاهما يبدأ «جاء في تقرير نشرته إحدى الجرائد…»). منهجيًّا الأم أوسع إطارًا والجزئية موقف دالّ من محيط المتعلم، فالصيغة الحالية تجعلهما مستويين متوازيين لا متداخلين",
+      "و2 و و3 تستعملان التسمية نفسها «خرائط وصور إجراءات الوقاية» ضمن supports.maps — إن كانتا سندات مختلفة فالأفضل تمييزهما"
+    ],
+    "recorded_in": "scripts/patches/4AM-batch-4.json → _notes_for_teacher"
+  },
+
+  "tests": {
+    "full_suite": "1049 ناجح / 12 فاشل (نفس أساس main حرفيًا) / 1062",
+    "note_on_total": "الإجمالي 1062 لا 1084 لأن هذا الفرع من main الذي لا يضمّ بعد اختبارات PR-lazy-generation الـ22",
+    "typecheck": "tsc --noEmit: صفر خطأ خارج src/graph (الـ11 الباقية سابقة للمشروع)",
+    "guards": "integrity 10 · lookup 33 · kb-memo 28 · batch 34 · apply-patch 11 — خضراء",
+    "build": "next build → BUILD_OK"
+  },
+
+  "progress": {
+    "batches_done": "4/5",
+    "situations_enriched": "17/144",
+    "completed_segments": [
+      "4AM تاريخ م1 (الوثائق التاريخية) — 4",
+      "4AM تاريخ م2 — 1 (الوضعية الحرجة، PR-2)",
+      "4AM تاريخ م3 (التاريخ العام) — 4",
+      "4AM جغرافيا م1 (المجال الجغرافي) — 4",
+      "4AM جغرافيا م3 (السكان والبيئة) — 4"
+    ],
+    "remaining_batch_5": "4AM مدنية م1 — 4 وضعيات (فتصير 21 مُثراة)",
+    "beyond_the_plan": "123 وضعية (1AM-3AM وبقية مقاطع 4AM) — بانتظار قرار الأستاذ في النطاق"
+  },
+
+  "cleanup": {
+    "kept": ["615adf15 (و1 مخاطر)", "abc7d9f8 (و4 إدماج كلي)"],
+    "note": "دروس التوليد الكسول من الدور السابق ما محفوظة كذلك (7b7a8894, 50671791)"
+  }
+}
