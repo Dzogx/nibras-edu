@@ -56,6 +56,15 @@ export interface KbMemoReport {
 
 /* needles بلا «ال» لتغطية أشكال البنك المختلطة:
    القيم الفعلية في بنك المذكرات: "جغرافيا" (61)، "التربية المدنية" (50)، "تاريخ" (41) */
+/**
+ * سقف المصطلحات/الموارد المعرفية المعروضة في المذكرة.
+ * كان 6 — والبيانات الحقيقية تحمل حتى 12 مفهومًا (4AM|sub-geo|1|2)،
+ * فكان السقف يحجب معلومة منهجية مهمة. رُفع إلى 8 بقرار الأستاذ:
+ * توازن بين الإفادة وتصميم P9 (الشبكة عمودان: 4 صفوف بدل 3، وDOCX
+ * جدول: 8 صفوف بدل 6 — لا تغيير في التصميم ولا في ترتيب الخانات).
+ */
+export const MAX_KEY_CONCEPTS = 8;
+
 const SUBJECT_NEEDLES: { key: "history" | "geography" | "civics"; needles: string[] }[] = [
   { key: "history", needles: ["تاريخ"] },
   { key: "geography", needles: ["جغرافيا"] },
@@ -226,7 +235,7 @@ export function kbInstructionRows(
 export function kbKeyTerms(
   kb: SituationExtended,
   ctx: KbMemoContext,
-  max = 6,
+  max = MAX_KEY_CONCEPTS,
 ): { term: string; definition: string }[] {
   const concepts = (kb.concepts ?? []).map((c) => c.trim()).filter(Boolean);
   if (concepts.length === 0) return [];
@@ -349,7 +358,7 @@ export function applyKnowledgeBaseToMemo(
 
   /* 6 — الموارد المعرفية للكفاءة (من المفاهيم نفسها) */
   if ((kb.concepts ?? []).length > 0 && plan.competency) {
-    plan.competency.knowledgeResources = (kb.concepts ?? []).slice(0, 6);
+    plan.competency.knowledgeResources = (kb.concepts ?? []).slice(0, MAX_KEY_CONCEPTS);
     report.applied.push("competency.knowledgeResources");
   }
 

@@ -20,6 +20,7 @@ import { getExtendedSituationForMeta } from "@/data/curriculum-map-lookup";
 import {
   applyKnowledgeBaseToMemo,
   kbConceptsOr,
+  MAX_KEY_CONCEPTS,
   type KbMemoContext,
   type KbMemoReport,
 } from "@/services/kb-memo";
@@ -281,7 +282,7 @@ export async function generateLessonPackage(
       /* PR-3b: مفاهيم قاعدة المعرفة نظيفة (لا تقطيع عنوان ولا بقايا OCR) */
       const groundedConcepts = kbConceptsOr(kb, facts.concepts);
       if (groundedConcepts.length > 0 && (realComp.knowledgeResources ?? []).length === 0) {
-        realComp.knowledgeResources = groundedConcepts.slice(0, 6);
+        realComp.knowledgeResources = groundedConcepts.slice(0, MAX_KEY_CONCEPTS);
       }
 
       const plan = lessonPlanDemo({ meta, objectives: objs, competency: realComp, strategy: strat });
@@ -338,7 +339,7 @@ export async function generateLessonPackage(
 
       /* المفاهيم */
       if (facts.concepts.length >= 2) {
-        plan.keyTerms = facts.concepts.slice(0, 6).map((term) => ({
+        plan.keyTerms = facts.concepts.slice(0, MAX_KEY_CONCEPTS).map((term) => ({
           term,
           definition: facts.definitions.find((d) => d.term === term)?.text ?? "",
         }));
