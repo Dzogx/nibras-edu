@@ -492,6 +492,7 @@ describe("التوصيل الفعلي — الحزمة الكاملة عبر ا�
     const pkg = await generateLessonPackage(
       "teacher-1",
       {
+        lazy: false,
         meta: META,
         objectivesMode: "auto",
         strategyMode: "auto",

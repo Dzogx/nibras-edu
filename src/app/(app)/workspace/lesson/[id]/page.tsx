@@ -104,6 +104,7 @@ export default async function WorkspaceLessonPage({
         objectives: lesson.objectives,
         strategy: lesson.strategy,
         status: lesson.status,
+        pendingResources: lesson.pendingResources ?? null,
         updatedAt: lesson.updatedAt,
       }}
       teacherContext={teacherContext}

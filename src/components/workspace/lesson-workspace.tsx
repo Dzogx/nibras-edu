@@ -85,6 +85,8 @@ export interface WorkspaceLesson {
   objectives: { cognitive: { text: string }[]; skill: { text: string }[]; affective: { text: string }[] } | null;
   strategy: string | null;
   status: string;
+  /** أنواع موارد طُلبت وأُجِّلت (التوليد الكسول) — null/undefined = لا منتظر */
+  pendingResources?: string[] | null;
   updatedAt: string;
 }
 
@@ -185,10 +187,15 @@ export function LessonWorkspaceView({
     if (generatingType) return;
     setGeneratingType(busyKey);
     try {
-      await api<{ resourceId: string }>(`/api/generate/${type}`, {
-        method: "POST",
-        body: JSON.stringify({ lessonId: lesson.id, options: kind ? { kind } : {} }),
-      });
+      /* PR-lazy-generation: المسار الجديد يعرف الدرس — يتحقق من الملكية،
+         ويختم نسب البطاقة إلى المذكرة (P7)، ويُفرّغ pending_resources */
+      await api<{ resourceId: string; pending: string[] }>(
+        `/api/lessons/${lesson.id}/resource/${type}`,
+        {
+          method: "POST",
+          body: JSON.stringify({ options: kind ? { kind } : {} }),
+        },
+      );
       push({ tone: "success", title: "تم التوليد ✓", description: "الوثيقة مرتبطة بهذا الدرس" });
       router.refresh();
     } catch (e) {
@@ -371,7 +378,13 @@ export function LessonWorkspaceView({
                     return (
                       <tr key={type} className="border-b border-sand-100 text-ink-400">
                         <td className="py-2.5 pr-3 font-semibold">{label}</td>
-                        <td className="py-2.5"><span className="text-xs">غير منشأ</span></td>
+                        <td className="py-2.5">
+                          <span className="text-xs">
+                            {(lesson.pendingResources ?? []).includes(type)
+                              ? "منتظر — يُنشأ عند الطلب"
+                              : "غير منشأ"}
+                          </span>
+                        </td>
                         <td className="py-2.5 text-xs">—</td>
                         <td className="py-2.5 text-xs">—</td>
                         <td className="py-2.5">

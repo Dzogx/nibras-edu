@@ -229,6 +229,7 @@ export const localRepository: DataRepository = {
         status: input.status ?? "draft",
         isFavorite: false,
         tags: [],
+        pendingResources: input.pendingResources ?? null,
         createdAt: now(),
         updatedAt: now(),
       };

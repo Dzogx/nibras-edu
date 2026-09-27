@@ -25,6 +25,11 @@ import {
   type KbMemoReport,
 } from "@/services/kb-memo";
 import type { SituationExtended } from "@/schemas/curriculum";
+/* PR-lazy-generation: المذكرة والأهداف فورًا، وباقي الموارد عند الطلب */
+import {
+  computePendingResources,
+  stageEnabled,
+} from "@/services/lazy-package";
 import { leanStrategyProfile,
   objectivesSetSchema,
   quickSuggestSchema,
@@ -141,6 +146,8 @@ export interface GeneratedPackage {
   lessonId: string;
   strategy: string;
   created: ResourceType[];
+  /** موارد طُلبت وأُجِّلت للتوليد عند الطلب (التوليد الكسول) */
+  pending?: string[];
   plan?: LessonPlanContent;
   activeCard?: ActiveCardContent;
   mindMap?: MindMapContent;
@@ -157,6 +164,10 @@ export async function generateLessonPackage(
   report: StageReporter,
 ): Promise<GeneratedPackage> {
   const parsed = lessonPackageInputSchema.parse(input);
+  /* التوليد الكسول: ما يُؤجَّل يُسجَّل منتظرًا في الدرس، فتُميّز الواجهة
+     بين «لم يُطلب» و«منتظر». المذكرة والأهداف تبقى فورية. */
+  const lazyPackage = parsed.lazy;
+  const pendingResources = computePendingResources(parsed.resources, lazyPackage);
   const repo = await getRepository();
   const reference = referenceDocumentSection(parsed.documentContext);
 
@@ -642,7 +653,10 @@ export async function generateLessonPackage(
 
     /* الأنشطة */
     stages.push(
-      runStage("activities", parsed.resources.activities, async () => {
+      runStage(
+        "activities",
+        stageEnabled(lazyPackage, parsed.resources.activities),
+        async () => {
         const activitiesPrompt = buildActivitiesPrompt({
           meta: parsed.meta,
           options: activitiesInputSchema.parse({}),
@@ -676,7 +690,10 @@ export async function generateLessonPackage(
 
     /* بطاقة التعلم النشط */
     stages.push(
-      runStage("active_card", parsed.resources.activeCard, async () => {
+      runStage(
+        "active_card",
+        stageEnabled(lazyPackage, parsed.resources.activeCard),
+        async () => {
         const cardObjective =
           objectives.skill[0]?.text ?? objectives.cognitive[0]?.text ?? "";
         const cardPrompt = buildActiveCardPrompt({
@@ -717,7 +734,10 @@ export async function generateLessonPackage(
 
     /* التقويم: تكويني + فرض كتابي (بالتوازي) */
     stages.push(
-      runStage("assessment", parsed.resources.formative || parsed.resources.exam, async () => {
+      runStage(
+        "assessment",
+        stageEnabled(lazyPackage, parsed.resources.formative || parsed.resources.exam),
+        async () => {
         const inner: Promise<void>[] = [];
 
         if (parsed.resources.formative) {
@@ -835,7 +855,10 @@ export async function generateLessonPackage(
 
     /* الخريطة الذهنية */
     stages.push(
-      runStage("mind_map", parsed.resources.mindMap, async () => {
+      runStage(
+        "mind_map",
+        stageEnabled(lazyPackage, parsed.resources.mindMap),
+        async () => {
         const mmPrompt = buildMindMapPrompt({ meta: parsed.meta });
         const run = await runDocumentGenerator({
           task: "mind_map",
@@ -864,7 +887,10 @@ export async function generateLessonPackage(
 
     /* شبكة التقييم */
     stages.push(
-      runStage("rubric", parsed.resources.rubric, async () => {
+      runStage(
+        "rubric",
+        stageEnabled(lazyPackage, parsed.resources.rubric),
+        async () => {
         const rubricTask = rubricInputSchema.parse({
             task: parsed.meta.sequence || parsed.meta.title,
             level: parsed.meta.level,
@@ -936,9 +962,14 @@ export async function generateLessonPackage(
     }
 
     await report("finalize", "running");
-    await repo.updateLesson(userId, lesson.id, { status: "complete" });
+    await repo.updateLesson(userId, lesson.id, {
+      status: "complete",
+      /* ما أُجِّل يبقى مسجَّلًا — تُفرّغه الواجهة مع كل توليد عند الطلب */
+      ...(pendingResources.length > 0 ? { pendingResources } : {}),
+    });
     await report("finalize", "done");
 
+    if (pendingResources.length > 0) result.pending = pendingResources;
     return result;
   } catch (error) {
     // الدرس يبقى موجودًا بحالته حتى يمكن المتابعة أو الحذف

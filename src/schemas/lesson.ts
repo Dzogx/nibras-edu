@@ -227,6 +227,13 @@ export const lessonPackageInputSchema = z.object({
   }),
   strategyMode: z.enum(["auto", "manual"]).default("auto"),
   strategy: z.string().optional(),
+  /**
+   * التوليد الكسول (PR-lazy-generation) — افتراضيًا **مفعّل**.
+   * true  : المذكرة + الأهداف فورًا، وباقي الموارد عند الطلب (pending_resources)
+   * false : الحزمة كاملة دفعة واحدة (السلوك السابق — يبقى للمسارات الدفعيّة
+   *         كأداة التقييم والحصص الاحتياطية)
+   */
+  lazy: z.boolean().default(true),
   resources: z
     .object({
       lessonPlan: z.boolean().default(true),
