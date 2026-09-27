@@ -10,6 +10,7 @@
 import { describe, it, expect } from "vitest";
 import type { LessonPlanContent } from "@/schemas/lesson";
 import { getExtendedSituationByQuadruple } from "@/data/curriculum-map-lookup";
+import { findPlainLearningRef } from "@/data/curriculum-test-fixtures";
 import {
   applyKnowledgeBaseToMemo,
   bloomDistributionNote,
@@ -26,8 +27,11 @@ import {
 } from "./kb-memo";
 
 /* ── الوضعيتان الحرجتان من الخريطة الحقيقية (لا تثبيت مصنوع) ─────────── */
-const KB = getExtendedSituationByQuadruple("4AM", "sub-hist", 2, 1); // مُثراة
-const PLAIN = getExtendedSituationByQuadruple("1AM", "sub-geo", 1, 1); // غير مُثراة
+const KB = getExtendedSituationByQuadruple("4AM", "sub-hist", 2, 1); // حقيقة ملتزمة (PR-2)
+/* درس الاختبارات الهشّة: «وضعية غير مُثراة» حالة متطورة، لا لقطة.
+   تُبحث وقت التشغيل، وإن أُثريت الخريطة كلها تُتخطى الاختبارات المعنية. */
+const PLAIN_REF = findPlainLearningRef();
+const PLAIN = PLAIN_REF ? PLAIN_REF.situation : null;
 
 const ctxOf = (over: Partial<KbMemoContext> = {}): KbMemoContext => ({
   definitions: [{ term: "الحصار البحري", text: "منع السفن من الوصول إلى الموانئ" }],
@@ -119,7 +123,7 @@ describe("PR-3b (1/5) — كل خانة تُملأ من قاعدة المعرف�
 });
 
 describe("PR-3b (2/5) — fallback إلى البنك القديم", () => {
-  it("6. وضعية غير مُثراة → لا شيء يُطبَّق والبنك يبقى كما هو", () => {
+  it.skipIf(!PLAIN)("6. وضعية غير مُثراة → لا شيء يُطبَّق والبنك يبقى كما هو", () => {
     const plan = makePlan();
     const before = JSON.stringify(plan.dailyMemo);
     expect(isEnriched(PLAIN)).toBe(false);
@@ -183,7 +187,7 @@ describe("PR-3b (4/5) — sourceTitle لا يخالف مادة المفتاح ا
     expect(kbSourceTitle(KB)).toBe("مذكرة رقم 01-06 — دحمان");
   });
 
-  it("12. غير مُثراة وتسمية سليمة → تُعتمد تسمية البنك", () => {
+  it.skipIf(!PLAIN)("12. غير مُثراة وتسمية سليمة → تُعتمد تسمية البنك", () => {
     const r = resolveSourceTitle(PLAIN, ctxOf({ subject: "الجغرافيا", bankSourceLabel: "مذكرة رقم 3 (جغرافيا)" }));
     expect(r.sourceTitleFromKb).toBe("");
     expect(r.sourceTitle).toBe("مذكرة رقم 3 (جغرافيا)");
@@ -320,5 +324,39 @@ describe("PR-4 — التعليمات بالصيغة الكائنية", () => {
     expect(rows.every((r) => r.knowledge.length > 0)).toBe(true);
     expect(rows.every((r) => r.sources.length > 0)).toBe(true);
     expect(rows[0]!.knowledge).toBe("تعريف الوثيقة التاريخية");
+  });
+});
+
+/* ═══════════ الفروع الدفاعية — تغطية الأسطر المتبقية بسلوك حقيقي ═══════════ */
+describe("kb-memo — الفروع الدفاعية", () => {
+  it("24. يُنشئ dailyMemo إن كان مفقودًا (بترتيب المخطط لا ترتيب المحرك)", () => {
+    const plan = makePlan();
+    delete (plan as { dailyMemo?: unknown }).dailyMemo;
+    const r = applyKnowledgeBaseToMemo(plan, KB, ctxOf());
+    expect(plan.dailyMemo).toBeTruthy();
+    expect(Object.keys(plan.dailyMemo!)).toEqual([
+      "competencyComponent",
+      "product",
+      "entrySituation",
+      "partialSituations",
+      "instructions",
+      "integrationSituation",
+    ]);
+    expect(r.applied).toContain("entrySituation");
+    expect(plan.dailyMemo!.product).toBe(KB!.product);
+  });
+
+  it("25. يملأ partialSituations من التعليمات إن كانت فارغة، ولا يمسّها إن كانت مملوءة", () => {
+    const empty = makePlan();
+    empty.dailyMemo!.partialSituations = [];
+    const r1 = applyKnowledgeBaseToMemo(empty, KB, ctxOf());
+    expect(r1.applied).toContain("partialSituations");
+    expect(empty.dailyMemo!.partialSituations).toHaveLength(4);
+    expect(empty.dailyMemo!.partialSituations[0]).toBe(KB!.instructions!.first);
+
+    const filled = makePlan(); /* فيها ["جزئية البنك 1"] */
+    const r2 = applyKnowledgeBaseToMemo(filled, KB, ctxOf());
+    expect(r2.applied).not.toContain("partialSituations");
+    expect(filled.dailyMemo!.partialSituations).toEqual(["جزئية البنك 1"]);
   });
 });

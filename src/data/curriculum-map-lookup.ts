@@ -69,6 +69,29 @@ const subjRev: Record<string, string> = {
   "sub-civ": "التربية المدنية",
 };
 
+/**
+ * تطبيع اسم المادة إلى الشكل القانوني المستعمل مفتاحًا في الخريطة.
+ * «تاريخ» و«التاريخ» و«sub-hist» كلها ← «التاريخ».
+ * ⚠️ هذا تطبيع **اسم مادة**، لا مطابقة انتماء: لا يُستعمل أبدًا لتقرير
+ *    إلى أي مقطع تنتمي وضعية (تلك مطابقة حرفية حصرًا).
+ */
+function canonicalSubjectName(input: string): string | undefined {
+  if (subjRev[input]) return subjRev[input];
+  const key = Object.keys(subjMap).find((k) => input.includes(k));
+  if (!key) return undefined;
+  const code = subjMap[key];
+  return (code && subjRev[code]) || key;
+}
+
+/** نظيره للمستوى: «4AM» و«السنة الرابعة متوسط» ← «السنة الرابعة متوسط» */
+function canonicalLevelName(input: string): string | undefined {
+  if (levelRev[input]) return levelRev[input] as string;
+  const key = Object.keys(levelMap).find((k) => input.includes(k));
+  if (!key) return undefined;
+  const code = levelMap[key];
+  return (code && (levelRev[code] as string)) || key;
+}
+
 function cleanSegment(title: string): string {
   return title
     .replace(/المقطع\s*\d*\s*:?\s*/g, "")
@@ -150,14 +173,8 @@ export function getCurriculumSituationForMeta(meta: {
   title: string;
   sequence?: string;
 }): CurriculumSituation | null {
-  const levelNameAr =
-    (levelRev[meta.level] as string) ??
-    (Object.keys(levelMap).find((k) => meta.level.includes(k)) as string) ??
-    meta.level;
-  const subjectNameAr =
-    subjRev[meta.subject] ??
-    (Object.keys(subjMap).find((k) => meta.subject.includes(k)) as string) ??
-    meta.subject;
+  const levelNameAr = canonicalLevelName(meta.level) ?? meta.level;
+  const subjectNameAr = canonicalSubjectName(meta.subject) ?? meta.subject;
   const unitTitle = cleanSegment(meta.unit ?? "");
   const situationTitle = (meta.sequence || meta.title).trim();
   if (!unitTitle) {
@@ -256,14 +273,8 @@ export function getExtendedSituationForMeta(meta: {
   title: string;
   sequence?: string;
 }): SituationExtended | null {
-  const levelNameAr =
-    (levelRev[meta.level] as string) ??
-    (Object.keys(levelMap).find((k) => meta.level.includes(k)) as string) ??
-    meta.level;
-  const subjectNameAr =
-    subjRev[meta.subject] ??
-    (Object.keys(subjMap).find((k) => meta.subject.includes(k)) as string) ??
-    meta.subject;
+  const levelNameAr = canonicalLevelName(meta.level) ?? meta.level;
+  const subjectNameAr = canonicalSubjectName(meta.subject) ?? meta.subject;
   const wanted = (meta.sequence || meta.title).trim();
   const levelData = (curriculumMap as any)[levelNameAr as string]?.[
     subjectNameAr as string

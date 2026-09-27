@@ -575,13 +575,45 @@ export async function generateLessonPackage(
               description: r.description,
               category: bankCategoryLabels[r.category]?.label ?? "",
             }));
+            /* ── PR-3c: قاعدة المعرفة تصل إلى المسار الثاني أيضًا ──────────
+               بلا هذا، وضعيات الإدماج الكلي (36 من 144) التي لا مذكرة لها في
+               البنك القديم تسقط إلى مسار AI/القوالب فلا ترى الإثراء إطلاقًا،
+               ويبقى عنوان مصدرها عرضة لخلط المواد. نفس الوحدة النقية، نفس
+               الخانات، نفس قواعد الأولوية وfallback. */
+            kbMemoReport = applyKnowledgeBaseToMemo(plan, kbSituation, {
+              definitions: memoFacts.definitions,
+              bankBlocks: (memoBody?.blocks ?? []).map((b) => ({
+                instruction: b.instruction ?? "",
+                source: b.source ?? "",
+                content: b.content ?? "",
+              })),
+              cluster: memoBody?.cluster ?? "",
+              subject: parsed.meta.subject,
+              bankSourceLabel: memoFacts.sourceLabel,
+            } satisfies KbMemoContext);
+
             plan.pedagogicalScore = validateLessonPlan(plan);
             return plan as unknown as typeof raw;
           },
         });
         const plan = planRun.data as LessonPlanContent;
         const planContent = plan as unknown as Record<string, unknown>;
-        planContent.provenance = planRun.provenance;
+        /* PR-3c: عنوان المصدر من المفتاح الرباعي إن كانت الوضعية مُثراة،
+           وحارس خلط المواد في هذا المسار أيضًا — فلا تُدّعى مذكرة جغرافيا
+           مصدرًا لدرس تاريخ. وعند التناقض بلا بديل: عنوان فارغ ودرجة أنزل
+           (لا ندّعي مصدرًا لا نملكه). */
+        const runProv = (planRun.provenance ?? {}) as Record<string, unknown>;
+        const kbTitleAi = kbMemoReport?.sourceTitleFromKb ?? "";
+        const contradictsAi = kbMemoReport?.labelContradictsSubject ?? false;
+        planContent.provenance = {
+          ...runProv,
+          sourceTitle:
+            kbTitleAi || (contradictsAi ? "" : String(runProv.sourceTitle ?? "")),
+          matchingStatus:
+            contradictsAi && !kbTitleAi
+              ? "probable_needs_review"
+              : runProv.matchingStatus,
+        };
         if (!planRun.validation.passed) {
           planContent.needsReview = true;
           planContent.validationIssues = planRun.validation.issues;

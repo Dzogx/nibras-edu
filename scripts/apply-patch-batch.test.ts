@@ -145,10 +145,11 @@ describe("apply-patch-batch — التطبيق الصحيح", () => {
     const a = JSON.stringify(map);
     expect(a).not.toBe(b); // تغيّر ما
     expect(countEnriched(map)).toBe(base + 1); // واحدة جديدة فقط
-    // المقطع 3 لم يُلمس
-    const m = map as never as Record<string, Record<string, { units: { unitNumber: number; situations: Record<string, unknown>[] }[] }>>;
-    const u3 = m["السنة الرابعة متوسط"]!["التاريخ"]!.units.find((u) => u.unitNumber === 3)!;
-    expect(u3.situations.every((s) => s.problemSituation == null)).toBe(true);
+    /* القاعدة لا اللقطة: المستهدف وحده يُثرى، وغير المستهدف يبقى كما كان.
+       (توقّع «المقطع 3 كله غير مُثرى» كان هشًّا: انكسر حين أثرتْه الدفعة 2) */
+    expect(isEnrichedAt(map, M1_S1)).toBe(true);
+    expect(isEnrichedAt(map, M1_S2)).toBe(false);
+    expect(isEnrichedAt(map, M3_S1)).toBe(false);
   });
 
   it("يعيد عدّادات دقيقة في التقرير", () => {
@@ -472,5 +473,47 @@ describe("apply-patch-batch — _remove", () => {
     expect(report[0]!.quadruple).toBe("4AM|sub-hist|1|4");
     expect(report[0]!.removedFields).toEqual(["partialIntegration"]);
     void S4;
+  });
+});
+
+describe("apply-patch-batch — الدفعة الحقيقية 4AM-batch-2 (المقطع 3)", () => {
+  const batch2 = loadBatch("4AM-batch-2");
+
+  it("4 وضعيات من «التاريخ العام» والمفاتيح موحّدة بالرمز", () => {
+    expect(batch2.patches).toHaveLength(4);
+    expect(batch2._batch?.expectedCount).toBe(4);
+    const { report } = applyBatchToMap(realMap(), batch2);
+    expect(report.map((r) => r.quadruple)).toEqual([
+      "4AM|sub-hist|3|1", "4AM|sub-hist|3|2", "4AM|sub-hist|3|3", "4AM|sub-hist|3|4",
+    ]);
+    expect(report.every((r) => r.unitTitle === "التاريخ العام")).toBe(true);
+  });
+
+  it("الثلاث الأولى 8 حقول، والرابعة (إدماج كلي) 7 بلا partialIntegration", () => {
+    const { report } = applyBatchToMap(realMap(), batch2);
+    expect(report.slice(0, 3).every((r) => r.enrichedFields.length === 8)).toBe(true);
+    expect(report[3]!.enrichedFields).toHaveLength(7);
+    expect(report[3]!.enrichedFields).not.toContain("partialIntegration");
+  });
+
+  it("كل تعليماتها كائنات تحمل سندًا ومضمونًا (لا «—» في الجدول)", () => {
+    const { map } = applyBatchToMap(realMap(), batch2);
+    for (const t of [M3_S1, { ...M3_S1, situationNumber: 2, situationTitle: "أبعاد الصراع في القضية الفلسطينية" }]) {
+      const s = findSituation(map, t) as never as {
+        instructions: Record<string, { text: string; supports: string; knowledge: string }>;
+      };
+      for (const k of Object.keys(s.instructions)) {
+        expect(s.instructions[k]!.text.length).toBeGreaterThan(10);
+        expect(s.instructions[k]!.supports.length).toBeGreaterThan(2);
+        expect(s.instructions[k]!.knowledge.length).toBeGreaterThan(2);
+      }
+    }
+  });
+
+  it("idempotent: إعادة التطبيق لا تغيّر بايتًا", () => {
+    const once = applyBatchToMap(realMap(), batch2);
+    const twice = applyBatchToMap(once.map, batch2);
+    expect(JSON.stringify(twice.map)).toBe(JSON.stringify(once.map));
+    expect(twice.report.every((r) => r.wasAlreadyEnriched)).toBe(true);
   });
 });

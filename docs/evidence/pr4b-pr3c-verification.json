@@ -1,0 +1,92 @@
+{
+  "_meta": {
+    "title": "PR-4b (الدفعة 2: 4AM تاريخ م3) + PR-3c (KB تصل إلى المسار الثاني) — التحقق الحيّ",
+    "ranAt": "2026-09-26T23:06Z",
+    "branch": "feat/pr-4b-batch-2",
+    "verdict": "PASS — 11/11 للوضعية التعليمية، 14/14 في DOCX، 9/9 للإدماج الكلي بعد PR-3c (كانت 0/7)"
+  },
+
+  "title_check_before_apply": {
+    "required_by": "اشترط الأستاذ الإبلاغ عن أي تعارض في العناوين قبل التطبيق",
+    "result": "لا تعارض — العناوين الأربعة وعنوان المقطع «التاريخ العام» مطابقة حرفيًا للخريطة الرسمية",
+    "unit_duration_in_map": "06 ساعات",
+    "sourceRefs": ["مذكرة رقم 01 — دحمان", "مذكرة رقم 02 — دحمان", "مذكرة رقم 03 — دحمان", "مذكرة رقم 04 — دحمان"]
+  },
+
+  "batch_2_applied": {
+    "dry_run_first": true,
+    "quadruples": ["4AM|sub-hist|3|1", "4AM|sub-hist|3|2", "4AM|sub-hist|3|3", "4AM|sub-hist|3|4"],
+    "fields_each": [8, 8, 8, 7],
+    "note_item_4": "إدماج كلي → 7 حقول بلا partialIntegration (تطبيقًا لقرار الأستاذ، والحارس الدائم يمنع عودته)",
+    "instructions_format": "كائنات {text, supports, knowledge} — 4/4/4/3 تعليمات",
+    "concepts_each": [6, 5, 4, 5],
+    "values_each": [3, 3, 3, 3],
+    "bloom_each": [5, 5, 5, 5],
+    "map_after": { "units": 36, "situations": 144, "enriched": 9, "bytes": 307773, "copies_byte_identical": true },
+    "integration_with_partial_integration": 0,
+    "database_seed": "✓ إجمالي الوضعيات: 144 · ✓ منها موسّعة: 9"
+  },
+
+  "live_verification_learning_situation": {
+    "quadruple": "4AM|sub-hist|3|2 — أبعاد الصراع في القضية الفلسطينية",
+    "lessonId": "8ed997c8-4367-4c8a-985e-8721ca993b58",
+    "planResourceId": "b6f86aab-a9bc-48b6-85e8-17c4dac24fa7",
+    "literal_texts_in_dailyMemo": "11/11 (الأم، الجزئية، المنتوج، الإدماج الجزئي، التعليمات الأربع، knowledge وsupports)",
+    "printed_DOCX": "14/14 — GET /api/export/docx/lesson_plan/b6f86aab… → HTTP 200 (14297 بايت)",
+    "instructions_table": [
+      { "n": 1, "sources": "النصوص + الخريطة", "knowledge": "تعريف القضية الفلسطينية" },
+      { "n": 2, "sources": "النصوص + الخريطة + الصور", "knowledge": "أبعاد الصراع: سياسي، عسكري، اقتصادي، ديني" },
+      { "n": 3, "sources": "النصوص + الخريطة", "knowledge": "الأحداث: وعد بلفور 1917، قرار التقسيم 1947، النكبة 1948، الحروب، الانتفاضات، أوسلو 1993، طوفان الأقصى 2023" },
+      { "n": 4, "sources": "مقتطفات مواقف الجزائر", "knowledge": "أشكال دعم الجزائر: سياسي، دبلوماسي، مالي، إنساني" }
+    ],
+    "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "model": "local_grounded", "sourceTitle": "مذكرة رقم 02 — دحمان", "sourceLocation": "التاريخ العام" },
+    "keyTerms": ["القضية الفلسطينية", "وعد بلفور", "منظمة التحرير الفلسطينية", "الحكم الذاتي", "النكبة"],
+    "bloom_note": "توزيع Bloom المرجعي للمقطع: 2 تذكر · 1 تحليل · 1 تقييم · 1 ابتكار (من المرجع الرسمي)",
+    "generation_time": "36.6 ثانية"
+  },
+
+  "PR3C_finding_and_fix": {
+    "discovered_by": "توليد وضعية الإدماج الكلي 4AM|sub-hist|3|4 أثناء التحقق الحيّ",
+    "symptom_before": {
+      "kb_literal_texts": "0/7 — لا شيء من الإثراء وصل إلى المذكرة",
+      "provenance": "model=template-engine-v1 · sourceTitle=«مذكرة رقم 18 (جغرافيا) + الوضعيات المرجعية» لدرس تاريخ!",
+      "keyTerms": ["إدماج كلي: رسالة إلى الأمين العام للأمم المتحدة", "الوضعية-المشكلة", "السند", "وضعية الإدماج", "الكفاءة الختامية للمقطع"]
+    },
+    "root_cause": "PR-3b حقن قاعدة المعرفة في buildLocalGroundedPlan فقط. ووضعية الإدماج الكلي لا مذكرة لها في البنك القديم (memoBody فارغ) فتُعيد null ويسقط الدرس في المسار الثاني (AI → وعند تجاوز الحدّ: محرّك القوالب)، وهو مسار له «صمام ميدان» مماثل لكنه لا يعرف KB ولا حارس المادة. النتيجة: 36 وضعية إدماج كلي من 144 (ربع الخريطة) كانت ستبقى بلا إثراء — أي أن ربع بيانات PR-4 كان سيذهب هباءً",
+    "fix": [
+      "الحقن 1: applyKnowledgeBaseToMemo داخل postProcess للمسار الثاني (نفس الوحدة النقية، نفس الخانات، نفس الأولويات وfallback)",
+      "الحقن 2: provenance في المسار الثاني — sourceTitle من sourceRef بالمفتاح الرباعي إن كانت مُثراة، وحارس خلط المواد؛ وعند التناقض بلا بديل: عنوان فارغ + probable_needs_review"
+    ],
+    "after": {
+      "kb_literal_texts": "9/9",
+      "instructions_rows": 3,
+      "provenance": "model=template-engine-v1 · sourceTitle=«مذكرة رقم 04 — دحمان» · matchingStatus=confirmed · confidence=0.95",
+      "keyTerms": ["الأمم المتحدة", "الهيمنة الاستعمارية", "حق تقرير المصير", "القضية الفلسطينية", "الصحراء الغربية"],
+      "integrationSituation": "fallback صحيح إلى نص المحرك (لا partialIntegration في KB للإدماج الكلي — كما قرّر الأستاذ)",
+      "lessonId": "ad9abe5d-b02e-4053-ada3-0f47b96d2dfe"
+    },
+    "robustness_property": "لأن الحقن في postProcess داخل عقد التوليد، فمحتوى KB يصل إلى المذكرة حتى حين يسقط المزود إلى محرّك القوالب (meta_info.provider=demo) — الإثراء لم يعد مرهونًا بنجاح استدعاء الذكاء الاصطناعي",
+    "no_regression_check": "الوضعية التعليمية و2 بعد الإصلاح: 7/7 نصوص KB · provenance «مذكرة رقم 02 — دحمان» confirmed 0.95 — المسار المحلي المؤرَّض لم يتأثر"
+  },
+
+  "tests": {
+    "new_batch2": "4 اختبارات على الدفعة الحقيقية 4AM-batch-2 (المفاتيح الموحّدة، 8/8/8/7 حقول، كائنات التعليمات، idempotent)",
+    "brittle_test_fixed": "اختبار «لا يلمس الوضعيات الأخرى» كان يفترض أن المقطع 3 غير مُثرى فانكسر حين أثرتْه الدفعة 2 — استُبدل بتوقّعات على الوضعيات المستهدفة وغير المستهدفة عبر isEnrichedAt (قاعدة لا لقطة). هذه المرة الثالثة التي يظهر فيها النمط نفسه، وقد صار في الاختبار تعليق يشرح القاعدة",
+    "full_suite": "1040 ناجح / 12 فاشل (نفس أساس main حرفيًا) / 1053 إجمالي",
+    "typecheck": "tsc --noEmit: 11 خطأ كلها في src/graph (سابقة لنا)، صفر خارجها",
+    "build": "next build → BUILD_OK"
+  },
+
+  "known_remaining": {
+    "groq_rate_limit": "ما زال يسبّب سقوط بعض الموارد إلى demo (وفي هذه الجولة سقط lesson_plan نفسه في المسار الثاني). لا يخسر الأستاذ محتوى KB بعد PR-3c، لكنه يخسر جودة الموارد الأخرى. الحل المتفق عليه backlog: PR-ai-concurrency-limit (p-limit, concurrency=3)",
+    "ai_path_has_no_validation_record": "المسار الثاني لا يُسجّل planContent.validation (فقط provenance وneedsReview)، فلا يجد سطر Bloom مكانًا فيه. ملاحظة صادقة تُعالج في PR مستقل إن أردت",
+    "sourceTitle_for_non_enriched": "للوضعيات الـ135 غير المُثراة ما زال العنوان من بنك المذكرات (بعد حارس المادة). يمكن تعميم sourceRef الرسمي عليها كلها — تغيير أوسع أثرًا، مؤجَّل بقرار"
+  },
+
+  "progress": { "batches_done": "2/5", "situations_enriched": "9/144", "remaining_in_plan": "4AM جغرافيا م1، م3 · 4AM مدنية م1 · (11 وضعية متبقية من أصل 20)" },
+
+  "cleanup": {
+    "kept": ["ad9abe5d (إدماج كلي بعد PR-3c)", "abe8d33c (و2 بعد PR-3c)", "45bc9dd4 (درس الإنتاج من الدور السابق)"],
+    "deleted": ["8ed997c8 (و2 قبل PR-3c)", "d560270f (الإدماج الكلي قبل PR-3c — دليل الـ0/7 موثّق أعلاه)"]
+  }
+}
