@@ -1,0 +1,100 @@
+{
+  "_meta": {
+    "title": "PR-4c — الدفعة 3: 4AM | الجغرافيا | المقطع 1 (المجال الجغرافي) — التحقق الحيّ",
+    "ranAt": "2026-09-27T01:10Z",
+    "branch": "feat/pr-4c-batch-3",
+    "verdict": "PASS — و1: 16/16 في المذكرة و13/14 في DOCX · و4 (إدماج كلي): 9/9 في المذكرة و10/10 في DOCX"
+  },
+
+  "title_check_before_apply": {
+    "required_by": "شرط الأستاذ: الإبلاغ عن أي تعارض في العناوين قبل التطبيق",
+    "result": "صفر تعارض — العناوين الأربعة وعنوان المقطع «المجال الجغرافي» مطابقة حرفيًا",
+    "unit_duration": "10 ساعات",
+    "sourceRefs": ["مذكرة رقم 01 — دحمان", "مذكرات رقم 02-03 — دحمان", "مذكرة رقم 04 — دحمان", "مذكرة رقم 05 — دحمان"]
+  },
+
+  "applied": {
+    "dry_run_first": true,
+    "quadruples": ["4AM|sub-geo|1|1", "4AM|sub-geo|1|2", "4AM|sub-geo|1|3", "4AM|sub-geo|1|4"],
+    "fields_each": [8, 8, 8, 7],
+    "instructions_each": [4, 4, 4, 2],
+    "concepts_each": [7, 12, 4, 3],
+    "values_each": [3, 3, 3, 3],
+    "bloom_each": [5, 5, 5, 3],
+    "support_groups_each": [3, 3, 3, 2],
+    "item_4": "إدماج كلي بلا partialIntegration — قرار الأستاذ، والحارس الدائم يمنع عودته",
+    "map_after": { "units": 36, "situations": 144, "enriched": 13, "bytes": 324618, "copies_byte_identical": true },
+    "integration_with_partial_integration": 0,
+    "seed": "✓ إجمالي الوضعيات: 144 · ✓ منها موسّعة: 13"
+  },
+
+  "live_verification": {
+    "environment": "بناء محلي next start على 0.0.0.0:3000 · قاعدة الإنتاج · مفتاح Groq",
+    "case_1_learning": {
+      "quadruple": "4AM|sub-geo|1|1 — موقع الجزائر وأهميته",
+      "lessonId": "4012d4a0-206a-46b7-accc-1730ab100dc3",
+      "planResourceId": "7431a2bd-4c40-4ed3-b1f0-bc207fad8f45",
+      "literal_texts_in_dailyMemo": "16/16 (الأم، الجزئية، المنتوج، الإدماج الجزئي، التعليمات الأربع نصًّا ومضمونًا وسندًا)",
+      "printed_DOCX": "13/14 (HTTP 200، 14101 بايت)",
+      "path": "buildLocalGroundedPlan — المسار الحتمي",
+      "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "sourceTitle": "مذكرة رقم 01 — دحمان", "sourceLocation": "المجال الجغرافي" },
+      "keyTerms": ["الموقع الجغرافي", "الموقع الفلكي", "العروض المعدلة", "العروض الحارة", "التوقيت العالمي الموحد", "الحضارة المتوسطية"],
+      "bloom_note": "1 تذكر · 1 فهم · 1 تحليل · 1 تقييم · 1 ابتكار",
+      "generation_time": "38.8 ثانية"
+    },
+    "case_2_integration": {
+      "quadruple": "4AM|sub-geo|1|4 — إدماج كلي: مقارنة بين القسمين الشمالي والجنوبي",
+      "lessonId": "3374bf55-e60a-4c64-a42f-9abd31c8b001",
+      "planResourceId": "e8f51681-5723-499c-90a1-cea98cdd40ec",
+      "literal_texts_in_dailyMemo": "9/9",
+      "printed_DOCX": "10/10 (HTTP 200، 13626 بايت)",
+      "path": "المسار الثاني (AI/قوالب) — وهو ما أصلحه PR-3c",
+      "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "sourceTitle": "مذكرة رقم 05 — دحمان", "sourceLocation": "المجال الجغرافي" },
+      "keyTerms": ["المقارنة الجغرافية", "التنوع الإقليمي", "التباين الجغرافي"],
+      "bloom_note": "1 تحليل · 1 تقييم · 1 ابتكار",
+      "integrationSituation": "fallback صحيح إلى نص المحرك (لا partialIntegration في KB للإدماج الكلي)",
+      "generation_time": "34.9 ثانية"
+    },
+    "providers_across_both": { "groq": 8, "demo": 6, "total": 14 },
+    "legacy_corruptions_absent": ["الاستسالم", "المق اومة"]
+  },
+
+  "observations_for_teacher": {
+    "the_one_missing_item_in_DOCX": {
+      "item": "«خريطة الجزائر الطبيعية» (من supports.maps في الوضعية 1)",
+      "why": "ليست خللًا: السندات العامة للوضعية تُستعمل **احتياطيًّا** فقط حين لا تذكر التعليمة سندها. وتعليماتك الأربع في و1 تذكر سندات خاصة («الخرائط، الصور، النصوص ص10-16») — وهي تعبير عام لا يُسمّي الخريطتين. فظهرت سنداتك كما كتبتها، ولم تظهر أسماء الخرائط",
+      "in_و4": "ظهرت «خريطة الجزائر الطبيعية» لأن تعليمتك الأولى سمّتها صراحة («خريطة الجزائر الطبيعية، خرائط التضاريس»)",
+      "option": "إن أردت ظهور قائمة السندات العامة كاملة في المذكرة فتلك خانة إضافية في الوثيقة → قرار تصميم P9 لك، لا أضيفه من تلقاء نفسي"
+    },
+    "spelling_flags_not_changed": [
+      "و1 · concepts: «العروض المعدلة» — المرجّح منهجيًا «العروض المعتدلة»",
+      "و1 · instructions.second.knowledge: «خط غرينيتش» بينما نصّ التعليمة نفسها «خط غرينتش» — إملاء غير موحّد داخل الوضعية"
+    ],
+    "principle": "لم أغيّر حرفًا من بياناتك: القاعدة أن البيانة للأستاذ، ودوري النقل الحرفي + الإبلاغ",
+    "keyTerms_cap": "و1 فيها 7 مفاهيم وو2 فيها 12، والخانة محدودة بـ6 احترامًا لتصميم P9 — يظهر أول 6 فقط. قرار رفعها إلى 8 بيدك"
+  },
+
+  "tests": {
+    "full_suite": "1046 ناجح / 12 فاشل (نفس أساس main حرفيًا) / 1059",
+    "typecheck": "tsc --noEmit: 11 خطأ كلها في src/graph (سابقة للمشروع)، صفر خارجها",
+    "guards": "curriculum-map-integrity (10) · curriculum-map-lookup (33) · kb-memo (25) · apply-patch-batch (34) · apply-patch (11) — كلها خضراء",
+    "build": "next build → BUILD_OK"
+  },
+
+  "progress": {
+    "batches_done": "3/5",
+    "situations_enriched": "13/144",
+    "remaining": "الدفعة 4: 4AM جغرافيا م3 (السكان والبيئة) · الدفعة 5: 4AM مدنية م1 — 8 وضعيات",
+    "note": "بعد هذه الدفعة صارت 4AM تاريخ مكتملة (12 وضعية) و4AM جغرافيا م1 مكتملة (4)"
+  },
+
+  "pending_separate_work": {
+    "PR-ai-concurrency-limit": "كُتب وقِيس جزئيًا في الدور السابق ثم **ضاع عملُه** حين مُحيت مساحة العمل بين الأدوار (الملفان الجديدان اختفيا والتعديلات ارتدت). القياس الأول أثبت أن سقف التزامن وحده لا يكفي: groq=4/demo=3، والسبب الحقيقي صبر إعادة المحاولة (1 للمهام الثقيلة، 0 للخفيفة) أمام نوافذ حصة تُسترد خلال 30-60 ثانية. سيُعاد بناؤه مع جعل عدد المحاولات قابلًا للضبط، ثم يُقاس قبل أي دفع",
+    "principle": "لا يُدفع إصلاح غير مقيس"
+  },
+
+  "cleanup": {
+    "kept": ["4012d4a0 (و1 جغرافيا)", "3374bf55 (و4 إدماج كلي جغرافيا)"],
+    "deleted": ["532d6ea9 (اختبار التزامن — بؤر التوتر)"]
+  }
+}
