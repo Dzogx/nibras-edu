@@ -1,0 +1,84 @@
+{
+  "_meta": {
+    "title": "دمج PR #1 والتحقق الحيّ على الإنتاج — قاعدة المعرفة فعّالة عند الأساتذة",
+    "ranAt": "2026-09-27T00:18Z",
+    "verdict": "PASS — الإنتاج يقدّم محتوى قاعدة المعرفة كاملًا، 9/9 في المذكرة و15/15 في الوثيقة المطبوعة"
+  },
+
+  "merge": {
+    "pr": "https://github.com/Dzogx/nibras-edu/pull/1",
+    "method": "GitHub API PUT /pulls/1/merge · merge_method=merge (≡ git merge --no-ff)",
+    "merge_commit": "fe4feb0",
+    "commits_merged": [
+      "891923f feat(PR-4b): الدفعة 2 — إثراء 4AM | التاريخ | المقطع 3",
+      "6a847ec fix(PR-3c): قاعدة المعرفة تصل إلى المسار الثاني — وضعيات الإدماج الكلي",
+      "d895563 fix(curriculum): تطبيع اسم المادة والمستوى إلى الشكل القانوني",
+      "daa7099 test: fix fragile batch tests to use dynamic baseline",
+      "f717978 chore(test): أداة التغطية — npm run test:coverage"
+    ],
+    "pr_state_after": "closed · merged=true · merged_at=2026-09-27T00:15:41Z",
+    "branch_deleted": "feat/pr-4b-batch-2 (HTTP 204) — لم يبقَ إلا main @ fe4feb0",
+    "production_deployment": "nibras-jdkxmg3qq-dzogxs-projects.vercel.app · target=production · READY"
+  },
+
+  "token_diagnosis": {
+    "problem": "التوكن الثاني كان fine-grained (github_pat_…) بلا صلاحية Contents → 403 على /branches و/pulls و«Write access to repository not granted» على git، رغم أن /user و/user/repos يعملان (Metadata فقط)",
+    "resolution": "توكن classic (ghp_…) بصلاحية repo — تحقّق بأربعة استدعاءات: /user 200 · /branches 200 (فرعان) · /pulls/1 200 (open, 5 commits) · git ls-remote 200",
+    "security": "محفوظ في /home/user/.nibras-gh-token بصلاحية 600 خارج المستودع · البحث في كل revisions المستودع: غير موجود في أي commit · وغير موجود في أي ملف غير متتبَّع · يُنصح بتدويره بعد الانتهاء"
+  },
+
+  "production_live_verification": {
+    "case": "وضعية إدماج كلي — وهي الحالة التي كانت 0/7 قبل PR-3c",
+    "quadruple": "4AM|sub-hist|3|4 — إدماج كلي: رسالة إلى الأمين العام للأمم المتحدة",
+    "lessonId": "c6a6d9aa-e914-4e2c-8b0c-ea738aa84b03",
+    "planResourceId": "cb7c344a-8b68-4749-8939-ef7fb755cc75",
+    "generation_time": "2د8ث على الإنتاج",
+    "literal_texts_in_dailyMemo": "9/9 (الأم، الجزئية، المنتوج، التعليمات الثلاث نصًّا ومضمونًا وسندًا)",
+    "printed_DOCX": "15/15 — GET /api/export/docx/lesson_plan/cb7c344a… → HTTP 200 (13633 بايت)",
+    "instructions_table": [
+      { "n": 1, "sources": "نصوص مواثيق الأمم المتحدة", "knowledge": "بنية الرسالة الدبلوماسية" },
+      { "n": 2, "sources": "السندات", "knowledge": "توظيف المكتسبات" },
+      { "n": 3, "sources": "النموذج", "knowledge": "معايير الرسالة الجيدة" }
+    ],
+    "provenance": {
+      "matchingStatus": "confirmed",
+      "confidence": 0.95,
+      "model": "template-engine-v1",
+      "sourceTitle": "مذكرة رقم 04 — دحمان",
+      "sourceLocation": "المقطع: التاريخ العام",
+      "before_PR3c": "sourceTitle كان «مذكرة رقم 18 (جغرافيا) + الوضعيات المرجعية» لدرس تاريخ"
+    },
+    "keyTerms": ["الأمم المتحدة", "الهيمنة الاستعمارية", "حق تقرير المصير", "القضية الفلسطينية", "الصحراء الغربية"],
+    "integrationSituation": "fallback صحيح إلى نص المحرك — لا partialIntegration في KB للإدماج الكلي (قرار الأستاذ)",
+    "legacy_corruptions_absent": ["الاستسالم", "المق اومة"]
+  },
+
+  "robustness_proven_in_production": {
+    "observation": "مزودو هذه الدفعة على الإنتاج: gemini=2 · demo=6 — أي أن 6 من 8 موارد سقطت إلى محرّك القوالب بسبب حدّ Groq المجاني",
+    "yet": "المذكرة حملت **كل** نصوص قاعدة المعرفة (9/9) ووثيقتها المطبوعة 15/15",
+    "why": "لأن PR-3c حقن KB في postProcess داخل عقد التوليد، لا في مسار مزوّد معيّن",
+    "conclusion": "إثراء المنهج لم يعد مرهونًا بنجاح استدعاء الذكاء الاصطناعي — خاصية حرجة لخطة التكلفة الصفرية",
+    "still_open": "جودة الموارد الأخرى (تقويم، بطاقة، خريطة) تتأثر بالسقوط إلى demo → الحل المتفق عليه PR-ai-concurrency-limit (p-limit, concurrency=3)"
+  },
+
+  "post_merge_checks": {
+    "full_suite_on_merged_main": "1046 ناجح / 12 فاشل (نفس أساس main حرفيًا) / 1059 إجمالي",
+    "typecheck": "tsc --noEmit: 11 خطأ كلها في src/graph (سابقة للمشروع)",
+    "database": "curriculum_situations: total=144 · enriched=9 · bad_integration=0 · curriculum_relations=0",
+    "curriculum_map": "36 مقطعًا / 144 وضعية / 9 مُثراة — م1 (4) + م2 و1 + م3 (4)",
+    "site": "https://nibras-edu.vercel.app → HTTP 200"
+  },
+
+  "cleanup": {
+    "kept_for_inspection": "c6a6d9aa (درس الإدماج الكلي المولَّد على الإنتاج)",
+    "deleted": ["ad9abe5d (محلي، قبل الدمج)", "abe8d33c (محلي)", "45bc9dd4 (محلي، دفعة 1)"],
+    "sandbox_lessons_after": 16
+  },
+
+  "progress": {
+    "batches_done": "2/5",
+    "situations_enriched": "9/144",
+    "remaining": "الدفعة 3: 4AM جغرافيا م1 · الدفعة 4: 4AM جغرافيا م3 · الدفعة 5: 4AM مدنية م1 (12 وضعية)",
+    "next_backlog": ["PR-ai-concurrency-limit", "PR-cleanup-legacy-titles", "PR-cleanup-memoBank", "تقرير الأستاذ المنفصل لـ Bloom (PR مستقل)"]
+  }
+}
