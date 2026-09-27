@@ -18,6 +18,7 @@ import {
   composeEntrySituation,
   isEnriched,
   kbConceptsOr,
+  MAX_KEY_CONCEPTS,
   kbInstructionRows,
   normalizeInstruction,
   kbSourceTitle,
@@ -118,7 +119,7 @@ describe("PR-3b (1/5) — كل خانة تُملأ من قاعدة المعرف�
     expect(plan.keyTerms.find((t) => t.term === "معاهدة التافنة")!.definition).toBe("");
     /* الموارد المعرفية للكفاءة من المفاهيم نفسها */
     expect(r.applied).toContain("competency.knowledgeResources");
-    expect(plan.competency.knowledgeResources).toEqual(KB!.concepts!.slice(0, 6));
+    expect(plan.competency.knowledgeResources).toEqual(KB!.concepts!.slice(0, MAX_KEY_CONCEPTS));
   });
 });
 
@@ -358,5 +359,39 @@ describe("kb-memo — الفروع الدفاعية", () => {
     const r2 = applyKnowledgeBaseToMemo(filled, KB, ctxOf());
     expect(r2.applied).not.toContain("partialSituations");
     expect(filled.dailyMemo!.partialSituations).toEqual(["جزئية البنك 1"]);
+  });
+});
+
+/* ═══════════ قرار الأستاذ: سقف المفاهيم 6 → 8 ═══════════ */
+describe("MAX_KEY_CONCEPTS — السقف المرفوع إلى 8", () => {
+  it("26. السقف 8، ووضعية بـ12 مفهومًا تعرض 8 لا 6", () => {
+    expect(MAX_KEY_CONCEPTS).toBe(8);
+    const many = {
+      ...KB!,
+      concepts: Array.from({ length: 12 }, (_, i) => `مفهوم ${i + 1}`),
+    } as NonNullable<typeof KB>;
+    const plan = makePlan();
+    const r = applyKnowledgeBaseToMemo(plan, many, ctxOf());
+    expect(plan.keyTerms).toHaveLength(8);
+    expect(plan.keyTerms[7]!.term).toBe("مفهوم 8");
+    expect(plan.competency.knowledgeResources).toHaveLength(8);
+    expect(r.applied).toContain("keyTerms");
+  });
+
+  it("27. ما دون السقف يمرّ كاملًا (لا حشو)", () => {
+    const few = { ...KB!, concepts: ["أ", "ب", "ج"] } as NonNullable<typeof KB>;
+    const plan = makePlan();
+    applyKnowledgeBaseToMemo(plan, few, ctxOf());
+    expect(plan.keyTerms.map((t) => t.term)).toEqual(["أ", "ب", "ج"]);
+  });
+
+  it("28. الوضعية الحقيقية ذات الـ12 مفهومًا صارت تعرض 8", () => {
+    const geo = getExtendedSituationByQuadruple("4AM", "sub-geo", 1, 2);
+    if (!geo || !isEnriched(geo)) return; /* تُتخطى إن لم تُثْرَ بعد */
+    expect(geo.concepts!.length).toBe(12);
+    const plan = makePlan();
+    applyKnowledgeBaseToMemo(plan, geo, ctxOf());
+    expect(plan.keyTerms).toHaveLength(MAX_KEY_CONCEPTS);
+    expect(plan.keyTerms.map((t) => t.term)).toEqual(geo.concepts!.slice(0, 8));
   });
 });
