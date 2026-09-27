@@ -136,8 +136,10 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions)
       /* إعادة محاولة ذكية:
          1) حدود المعدل: ننتظر المدة التي يحددها المزود (retry-after) إن كانت قصيرة
          2) انشغال الخدمة (5xx): ضغط الطلب عابر — نعيد بعد مهلة قصيرة */
-      const maxRateRetries = options.rateLimitMaxRetries ?? 1;
-      const maxWaitMs = options.rateLimitMaxWaitMs ?? 25_000;
+      const maxRateRetries =
+        options.rateLimitMaxRetries ?? aiConfig.rateLimit.providerMaxRetries;
+      const maxWaitMs =
+        options.rateLimitMaxWaitMs ?? aiConfig.rateLimit.providerMaxWaitMs;
       const maxBusyRetries = options.serverErrorMaxRetries ?? 2;
       const busyDelayMs = options.serverErrorRetryDelayMs ?? 4_000;
       let rateAttempts = 0;
@@ -217,8 +219,8 @@ export function createGroqProvider(): AIProvider {
     maxOutputTokens: 8000,
 // إعادة محاولة ذكية عند حدود المعدل الداخلية وفق retry-after
     // (نافذة الحصة تسترد خلال ~30-60 ثانية)
-    rateLimitMaxRetries: 1,
-    rateLimitMaxWaitMs: 35_000,
+    rateLimitMaxRetries: aiConfig.rateLimit.providerMaxRetries,
+    rateLimitMaxWaitMs: aiConfig.rateLimit.providerMaxWaitMs,
   });
 
   const light = createOpenAICompatibleProvider({
@@ -228,7 +230,8 @@ export function createGroqProvider(): AIProvider {
     model: lightModel,
     apiKey: () => process.env.GROQ_API_KEY,
     maxOutputTokens: 2500,
-    rateLimitMaxRetries: 0,
+    /* كانت 0 — المهام الخفيفة تُحرم من إعادة المحاولة فتسقط إلى القوالب */
+    rateLimitMaxRetries: aiConfig.rateLimit.providerMaxRetries,
   });
 
   return {

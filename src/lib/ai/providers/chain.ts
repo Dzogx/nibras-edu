@@ -1,6 +1,7 @@
 import { logger } from "@/lib/logger";
 import { AIError } from "../provider";
 import type { AIProvider, AIRequest, AIResult } from "../provider";
+import { aiLimit, AI_MAX_CONCURRENCY } from "../concurrency";
 
 /* ============================================================
  * سلسلة المزوددين مع التجاوز التلقائي
@@ -15,12 +16,11 @@ export function createFallbackChainProvider(
 ): AIProvider {
   const primary = providers[0];
 
-  return {
-    name: primary ? `chain:${primary.name}` : safetyNet.name,
-    model: primary?.model ?? safetyNet.model,
-    isDemo: !primary,
-    async complete<T>(req: AIRequest<T>): Promise<AIResult<T>> {
-      let lastError: unknown = null;
+  /* PR-ai-concurrency-limit: جسم السلسلة يُنفَّذ داخل **فتحة واحدة**.
+     الفتحة تُحسب على المهمة لا على المحاولة: فمحاولات التجاوز بين المزودين
+     وشبكة الأمان لا تضاعف الضغط على المفتاح المجاني. */
+  async function runChain<T>(req: AIRequest<T>): Promise<AIResult<T>> {
+    let lastError: unknown = null;
 
       for (const provider of providers) {
         try {
@@ -33,6 +33,7 @@ export function createFallbackChainProvider(
             task: req.task,
             code: error instanceof AIError ? error.code : "UNKNOWN",
             error: message.slice(0, 200),
+            concurrencyLimit: AI_MAX_CONCURRENCY,
           });
         }
       }
@@ -51,8 +52,19 @@ export function createFallbackChainProvider(
         // لفشل المزوددين لأنه الأهم للتشخيص.
         throw lastError instanceof Error
           ? lastError
-          : (safetyNetError instanceof Error ? safetyNetError : new AIError("فشل غير معروف"));
-      }
+          : safetyNetError instanceof Error
+            ? safetyNetError
+            : new AIError("فشل غير معروف");
+    }
+  }
+
+  return {
+    name: primary ? `chain:${primary.name}` : safetyNet.name,
+    model: primary?.model ?? safetyNet.model,
+    isDemo: !primary,
+    async complete<T>(req: AIRequest<T>): Promise<AIResult<T>> {
+      /* الفتحة تُحتجز للمهمة كاملة (كل المزودين + شبكة الأمان) */
+      return aiLimit(() => runChain(req));
     },
   };
 }

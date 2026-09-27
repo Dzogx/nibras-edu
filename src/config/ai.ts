@@ -69,6 +69,18 @@ export const aiConfig = {
   },
   rateLimit: {
     perHour: Number(process.env.AI_RATE_LIMIT_PER_HOUR || 30),
+    /* PR-ai-concurrency-limit — الشق الثاني من العلاج: الصبر عند 429.
+       كان maxRetries=1 للمهام الثقيلة و0 للخفيفة، ونوافذ حصة Groq المجانية
+       تُسترد خلال ~30-60 ثانية — فمحاولة واحدة لا تكفي وتُهبط المهمة إلى
+       محرك القوالب. الأدلة من السجل: waitMs=17000 ثم فشل فـ demo.
+       يُقرأ من هذين القيمين افتراضيُّ **كل** المزودين لا Groq وحده. */
+    providerMaxRetries: Number(process.env.AI_RATE_LIMIT_MAX_RETRIES || 3),
+    providerMaxWaitMs: Number(process.env.AI_RATE_LIMIT_MAX_WAIT_MS || 35000),
+  },
+  /* PR-ai-concurrency-limit — الشق الأول: سقف الاستدعاءات المتزامنة.
+     الحزم تُطلق ~7 مهام دفعة واحدة فتتجاوز حدّ المفتاح المجاني. */
+  concurrency: {
+    max: Number(process.env.AI_MAX_CONCURRENCY || 3),
   },
 } as const;
 
