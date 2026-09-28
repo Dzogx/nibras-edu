@@ -1,0 +1,122 @@
+{
+  "_meta": {
+    "title": "تشخيص مزوّد الذكاء في الإنتاج — لماذا يسقط كل نداء على gemini",
+    "ranAt": "2026-09-28T01:55Z",
+    "branch": "chore/groq-production-diagnosis",
+    "commit_of_production": "a55ee22 (main) — deployment dpl_4aHKd5MR8hntbbGCLmp75BQf6srq",
+    "verdict": "السبب ليس الحصة ولا التزامن: مفتاح GROQ_API_KEY المثبَّت في Vercel (آخر تحديث 2026-09-24 21:32) يفشل، والمفتاح السليم الموجود في .env.local لم يُرفع إلى الإنتاج قطّ.",
+    "rule_applied": "لا ادعاء نجاح دون تحقق فعلي — كل رقم هنا قيس في هذه الجلسة"
+  },
+  "E1_production_chain": {
+    "source": "GET /api/ai/status (authenticated, production)",
+    "mode": "live",
+    "primary": "groq",
+    "providerSetting": "auto",
+    "chain": [
+      { "order": 1, "id": "groq", "model": "openai/gpt-oss-120b", "env": "GROQ_API_KEY", "configured": true },
+      { "order": 2, "id": "gemini", "model": "gemini-3.5-flash", "env": "GEMINI_API_KEY", "configured": true },
+      { "order": 3, "id": "github", "model": "openai/gpt-4.1-mini", "env": "GITHUB_MODELS_TOKEN", "configured": true },
+      { "order": 4, "id": "openai", "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "env": "OPENAI_API_KEY", "configured": true },
+      { "order": 5, "id": "openai_fallback", "model": "nex-agi/nex-n2.5-pro:free", "env": "OPENAI_API_KEY", "configured": true }
+    ],
+    "note": "كل المفاتيح «مضبوطة» شكليًا — configured=true تعني وجود المتغير لا صلاحية قيمته. وهذا precisely الفخّ."
+  },
+  "E2_vercel_env_timestamps": {
+    "source": "GET /v9/projects/{id}/env (Vercel API) — القيم مشفّرة وغير قابلة للقراءة، لكن updatedAt متاح",
+    "GROQ_API_KEY_updatedAt": "2026-09-24 21:32 UTC (target=production فقط)",
+    "GEMINI_API_KEY_updatedAt": "2026-08-29 16:27 UTC",
+    "GITHUB_MODELS_TOKEN_updatedAt": "2026-09-24 16:43 UTC",
+    "conclusion": "المفتاح الذي زوّده الأستاذ لاحقًا (gsk_FU…، سليم 100%) موجود في .env.local فقط ولم يُرفع إلى Vercel — فلا سبيل لأن يستعمله الإنتاج."
+  },
+  "E3_local_key_health": {
+    "key": "المفتاح من .env.local (لم يُطبع)",
+    "sequential_3_calls": [
+      { "n": 1, "http": 200, "ms": 281 },
+      { "n": 2, "http": 200, "ms": 328 },
+      { "n": 3, "http": 200, "ms": 246 }
+    ],
+    "headers": { "x-ratelimit-limit-requests": 1000, "x-ratelimit-limit-tokens": 8000, "x-ratelimit-remaining-requests": "999→997" },
+    "burst_8_parallel_small_calls": "8/8 = HTTP 200 في 0.27–0.39 ثانية (لا 429 لأن كل نداء ~130 توكن)",
+    "organization": "org_01kz970wkee0r9d6nkzegnczba (من رسالة 429 اللاحقة)"
+  },
+  "E4_the_decisive_same_minute_test": {
+    "production_call_failed_at": "2026-09-28 01:50:19 UTC — objectives، 596 توكن مدخلات، سقط على gemini واستغرق 38044ms",
+    "local_call_succeeded_at": "2026-09-28 01:51:00 UTC — gpt-oss-20b HTTP 200 في 303ms، وgpt-oss-120b HTTP 200 في 256ms، وremaining-requests=999/990",
+    "gap_seconds": 41,
+    "why_it_is_conclusive": "نداء الإنتاج كان 596 توكنًا فقط على نافذة TPM فارغة — يستحيل أن يثير 429 من نوع TPM. ولو كان المفتاحان واحدًا لنجح أحدهما وفشل الآخر في نفس النافذة. إذن مفتاح الإنتاج قيمة أخرى وهي فاشلة (401/403 أو حصة يومية على حساب آخر).",
+    "ruling_out": "استُبعد: سقف TPM (الحجم 596)، واستُبعد التزامن (نداء واحد)، واستُبعد GROQ_BASE_URL/GROQ_MODEL (غير مضبوطة في Vercel ⇒ الافتراضيات الصحيحة api.groq.com)."
+  },
+  "E5_tpm_ceiling_quantified": {
+    "purpose": "تفسير رقمي نهائي لفشل PR-ai-concurrency-limit (PR #4) وتأكيد صحة قرار التوليد الكسول",
+    "test": "نداءان متوازيان بحجم real assessment (~5000 توكن) ثم 3 نداءات متسلسلة في نفس الدقيقة",
+    "results": [
+      { "call": 1, "http": 200, "s": 0.5, "remaining_tokens": 3053 },
+      { "call": 2, "http": 429, "s": 0.1, "retry_after": 15, "error": "Rate limit reached for model `openai/gpt-oss-120b` … on tokens per minute (TPM): Limit 8000, Used 4947" },
+      { "call": 3, "http": 429, "retry_after": 14 },
+      { "call": 4, "http": 429, "retry_after": 14 },
+      { "call": 5, "http": 429, "retry_after": 14 }
+    ],
+    "reading": "المفتاح المجاني = 1000 نداء/دقيقة لكن 8000 توكن/دقيقة فقط. نداء تقويم واحد (4947 توكن) يستهلك 62% من الميزانية ⇒ نداءان ثقيلان في الدقيقة نفسها = فشل حتمي.",
+    "consequence_for_pr4": "PR #4 (التزامن + إعادة المحاولة) كان يعالج عرَضًا لا سببًا: مهما كان التزامن، الميزانية 8000 توكن/دقيقة. ولهذا كان أفضل نتائجه 6/1 بثمن 3د27ث.",
+    "consequence_for_lazy": "التوليد الكسول هو الحل البنيوي الصحيح: الحزمة = نداء واحد (~600–900 توكن)، والموارد الباقية نداءً نداءً بفواصل من دقائق ⇒ داخل الميزانية دائمًا، وبصفر تكلفة."
+  },
+  "E6_provider_history_from_db": {
+    "source": "SQL على ai_generations عبر Supabase Management API",
+    "all_time": [
+      { "provider": "groq", "model": "openai/gpt-oss-120b", "n": 143, "avg_ms": 3672, "max_ms": 7022 },
+      { "provider": "groq", "model": "openai/gpt-oss-20b", "n": 76, "avg_ms": 1499, "max_ms": 3557 },
+      { "provider": "groq", "model": "groq/compound-mini", "n": 58, "avg_ms": 5816 },
+      { "provider": "gemini", "model": "gemini-3.5-flash", "n": 71, "avg_ms": 25078, "max_ms": 126265 },
+      { "provider": "openai", "model": "nvidia/nemotron-3-ultra-550b-a55b:free", "n": 12, "avg_ms": 89808, "max_ms": 176264 },
+      { "provider": "demo", "model": "template-engine-v1", "n": 150, "avg_ms": 1 }
+    ],
+    "per_day": {
+      "09-28": "gemini n=3 avg=43379ms — groq صفر",
+      "09-27": "groq n=38 avg=3131ms · demo n=31 · gemini n=2",
+      "09-26": "demo n=39 · groq n=38 avg=3086ms · gemini n=9",
+      "09-25": "groq n=28 · demo n=16",
+      "09-24": "groq n=36 · demo n=10 · gemini n=9"
+    },
+    "cost_of_fallback": "groq متوسط 1.5–3.7 ثانية مقابل gemini متوسط 25 ثانية وأقصى 126 ثانية ⇒ عقوبة 7–17 ضعفًا في الزمن، و0 صفوف خطأ مسجّلة.",
+    "caveat_honest": "ai_generations لا يميّز الإنتاج عن التطوير المحلي (نفس القاعدة) — لذا أرقام groq في 09-26/09-27 قد تكون من خوادم محلية. الدليل الحاسم هو E4 لا هذه الجداول."
+  },
+  "E7_silent_degradation_observability_gap": {
+    "finding": "SELECT … WHERE status='error' ⇒ 0 صفوف في كل التاريخ (أكثر من 500 توليد)",
+    "meaning": "سلسلة المزوددين تسجّل النجاحات فقط؛ فشل groq يمرّ في logger.warn (stdout) ولا يصل إلى القاعدة ولا إلى الأستاذ.",
+    "code": "src/lib/ai/providers/chain.ts — logger.warn عند كل فشل، ثم الانتقال الصامت",
+    "aggravating_factor": "src/lib/ai/providers/openai.ts: rateLimitMaxRetries = 1 (ثقيل) و0 (خفيف) ⇒ objectives (نموذج خفيف) يتخلّى عن groq من أول 429/401 بلا أي إعادة محاولة.",
+    "impact_on_teacher": "الأستاذ ينتظر 38–65 ثانية بدل 1–3 دون أي إشارة إلى السبب."
+  },
+  "E8_production_quality_still_intact_under_fallback": {
+    "test": "حزمة حيّة على الإنتاج (lazy=true) — 4AM|الجغرافيا|م3|و1 «المخاطر الكبرى في الجزائر وآثارها»",
+    "lessonId": "c6c9dac4-777b-48c7-9dd8-5238f0f644e6",
+    "wall_time_s": 42.06,
+    "sse_stages": { "analyze": "done", "objectives": "done", "strategy": "done", "plan": "done", "activities": "skipped", "active_card": "skipped", "assessment": "skipped", "mind_map": "skipped", "rubric": "skipped", "finalize": "done" },
+    "pending_resources": ["active_card", "activities", "assessment", "mind_map", "rubric"],
+    "kb_literal_texts_in_memo": "7/7 (global، partial، product، والتعليمات الأربع حرفيًا)",
+    "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "sourceTitle": "مذكرة رقم 01 — دحمان", "sourceLocation": "المقطع الثالث: السكان والبيئة", "model": "local_grounded" },
+    "keyTerms": "6 مصطلحات نظيفة من مفاهيم قاعدة المعرفة (الزلزال، التصحر، الفيضانات، الحرائق، الجراد، المخاطر الكبرى)",
+    "verdict": "التوليد الكسول + حقن قاعدة المعرفة في postProcess يحميان المحتوى حتى مع سقوط المزوّد — خاصية PR-3c مؤكّدة حيًّا من جديد."
+  },
+  "E9_two_content_bugs_found_while_verifying": {
+    "bug_1_keyterm_definitions": {
+      "observed": "5 من 6 مصطلحات تعريفها فارغ، والسادس تعريفه نص OCR مشوّه: «زحف الرمال نحو المناطق شبه الجافة … الفيضاناتهي طغيان الماء عل»",
+      "cause": "المصطلحات تأتي نظيفة من concepts قاعدة المعرفة، لكن التعريفات ما زالت تُجلب من بنك المذكرات القديم (curriculum-content.ts) بنصّه المشوّه",
+      "grounded_fix_available": "learningElements الرسمي يحوي سطر «المفاهيم:» وسطورًا تعريفية حرفية — يمكن اشتقاق التعريف من النص الرسمي فقط، وإلا تُترك الخانة فارغة (لا اختلاق)",
+      "printed": "نعم — print-document.tsx:300 شبكة «المصطلحات والمفاهيم»"
+    },
+    "bug_2_partialSituations_ocr_leak": {
+      "observed": "dailyMemo.partialSituations = «اعتمادا على السندات (الصور،الخرائط ،النصوص،الجداول ص من 419 إلى484 اذكرأنواع المخاطر الكبرى التي تعانيها الجزائر» — أرقام صفحات منهارة (419/484) ونص مكرر",
+      "cause": "قاعدة المعرفة تحقن الوضعية الجزئية داخل entrySituation، لكن الحقل القديم partialSituations يبقى مملوءًا من بنك OCR",
+      "printed": "لا يُطبع في print-document.tsx لكنه يُصدَّر في DOCX — src/lib/export/docx.ts:348",
+      "teacher_visible": "نعم، في ملف Word المصدَّر: تكرار مشوّه لوضعية موجودة نظيفة فوقها مباشرة",
+      "fix": "عند توفّر problemSituation.partial في قاعدة المعرفة ⇒ تفريغ partialSituations (أو إحلال النص الرسمي مكانه). تغيير محتوى داخل خانة قائمة — لا يمسّ تصميم P9."
+    }
+  },
+  "recommendation": {
+    "primary": "رفع المفتاح السليم إلى GROQ_API_KEY في Vercel (target=production) ثم إعادة نشر — صفر تكلفة، والنتيجة المتوقعة: objectives ~1 ثانية بدل 38–65 ثانية.",
+    "secondary": "رفع rateLimitMaxRetries للنموذج الخفيف من 0 إلى 2 (retry-after ~15 ثانية ⇒ أسوأ حالة +30 ثانية، وأفضل حالة إنقاذ النداء).",
+    "tertiary": "تسجيل المحاولات الفاشلة في ai_generations (status='error') حتى لا يتكرر التدهور الصامت.",
+    "rejected": "PR-ai-provider-paid — لا حاجة إليه: القياس يثبت أن المجاني كافٍ مع التوليد الكسول (نداء واحد ~600–900 توكن لكل حزمة، وسقف 1000 نداء/دقيقة). التراجع السابق عن توصية «لا حاجة لمدفوع» كان بسبب قياس محلي بمفتاح سليم مقابل إنتاج بمفتاح فاشل — والفارق كان المفتاح لا الحصة."
+  }
+}
