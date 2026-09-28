@@ -73,8 +73,21 @@ git config user.name  "Dzogx"
 
 # ── 3) مزامنة الشجرة مع المرجع البعيد ──────────────────────────────────────
 step "3/6 — مزامنة شجرة العمل"
+# ⚠️ .git/config مستثنى من الالتقاط (ضمن مسارات الأسرار) فقد يبقى .git بلا remote.
+#   حينها set-url يفشل صامتًا و fetch ينهار — لذا نفحص ونُضيف إن لزم.
 if [ -n "$GH_TOKEN" ]; then
-  git remote set-url origin "https://x-access-token:${GH_TOKEN}@${REMOTE_REPO}" 2>/dev/null || true
+  if git remote get-url origin >/dev/null 2>&1; then
+    git remote set-url origin "https://x-access-token:${GH_TOKEN}@${REMOTE_REPO}"
+  else
+    git remote add origin "https://x-access-token:${GH_TOKEN}@${REMOTE_REPO}"
+    git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
+    ok "أُعيد ضبط remote origin (كان .git/config مفقودًا من الالتقاط)"
+  fi
+else
+  if ! git remote get-url origin >/dev/null 2>&1; then
+    bad "لا remote ولا توكن — تعذّرت المزامنة. ضع توكنًا في $TOKEN_FILE"
+    exit 1
+  fi
 fi
 git fetch --quiet origin "$BRANCH"
 git checkout --quiet "$BRANCH" 2>/dev/null || git checkout --quiet -b "$BRANCH" "origin/$BRANCH"
