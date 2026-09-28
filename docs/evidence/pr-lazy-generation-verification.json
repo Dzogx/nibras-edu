@@ -1,0 +1,107 @@
+{
+  "_meta": {
+    "title": "PR-lazy-generation — التوليد الكسول: القياس والتحقق",
+    "ranAt": "2026-09-27T10:40Z",
+    "branch": "feat/pr-lazy-generation",
+    "verdict": "PASS — الهدف تحقق وتجاوزه: groq=7 / demo=0، وأول نتيجة في 3.1-3.7 ثانية (الهدف ≤15 ث)"
+  },
+
+  "goal_vs_result": {
+    "stated_by_teacher": { "first_package": "≤ 15 ثانية", "demo": "≤ 1", "aim": "groq=7 / demo=0" },
+    "measured": {
+      "first_package_seconds": [3.675, 3.147],
+      "demo_in_first_package": 0,
+      "ai_calls_this_session": { "groq": 7, "demo": 0, "total": 7 },
+      "verdict": "✅ تحقق — والزمن أقل من الهدف بأربع مرات، وdemo صفر لا «≤1»"
+    },
+    "why_it_worked": "الجذر كان **الحمل اللحظي** لا التزامن: 7 استدعاءات في ثانية واحدة تتجاوز حصة المفتاح المجاني. التوليد الكسول يجعل الطلب الأول يستدعي **الذكاء الاصطناعي مرة واحدة فقط** (objectives) لأن المذكرة حتمية (local_grounded)، والبقية تتوزع على دقائق حين يفتحها الأستاذ — فتدخل كلها داخل الحصة",
+    "comparison": {
+      "before": "groq=4 / demo=3 في ~35 ثانية",
+      "concurrency_only_PR4": "groq=6 / demo=1 في 3د27ث (أفضل نتيجة، بثمن زمن مرفوض)",
+      "lazy_this_PR": "groq=1 / demo=0 في 3.7 ث للحزمة، والموارد الباقية عند الطلب (5-9 ث لكل مورد)"
+    }
+  },
+
+  "implementation": {
+    "migration": "0011_lesson_pending_resources.sql — عمود jsonb nullable على lessons + فهرس GIN. لم يُغيَّر قيد status CHECK ('draft','generating','complete') لأن تغييره يمسّ كل استعلام يعتمد عليه",
+    "migration_applied": "مطبَّقة على القاعدة عبر Supabase Management API والتحقق: column_name=pending_resources, data_type=jsonb",
+    "pure_module": "src/services/lazy-package.ts — computePendingResources / stageEnabled / clearPending / isOnDemandType / DEFERRED_STAGES (بلا IO، فقابلة للاختبار كاملًا)",
+    "schema": "lessonPackageInputSchema.lazy: z.boolean().default(true) — افتراضي مفعّل، وfalse متاح للمسارات الدفعيّة",
+    "generation": "المراحل الخمس (activities, active_card, assessment, mind_map, rubric) تُعطَّل عبر stageEnabled() فتُبلَّغ skipped في بث SSE، وتُسجَّل في pending_resources عند الختام، وتُعاد في result.pending",
+    "route": "POST /api/lessons/{id}/resource/{type} — يتحقق من الملكية، ويختم نسب البطاقة إلى المذكرة (P7)، ويُفرّغ المنتظر، ويعيد { resourceId, pending }",
+    "ui": "الواجهة كانت تعرض أصلًا «غير منشأ» + «إنشاء فورًا» عبر generateNow؛ رُبطت بالمسار الجديد، وأُضيف تمييز «منتظر — يُنشأ عند الطلب» عن «غير منشأ»",
+    "regressions_guarded": [
+      "segment-chain.ts (توليد المقطع كاملًا) → lazy:false صراحة",
+      "lib/eval/cases.ts (6 حالات تقييم) → lazy:false صراحة",
+      "generators-wiring.test.ts و p7-lesson-first.test.ts → lazy:false",
+      "وبلا هذه الخطوة كان التوليد الكسول الافتراضي سيعطّل توليد المقاطع والتقييم — وهذا ما كشفه tsc قبل أي تشغيل"
+    ],
+    "defaults_for_on_demand": "rubric يشتق task من عنوان الوضعية (وإلا بقي «منتظرًا» بلا سبيل)، وassessment افتراضيًا formative — لأن مخططاتهما تتطلب حقولًا لا يملكها المسار الكسول"
+  },
+
+  "live_verification": {
+    "package_1": {
+      "quadruple": "4AM|sub-hist|3|3 — موقف الجزائر من القضايا العادلة",
+      "lessonId": "7b7a8894-53f1-429e-a7d9-983def5083b1",
+      "time_seconds": 3.675,
+      "sse_stages": { "analyze": "done", "objectives": "done", "strategy": "done", "plan": "done", "activities": "skipped", "active_card": "skipped", "assessment": "skipped", "mind_map": "skipped", "rubric": "skipped", "finalize": "done" },
+      "ai_calls": { "objectives": "groq / openai/gpt-oss-20b / 944ms / 853 tokens", "total": 1, "demo": 0 },
+      "kb_literal_texts_in_memo": "10/10 — التوليد الكسول لم يُفقد شيئًا من محتوى قاعدة المعرفة",
+      "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "sourceTitle": "مذكرة رقم 03 — دحمان" },
+      "pending_after_package": ["active_card", "activities", "assessment", "mind_map", "rubric"],
+      "on_demand_sequence": [
+        { "type": "mind_map", "http": 200, "seconds": 6.1, "pending_after": ["active_card", "activities", "assessment", "rubric"] },
+        { "type": "active_card", "http": 200, "seconds": 8.7, "pending_after": ["activities", "assessment", "rubric"], "chain_stamp": "sourceType=lesson_plan · sourceId=2eb38763 · target=active_card — ختم P7 محفوظ رغم التوليد المتأخر" },
+        { "type": "rubric", "http": 200, "seconds": 5.5, "pending_after": ["activities", "assessment"] },
+        { "type": "assessment", "http": 200, "pending_after": ["activities"] },
+        { "type": "activities", "http": 200, "pending_after": [] }
+      ],
+      "final_db_state": "pending_resources=[] · plans=1 · mind_maps=1 · cards=1 · assessments=1 · activities=1 · rubrics=1 — أي أن الحزمة اكتملت بالتدريج بلا فقد"
+    },
+    "package_2": {
+      "quadruple": "4AM|sub-geo|1|2 — التنوع والتباين الإقليمي في الجزائر (12 مفهومًا)",
+      "lessonId": "50671791-3e1b-49b6-af65-97a2690ef774",
+      "time_seconds": 3.147,
+      "kb_literal_texts_in_memo": "10/10",
+      "provenance": { "matchingStatus": "confirmed", "confidence": 0.95, "sourceTitle": "مذكرات رقم 02-03 — دحمان", "sourceLocation": "المجال الجغرافي" },
+      "keyTerms": 8,
+      "keyTerms_note": "الوضعية فيها 12 مفهومًا وظهر 8 — وهذا تأكيد حيّ أن PR #3 (السقف 6→8) مدموج وفعّال",
+      "pending_after_package": ["active_card", "activities", "assessment", "mind_map", "rubric"]
+    },
+    "guards": [
+      { "case": "نوع غير مدعوم (lesson_plan)", "http": 400, "body": "نوع مورد غير مدعوم للتوليد عند الطلب." },
+      { "case": "درس غير موجود", "http": 404, "body": "الدرس غير موجود." },
+      { "case": "مسار عشوائي (../../etc)", "result": "مرفوض — isOnDemandType قائمة مغلقة" }
+    ]
+  },
+
+  "tests": {
+    "new": "src/services/lazy-package.test.ts — 22 اختبارًا (الهدف كان 15-20)",
+    "coverage_of_spec": {
+      "what_is_deferred": "8 اختبارات (الأنواع الخمسة، احترام ما لم يُطلب، التقويم بنوعيه مرة واحدة، المذكرة ليست من المنتظر أبدًا، لا تسريب خارج DEFERRED_STAGES)",
+      "stage_decision": "3 اختبارات (stageEnabled بكل التركيبات)",
+      "draining_pending": "6 اختبارات (إزالة، جماعي، تفريغ كامل، null آمن، idempotent، دورة كاملة)",
+      "route_guard": "1 اختبار (الأنواع الستة، ورفض lesson_plan والفارغ ومحاولة اجتياز المسار)",
+      "schema": "4 اختبارات (الافتراضي true، صريح false، رفض غير المنطقي، توافق رجعي لبقية المخطط)"
+    },
+    "full_suite": "1071 ناجح / 12 فاشل (نفس أساس main حرفيًا) / 1084 إجمالي (+22)",
+    "typecheck": "tsc --noEmit: صفر خطأ خارج src/graph (الـ11 الباقية سابقة للمشروع)",
+    "lint": "ESLint صفر على الملفات الجديدة",
+    "build": "next build → BUILD_OK (ثلاث مرات خلال التطوير)"
+  },
+
+  "honest_notes": [
+    "التوليد الكسول يغيّر سلوك الحزمة افتراضيًا: من يطلبها اليوم يجد المذكرة والأهداف فورًا والباقي بأزرار. هذا مقصود بقرار الأستاذ، لكنه **تغيير تجربة مستخدم** يستحق نظرة على الواجهة قبل الاعتماد العام",
+    "الموارد المؤجَّلة تُولَّد واحدة واحدة عند الطلب، فكل منها يستغرق 5-9 ث — وهو مقبول لأنه تفاعلي (الأستاذ ينتظر موردًا واحدًا لا حزمة)",
+    "ختم النسب P7 للبطاقة محفوظ في المسار الكسول (مُتحقَّق منه في القاعدة)، لكن بقية سلاسل النسب (إن وُجدت بين موارد مؤجَّلة) لم تُفحص فرديًا",
+    "لم يُضف PR-ai-provider-paid: القياس أظهر أن المشكلة انحلت بلا دفع، فالمفتاح المجاني صار كافيًا — وهذا هو المعيار الذي رسمه الأستاذ («بعد نجاحه نرى هل نحتاجه أم لا»): الجواب **لا نحتاجه الآن**",
+    "PR-ai-concurrency-limit أُغلق بلا دمج بقرار الأستاذ؛ ومع ذلك يبقى تشخيصه صالحًا: إن زاد الحمل مستقبلًا (توليد مقاطع كاملة مثلًا) فسقف التزامن يعود مفيدًا، والكود موثّق في الفرع المحذوف وفي دليل القياس"
+  ],
+
+  "cleanup": {
+    "kept_for_inspection": [
+      "7b7a8894 (حزمة كسولة + كل الموارد مولَّدة عند الطلب — دليل المسار الكامل)",
+      "50671791 (حزمة كسولة ثانية — دليل الثبات والسقف 8)"
+    ]
+  }
+}

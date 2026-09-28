@@ -169,6 +169,8 @@ export async function generateSegmentChain(
         const pkg = await generateLessonPackage(
           userId,
           {
+            /* سلسلة المقطع تولّد دروسًا كاملة للدفعة — لا توليد كسول */
+            lazy: false,
             meta: {
               country: "الجزائر",
               cycle: "التعليم المتوسط",

@@ -363,6 +363,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
           objectives: input.objectives ?? null,
           strategy: input.strategy ?? null,
           status: input.status ?? "draft",
+          pending_resources: input.pendingResources ?? null,
         })
         .select()
         .single();
@@ -377,6 +378,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         status: data.status,
         isFavorite: data.is_favorite ?? false,
         tags: data.tags ?? [],
+        pendingResources: (data.pending_resources as string[] | null) ?? null,
         createdAt: data.created_at,
         updatedAt: data.updated_at,
       } satisfies LessonRecord;
@@ -401,6 +403,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         status: data.status,
         isFavorite: data.is_favorite ?? false,
         tags: data.tags ?? [],
+        pendingResources: (data.pending_resources as string[] | null) ?? null,
         createdAt: data.created_at,
         updatedAt: data.updated_at,
       } satisfies LessonRecord;
@@ -423,6 +426,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         status: d.status,
         isFavorite: d.is_favorite ?? false,
         tags: d.tags ?? [],
+        pendingResources: (d.pending_resources as string[] | null) ?? null,
         createdAt: d.created_at,
         updatedAt: d.updated_at,
       }));
@@ -437,6 +441,8 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
       if (patch.status !== undefined) update.status = patch.status;
       if (patch.isFavorite !== undefined) update.is_favorite = patch.isFavorite;
       if (patch.tags !== undefined) update.tags = patch.tags;
+      if (patch.pendingResources !== undefined)
+        update.pending_resources = patch.pendingResources;
       const { data, error } = await client
         .from("lessons")
         .update(update)
@@ -456,6 +462,7 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         status: data.status,
         isFavorite: data.is_favorite ?? false,
         tags: data.tags ?? [],
+        pendingResources: (data.pending_resources as string[] | null) ?? null,
         createdAt: data.created_at,
         updatedAt: data.updated_at,
       } satisfies LessonRecord;

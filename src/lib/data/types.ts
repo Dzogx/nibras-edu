@@ -28,6 +28,11 @@ export interface LessonRecord {
   status: "draft" | "generating" | "complete";
   isFavorite: boolean;
   tags: string[];
+  /**
+   * أنواع موارد طُلبت في الحزمة ولم تُولَّد بعد (التوليد الكسول).
+   * اختياري: لا يكسر أي بناء قائم، وnull/undefined = لا شيء منتظر.
+   */
+  pendingResources?: string[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -189,10 +194,12 @@ export interface DataRepository {
   updateProfile(userId: string, patch: Partial<Omit<Profile, "id" | "createdAt">>): Promise<Profile>;
 
   /* --- الدروس --- */
-  createLesson(userId: string, data: { id?: string; title: string; meta: LessonMeta; objectives?: ObjectivesSet | null; strategy?: string | null; status?: LessonRecord["status"] }): Promise<LessonRecord>;
+  createLesson(userId: string, data: { id?: string; title: string; meta: LessonMeta; objectives?: ObjectivesSet | null; strategy?: string | null; status?: LessonRecord["status"];
+    pendingResources?: string[] | null;
+  }): Promise<LessonRecord>;
   getLesson(userId: string, lessonId: string): Promise<LessonRecord | null>;
   listLessons(userId: string): Promise<LessonRecord[]>;
-  updateLesson(userId: string, lessonId: string, patch: Partial<Pick<LessonRecord, "title" | "meta" | "objectives" | "strategy" | "status" | "isFavorite" | "tags">>): Promise<LessonRecord | null>;
+  updateLesson(userId: string, lessonId: string, patch: Partial<Pick<LessonRecord, "title" | "meta" | "objectives" | "strategy" | "status" | "isFavorite" | "tags" | "pendingResources">>): Promise<LessonRecord | null>;
   deleteLesson(userId: string, lessonId: string): Promise<boolean>;
 
   /* --- الموارد --- */
