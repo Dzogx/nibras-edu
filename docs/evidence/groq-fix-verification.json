@@ -1,0 +1,20 @@
+{
+  "_meta": { "title": "إصلاح مفتاح Groq في الإنتاج — التحقق الحيّ", "ranAt": "2026-09-28T02:23Z", "deployment": "dpl_DVKi4S18V4LvTV4eC5pipntKqhWJ @ efc2e06 (main)" },
+  "action": {
+    "what": "PATCH /v9/projects/{id}/env/{GROQ_API_KEY} — استبدال القيمة الفاشلة بالمفتاح السليم من .env.local (target=production)",
+    "updatedAt_before": "2026-09-24 21:32 UTC",
+    "updatedAt_after": 1790561639049,
+    "irreversibility_acknowledged": "القيمة القديمة مشفّرة ولا تُقرأ — أُقرّ بأنها ضاعت، وكانت فاشلة بنسبة 100% في القياس السابق"
+  },
+  "before": { "provider": "gemini", "objectives_ms": 38044, "package_wall_s": 42.06, "at": "01:50:19Z" },
+  "after": { "provider": "groq", "model": "openai/gpt-oss-20b", "objectives_ms": 1219, "package_wall_s": 3.607, "at": "02:22:25Z", "speedup": "31× على نداء الأهداف، 11.7× على الحزمة" },
+  "quality_after": {
+    "quadruple": "4AM|sub-civ|1|1 — الصلح والوساطة الاجتماعية (أول وضعية من الدفعة 5)",
+    "kb_literal_texts_in_memo": "7/7",
+    "keyTerms": "7/7 من مفاهيم قاعدة المعرفة، بلا تعريفات فارغة مشوّهة (المصطلحات نظيفة)",
+    "lazy_stages_skipped": 5,
+    "pending_resources": ["active_card", "activities", "assessment", "mind_map", "rubric"],
+    "demo_calls": 0
+  },
+  "batch5_applied": { "pr": 7, "merge_sha": "efc2e06", "db_enriched": "21/144", "civ_m1": "4/4", "integrity_tests": "10/10" }
+}
