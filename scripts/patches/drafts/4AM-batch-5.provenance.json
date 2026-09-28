@@ -1,0 +1,70 @@
+{
+  "_meta": {
+    "title": "منشأ كل حقل في مسودة الدفعة 5 — 4AM التربية المدنية المقطع 1",
+    "source": "uploads/السنة الرابعة متوسط.pdf (الأصل الرسمي، md5 9def73403f408c631abb8b438e8dbce9)",
+    "method": "تصوير الصفحات بـ mupdf ثم قراءة بصرية مباشرة للصور المصوّرة (1191×1684 ثم قصّ وتكبير 2.2× للمواضع الملتبسة). لم يُستخدم OCR ولا طبقة النص إلا للمقارنة.",
+    "labels": {
+      "official_clean": "منقول حرفيًا كما يظهر في الأصل — لا تدخل",
+      "extracted_needs_review": "تكثيف أمين لنص رسمي أو موضع فيه التباس طباعي — قرار الأستاذ مطلوب",
+      "unavailable": "غير متوفر في المرجع المستخدم — تُرك غائبًا عمدًا"
+    },
+    "why_not_text_layer": "طبقة النص في هذا الـPDF معطوبة بنيويًا: الأرقام معكوسة/مبدلة («مذكرة رقم10» بدل 01، «ص من 41 إلى49» بدل «ص من 10 إلى 15»، «دستور8181»، «المادة411»)، والرباطات منهارة («االنطالقية»، «الخالفات»، «اإلمام»)، وبعض الصفحات بلا طبقة نصية أصلًا (ص36). القراءة البصرية هي المرجع الوحيد الموثوق هنا.",
+    "ranAt": "2026-09-28T02:40Z"
+  },
+  "shared": {
+    "problemSituation.global": {
+      "label": "official_clean",
+      "page": 29,
+      "block": "الوضعية المشكلة الانطلاقية",
+      "note": "واحدة في المذكرات الأربع؛ وُضعت في الوضعيات الأربع كما في الدفعات 1-4. «حل الوضعية المشكلة الانطلاقية» مستبعد عمدًا (حلّ لا وضعية)."
+    }
+  },
+  "4AM|sub-civ|1|1": {
+    "problemSituation.partial": { "label": "official_clean", "page": 29, "block": "الوضعية المشكلة الجزئية الأولى", "verified": "حُسم «والانسجام الاجتماعي» بقصّ مكبّر 2× (crop1) + اتفاق طبقة النص" },
+    "supports": { "label": "official_clean", "page": 29, "block": "السندات", "note": "«الصور – النصوص – آيات قرآنية ص من 10 إلى 15» — الأرقام من الصورة لا من طبقة النص (التي قالت 41-49 خطأً)" },
+    "instructions.first": { "label": "official_clean", "page": 29, "block": "جدول السندات والتعليمات / التعليمة الأولى" },
+    "instructions.second": { "label": "official_clean", "page": 30, "block": "التعليمة الثانية" },
+    "instructions.third": { "label": "official_clean", "page": 30, "block": "التعليمة الثالثة + جدول المقارنة (سُطّح الجدول إلى نص متصل بلا حذف)" },
+    "instructions.fourth": { "label": "official_clean", "page": 30, "block": "التعليمة الرابعة" },
+    "product": { "label": "extracted_needs_review", "page": 29, "note": "لا سطر «منتوج» صريح في المذكرة؛ اشتُقّ تكثيفًا من التعليمة نفسها. إن كان لدى الأستاذ صيغة أخرى فله الكلمة." },
+    "partialIntegration": { "label": "official_clean", "page": 30, "block": "مرحلة استثمار المكتسبات – الإدماج الجزئي" },
+    "concepts": { "label": "official_clean", "page": 29, "block": "المفاهيم الأساسية", "note": "السطر مكرر في الأصل؛ رُفع التكرار وبقيت 7 مفاهيم" },
+    "values": { "label": "official_clean", "page": 30, "note": "عبارتان تسمّيان قيمًا صراحةً في عمود المضامين: «تكريس قيم السلم والأمن»، «تربية النفوس على العفو والإيثار»" },
+    "bloomTags": { "label": "unavailable", "reason": "تقدير تربوي لا يُستخرج من النص — للأستاذ" }
+  },
+  "4AM|sub-civ|1|2": {
+    "problemSituation.partial": { "label": "official_clean", "page": 31, "block": "الوضعية المشكلة الجزئية الثانية" },
+    "supports": { "label": "official_clean", "page": 31, "block": "السندات — «ص من 16 إلى 19»" },
+    "instructions.first": { "label": "official_clean", "page": 31, "block": "التعليمة الأولى", "verified": "حُسم «من 1 إلى 5 ص16-17» بقصّ مكبّر (crop2b) — القراءة الأولية لطبقة النص أعطت «ص5-16-17»" },
+    "instructions.second": { "label": "official_clean", "page": 31, "block": "التعليمة الثانية" },
+    "instructions.third": { "label": "official_clean", "page": 32, "block": "التعليمة الثالثة" },
+    "instructions.fourth": { "label": "official_clean", "page": 32, "block": "التعليمة الرابعة" },
+    "product": { "label": "extracted_needs_review", "page": 31, "note": "تكثيف من التعليمة؛ بلا سطر منتوج صريح" },
+    "partialIntegration": { "label": "official_clean", "page": 32, "block": "مرحلة استثمار المكتسبات – الإدماج الجزئي (6 إجراءات)" },
+    "concepts": { "label": "official_clean", "page": 31, "block": "المفاهيم الأساسية — 11 مفهومًا" },
+    "values": { "label": "unavailable", "reason": "لا تسمية قيم صريحة في المذكرة — تُركت للأستاذ" },
+    "bloomTags": { "label": "unavailable", "reason": "تقدير تربوي — للأستاذ" }
+  },
+  "4AM|sub-civ|1|3": {
+    "problemSituation.partial": { "label": "official_clean", "page": 33, "block": "الوضعية المشكلة الجزئية الثالثة" },
+    "supports": { "label": "official_clean", "page": 33, "block": "السندات" },
+    "instructions.first": { "label": "official_clean", "page": 33, "block": "التعليمة الأولى" },
+    "instructions.second": { "label": "official_clean", "page": 33, "block": "التعليمة الثانية", "verified": "«من 1 إلى 8 ص 28-29-30-31» مؤكدة بقصّ مكبّر (crop3b)" },
+    "instructions.third": { "label": "extracted_needs_review", "page": 34, "block": "التعليمة الثالثة", "note": "البند 1 فيه تراكب طباعي في الأصل («مثل الجنح والجنح المكررة» مطبوعتان فوق بعضهما) — نُقل كما ظهر؛ والبند 3 حُسم التفاف سطريه («ووكيله ويتم…»)" },
+    "product": { "label": "extracted_needs_review", "page": 33, "note": "من التعليمة: «حرر تقريرا تبرز فيه كيف يضمن القانون للمتقاضي محاكمة عادلة»" },
+    "partialIntegration": { "label": "official_clean", "page": 34, "block": "مرحلة استثمار المكتسبات – الإدماج الجزئي" },
+    "concepts": { "label": "official_clean", "page": 33, "block": "المفاهيم الأساسية — 4 مفاهيم" },
+    "values": { "label": "unavailable", "reason": "لا تسمية قيم صريحة — للأستاذ" },
+    "bloomTags": { "label": "unavailable", "reason": "تقدير تربوي — للأستاذ" }
+  },
+  "4AM|sub-civ|1|4": {
+    "problemSituation.partial": { "label": "official_clean", "page": 35, "block": "السياق", "note": "في مذكرة الإدماج الكلي يُسمّى الحقل «السياق» لا «الوضعية الجزئية» — وُضع في partial اتباعًا لاصطلاح الدفعات السابقة" },
+    "supports": { "label": "official_clean", "page": 35, "block": "السندات — «المادة 164 من دستور 2020» بالأرقام الصحيحة من الصورة" },
+    "instructions.first": { "label": "official_clean", "page": 35, "block": "التعليمة + عمود المضامين المعرفية (فقرة الإدماج كاملة)" },
+    "product": { "label": "extracted_needs_review", "page": 35, "note": "تكثيف من التعليمة" },
+    "partialIntegration": { "label": "unavailable", "reason": "قرار الأستاذ الدائم: الإدماج الكلي لا يحمل partialIntegration — والمذكرة نفسها لا تحوي إدماجًا جزئيًا في هذه الصفحة" },
+    "concepts": { "label": "unavailable", "reason": "لا سطر «المفاهيم الأساسية» في المذكرة 04 (ص35-36)؛ وص36 صفحة صور فقط" },
+    "values": { "label": "unavailable", "reason": "للأستاذ" },
+    "bloomTags": { "label": "unavailable", "reason": "للأستاذ" }
+  }
+}
