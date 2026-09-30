@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# release-check — بوابة الإصدار: الطبقات المحلية الست في أمر واحد.
+# التحقق الحي ومصفوفة التصدير يبقيان في scripts/live-verify.mjs (يتطلبان اعتمادات وحصة).
+# الخروج: 0 = كل الطبقات خضراء؛ 1 = طبقة حمراء.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+FAIL=0
+step() { # step <اسم> <أمر...>
+  local name="$1"; shift
+  echo ""; echo "══ $name ══"
+  if "$@" > /tmp/rc-out.txt 2>&1; then
+    tail -2 /tmp/rc-out.txt
+  else
+    tail -6 /tmp/rc-out.txt
+    echo "❌ طبقة حمراء: $name"
+    FAIL=1
+  fi
+}
+
+echo "══ 1) تطابق نسختي الخريطة بايت-بايت ══"
+if cmp -s src/data/curriculum-map.json curriculum-map/curriculum-map.json; then echo "✓ متطابقتان"; else echo "❌ انحراف بين النسختين"; FAIL=1; fi
+
+step "2) اختبارات سلامة الخريطة (10/10)" npx vitest run src/data/curriculum-map-integrity.test.ts
+step "3) مصحات قاعدة المعرفة kb-lint (أخطاء=0)" npx tsx scripts/kb-lint.ts
+step "4) تطابق الزرع seed-parity (يتخطى بلا أسرار)" npx tsx --env-file=.env.local scripts/seed-parity.ts
+step "5) بروتوكول الأدلة T1–T8 (T8 يتخطى بلا أسرار)" npx tsx --env-file=.env.local scripts/kb-evidence.ts
+
+echo ""; echo "══ 6) أنواع السكربتات (scripts/ نظيفة) ══"
+if npx tsc --noEmit >/tmp/rc-tsc.txt 2>&1; then echo "✓ tsc نظيف كليًا"
+else
+  if grep -q "^scripts/" /tmp/rc-tsc.txt; then grep "^scripts/" /tmp/rc-tsc.txt | head -5; echo "❌ أخطاء أنواع في scripts/"; FAIL=1
+  else echo "✓ scripts/ نظيفة (أخطاء أساسية معروفة خارج scripts/)"; fi
+fi
+
+echo ""
+if [ "$FAIL" -eq 0 ]; then echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
+exit "$FAIL"
