@@ -1,0 +1,390 @@
+{
+  "_readme": [
+    "إكمال سندات بطاقات الإدماج الكلي (27) من نص المذكرة نفسه: عمود سندات التعليمة الأولى يُنسخ حرفيًا إلى supports.other — بلا اختلاق.",
+    "يُصفّر تحذيرات C1w الخاصة بالسندات في kb-lint (تحذيرات المفاهيم تبقى تصميمية موثقة)."
+  ],
+  "batch": "integ-w4-supports",
+  "level": "MULTI",
+  "subject": "MULTI",
+  "expectedCount": 27,
+  "items": [
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الآثار وتطور حياة الإنسان",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: المنجزات الحضارية في شمال إفريقيا",
+      "patch": {
+        "supports": {
+          "other": [
+            "السندات: السندين 1-2 ص211، والسندات 1-2-3 ص212"
+          ]
+        }
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الحضارات القديمة والتأثير المتبادل",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: التموقع الجغرافي وحساب الوقت",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: العلاقة بين النمو السكاني ومشاكل التنمية",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: التنوع الثقافي في الجزائر",
+      "patch": {
+        "supports": {
+          "other": [
+            "السندات ومكتسباتك القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: دراسة وثيقة صلح الحديبية",
+      "patch": {
+        "supports": {
+          "other": [
+            "الكتاب المدرسي ص28"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: التحول الحاصل في المغرب بعد الفتح",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: مساهمة الحضارة الإسلامية في النهضة الأوروبية",
+      "patch": {
+        "supports": {
+          "other": [
+            "الوثائق من 1 إلى 6 ص 118-119"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: أثر التباين المناخي على السطح والنشاط",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: العلاقة بين الواقع الديمغرافي والاختيارات التنموية",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الطرق المتبعة في استغلال الإقليم",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الحوار والتنظيمات الاجتماعية",
+      "patch": {
+        "supports": {
+          "other": [
+            "السندات ومكتسباتك القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: حرية التعبير واحترام الحياة الخاصة",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: مهام المجالس المنتخبة وعلاقة المواطن",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: تطور الدولة العثمانية وأثره على الجزائر",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: بعث الدولة الجزائرية الحديثة",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: مساهمة الحضارة الإسلامية واختلال التوازن",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: طرق تنظيم الإقليم في أوقيانوسيا",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: تجربة جنوب إفريقيا كنموذج",
+      "patch": {
+        "supports": {
+          "other": [
+            "مكتسباتك القبلية والسندات ص من 67 إلى 73"
+          ]
+        }
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: تنوع وتجدد المقاومة الوطنية",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: مشروع تنمية في المنطقة (السياحة)",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: حقوق الإنسان ودور الأحزاب والنقابات",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: أهمية احترام القانون",
+      "patch": {
+        "supports": {
+          "other": [
+            "المكتسبات القبلية"
+          ]
+        }
+      }
+    }
+  ]
+}

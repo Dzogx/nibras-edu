@@ -1,7 +1,7 @@
 {
   "_meta": {
     "tool": "kb-lint",
-    "ranAt": "2026-09-30T23:12:49.368Z",
+    "ranAt": "2026-09-30T23:28:26.175Z",
     "total": 144,
     "enriched": 144,
     "whitelisted": 2
@@ -21,21 +21,9 @@
     },
     {
       "quadruple": "1AM|sub-hist|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "1AM|sub-hist|1|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "1AM|sub-hist|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "1AM|sub-hist|2|4",
@@ -51,39 +39,15 @@
     },
     {
       "quadruple": "1AM|sub-hist|3|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "1AM|sub-hist|3|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "1AM|sub-geo|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "1AM|sub-geo|1|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "1AM|sub-geo|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "1AM|sub-civ|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "1AM|sub-civ|1|4",
@@ -99,12 +63,6 @@
     },
     {
       "quadruple": "2AM|sub-hist|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "2AM|sub-hist|1|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
@@ -114,12 +72,6 @@
       "field": "instructions.third.knowledge",
       "code": "G3w",
       "snippet": "دور الدويلات في نشر الإسلام: لعبت الدول المستقلة والموحدة دو"
-    },
-    {
-      "quadruple": "2AM|sub-hist|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "2AM|sub-hist|2|4",
@@ -135,12 +87,6 @@
     },
     {
       "quadruple": "2AM|sub-hist|3|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "2AM|sub-hist|3|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
@@ -150,12 +96,6 @@
       "field": "instructions.first.knowledge",
       "code": "G3w",
       "snippet": "أقام المسلمون حضارة راقية كانت لها تأثيرات ايجابية على الأور"
-    },
-    {
-      "quadruple": "2AM|sub-geo|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "2AM|sub-geo|1|4",
@@ -171,12 +111,6 @@
     },
     {
       "quadruple": "2AM|sub-geo|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "2AM|sub-geo|2|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
@@ -189,21 +123,9 @@
     },
     {
       "quadruple": "2AM|sub-geo|3|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "2AM|sub-geo|3|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "2AM|sub-civ|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "2AM|sub-civ|1|4",
@@ -225,21 +147,9 @@
     },
     {
       "quadruple": "2AM|sub-civ|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "2AM|sub-civ|2|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "2AM|sub-civ|3|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "2AM|sub-civ|3|4",
@@ -255,12 +165,6 @@
     },
     {
       "quadruple": "3AM|sub-hist|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "3AM|sub-hist|1|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
@@ -270,12 +174,6 @@
       "field": "partialIntegration",
       "code": "G3w",
       "snippet": "قلت لزميلك الدول الأوروبية كانت لها أطماع في احتلال الجزائر "
-    },
-    {
-      "quadruple": "3AM|sub-hist|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "3AM|sub-hist|2|4",
@@ -297,12 +195,6 @@
     },
     {
       "quadruple": "3AM|sub-hist|3|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "3AM|sub-hist|3|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
@@ -312,12 +204,6 @@
       "field": "instructions.second.knowledge",
       "code": "G3w",
       "snippet": "الموارد الطبيعية والبشرية بأوقيانوسيا: الموارد الطبيعية: الع"
-    },
-    {
-      "quadruple": "3AM|sub-geo|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "3AM|sub-geo|1|4",
@@ -333,12 +219,6 @@
     },
     {
       "quadruple": "3AM|sub-geo|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "3AM|sub-geo|2|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
@@ -348,12 +228,6 @@
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "3AM|sub-civ|1|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "3AM|sub-civ|1|4",
@@ -369,21 +243,9 @@
     },
     {
       "quadruple": "3AM|sub-civ|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "3AM|sub-civ|2|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "3AM|sub-civ|3|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "3AM|sub-civ|3|4",
@@ -396,12 +258,6 @@
       "field": "instructions.third.knowledge",
       "code": "G3w",
       "snippet": "اندلاع الثورة: اندلعت الثورة التحريرية في 1 نوفمبر 1954 في ش"
-    },
-    {
-      "quadruple": "4AM|sub-hist|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "4AM|sub-hist|2|4",
@@ -432,12 +288,6 @@
       "field": "instructions.fifth.knowledge",
       "code": "G3w",
       "snippet": "التجارة الخارجية: تعريفها: هي عملية التصدير والاستيراد. أهمي"
-    },
-    {
-      "quadruple": "4AM|sub-geo|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "4AM|sub-geo|2|4",
@@ -483,12 +333,6 @@
     },
     {
       "quadruple": "4AM|sub-civ|2|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
-    },
-    {
-      "quadruple": "4AM|sub-civ|2|4",
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
@@ -498,12 +342,6 @@
       "field": "instructions.first.knowledge",
       "code": "G3w",
       "snippet": "مقدمة: يحدد الدستور صلاحيات مؤسسات الجمهورية وينظم عملها. مؤ"
-    },
-    {
-      "quadruple": "4AM|sub-civ|3|4",
-      "field": "supports",
-      "code": "C1w",
-      "snippet": "بلا سندات"
     },
     {
       "quadruple": "4AM|sub-civ|3|4",
