@@ -1,7 +1,7 @@
 {
   "_meta": {
     "tool": "kb-lint",
-    "ranAt": "2026-09-30T23:10:32.753Z",
+    "ranAt": "2026-09-30T23:12:49.368Z",
     "total": 144,
     "enriched": 144,
     "whitelisted": 2
@@ -308,28 +308,10 @@
       "snippet": "بلا مفاهيم"
     },
     {
-      "quadruple": "3AM|sub-geo|1|1",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "يعتقد بعض زملائك أن أستراليا قارة ، بينما يرى البعض الآخر أن"
-    },
-    {
-      "quadruple": "3AM|sub-geo|1|2",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "يعتقد بعض زملائك أن أستراليا قارة ، بينما يرى البعض الآخر أن"
-    },
-    {
       "quadruple": "3AM|sub-geo|1|2",
       "field": "instructions.second.knowledge",
       "code": "G3w",
       "snippet": "الموارد الطبيعية والبشرية بأوقيانوسيا: الموارد الطبيعية: الع"
-    },
-    {
-      "quadruple": "3AM|sub-geo|1|3",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "يعتقد بعض زملائك أن أستراليا قارة ، بينما يرى البعض الآخر أن"
     },
     {
       "quadruple": "3AM|sub-geo|1|4",
@@ -342,12 +324,6 @@
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "3AM|sub-geo|1|4",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "يعتقد بعض زملائك أن أستراليا قارة ، بينما يرى البعض الآخر أن"
     },
     {
       "quadruple": "3AM|sub-geo|2|1",
@@ -374,30 +350,6 @@
       "snippet": "بلا مفاهيم"
     },
     {
-      "quadruple": "3AM|sub-civ|1|1",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "وأنت تتابع شريطا وثائقيا مع زملائك شد انتباهك عبارة: من مكون"
-    },
-    {
-      "quadruple": "3AM|sub-civ|1|1",
-      "field": "problemSituation.partial",
-      "code": "W1",
-      "snippet": "أثناء زيارتكم للمتحف ، صرح المرشد أن المعتوكات والمفتنيات ال"
-    },
-    {
-      "quadruple": "3AM|sub-civ|1|2",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "وأنت تتابع شريطا وثائقيا مع زملائك شد انتباهك عبارة: من مكون"
-    },
-    {
-      "quadruple": "3AM|sub-civ|1|3",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "وأنت تتابع شريطا وثائقيا مع زملائك شد انتباهك عبارة: من مكون"
-    },
-    {
       "quadruple": "3AM|sub-civ|1|4",
       "field": "supports",
       "code": "C1w",
@@ -408,30 +360,6 @@
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "3AM|sub-civ|1|4",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "وأنت تتابع شريطا وثائقيا مع زملائك شد انتباهك عبارة: من مكون"
-    },
-    {
-      "quadruple": "3AM|sub-civ|2|1",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "في نقاش متلفز حول موضوع الهوية والجنسية والمواطنة شد فضولك ا"
-    },
-    {
-      "quadruple": "3AM|sub-civ|2|2",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "في نقاش متلفز حول موضوع الهوية والجنسية والمواطنة شد فضولك ا"
-    },
-    {
-      "quadruple": "3AM|sub-civ|2|3",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "في نقاش متلفز حول موضوع الهوية والجنسية والمواطنة شد فضولك ا"
     },
     {
       "quadruple": "3AM|sub-civ|2|3",
@@ -452,12 +380,6 @@
       "snippet": "بلا مفاهيم"
     },
     {
-      "quadruple": "3AM|sub-civ|2|4",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "في نقاش متلفز حول موضوع الهوية والجنسية والمواطنة شد فضولك ا"
-    },
-    {
       "quadruple": "3AM|sub-civ|3|4",
       "field": "supports",
       "code": "C1w",
@@ -468,12 +390,6 @@
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "4AM|sub-hist|2|2",
-      "field": "problemSituation.partial",
-      "code": "W1",
-      "snippet": "من خلال مائدة مستديرة استوقفك خلاف حاد بين الحاضرين ،فمنهم م"
     },
     {
       "quadruple": "4AM|sub-hist|2|2",
@@ -482,18 +398,6 @@
       "snippet": "اندلاع الثورة: اندلعت الثورة التحريرية في 1 نوفمبر 1954 في ش"
     },
     {
-      "quadruple": "4AM|sub-hist|2|2",
-      "field": "instructions.third.knowledge",
-      "code": "W1",
-      "snippet": "اندلاع الثورة: اندلعت الثورة التحريرية في 1 نوفمبر 1954 في ش"
-    },
-    {
-      "quadruple": "4AM|sub-hist|2|3",
-      "field": "problemSituation.partial",
-      "code": "W1",
-      "snippet": "جاء في مداخلة تلفزيونية حول الثورة التحريرية الكبرى : عرفت ا"
-    },
-    {
       "quadruple": "4AM|sub-hist|2|4",
       "field": "supports",
       "code": "C1w",
@@ -504,24 +408,12 @@
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "4AM|sub-geo|2|1",
-      "field": "instructions.third.knowledge",
-      "code": "W1",
-      "snippet": "ثانيا توزيع السكان: تتحكم في توزيع سكان الجزائر مجموعة من ال"
     },
     {
       "quadruple": "4AM|sub-geo|2|1",
       "field": "partialIntegration",
       "code": "G3w",
       "snippet": "إليك الجدول التالي لتطور سكان الجزائر: السنة 1962/1975/1985/"
-    },
-    {
-      "quadruple": "4AM|sub-geo|2|2",
-      "field": "problemSituation.partial",
-      "code": "W1",
-      "snippet": "في برنامج بثته إحدى القنوات التلفزيونية تطرف المشاركون إلى م"
     },
     {
       "quadruple": "4AM|sub-geo|2|2",
@@ -555,26 +447,8 @@
     },
     {
       "quadruple": "4AM|sub-civ|1|1",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "جاء على لسان أحد المتدخلين في حصة استشارات قانونية : ساهمت إ"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|1",
-      "field": "instructions.first.knowledge",
-      "code": "W1",
-      "snippet": "تعريف الصلح: إجراء اجتماعي يهدف إلى إنهاء الخلافات وديا ، بو"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|1",
       "field": "instructions.second.knowledge",
       "code": "G3w",
-      "snippet": "تعريف الوساطة: إجراء اجتماعي أو قضائي لحل النزاع وديا وذلك ب"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|1",
-      "field": "instructions.second.knowledge",
-      "code": "W1",
       "snippet": "تعريف الوساطة: إجراء اجتماعي أو قضائي لحل النزاع وديا وذلك ب"
     },
     {
@@ -582,48 +456,6 @@
       "field": "instructions.fourth.knowledge",
       "code": "G3w",
       "snippet": "أهمية الحل السلمي للخلافات: 1-الوقاية من تطور النزاعات وتفاق"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|1",
-      "field": "instructions.fourth.knowledge",
-      "code": "W1",
-      "snippet": "أهمية الحل السلمي للخلافات: 1-الوقاية من تطور النزاعات وتفاق"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|2",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "جاء على لسان أحد المتدخلين في حصة استشارات قانونية : ساهمت إ"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|2",
-      "field": "problemSituation.partial",
-      "code": "W1",
-      "snippet": "سألك أحد زملائك :لما كان الصلح والوساطة لا يؤديان بالضرورة إ"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|2",
-      "field": "instructions.second.knowledge",
-      "code": "W1",
-      "snippet": "أجهزة (مؤسسات) القضاء — القضاء العادي (المدني): يختص بالمناز"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|2",
-      "field": "instructions.third.knowledge",
-      "code": "W1",
-      "snippet": "القضاء الإداري: يختص في المنازعات التي تكون الدولة أو الولاي"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|3",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "جاء على لسان أحد المتدخلين في حصة استشارات قانونية : ساهمت إ"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|3",
-      "field": "instructions.third.knowledge",
-      "code": "W1",
-      "snippet": "إجراءات المحاكمة: 1-إحالة القضية من قبل النيابة العامة إلى ا"
     },
     {
       "quadruple": "4AM|sub-civ|1|4",
@@ -633,20 +465,8 @@
     },
     {
       "quadruple": "4AM|sub-civ|1|4",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "جاء على لسان أحد المتدخلين في حصة استشارات قانونية : ساهمت إ"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|4",
       "field": "instructions.first.knowledge",
       "code": "G3w",
-      "snippet": "تقتضي الحياة التعامل مع الآخرين والدفاع عن المصالح مما ينجر "
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|4",
-      "field": "instructions.first.knowledge",
-      "code": "W1",
       "snippet": "تقتضي الحياة التعامل مع الآخرين والدفاع عن المصالح مما ينجر "
     },
     {
@@ -674,28 +494,10 @@
       "snippet": "بلا مفاهيم"
     },
     {
-      "quadruple": "4AM|sub-civ|3|1",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "في جلسة حوار مع زملائك بالمؤسسة لاحظت أن هناك خلطا والتباسا "
-    },
-    {
-      "quadruple": "4AM|sub-civ|3|2",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "في جلسة حوار مع زملائك بالمؤسسة لاحظت أن هناك خلطا والتباسا "
-    },
-    {
       "quadruple": "4AM|sub-civ|3|2",
       "field": "instructions.first.knowledge",
       "code": "G3w",
       "snippet": "مقدمة: يحدد الدستور صلاحيات مؤسسات الجمهورية وينظم عملها. مؤ"
-    },
-    {
-      "quadruple": "4AM|sub-civ|3|3",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "في جلسة حوار مع زملائك بالمؤسسة لاحظت أن هناك خلطا والتباسا "
     },
     {
       "quadruple": "4AM|sub-civ|3|4",
@@ -708,12 +510,6 @@
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "4AM|sub-civ|3|4",
-      "field": "problemSituation.global",
-      "code": "W1",
-      "snippet": "في جلسة حوار مع زملائك بالمؤسسة لاحظت أن هناك خلطا والتباسا "
     }
   ]
 }
