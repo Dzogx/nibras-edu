@@ -112,14 +112,35 @@ describe("PR-3b (1/5) — كل خانة تُملأ من قاعدة المعرف�
     expect(terms).toContain("الحصار البحري");
     expect(terms).not.toContain("المق اومة الشعبية"); /* التشوّه القديم زال */
     expect(terms.every((t) => t === t.trim() && !/\s{2,}/.test(t))).toBe(true);
-    /* التعريف بمطابقة حرفية فقط */
-    expect(plan.keyTerms.find((t) => t.term === "الحصار البحري")!.definition).toBe(
-      "منع السفن من الوصول إلى الموانئ",
-    );
+    /* PR-8: التعريف من learningElements الرسمي فقط — هذه الوضعية لا سطر تعريف
+       رسميًا لمفاهيمها فتطبع فارغة (بلا بنك OCR) */
+    expect(plan.keyTerms.find((t) => t.term === "الحصار البحري")!.definition).toBe("");
     expect(plan.keyTerms.find((t) => t.term === "معاهدة التافنة")!.definition).toBe("");
     /* الموارد المعرفية للكفاءة من المفاهيم نفسها */
     expect(r.applied).toContain("competency.knowledgeResources");
     expect(plan.competency.knowledgeResources).toEqual(KB!.concepts!.slice(0, MAX_KEY_CONCEPTS));
+  });
+
+  it("5ب. PR-8: التعريف يشتق من سطر رسمي بادئته حرفية فقط — وإلا فارغ", () => {
+    const synth = {
+      ...KB!,
+      concepts: ["الحصار البحري", "معاهدة التافنة"],
+      learningElements: [
+        "تعريف الحصار البحري: منع السفن من الوصول إلى الموانئ",
+        "معاهدة التافنة: اتفاق بين الأمير عبد القادر وفرنسا",
+        "المفاهيم: الحصار البحري، التافنة",
+      ],
+    } as typeof KB;
+    const plan = makePlan();
+    applyKnowledgeBaseToMemo(plan, synth, ctxOf());
+    expect(plan.keyTerms.find((t) => t.term === "الحصار البحري")!.definition).toBe(
+      "تعريف الحصار البحري: منع السفن من الوصول إلى الموانئ",
+    );
+    expect(plan.keyTerms.find((t) => t.term === "معاهدة التافنة")!.definition).toBe(
+      "معاهدة التافنة: اتفاق بين الأمير عبد القادر وفرنسا",
+    );
+    /* مطابقة جزئية داخل سطر ليست تعريفًا: «المفاهيم: …» لا تُقتطع */
+    expect(plan.keyTerms.every((t) => !t.definition.startsWith("المفاهيم:"))).toBe(true);
   });
 });
 
@@ -347,18 +368,30 @@ describe("kb-memo — الفروع الدفاعية", () => {
     expect(plan.dailyMemo!.product).toBe(KB!.product);
   });
 
-  it("25. يملأ partialSituations من التعليمات إن كانت فارغة، ولا يمسّها إن كانت مملوءة", () => {
+  it("25. PR-8: جزئية KB حقيقية تكتم تسريب partialSituations، وبلا جزئية تُملأ من التعليمات", () => {
+    /* أ) KB بجزئية والخانة مملوءة من البنك: تُصفَّر (الجزئية مطبوعة في entrySituation) */
+    const filled = makePlan(); /* فيها ["جزئية البنك 1"] */
+    const r2 = applyKnowledgeBaseToMemo(filled, KB, ctxOf());
+    expect(r2.applied).toContain("partialSituations:cleared");
+    expect(filled.dailyMemo!.partialSituations).toEqual([]);
+
+    /* ب) KB بجزئية والخانة فارغة أصلًا: تبقى فارغة — بلا نسخ نصوص التعليمات */
     const empty = makePlan();
     empty.dailyMemo!.partialSituations = [];
     const r1 = applyKnowledgeBaseToMemo(empty, KB, ctxOf());
-    expect(r1.applied).toContain("partialSituations");
-    expect(empty.dailyMemo!.partialSituations).toHaveLength(4);
-    expect(empty.dailyMemo!.partialSituations[0]).toBe(KB!.instructions!.first);
+    expect(r1.applied).not.toContain("partialSituations");
+    expect(empty.dailyMemo!.partialSituations).toEqual([]);
 
-    const filled = makePlan(); /* فيها ["جزئية البنك 1"] */
-    const r2 = applyKnowledgeBaseToMemo(filled, KB, ctxOf());
-    expect(r2.applied).not.toContain("partialSituations");
-    expect(filled.dailyMemo!.partialSituations).toEqual(["جزئية البنك 1"]);
+    /* ج) KB بلا جزئية: السلوك السابق (ملء من التعليمات إن فارغة) محفوظ */
+    const noPartial = {
+      ...KB!,
+      problemSituation: { global: KB!.problemSituation!.global },
+    } as typeof KB;
+    const legacy = makePlan();
+    legacy.dailyMemo!.partialSituations = [];
+    const r3 = applyKnowledgeBaseToMemo(legacy, noPartial, ctxOf());
+    expect(r3.applied).toContain("partialSituations");
+    expect(legacy.dailyMemo!.partialSituations).toHaveLength(4);
   });
 });
 
