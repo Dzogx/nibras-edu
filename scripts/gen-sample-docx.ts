@@ -20,6 +20,7 @@ if (!quad || !out) {
   console.error('الاستعمال: npx tsx scripts/gen-sample-docx.ts "1AM|sub-civ|3|2" out.docx');
   process.exit(2);
 }
+const outPath: string = out;
 const parts = quad.split("|");
 if (parts.length !== 4) {
   console.error("المفتاح الرباعي يجب أن يكون level|subject|unit|situation:", quad);
@@ -80,9 +81,9 @@ const report = applyKnowledgeBaseToMemo(plan, kb, {
 async function main() {
   const doc = lessonPlanToDocx(plan);
   const buf = await Packer.toBuffer(doc);
-  writeFileSync(resolve(process.cwd(), out), buf);
+  writeFileSync(resolve(process.cwd(), outPath), buf);
   console.log(
-    `✓ ${out} (${buf.length}B) — حقول KB المطبقة: ${report.applied.join(", ") || "لا شيء"}`,
+    `✓ ${outPath} (${buf.length}B) — حقول KB المطبقة: ${report.applied.join(", ") || "لا شيء"}`,
   );
 }
 main();
