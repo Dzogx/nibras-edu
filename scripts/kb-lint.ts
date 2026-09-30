@@ -115,9 +115,11 @@ for (const [level, subjects] of Object.entries(map))
         const titleInt = String(sit.situationTitle ?? "").startsWith("إدماج كلي");
 
         /* C1 اكتمال */
-        const ins = sit.instructions as Record<string, { text?: string }> | undefined;
+        const ins = sit.instructions as
+          | Record<string, { text?: string; knowledge?: string } | string>
+          | undefined;
         const insCount = Object.values(ins ?? {}).filter((v) =>
-          typeof v === "string" ? v.trim() : (v?.text ?? "").trim(),
+          typeof v === "string" ? v.trim() : ((v as { text?: string })?.text ?? "").trim(),
         ).length;
         if (insCount === 0) findings.push({ quadruple: quad, field: "instructions", code: "C1e", snippet: "بلا تعليمات" });
         if (!(sit.product as string)?.trim()) findings.push({ quadruple: quad, field: "product", code: "C1e", snippet: "فارغ" });
@@ -132,7 +134,9 @@ for (const [level, subjects] of Object.entries(map))
         if (isInt !== titleInt) findings.push({ quadruple: quad, field: "situationTitle", code: "C2", snippet: `isIntegration=${isInt} والعنوان=${String(sit.situationTitle).slice(0, 30)}` });
 
         /* C3 معرفة مكررة */
-        const know = Object.values(ins ?? {}).map((v) => (v?.knowledge ?? "").trim()).filter(Boolean);
+        const know = Object.values(ins ?? {})
+          .map((v) => ((v as { knowledge?: string })?.knowledge ?? "").trim())
+          .filter(Boolean);
         if (new Set(know).size !== know.length)
           findings.push({ quadruple: quad, field: "instructions.*.knowledge", code: "C3", snippet: "تكرار حرفي" });
 

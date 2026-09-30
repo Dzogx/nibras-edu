@@ -131,7 +131,8 @@ results.T2 = {
 
 /* ── T3: وضعية غير مُثراة ← بلا تسريب KB (ديناميكي: إن أُثريت الـ144 كلها فالحرسة خوائية) ── */
 function findPlainSituation(): {
-  level: string; levelShort: string; subject: string; subjectKey: string; segment: string; title: string;
+  level: string; levelShort: string; subject: string;
+  subjectKey: "history" | "geography" | "civics"; segment: string; title: string;
 } | null {
   const map = JSON.parse(
     fs.readFileSync(path.resolve(process.cwd(), "src/data/curriculum-map.json"), "utf8"),
@@ -140,7 +141,7 @@ function findPlainSituation(): {
     "السنة الأولى متوسط": "1AM", "السنة الثانية متوسط": "2AM",
     "السنة الثالثة متوسط": "3AM", "السنة الرابعة متوسط": "4AM",
   };
-  const SUBJ_KEY: Record<string, string> = {
+  const SUBJ_KEY: Record<string, "history" | "geography" | "civics"> = {
     "التاريخ": "history", "الجغرافيا": "geography", "التربية المدنية": "civics",
   };
   for (const [level, subjects] of Object.entries(map))
@@ -152,8 +153,8 @@ function findPlainSituation(): {
             s.partialIntegration || (s.concepts ?? []).length > 0;
           if (!enriched)
             return {
-              level, levelShort: LEVEL_SHORT[level], subject,
-              subjectKey: SUBJ_KEY[subject], segment: unit.unitTitle, title: s.situationTitle,
+              level, levelShort: LEVEL_SHORT[level] ?? level, subject,
+              subjectKey: SUBJ_KEY[subject] ?? "history", segment: unit.unitTitle, title: s.situationTitle,
             };
         }
   return null;
