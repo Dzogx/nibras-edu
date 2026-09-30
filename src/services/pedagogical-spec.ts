@@ -587,6 +587,7 @@ export function validateLessonPlanDoc(
     dailyMemo?: { entrySituation?: string; instructions?: { sources?: string; knowledge?: string }[] };
   },
   durationMin: number,
+  opts: { singleInstructionExpected?: boolean } = {},
 ): ValidationResult {
   const issues: string[] = [];
   const suggestions: string[] = [];
@@ -606,7 +607,9 @@ export function validateLessonPlanDoc(
   }
 
   const insts = content.dailyMemo?.instructions ?? [];
-  if (insts.length < 2) {
+  /* قرار الأستاذ المرتقب (بند 6): بطاقات الإدماج الكلي تحمل تعليمة واحدة شاملة
+     بحكم تصميم المذكرات الرسمية — عند تفعيل الاستثناء لا تُحتسب قضية «تعليمتين». */
+  if (insts.length < 2 && !opts.singleInstructionExpected) {
     issues.push("أقل من تعليمتين");
     score -= 15;
   }

@@ -344,3 +344,35 @@ describe("الحسابات الحتمية — النقاط لا تُترك لل�
     expect(r.issues[0]).toContain("غير معروف");
   });
 });
+
+/* ═══ قرار الأستاذ المرتقب 6ب — استثناء الإدماج الكلي من قاعدة «تعليمتان» ═══ */
+describe("6ب — استثناء بطاقة الإدماج الكلي (تعليمة واحدة شاملة)", () => {
+  it("6ب-1. مع الاستثناء: تعليمة واحدة شاملة لا تولد قضية «أقل من تعليمتين»", () => {
+    const result = validateLessonPlanDoc(
+      {
+        phases: [{ durationMin: 60 }],
+        dailyMemo: {
+          entrySituation: "السياق: في دردشة عبر الانترنت لاحظت قلة معلومات أحد الأصدقاء عن الجزائر مما دفعك الفضول لتزويده بمعلومات",
+          instructions: [{ sources: "مكتسبات المتعلم القبلية", knowledge: "فقرة نموذجية عن الدولة الجزائرية وسلطاتها" }],
+        },
+      },
+      60,
+      { singleInstructionExpected: true },
+    );
+    expect(result.issues.some((i) => i.includes("أقل من تعليمتين"))).toBe(false);
+  });
+
+  it("6ب-2. بلا استثناء: تعليمة واحدة ما تزال مرفوضة (الحارس قائم)", () => {
+    const result = validateLessonPlanDoc(
+      {
+        phases: [{ durationMin: 60 }],
+        dailyMemo: {
+          entrySituation: "وضعية انطلاقية كاملة بموقف حياتي جزائري ينتهي بطلب مساعدة واضحة",
+          instructions: [{ sources: "سند", knowledge: "مضمون" }],
+        },
+      },
+      60,
+    );
+    expect(result.issues.some((i) => i.includes("أقل من تعليمتين"))).toBe(true);
+  });
+});
