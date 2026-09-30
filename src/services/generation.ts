@@ -348,11 +348,13 @@ export async function generateLessonPackage(
         planWithHomework.homework = `تثبيت المصطلحات الأساسية (${groundedConcepts.slice(0, 3).join("، ")}) في الدفتر، وإنجاز تمارين التقويم المرحلي.`;
       }
 
-      /* المفاهيم */
+      /* المفاهيم — PR-8: التعريفات تُشتق فقط من learningElements الرسمي في مسار
+         قاعدة المعرفة (kbKeyTerms)؛ مسار البنك/AI هنا يتركها فارغة بلا اختلاق،
+         والأثراء 144/144 يجعل مسار KB هو الغالب دائمًا. */
       if (facts.concepts.length >= 2) {
         plan.keyTerms = facts.concepts.slice(0, MAX_KEY_CONCEPTS).map((term) => ({
           term,
-          definition: facts.definitions.find((d) => d.term === term)?.text ?? "",
+          definition: "",
         }));
       }
 

@@ -231,17 +231,39 @@ export function kbInstructionRows(
   }));
 }
 
-/** مصطلحات نظيفة من KB — تعريفاتها بمطابقة حرفية فقط (لا تقطيع عنوان) */
+/**
+ * PR-8: تعريف المصطلح يُشتق **فقط** من حقل learningElements الرسمي بمطابقة
+ * بادئة حرفية («المصطلح:» / «تعريف المصطلح…» / «مفهوم المصطلح:»)، وإلا تُرك
+ * فارغًا — بلا بنك OCR قديم وبلا اختلاق. التعريف الفارغ يطبع المصطلح وحده (P9).
+ */
+export function officialDefinitionFromLearningElements(
+  term: string,
+  elements: string[] | undefined,
+): string {
+  const t = term.trim();
+  if (!t) return "";
+  const list = (elements ?? []).map((e) => String(e).trim());
+  const hit = list.find(
+    (e) =>
+      e.startsWith(`${t}:`) ||
+      e.startsWith(`${t} :`) ||
+      e.startsWith(`تعريف ${t}`) ||
+      e.startsWith(`مفهوم ${t}`),
+  );
+  return hit ?? "";
+}
+
+/** مصطلحات نظيفة من KB — تعريفاتها من الرسمي فقط (PR-8) */
 export function kbKeyTerms(
   kb: SituationExtended,
-  ctx: KbMemoContext,
+  _ctx: KbMemoContext,
   max = MAX_KEY_CONCEPTS,
 ): { term: string; definition: string }[] {
   const concepts = (kb.concepts ?? []).map((c) => c.trim()).filter(Boolean);
   if (concepts.length === 0) return [];
   return concepts.slice(0, max).map((term) => ({
     term,
-    definition: ctx.definitions.find((d) => d.term === term)?.text ?? "",
+    definition: officialDefinitionFromLearningElements(term, kb.learningElements),
   }));
 }
 
@@ -336,7 +358,16 @@ export function applyKnowledgeBaseToMemo(
   if (rows.length > 0) {
     dm.instructions = rows;
     report.applied.push("instructions");
-    if ((dm.partialSituations ?? []).length === 0) {
+    /* PR-8: إن أوردت قاعدة المعرفة وضعية جزئية حقيقية فهي مطبوعة داخل خانة
+       entrySituation نفسها؛ عندها يُكتم تسريب partialSituations (نصوص OCR أو
+       نسخ التعليمات) الذي كان يطبع في DOCX كتلة «الوضعيات المشكلة الجزئية». */
+    const kbHasPartial = Boolean((kb.problemSituation?.partial ?? "").trim());
+    if (kbHasPartial) {
+      if ((dm.partialSituations ?? []).length > 0) {
+        dm.partialSituations = [];
+        report.applied.push("partialSituations:cleared");
+      }
+    } else if ((dm.partialSituations ?? []).length === 0) {
       dm.partialSituations = rows.map((r) => r.text);
       report.applied.push("partialSituations");
     }
