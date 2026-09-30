@@ -129,26 +129,57 @@ results.T2 = {
     : null,
 };
 
-/* ── T3: وضعية غير مُثراة 1AM جغرافيا ── */
-const t3ctx = ctxOf({
-  level: "السنة الأولى متوسط",
-  levelShort: "1AM",
-  subject: "الجغرافيا",
-  subjectKey: "geography",
-  segment: "المجال الجغرافي",
-  title: "المعالم والإحداثيات الجغرافية",
-});
-const t3prompt = teacherContextPromptSection(t3ctx);
-const t3scan = scan(t3prompt);
-results.T3 = {
-  pass:
-    t3prompt.length > 0 &&
-    t3scan.kbMarkersFound.length === 0 &&
-    t3prompt.includes("المعالم والإحداثيات"),
-  promptChars: t3prompt.length,
-  kbMarkersFound: t3scan.kbMarkersFound,
-  baseContextPresent: t3prompt.includes("السنة الأولى متوسط"),
-};
+/* ── T3: وضعية غير مُثراة ← بلا تسريب KB (ديناميكي: إن أُثريت الـ144 كلها فالحرسة خوائية) ── */
+function findPlainSituation(): {
+  level: string; levelShort: string; subject: string; subjectKey: string; segment: string; title: string;
+} | null {
+  const map = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), "src/data/curriculum-map.json"), "utf8"),
+  ) as Record<string, Record<string, { units: { unitTitle: string; situations: Record<string, unknown>[] }[] }>>;
+  const LEVEL_SHORT: Record<string, string> = {
+    "السنة الأولى متوسط": "1AM", "السنة الثانية متوسط": "2AM",
+    "السنة الثالثة متوسط": "3AM", "السنة الرابعة متوسط": "4AM",
+  };
+  const SUBJ_KEY: Record<string, string> = {
+    "التاريخ": "history", "الجغرافيا": "geography", "التربية المدنية": "civics",
+  };
+  for (const [level, subjects] of Object.entries(map))
+    for (const [subject, wrap] of Object.entries(subjects))
+      for (const unit of wrap.units)
+        for (const s of unit.situations as { situationTitle: string; problemSituation?: unknown; supports?: unknown; instructions?: unknown; product?: unknown; partialIntegration?: unknown; concepts?: unknown[] }[]) {
+          const enriched =
+            s.problemSituation || s.supports || s.instructions || s.product ||
+            s.partialIntegration || (s.concepts ?? []).length > 0;
+          if (!enriched)
+            return {
+              level, levelShort: LEVEL_SHORT[level], subject,
+              subjectKey: SUBJ_KEY[subject], segment: unit.unitTitle, title: s.situationTitle,
+            };
+        }
+  return null;
+}
+const plainRef = findPlainSituation();
+if (!plainRef) {
+  results.T3 = {
+    pass: true,
+    vacuous: true,
+    note: "144/144 مُثراة — حرسة «بلا تسريب KB لوضعية غير مثراة» خوائية؛ الحراسة العكسية (وجود الوسوم في المثراة) يغطيها T4",
+  };
+} else {
+  const t3ctx = ctxOf(plainRef);
+  const t3prompt = teacherContextPromptSection(t3ctx);
+  const t3scan = scan(t3prompt);
+  results.T3 = {
+    pass:
+      t3prompt.length > 0 &&
+      t3scan.kbMarkersFound.length === 0 &&
+      t3prompt.includes(plainRef.title),
+    promptChars: t3prompt.length,
+    kbMarkersFound: t3scan.kbMarkersFound,
+    baseContextPresent: t3prompt.includes(plainRef.level),
+    plainQuadruple: `${plainRef.levelShort}|${plainRef.subjectKey}|${plainRef.title}`,
+  };
+}
 
 /* ── T4: أربع وضعيات من مستويات/مواد مختلفة ── */
 const t4cases = [
@@ -275,10 +306,24 @@ async function runT8(): Promise<Record<string, unknown>> {
   const matchesLocal =
     !!local && !!dbGlobal && local.problemSituation?.global === dbGlobal;
 
+  /* أعداد الخريطة المحلية — مصدر الحقيقة للمطابقة (عالم ما بعد الاكتمال) */
+  const mapJson = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), "src/data/curriculum-map.json"), "utf8"),
+  ) as Record<string, Record<string, { units: { situations: { problemSituation?: { global?: string }; bloomTags?: unknown[] }[] }[] }>>;
+  let localTotal = 0, localEnriched = 0, localBloom = 0;
+  for (const subjects of Object.values(mapJson))
+    for (const wrap of Object.values(subjects))
+      for (const unit of wrap.units)
+        for (const s of unit.situations) {
+          localTotal++;
+          if (s.problemSituation?.global) localEnriched++;
+          if ((s.bloomTags ?? []).length > 0) localBloom++;
+        }
+
   const checks = {
-    totalIs144: total === 144,
-    enrichedIs1: enriched === 1,
-    bloomTaggedIs1: bloomTagged === 1,
+    totalIs144: total === 144 && localTotal === 144,
+    enrichedMatchesLocalMap: enriched === localEnriched,
+    bloomTaggedMatchesLocalMap: bloomTagged === localBloom,
     relationsTableExists: relationsReachable,
     criticalRowFound: !!critical,
     allEightFieldsPopulated:
