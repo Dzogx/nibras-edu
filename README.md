@@ -36,6 +36,7 @@
 - **الحراسات:** مطابقة رباعية حرفية (`level|subject|unit|situation`)، دفعات ذرّية all-or-nothing، نسختا خريطة متطابقتان بايت-بايت، اختبارات سلامة 10/10، وتحقق SQL مستقل بعد كل بذر.
 - **وضعيات الإدماج الكلي (و4):** بلا حقل `partialIntegration` التزامًا بالتصميم؛ السياق يُطبع داخل خانة الوضعية الانطلاقية (تصميم P9 مقفول).
 - **الأدلة والمنهجية:** `docs/evidence/final-closure-report-144.md`؛ التصحيحات الموثقة بمصادر: `docs/evidence/batch6-corrections-report.md`؛ بنود تنتظر قرار الأستاذ: `docs/evidence/critical-cases-for-teacher.md`.
+- **عينات وثائق جاهزة:** `docs/samples/docx/` (أربع مذكرات عبر المستويات بينها بطاقة إدماج كلي) تُبنى محليًا بأداة `scripts/gen-sample-docx.ts` بلا حصة ولا ذكاء اصطناعي؛ وحارسا `kb-lint` و`seed-parity` يحفظان سلامة القاعدة وتطابق الزرع.
 
 ## المتطلبات
 
