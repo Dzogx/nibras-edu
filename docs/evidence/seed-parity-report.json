@@ -1,0 +1,10 @@
+{
+  "_meta": {
+    "tool": "seed-parity",
+    "ranAt": "2026-09-30T23:41:55.185Z",
+    "rowsInDb": 144,
+    "checked": 144
+  },
+  "mismatches": [],
+  "missingInMap": []
+}
