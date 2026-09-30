@@ -20,7 +20,12 @@ if (!quad || !out) {
   console.error('الاستعمال: npx tsx scripts/gen-sample-docx.ts "1AM|sub-civ|3|2" out.docx');
   process.exit(2);
 }
-const [levelShort, subjectKey, unitS, sitS] = quad.split("|");
+const parts = quad.split("|");
+if (parts.length !== 4) {
+  console.error("المفتاح الرباعي يجب أن يكون level|subject|unit|situation:", quad);
+  process.exit(2);
+}
+const [levelShort, subjectKey, unitS, sitS] = parts as [string, string, string, string];
 const unitNumber = Number(unitS);
 const situationNumber = Number(sitS);
 
@@ -46,8 +51,8 @@ const durationMin = (Number((kb.duration ?? "").slice(0, 2)) || 2) * 60;
 const meta = {
   country: "الجزائر",
   cycle: "التعليم المتوسط",
-  level: LEVEL_NAME[levelShort],
-  subject: SUBJECT_NAME[subjectKey],
+  level: LEVEL_NAME[levelShort] ?? levelShort,
+  subject: SUBJECT_NAME[subjectKey] ?? subjectKey,
   unit: String(unitNumber),
   domain: "",
   sequence: "",
@@ -68,7 +73,7 @@ const report = applyKnowledgeBaseToMemo(plan, kb, {
   definitions: [],
   bankBlocks: [],
   cluster: kb.competency,
-  subject: SUBJECT_NAME[subjectKey],
+  subject: SUBJECT_NAME[subjectKey] ?? subjectKey,
   bankSourceLabel: "",
 });
 
