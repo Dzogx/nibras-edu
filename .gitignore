@@ -30,3 +30,8 @@ next-env.d.ts
 # testing
 /coverage
 tsconfig.tsbuildinfo
+
+# نسخ احتياطية يولدها scripts/apply-patch-batch.ts عند كل تطبيق
+curriculum-map/*.bak
+# lockfile دخيل: المشروع يعتمد yarn عبر bootstrap بلا lockfile مُلتزم
+package-lock.json
