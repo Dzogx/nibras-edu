@@ -18,7 +18,13 @@ export async function POST(request: Request) {
     if (currentAuthMode() === "supabase") {
       const supabaseAuth = await getSupabaseAuth();
       if (!supabaseAuth) return ok({ error: "تهيئة Supabase غير مكتملة." }, { status: 500 });
-      const user = await supabaseAuth.register(input);
+      let user;
+      try {
+        user = await supabaseAuth.register(input);
+      } catch (e) {
+        /* كل أخطاء التسجيل (حد الرسائل، بريد موجود، قوة كلمة المرور…) = 400 برسالة عربية، لا 500 */
+        return ok({ error: e instanceof Error ? e.message : "تعذّر إنشاء الحساب.", code: "REGISTER_FAILED" }, { status: 400 });
+      }
       // درس نموذجي جاهز للجولة — لا يُفشل التسجيل أبدًا
       await seedSampleData(user.id).catch(() => undefined);
       return ok({ user });

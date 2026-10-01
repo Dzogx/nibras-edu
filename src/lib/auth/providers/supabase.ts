@@ -141,6 +141,9 @@ function mapAuthError(message: string): string {
   if (/already registered/i.test(message)) {
     return "هذا البريد الإلكتروني مسجَّل مسبقًا.";
   }
+  if (/rate limit/i.test(message)) {
+    return "تم تجاوز حد رسائل التحقق مؤقتًا — انتظر دقائق ثم أعد المحاولة.";
+  }
   if (/password/i.test(message) && /at least/i.test(message)) {
     return "كلمة المرور ضعيفة — اختر كلمة مرور أقوى.";
   }
