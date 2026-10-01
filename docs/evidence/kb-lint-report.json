@@ -1,7 +1,7 @@
 {
   "_meta": {
     "tool": "kb-lint",
-    "ranAt": "2026-09-30T23:28:26.175Z",
+    "ranAt": "2026-10-01T08:52:56.458Z",
     "total": 144,
     "enriched": 144,
     "whitelisted": 2
@@ -24,6 +24,12 @@
       "field": "concepts",
       "code": "C1w",
       "snippet": "بلا مفاهيم"
+    },
+    {
+      "quadruple": "1AM|sub-hist|2|2",
+      "field": "instructions.second.text",
+      "code": "P1w",
+      "snippet": "اعتمادا على السند 1 والخريطة ص83، والسند 1 والصور ص84 ماهي م"
     },
     {
       "quadruple": "1AM|sub-hist|2|4",

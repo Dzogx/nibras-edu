@@ -102,7 +102,8 @@ export async function GET(request: Request) {
     const totalWeeks = rows.reduce((a, r) => a + r.weeks, 0);
     const year = schoolYear();
 
-    const cell = "border border-black/70 p-1.5";
+    /* PR-تصميم: لا(classes ميتة) — التنسيق كله inline لأن الوثيقة HTML مستقل */
+  const cell = "";
     const bodyRows = rows
       .map((seg) => {
         const situationsList = seg.situations
@@ -115,20 +116,20 @@ export async function GET(request: Request) {
           })
           .join("");
         return `<tr style="vertical-align:top">
-          <td class="${cell}" style="font-weight:bold">${seg.term}</td>
-          <td class="${cell}" style="font-weight:bold;color:#174a41">${seg.name}</td>
-          <td class="${cell}"><ol style="padding:0;margin:0">${situationsList}</ol></td>
-          <td class="${cell}" style="text-align:center;font-weight:bold">${seg.hours} سا</td>
-          <td class="${cell}" style="text-align:center">${seg.startWeek} ← ${seg.startWeek + seg.weeks - 1}</td>
-          <td class="${cell}" style="font-size:8.5pt">${seg.examNote}</td>
+          <td style="font-weight:bold">${seg.term}</td>
+          <td style="font-weight:bold;color:#174a41">${seg.name}</td>
+          <td><ol style="padding:0;margin:0">${situationsList}</ol></td>
+          <td style="text-align:center;font-weight:bold">${seg.hours} سا</td>
+          <td style="text-align:center">${seg.startWeek} ← ${seg.startWeek + seg.weeks - 1}</td>
+          <td style="font-size:8.5pt">${seg.examNote}</td>
         </tr>`;
       })
       .join("");
     const totalRow = `<tr style="background:#f0f0f0">
-      <td class="${cell}" colspan="3" style="font-weight:800">المجموع السنوي</td>
-      <td class="${cell}" style="text-align:center;font-weight:800">${totalHours} سا</td>
-      <td class="${cell}" style="text-align:center;font-weight:700">${totalWeeks} أسبوعًا</td>
-      <td class="${cell}" style="text-align:center;font-weight:700">${totalSituations} وضعية</td>
+      <td colspan="3" style="font-weight:800">المجموع السنوي</td>
+      <td style="text-align:center;font-weight:800">${totalHours} سا</td>
+      <td style="text-align:center;font-weight:700">${totalWeeks} أسبوعًا</td>
+      <td style="text-align:center;font-weight:700">${totalSituations} وضعية</td>
     </tr>`;
 
     const html = `<!DOCTYPE html>
@@ -184,10 +185,10 @@ th { background: #f0f0f0; font-weight: 800; }
   <tbody>
     ${bodyRows}
     <tr style="background:#f7f7f7;font-weight:800">
-      <td class="${cell}" colspan="3" style="text-align:center">المجموع السنوي</td>
-      <td class="${cell}" style="text-align:center">${totalHours} سا</td>
-      <td class="${cell}" style="text-align:center">≈ 32 أسبوعًا</td>
-      <td class="${cell}" style="text-align:center">${rows.length} اختبارات</td>
+      <td colspan="3" style="text-align:center">المجموع السنوي</td>
+      <td style="text-align:center">${totalHours} سا</td>
+      <td style="text-align:center">≈ 32 أسبوعًا</td>
+      <td style="text-align:center">${rows.length} اختبارات</td>
     </tr>
   </tbody>
 ${totalRow}

@@ -61,6 +61,19 @@ const LEVEL_CODE: Record<string, string> = {
   "السنة الرابعة متوسط": "4AM",
 };
 
+/* أفعال إجرائية معتمدة في صياغة التعليمات (المقاربة بالكفاءات) */
+const PROCEDURAL_VERBS = [
+  "عرف", "حدد", "استنتج", "ابرز", "بين", "قارن", "اشرح", "فسر", "علل", "صنف",
+  "رتب", "سم", "اذكر", "عدد", "وضح", "لاحظ", "استعن", "حرر", "لخص", "اقترح",
+  "برر", "ميز", "استخلص", "قدم", "هات", "استخرج", "ربط", "حلل", "ناقش", "قيم",
+  "انطلق", "استخدم", "وظف", "اثبت", "استدل", "ارجع", "انجز", "صغ", "اظهر",
+  "استثمر", "ابحث", "اكتب", "اكمل", "املا", "اختر", "صل", "ضع", "دلل",
+  "استشهد", "تامل", "تمعن", "اقرا", "حصر", "استقرا", "تتبع", "ادرس", "اجتهد",
+  "احرص", "وازن", "استند", "انسب", "يتطرق", "نستنتج", "سطر", "اعط",
+];
+/** تجريد التشكيل (شلدة/حركة) لمطابقة «حلّل» مع «حلل» ونحوها */
+const stripTashkeel = (t: string): string =>
+  t.replace(/[\u064B-\u065F\u0670]/g, "").replace(/[أإآ]/g, "ا");
 /* أحرف من كتل غير متوقعة في نص عربي مدرسي */
 const EXOTIC = /[\u0900-\u097F\u0C00-\u0C7F\u0C80-\u0CFF\u0E00-\u0E7F]/;
 /* «ص» رمزًا مستقلًا يتبعه غير رقم وغير «من» (نمط «ص من X إلى Y» سليم) */
@@ -139,6 +152,16 @@ for (const [level, subjects] of Object.entries(map))
           .filter(Boolean);
         if (new Set(know).size !== know.length)
           findings.push({ quadruple: quad, field: "instructions.*.knowledge", code: "C3", snippet: "تكرار حرفي" });
+
+        /* P1: كل تعليمة تحمل فعلًا إجرائيًا (صياغة الكفاءات) */
+        for (const [k, v] of Object.entries(ins ?? {})) {
+          const t = typeof v === "string" ? v : (v as { text?: string })?.text ?? "";
+          const bare = stripTashkeel(t);
+          /* التعليمة الاستفهامية («…؟») صياغة مشروعة في المقاربة بالكفاءات */
+          const interrogative = t.includes("؟");
+          if (t.trim() && !interrogative && !PROCEDURAL_VERBS.some((vb) => bare.includes(vb)))
+            findings.push({ quadruple: quad, field: `instructions.${k}.text`, code: "P1w", snippet: t.slice(0, 60) });
+        }
 
         /* مصحات النص */
         for (const [field, value] of stringsOf(sit)) {
