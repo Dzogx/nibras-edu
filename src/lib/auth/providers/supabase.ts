@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { BadRequestError } from "@/lib/api-helpers";
 
 /**
  * مزود المصادقة عبر Supabase Auth — يُستعمل عندما تكون الإعدادات مضبوطة.
@@ -39,7 +40,7 @@ export function createSupabaseAuthProvider(client: SupabaseClient) {
       });
       if (error) throw new Error(mapAuthError(error.message));
       if (!data.session && data.user) {
-        throw new Error("تم إنشاء الحساب. أكِّد بريدك الإلكتروني ثم سجّل الدخول.");
+        throw new BadRequestError("تم إنشاء الحساب. أكِّد بريدك الإلكتروني ثم سجّل الدخول.");
       }
       return {
         id: data.user!.id,
@@ -133,6 +134,9 @@ function mapRecoveryError(message: string): string {
 function mapAuthError(message: string): string {
   if (/invalid login credentials/i.test(message)) {
     return "البريد الإلكتروني أو كلمة المرور غير صحيحة.";
+  }
+  if (/email not confirmed/i.test(message)) {
+    return "بريدك غير مؤكَّد بعد — افتح رابط التأكيد الوارد في بريدك ثم أعد تسجيل الدخول.";
   }
   if (/already registered/i.test(message)) {
     return "هذا البريد الإلكتروني مسجَّل مسبقًا.";
