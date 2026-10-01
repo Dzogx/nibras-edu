@@ -70,6 +70,11 @@ const navSections: {
       { href: "/schedule", label: "التوزيع السنوي", icon: NibrasToday },
     ],
   },
+  /* ── مساعدة ─ */
+  {
+    label: "مساعدة",
+    items: [{ href: "/help", label: "دليل الأستاذ", icon: NibrasLibrary }],
+  },
   /* ── الأمان ── */
   {
     label: "الأمان",
