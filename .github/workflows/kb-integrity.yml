@@ -1,0 +1,39 @@
+name: kb-integrity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: تثبيت الاعتمادات
+        run: npm install --ignore-engines --no-audit --no-fund
+
+      - name: نسختا الخريطة متطابقتان بايت-بايت
+        run: cmp src/data/curriculum-map.json curriculum-map/curriculum-map.json
+
+      - name: اختبارات سلامة الخريطة (10/10)
+        run: npx vitest run src/data/curriculum-map-integrity.test.ts
+
+      - name: بروتوكول الأدلة المحلي T1–T7 (T8 يُتخطى بلا أسرار)
+        run: npx tsx scripts/kb-evidence.ts
+
+      - name: مصحات قاعدة المعرفة (kb-lint)
+        run: npx tsx scripts/kb-lint.ts
+
+      - name: تطابق الزرع مع الخريطة (seed-parity، يُتخطى بلا أسرار)
+        run: npx tsx scripts/seed-parity.ts
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
