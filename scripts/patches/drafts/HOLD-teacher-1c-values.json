@@ -1,0 +1,1233 @@
+{
+  "_readme": [
+    "مسودة معلّقة لقرار الأستاذ 1ج: قيم مشتقة بمفاتيح معتمدة من نصوص الكفاءات الرسمية (اقتباسات في docs/evidence/values-proposal.md).",
+    "إن قال «1ج»: npx tsx scripts/apply-patch-batch.ts drafts/HOLD-teacher-1c-values ثم بذر وتحقق حي.",
+    "القيم تُضاف لحقل values لكل وضعية (لا تُطبع في P9؛ تغذي سياق الأستاذ واقتراحات التحقق)."
+  ],
+  "batch": "HOLD-teacher-1c",
+  "level": "MULTI",
+  "subject": "MULTI",
+  "expectedCount": 100,
+  "items": [
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 1,
+      "situationTitle": "دراسة الآثار",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 2,
+      "situationTitle": "كرونولوجيا عصور ما قبل التاريخ",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 3,
+      "situationTitle": "الآثار عنوان الفترة التي عاشها الإنسان القديم",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الآثار وتطور حياة الإنسان",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "المجال الجغرافي للممالك الأمازيغية",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "التطور الحضاري للممالك الأمازيغية (اللوبي-البوني)",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "مقاومة الاحتلال الثلاثي لبلاد المغرب",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: المنجزات الحضارية في شمال إفريقيا",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 1,
+      "situationTitle": "حضارات العصر القديم (موطنها وعوامل قيامها)",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 2,
+      "situationTitle": "منجزات الحضارات القديمة",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 3,
+      "situationTitle": "التأثير والتأثر بين الحضارات القديمة",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الحضارات القديمة والتأثير المتبادل",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "توزيع السكان في العالم",
+      "patch": {
+        "values": [
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "مراكز التجمع السكاني",
+      "patch": {
+        "values": [
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "مشاكل التنمية في العالم",
+      "patch": {
+        "values": [
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: العلاقة بين النمو السكاني ومشاكل التنمية",
+      "patch": {
+        "values": [
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 1,
+      "situationTitle": "التدهور البيئي ومظاهره",
+      "patch": {
+        "values": [
+          "حماية البيئة",
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 2,
+      "situationTitle": "المخاطر الناجمة عن التدهور البيئي",
+      "patch": {
+        "values": [
+          "حماية البيئة",
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 3,
+      "situationTitle": "إجراءات حماية البيئة والتنمية المستدامة",
+      "patch": {
+        "values": [
+          "حماية البيئة",
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: مخطط لحماية البيئة والتنمية المستدامة",
+      "patch": {
+        "values": [
+          "حماية البيئة",
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 1,
+      "situationTitle": "التنوع الثقافي",
+      "patch": {
+        "values": [
+          "التسامح وتقبل الآخر"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 2,
+      "situationTitle": "تقبل الآخر",
+      "patch": {
+        "values": [
+          "التسامح وتقبل الآخر"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 3,
+      "situationTitle": "التمييز العنصري",
+      "patch": {
+        "values": [
+          "التسامح وتقبل الآخر"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: التنوع الثقافي في الجزائر",
+      "patch": {
+        "values": [
+          "التسامح وتقبل الآخر"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "النظام الداخلي للمؤسسة التعليمية",
+      "patch": {
+        "values": [
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "النظام الداخلي للقسم",
+      "patch": {
+        "values": [
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "الانضباط المدرسي",
+      "patch": {
+        "values": [
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "1AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: القانون الداخلي للمؤسسة",
+      "patch": {
+        "values": [
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 1,
+      "situationTitle": "الخصائص الطبيعية لقارة آسيا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 2,
+      "situationTitle": "التنوع والتباين الجغرافيين في قارة آسيا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 3,
+      "situationTitle": "نظام المطر في آسيا الموسمية",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: أثر التباين المناخي على السطح والنشاط",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "الواقع الديمغرافي في الصين واليابان",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "الموارد الطبيعية في الصين واليابان",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "استراتيجية التنمية في الصين واليابان",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: العلاقة بين الواقع الديمغرافي والاختيارات التنموية",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 1,
+      "situationTitle": "التهيئة الإقليمية",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 2,
+      "situationTitle": "تهيئة الإقليم في البرازيل",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 3,
+      "situationTitle": "تهيئة الإقليم في الأمازون",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الطرق المتبعة في استغلال الإقليم",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 1,
+      "situationTitle": "الحوار",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 2,
+      "situationTitle": "التنظيمات الاجتماعية والثقافية والرياضية",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 3,
+      "situationTitle": "التنظيمات الاجتماعية — خصائصها",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الحوار والتنظيمات الاجتماعية",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "وسائل الإعلام",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "حرية التعبير واحترام الحياة الخاصة",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "شبكات التواصل الاجتماعي",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: حرية التعبير واحترام الحياة الخاصة",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 1,
+      "situationTitle": "المجالس المنتخبة",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 2,
+      "situationTitle": "الانتخابات",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 3,
+      "situationTitle": "مهام المجالس المنتخبة وعلاقة المواطنين بها",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "2AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: مهام المجالس المنتخبة وعلاقة المواطن",
+      "patch": {
+        "values": [
+          "الحوار وحل الخلاف"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 1,
+      "situationTitle": "الخريطة التاريخية",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 2,
+      "situationTitle": "الدولة العثمانية: نشأتها وتطورها",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 3,
+      "situationTitle": "العلاقات الخارجية للدولة العثمانية",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: تطور الدولة العثمانية وأثره على الجزائر",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "الدولة الجزائرية الحديثة من القرن 16م إلى الاحتلال",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "الأسطول والبحرية الجزائرية",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "مكانة الجزائر الدولية وعلاقاتها الخارجية",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: بعث الدولة الجزائرية الحديثة",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 1,
+      "situationTitle": "النهضة الأوروبية",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 2,
+      "situationTitle": "أثر الحضارة الإسلامية في النهضة الأوروبية",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 3,
+      "situationTitle": "اختلال التوازن بين الشرق الإسلامي والغرب المسيحي",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التاريخ",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: مساهمة الحضارة الإسلامية واختلال التوازن",
+      "patch": {
+        "values": [
+          "الاعتزاز بالانتماء"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 1,
+      "situationTitle": "الخصائص الطبيعية لأوقيانوسيا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 2,
+      "situationTitle": "تهيئة الإقليم في البيئة المحيطية",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 3,
+      "situationTitle": "حلول مشاكل التنمية في أوقيانوسيا (أستراليا)",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: طرق تنظيم الإقليم في أوقيانوسيا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "الخصائص الطبيعية لإفريقيا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي",
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "متناقضات التنمية في قارة إفريقيا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي",
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "حلول مشاكل التنمية في إفريقيا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي",
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: تجربة جنوب إفريقيا كنموذج",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي",
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 1,
+      "situationTitle": "مجالات التصنيع في أوروبا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي",
+          "حماية البيئة"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 2,
+      "situationTitle": "التطور الصناعي في أوروبا وانعكاساته على البيئة",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي",
+          "حماية البيئة"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 3,
+      "situationTitle": "حلول لتجاوز التلوث في أوروبا",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي",
+          "حماية البيئة"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: النموذج الألماني في حل المشاكل البيئية",
+      "patch": {
+        "values": [
+          "تثمين التنوع الثقافي",
+          "حماية البيئة"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 1,
+      "situationTitle": "التراث الوطني العالمي",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 2,
+      "situationTitle": "المحميات الوطنية",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 3,
+      "situationTitle": "حماية التراث",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "3AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي",
+      "patch": {
+        "values": [
+          "الهوية الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "الاحتلال الفرنسي ومقاومته",
+      "patch": {
+        "values": [
+          "الهوية الوطنية",
+          "الذاكرة الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "الثورة التحريرية",
+      "patch": {
+        "values": [
+          "الهوية الوطنية",
+          "الذاكرة الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "مراحل الثورة التحريرية",
+      "patch": {
+        "values": [
+          "الهوية الوطنية",
+          "الذاكرة الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التاريخ",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: تنوع وتجدد المقاومة الوطنية",
+      "patch": {
+        "values": [
+          "الهوية الوطنية",
+          "الذاكرة الوطنية"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "الواقع الديمغرافي في الجزائر",
+      "patch": {
+        "values": [
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "التنمية الاقتصادية بالجزائر",
+      "patch": {
+        "values": [
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "مشاكل التنمية الاقتصادية وحلولها",
+      "patch": {
+        "values": [
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "الجغرافيا",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: مشروع تنمية في المنطقة (السياحة)",
+      "patch": {
+        "values": [
+          "الحس التنموي"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 1,
+      "situationTitle": "الصلح والوساطة الاجتماعية",
+      "patch": {
+        "values": [
+          "سيادة القانون",
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 2,
+      "situationTitle": "المؤسسات القضائية",
+      "patch": {
+        "values": [
+          "سيادة القانون",
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 3,
+      "situationTitle": "جلسة صلح أو تقرير عن محاكمة",
+      "patch": {
+        "values": [
+          "سيادة القانون",
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 1,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: الصلح والوساطة وأجهزة القضاء",
+      "patch": {
+        "values": [
+          "سيادة القانون",
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 1,
+      "situationTitle": "حقوق الإنسان",
+      "patch": {
+        "values": [
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 2,
+      "situationTitle": "دور النقابات والأحزاب السياسية",
+      "patch": {
+        "values": [
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 3,
+      "situationTitle": "الهلال الأحمر الجزائري",
+      "patch": {
+        "values": [
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 2,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: حقوق الإنسان ودور الأحزاب والنقابات",
+      "patch": {
+        "values": [
+          "حقوق الإنسان"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 1,
+      "situationTitle": "الدستور الجزائري",
+      "patch": {
+        "values": [
+          "سيادة القانون"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 2,
+      "situationTitle": "الدستور ومؤسسات الجمهورية",
+      "patch": {
+        "values": [
+          "سيادة القانون"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 3,
+      "situationTitle": "احترام القانون أساس العدل والأمن",
+      "patch": {
+        "values": [
+          "سيادة القانون"
+        ]
+      }
+    },
+    {
+      "level": "4AM",
+      "subject": "التربية المدنية",
+      "unitNumber": 3,
+      "situationNumber": 4,
+      "situationTitle": "إدماج كلي: أهمية احترام القانون",
+      "patch": {
+        "values": [
+          "سيادة القانون"
+        ]
+      }
+    }
+  ]
+}
