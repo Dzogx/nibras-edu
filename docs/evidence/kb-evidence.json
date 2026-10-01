@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-09-30T22:52:36.817Z",
+  "ranAt": "2026-10-01T08:53:40.101Z",
   "T1": {
     "pass": true,
     "markersFound": 9,
@@ -39,7 +39,7 @@
       "case": "3AM | الجغرافيا | الخصائص الطبيعية لأوقيانوسيا",
       "segmentResolved": "المجال الجغرافي",
       "unitNumber": 1,
-      "promptChars": 1729,
+      "promptChars": 1727,
       "pass": true
     },
     {
@@ -103,7 +103,7 @@
     "criticalQuadruple": "4AM|sub-hist|2|1",
     "criticalTitle": "الاحتلال الفرنسي ومقاومته",
     "criticalDuration": "5 سا و30 د",
-    "verifiedAt": "2026-09-30T22:52:38.629Z"
+    "verifiedAt": "2026-10-01T08:53:41.956Z"
   },
   "summary": {
     "localPassed": [
