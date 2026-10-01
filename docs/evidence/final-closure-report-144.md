@@ -134,3 +134,14 @@ cmp src/data/curriculum-map.json curriculum-map/curriculum-map.json   # بايت
 - **فجوة ESLint مدفوعة الثمن ثم مغلقة:** نشران ERROR سببهما متغير غير مستخدم تركه تنظيف التصميم (ESLint يشغّله next build ولا يشغّله tsc) — أُصلح في 1b294c1 وأضيفت طبقة `next lint` لبوابة الإصدار (7 طبقات).
 - **الدورة اليومية للأستاذ متحقق منها طرفًا-طرف على الإنتاج (حساب QA2، 2026-10-01):** توليد حزمة ← تقويم ← تصحيح ورقة ضعيفة عبر /api/correct (200، أضعف معيار «الوجاهة») ← معالجة بيداغوجية مبنية على التصحيح الفعلي /api/generate/remediation (200) ← تحدي إثرائي /api/generate/challenge (200) ← ملف التفتيش السنوي /api/export/inspection (200، DOCX 210KB: غلاف+فهرس+مذكرات+خانة تأشير المفتش) — العينة `docs/samples/docx/inspection-1AM-civ.docx`.
 - سلوك تعاقدي سليم مؤكد: remediation بلا تصحيحات محفوظة = 400 برسالة إرشادية (لا عيب).
+
+## ملحق مسح الأسطح الكامل (ما بعد الإغلاق الثالثة عشرة)
+
+- مسح حي بكل أسطح المنصة (حساب QA2، 2026-10-01) — كلها 200 ما لم يُذكر:
+  قراءة: health، timeline، lessons، student-page، present، today/context، analytics/class، timetable، gradebooks، insights/trends، stats، search، community، bank-texts، backup (192KB تصدير بيانات الأستاذ).
+  تصدير: docx للأنواع الستة + zip + inspection + schedule/print.
+  توليد: package، remediation، challenge، semester-exam (يبني من وضعيات المقطع الرسمية؛ official fallback موثق عند غياب درس مصحَّح).
+  تصحيح: correct.
+- الـ404 الوحيدان كانا خطأ قياس لا عيبًا: المساران الفعليان متداخلان (/api/today/context و/api/analytics/class) وكلاهما 200.
+- بوابات 400 التصميمية المؤكدة: remediation بلا تصحيحات، export النهائي قبل مراجعة/اعتماد، timeline بلا معاملات.
+- الخلاصة: لا سطح مكسور معروف في المنصة؛ كل سلوك شاذ مقاس هو بوابة مقصودة برسالة إرشادية.
