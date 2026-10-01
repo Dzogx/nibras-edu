@@ -3,7 +3,7 @@ import { handleRoute, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { getAssessmentRule } from "@/data/assessment-rules";
-import { getAvailableSegments, getSituations } from "@/data/situations";
+import curriculumMap from "@/data/curriculum-map.json";
 import { schoolYear } from "@/schemas/gradebook";
 import { timetableSchema } from "@/schemas/timetable";
 
@@ -61,20 +61,31 @@ export async function GET(request: Request) {
       /* بلا اسم مؤسسة — نقاط تملأ يدويًا */
     }
 
-    /* نفس منطق الصفحة تمامًا */
-    const segments = getAvailableSegments(level, subject);
-    const hours = HOURS[level]?.[subject] ?? [10, 10, 7];
+    /* المقاطع والمدد من الخريطة الرسمية (مصدر حقيقة واحد) مع سقوط احتياطي */
+    type MapSit = { situationTitle: string; duration?: string; isIntegration?: boolean };
+    type MapUnit = { unitNumber: number; unitTitle: string; unitDuration?: string; situations: MapSit[] };
+    const levelUnits =
+      (curriculumMap as Record<string, Record<string, { units: MapUnit[] }>>)[levelName]?.[subjectName]
+        ?.units ?? [];
+    const hoursFallback = HOURS[level]?.[subject] ?? [10, 10, 7];
     const rule = getAssessmentRule(levelName, subjectName);
     let week = 1;
-    const rows = segments.map((segName, i) => {
-      const situations = getSituations(level, subject, segName);
+    const rows = levelUnits.map((u, i) => {
+      /* الأولوية للمخطط السنوي الرسمي (ساعات/فصل)؛ مدة المذكرة غطاء احتياطي فقط —
+         وثيقة التوزيع رسمية ولا تُبنى على أغلفة المذكرات المتعارضة (بنود التقرير). */
+      const mapHours = Number.parseInt((u.unitDuration ?? "").replace(/[^0-9]/g, ""), 10);
+      const hours = hoursFallback[i] || mapHours || 10;
       const seg = {
-        name: segName,
+        name: u.unitTitle,
         term: TERM[i] ?? "الفصل الثالث",
-        hours: hours[i] ?? 10,
-        situations: situations.map((s) => s.title),
+        hours,
+        situations: u.situations.map((s) => ({
+          title: s.situationTitle,
+          duration: (s.duration ?? "").trim(),
+          integration: s.isIntegration === true,
+        })),
         startWeek: week,
-        weeks: Math.max(3, Math.round((hours[i] ?? 10) / 1.5)),
+        weeks: Math.max(3, Math.round(hours / 1.5)),
         examNote:
           i === 0
             ? "اختبار الفصل الأول (تقويم تشخيصي قبله)"
@@ -88,16 +99,20 @@ export async function GET(request: Request) {
 
     const totalHours = rows.reduce((a, r) => a + r.hours, 0);
     const totalSituations = rows.reduce((a, r) => a + r.situations.length, 0);
+    const totalWeeks = rows.reduce((a, r) => a + r.weeks, 0);
     const year = schoolYear();
 
     const cell = "border border-black/70 p-1.5";
     const bodyRows = rows
       .map((seg) => {
         const situationsList = seg.situations
-          .map(
-            (s) =>
-              `<li style="margin-inline-start:5mm">${s === "إدماج كلي" ? `<b style="color:#b45309">★ وضعية الإدماج الكلي</b>` : s}</li>`,
-          )
+          .map((s) => {
+            const label = s.integration
+              ? `<b style="color:#b45309">★ وضعية الإدماج الكلي</b>: ${s.title.replace(/^إدماج كلي:\s*/, "")}`
+              : s.title;
+            const dur = s.duration ? ` <span style="color:#555;font-size:8.5pt">(${s.duration})</span>` : "";
+            return `<li style="margin-inline-start:5mm">${label}${dur}</li>`;
+          })
           .join("");
         return `<tr style="vertical-align:top">
           <td class="${cell}" style="font-weight:bold">${seg.term}</td>
@@ -109,6 +124,12 @@ export async function GET(request: Request) {
         </tr>`;
       })
       .join("");
+    const totalRow = `<tr style="background:#f0f0f0">
+      <td class="${cell}" colspan="3" style="font-weight:800">المجموع السنوي</td>
+      <td class="${cell}" style="text-align:center;font-weight:800">${totalHours} سا</td>
+      <td class="${cell}" style="text-align:center;font-weight:700">${totalWeeks} أسبوعًا</td>
+      <td class="${cell}" style="text-align:center;font-weight:700">${totalSituations} وضعية</td>
+    </tr>`;
 
     const html = `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
@@ -169,10 +190,11 @@ th { background: #f0f0f0; font-weight: 800; }
       <td class="${cell}" style="text-align:center">${rows.length} اختبارات</td>
     </tr>
   </tbody>
+${totalRow}
 </table>
 <p class="note">
   ملاحظات: ★ الوضعية الإدماجية تُنجز خلال الأسبوع الذي يسبق كل اختبار • التوزيع الأسبوعي تقديري قابل
-  للتكييف وفق الموقف الرسمي للسنة الدراسية • الاختبارات: ${rule.subjectPoints} نقطة لمادة ${subjectName} حسب
+  للتكييف وفق الموقف الرسمي للسنة الدراسية • مدد المقاطع وفق المخطط السنوي الرسمي 2022 • الاختبارات: ${rule.subjectPoints} نقطة لمادة ${subjectName} حسب
   التنظيم الرسمي (${rule.description}).
 </p>
 <div class="sig">

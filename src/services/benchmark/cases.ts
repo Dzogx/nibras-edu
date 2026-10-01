@@ -139,7 +139,7 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
     subject: "history",
     grade: "4AM",
     generator: "activity",
-    anchor: { level: L("4AM"), subject: S("history"), lessonTitle: "دراسة نقدية لرسالة بولينياك", segment: "الوثائق التاريخية" },
+    anchor: { level: L("4AM"), subject: S("history"), lessonTitle: "دراسة رسالة بولينياك", segment: "الوثائق التاريخية" },
     input: { count: 4, difficulty: "medium", durationMin: 30, types: ["document_study"] },
     expected: {
       schema: "activitiesContentSchema",
@@ -173,7 +173,7 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
     subject: "history",
     grade: "1AM",
     generator: "learning_situation",
-    anchor: { level: L("1AM"), subject: S("history"), lessonTitle: "ممالك شمال إفريقيا في العصور القديمة", segment: "التاريخ الوطني" },
+    anchor: { level: L("1AM"), subject: S("history"), lessonTitle: "المجال الجغرافي للممالك الأمازيغية", segment: "التاريخ الوطني" },
     input: { durationMin: 30 },
     expected: {
       schema: "learningSituationContentSchema",
@@ -193,7 +193,7 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
     subject: "geography",
     grade: "1AM",
     generator: "semester_exam",
-    anchor: { level: L("1AM"), subject: S("geography"), lessonTitle: "الأرض في الفضاء", segment: "المجال الجغرافي" },
+    anchor: { level: L("1AM"), subject: S("geography"), lessonTitle: "المعالم والإحداثيات الجغرافية", segment: "المجال الجغرافي" },
     input: { semester: 1, situations: ["الأرض في الفضاء", "المجموعات الكبرى في العالم", "جغرافية متنوعة بيئات"] },
     expected: {
       schema: "assessmentContentSchema",
@@ -244,7 +244,7 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
     subject: "geography",
     grade: "4AM",
     generator: "formative",
-    anchor: { level: L("4AM"), subject: S("geography"), lessonTitle: "التنوع والتباين الإقليمي بالجزائر", segment: "المجال الجغرافي" },
+    anchor: { level: L("4AM"), subject: S("geography"), lessonTitle: "التنوع والتباين الإقليمي في الجزائر", segment: "المجال الجغرافي" },
     input: { kind: "formative", questionCount: 5, totalPoints: 10, durationMin: 15, types: ["table_analysis", "short"] },
     expected: {
       schema: "assessmentContentSchema",
@@ -293,11 +293,11 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
   {
     id: "bench-c-activities-3am",
     version: BENCHMARK_VERSION,
-    topic: "أنشطة تصنيف (مدنية 3AM) — حماية التراث",
+    topic: "أنشطة تصنيف (مدنية 3AM) — المسؤولية تجاه قضايا المجتمع",
     subject: "civics",
     grade: "3AM",
     generator: "activity",
-    anchor: { level: L("3AM"), subject: S("civics"), lessonTitle: "حماية التراث", segment: "الحياة الجماعية" },
+    anchor: { level: L("3AM"), subject: S("civics"), lessonTitle: "المسؤولية تجاه قضايا المجتمع", segment: "الحياة المدنية" },
     input: { count: 4, difficulty: "medium", durationMin: 30, types: ["table_analysis", "discussion"] },
     expected: {
       schema: "activitiesContentSchema",
@@ -310,11 +310,11 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
   {
     id: "bench-c-exam-4am",
     version: BENCHMARK_VERSION,
-    topic: "فرض بوضعية إدماجية مسموحة (مدنية 4AM) — حقوق الإنسان",
+    topic: "فرض بوضعية إدماجية مسموحة (مدنية 4AM) — الصلح والوساطة وأجهزة القضاء",
     subject: "civics",
     grade: "4AM",
     generator: "exam",
-    anchor: { level: L("4AM"), subject: S("civics"), lessonTitle: "حقوق الإنسان", segment: "الحياة المدنية" },
+    anchor: { level: L("4AM"), subject: S("civics"), lessonTitle: "إدماج كلي: الصلح والوساطة وأجهزة القضاء", segment: "الحياة الجماعية" },
     input: { kind: "exam", questionCount: 5, totalPoints: 20, durationMin: 60 },
     expected: {
       schema: "assessmentContentSchema",
@@ -334,7 +334,7 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
     subject: "history",
     grade: "4AM",
     generator: "remediation",
-    anchor: { level: L("4AM"), subject: S("history"), lessonTitle: "الاحتلال الفرنسي للجزائر ومقاومته", segment: "التاريخ الوطني" },
+    anchor: { level: L("4AM"), subject: S("history"), lessonTitle: "الاحتلال الفرنسي ومقاومته", segment: "التاريخ الوطني" },
     input: { maxPoints: 20 },
     expected: {
       schema: "lessonPlanContentSchema",
@@ -436,7 +436,7 @@ export const BENCHMARK_CASES: BenchmarkCase[] = [
     subject: "history",
     grade: "1AM",
     generator: "exam",
-    anchor: { level: L("1AM"), subject: S("history"), lessonTitle: "ممالك شمال إفريقيا في العصور القديمة", segment: "التاريخ الوطني" },
+    anchor: { level: L("1AM"), subject: S("history"), lessonTitle: "المجال الجغرافي للممالك الأمازيغية", segment: "التاريخ الوطني" },
     input: { kind: "exam", questionCount: 5, totalPoints: 20, durationMin: 60, fault: "inject-integration" },
     expected: {
       schema: "assessmentContentSchema",
