@@ -336,9 +336,10 @@ async function runT8(): Promise<Record<string, unknown>> {
       !!critical.product &&
       typeof critical.partial_integration === "string" &&
       !!critical.partial_integration &&
-      len(critical.concepts) === 10 &&
-      len(critical.values_list) === 4 &&
-      len(critical.bloom_tags) === 8,
+      /* أطوال الحقول الحية تُقاس بالخريطة المحلية لا بأرقام مجمدة (قرار 1ج غيّر القيم) */
+      len(critical.concepts) === len(local?.concepts) &&
+      len(critical.values_list) === len(local?.values) &&
+      len(critical.bloom_tags) === len(local?.bloomTags),
     matchesLocalMap: matchesLocal,
   };
 

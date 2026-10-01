@@ -1,10 +1,10 @@
 {
-  "ranAt": "2026-10-01T08:53:40.101Z",
+  "ranAt": "2026-10-01T14:08:00.272Z",
   "T1": {
     "pass": true,
     "markersFound": 9,
     "markersMissing": [],
-    "promptChars": 2616
+    "promptChars": 2548
   },
   "T2": {
     "pass": true,
@@ -13,7 +13,7 @@
     "situationNumber": 1,
     "hasProblemSituation": true,
     "concepts": 10,
-    "values": 4,
+    "values": 2,
     "bloomTags": 8,
     "supports": {
       "maps": 3,
@@ -39,14 +39,14 @@
       "case": "3AM | الجغرافيا | الخصائص الطبيعية لأوقيانوسيا",
       "segmentResolved": "المجال الجغرافي",
       "unitNumber": 1,
-      "promptChars": 1727,
+      "promptChars": 1770,
       "pass": true
     },
     {
       "case": "1AM | التربية المدنية | التنوع الثقافي",
       "segmentResolved": "الحياة الجماعية",
       "unitNumber": 1,
-      "promptChars": 1998,
+      "promptChars": 2040,
       "pass": true
     },
     {
@@ -103,7 +103,7 @@
     "criticalQuadruple": "4AM|sub-hist|2|1",
     "criticalTitle": "الاحتلال الفرنسي ومقاومته",
     "criticalDuration": "5 سا و30 د",
-    "verifiedAt": "2026-10-01T08:53:41.956Z"
+    "verifiedAt": "2026-10-01T14:08:01.706Z"
   },
   "summary": {
     "localPassed": [
