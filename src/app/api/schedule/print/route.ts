@@ -102,9 +102,7 @@ export async function GET(request: Request) {
     const totalWeeks = rows.reduce((a, r) => a + r.weeks, 0);
     const year = schoolYear();
 
-    /* PR-تصميم: لا(classes ميتة) — التنسيق كله inline لأن الوثيقة HTML مستقل */
-  const cell = "";
-    const bodyRows = rows
+      const bodyRows = rows
       .map((seg) => {
         const situationsList = seg.situations
           .map((s) => {

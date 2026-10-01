@@ -32,6 +32,8 @@ else
   else echo "✓ scripts/ نظيفة (أخطاء أساسية معروفة خارج scripts/)"; fi
 fi
 
+step "7) ESLint كما يشغّله next build" npx next lint
+
 echo ""
 if [ "$FAIL" -eq 0 ]; then echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
 exit "$FAIL"
