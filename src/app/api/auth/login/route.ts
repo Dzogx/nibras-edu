@@ -15,6 +15,12 @@ export async function POST(request: Request) {
     /* بيانات الدخول الخاطئة = 401 برسالة واضحة (لا 500 مربكًا) */
     const toCredentialsError = (error: unknown) => {
       const message = error instanceof Error ? error.message : "";
+      if (/غير مؤكَّد|not confirmed/i.test(message)) {
+        return ok(
+          { error: "بريدك غير مؤكَّد بعد — افتح رابط التأكيد الوارد في بريدك ثم أعد تسجيل الدخول.", code: "EMAIL_NOT_CONFIRMED" },
+          { status: 403 },
+        );
+      }
       if (/غير صحيحة|invalid login/i.test(message)) {
         return ok(
           { error: "البريد الإلكتروني أو كلمة المرور غير صحيحة.", code: "INVALID_CREDENTIALS" },
