@@ -115,3 +115,8 @@ cmp src/data/curriculum-map.json curriculum-map/curriculum-map.json   # بايت
 
 - `scripts/release-check.sh` (أمر واحد، خروج 0/1): تطابق بايت-بايت ← vitest سلامة ← kb-lint ← seed-parity ← kb-evidence T1–T8 ← نظافة أنواع scripts/ (مع تمييز الأخطاء الأساسية المعروفة خارج scripts/). أول تشغيل: **خضراء كاملة**.
 - ملاحظة: نشرات معاينة Vercel لا تُبنى لفروع الـdraft PR تلقائيًا؛ صحة أنواع فرع 6b متحقق منها محليًا بعد الريباز (tsc نظيف لملفاته).
+
+## ملحق معرض الحزمة الكامل (جولة ما بعد الإغلاق العاشرة)
+
+- `gen-sample-docx` يقبل الآن نوع المورد: lesson_plan | active_card | mind_map | activities | assessment | rubric — معرض `docs/samples/docx/package-1AM-civ-m3-w2/` بحزمة سداسية كاملة مبنية محليًا (zip سليمة، مفاهيم KB مطبقة حيث تنطبق).
+- قرار موثق: لا حارس تجميد إضافي للحقول الرسمية — `apply-patch-batch` يرفض تعديلها وقت التطبيق بلا إقرار صريح موثق، والالتزام المباشر بالخريطة يمر بمراجعة PR واختبارات السلامة.
