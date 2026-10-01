@@ -40,7 +40,7 @@ describe("Phase 1 — Knowledge Graph فوق SITUATIONS", () => {
   });
   it("الترتيب PRECEDES/FOLLOWS للإدماج", () => {
     const g = buildKnowledgeGraph({ level: "السنة الرابعة متوسط", subject: "التاريخ", levelShort: "4AM", subjectId: "sub-hist" });
-    const integrationNodes = Array.from(g.nodes.values()).filter(n=>n.kind==="Competency" && n.label==="إدماج كلي");
+    const integrationNodes = Array.from(g.nodes.values()).filter(n=>n.kind==="Competency" && n.label.startsWith("إدماج كلي"));
     expect(integrationNodes.length).toBe(3);
     const precedes = g.edges.filter(e=>e.relation==="PRECEDES");
     expect(precedes.length).toBeGreaterThan(0);
@@ -53,7 +53,6 @@ describe("Phase 1 — Teaching Coverage يفصل المنهاج عن ما دُر
       id: `lesson-${Math.random().toString(36).slice(2,6)}`,
       userId: "u1",
       title: over.meta.title,
-      meta: over.meta,
       objectives: null,
       strategy: null,
       status: over.status ?? "complete",
@@ -67,7 +66,7 @@ describe("Phase 1 — Teaching Coverage يفصل المنهاج عن ما دُر
 
   it("taught vs planned", () => {
     const lessons: LessonRecord[] = [
-      fakeLesson({ meta: { country:"الجزائر", cycle:"المتوسط", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"دراسة الآثار", title:"دراسة الآثار", durationMin:60 }, status:"complete" }),
+      fakeLesson({ meta: { country:"الجزائر", cycle:"المتوسط", domain:"", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"دراسة الآثار", title:"دراسة الآثار", durationMin:60 }, status:"complete" }),
     ];
     const g = buildCoverageGraph(lessons, { level:"السنة الأولى متوسط", subject:"التاريخ", levelShort:"1AM", subjectId:"sub-hist" });
     const taught = getTaughtSequences(g);
@@ -79,8 +78,8 @@ describe("Phase 1 — Teaching Coverage يفصل المنهاج عن ما دُر
 
   it("resolveScope: مقطع أو كل ما دُرّس", () => {
     const lessons: LessonRecord[] = [
-      fakeLesson({ meta: { country:"الجزائر", cycle:"المتوسط", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"دراسة الآثار", title:"دراسة الآثار", durationMin:60 }, status:"complete" }),
-      fakeLesson({ meta: { country:"الجزائر", cycle:"المتوسط", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"كرونولوجيا عصور ما قبل التاريخ", title:"كرونولوجيا عصور ما قبل التاريخ", durationMin:60 }, status:"complete" }),
+      fakeLesson({ meta: { country:"الجزائر", cycle:"المتوسط", domain:"", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"دراسة الآثار", title:"دراسة الآثار", durationMin:60 }, status:"complete" }),
+      fakeLesson({ meta: { country:"الجزائر", cycle:"المتوسط", domain:"", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"كرونولوجيا عصور ما قبل التاريخ", title:"كرونولوجيا عصور ما قبل التاريخ", durationMin:60 }, status:"complete" }),
     ];
     const g = buildCoverageGraph(lessons, { level:"السنة الأولى متوسط", subject:"التاريخ", levelShort:"1AM", subjectId:"sub-hist" });
     const segScope = resolveScope(g, { type:"segment", segment:"الوثائق التاريخية" });
@@ -91,7 +90,7 @@ describe("Phase 1 — Teaching Coverage يفصل المنهاج عن ما دُر
 
   it("لا يخلط مادة بأخرى", () => {
     const lessons: LessonRecord[] = [
-      fakeLesson({ meta: { country:"الجزائر", cycle:"المتوسط", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"دراسة الآثار", title:"دراسة الآثار", durationMin:60 }, status:"complete" }),
+      fakeLesson({ meta: { country:"الجزائر", cycle:"المتوسط", domain:"", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"دراسة الآثار", title:"دراسة الآثار", durationMin:60 }, status:"complete" }),
     ];
     const gHist = buildCoverageGraph(lessons, { level:"السنة الأولى متوسط", subject:"التاريخ", levelShort:"1AM", subjectId:"sub-hist" });
     const gGeo = buildCoverageGraph([], { level:"السنة الأولى متوسط", subject:"الجغرافيا", levelShort:"1AM", subjectId:"sub-geo" });
@@ -158,7 +157,7 @@ describe("Phase 1 — تكامل Knowledge → Coverage → Pedagogical → Task
     expect(unit).toBeDefined();
     // 2. Coverage: ماذا درّس؟
     const lessons: LessonRecord[] = [
-      { id:"l1", userId:"u1", title:"دراسة الآثار", meta:{ country:"الجزائر", cycle:"المتوسط", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"دراسة الآثار", title:"دراسة الآثار", durationMin:60 }, objectives:null, strategy:null, status:"complete", isFavorite:false, tags:[], createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() } as LessonRecord,
+      { id:"l1", userId:"u1", title:"دراسة الآثار", meta:{ country:"الجزائر", cycle:"المتوسط", domain:"", level:"السنة الأولى متوسط", subject:"التاريخ", unit:"الوثائق التاريخية", sequence:"دراسة الآثار", title:"دراسة الآثار", durationMin:60 }, objectives:null, strategy:null, status:"complete", isFavorite:false, tags:[], createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() } as LessonRecord,
     ];
     const cGraph = buildCoverageGraph(lessons, { level:"السنة الأولى متوسط", subject:"التاريخ", levelShort:"1AM", subjectId:"sub-hist" });
     const taught = getTaughtSequences(cGraph);

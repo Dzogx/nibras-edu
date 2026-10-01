@@ -239,7 +239,7 @@ describe("الاحتياطي — التوليد الدفعي المحلي", () =
     expect(exams[0]!.tags).toContain(RESERVE_TAG);
 
     /* مرفق بدرس الإدماج الكلي */
-    const integrationLesson = mocks.repo.lessons.find((l) => l.title === "إدماج كلي")!;
+    const integrationLesson = mocks.repo.lessons.find((l) => (l.meta as { situationType?: string } | undefined)?.situationType === "integration" || l.title.startsWith("إدماج كلي"))!;
     expect(exams[0]!.lessonId).toBe(integrationLesson.id);
 
     /* المحتوى سليم البنية وفق مخطط التقويم */

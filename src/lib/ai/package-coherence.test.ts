@@ -64,7 +64,7 @@ describe("تماسك الحزمة الكاملة للوضعية الواحدة",
     /* 1) المذكرة + المذكرة اليومية */
     const plan = lessonPlanDemo({ meta, objectives, competency, strategy });
     expect(plan.dailyMemo).toBeDefined();
-    expect(plan.dailyMemo!.entrySituation).toContain("متحفا");
+    expect(plan.dailyMemo!.entrySituation).toContain("دراسة الآثار"); /* كل المكونات تتمحور حول الوضعية نفسها */
     expect(plan.dailyMemo!.integrationSituation).toContain("دراسة الآثار");
     expect(plan.dailyMemo!.integrationSituation).not.toContain("BEM");
     assertFreeOfSiblingContent(
@@ -165,7 +165,7 @@ describe("تماسك الحزمة الكاملة للوضعية الواحدة",
         "جزء الجغرافيا يسأل عن وضعيات الجغرافيا لا عن درس التاريخ",
       ).not.toContain("دراسة الآثار");
     }
-    expect(geoQuestions.map((q) => q.text).join(" ")).toContain("الأرض في الفضاء");
+    expect(geoQuestions.map((q) => q.text).join(" ")).toContain("المعالم والإحداثيات"); /* العنوان الرسمي الحالي لوضعيات الجغرافيا الموازية */
 
     /* 7) شبكة التقييم — مهمتها وضعية الدرس نفسه */
     const rubric = rubricDemo({

@@ -91,19 +91,21 @@ describe("teacherContextPromptSection — بعد إثراء Knowledge Base", () 
 });
 
 describe("teacherContextPromptSection — احتياطي (وضعية بلا إثراء)", () => {
-  it("لا يعرض حقولًا جديدة إن لم توجد", () => {
-    const ctxWithoutEnrichment: TeacherContext = {
+  it("لا يعرض حقول KB لدرس بلا مطابقة رسمية (الحراسة بعد اكتمال الإثراء)", () => {
+    /* بعد 144/144 لا توجد وضعية رسمية بلا إثراء — تُختبر الحراسة بدرس غير رسمي:
+       نفس البنية، عنوان لا وجود له في الخريطة → بلا حقول KB وبلا اختلاق. */
+    const ctxUnmatched: TeacherContext = {
       ...baseCtx,
       levelShort: "1AM",
       level: "السنة الأولى متوسط",
       subject: "الجغرافيا",
       subjectKey: "geography",
       segment: "المجال الجغرافي",
-      lessonTitle: "المعالم والإحداثيات الجغرافية",
+      lessonTitle: "درس مبتكر غير موجود في البرنامج الرسمي",
     };
-    const out = teacherContextPromptSection(ctxWithoutEnrichment);
+    const out = teacherContextPromptSection(ctxUnmatched);
     expect(out).toBeTruthy();
-    expect(out).toContain("المعالم والإحداثيات");
+    expect(out).toContain("درس مبتكر");
     expect(out).not.toContain("التعليمات الرسمية");
     expect(out).not.toContain("الوضعية المشكلة الأم");
   });

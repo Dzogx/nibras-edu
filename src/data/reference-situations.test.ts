@@ -240,7 +240,7 @@ describe("منع الخلط بين الوضعيات المستقلة", () => {
     expect(memo.integrationSituation).not.toContain("BEM");
     expect(memo.integrationSituation).toContain("دراسة الآثار");
     /* الوضعية الانطلاقية من نفس الدرس — لا من عصور ما قبل التاريخ */
-    expect(memo.entrySituation.includes("متحفا")).toBe(true);
+    expect(memo.entrySituation.includes("دراسة الآثار")).toBe(true); /* مرساة الدرس نفسه بعد زوال قالب المتحف */
   });
 
   it("المذكرة اليومية 4AM: وضعية الإدماج من BEM ومن نفس الموضوع", () => {

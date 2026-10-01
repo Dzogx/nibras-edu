@@ -6,7 +6,7 @@ import type { LessonRecord } from "@/lib/data/types";
 function fakeLesson(seq: string, unit = "الوثائق التاريخية"): LessonRecord {
   return {
     id: "l-"+seq, userId:"u1", title: seq,
-    meta: { country:"الجزائر", cycle:"المتوسط", level:"السنة الأولى متوسط", subject:"التاريخ", unit, sequence: seq, title: seq, durationMin:60 },
+    meta: { country:"الجزائر", cycle:"المتوسط", domain:"", level:"السنة الأولى متوسط", subject:"التاريخ", unit, sequence: seq, title: seq, durationMin:60 },
     objectives:null, strategy:null, status:"complete", isFavorite:false, tags:[], createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()
   } as LessonRecord;
 }

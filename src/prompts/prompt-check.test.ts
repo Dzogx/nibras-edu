@@ -8,8 +8,8 @@ describe("حقن الولاية في مطالبة المذكرة", () => {
   it("المطالبة تتضمن مرتكزات الولاية وتوجيه البنية لا النسخ", async () => {
     const meta: LessonMeta = {
       country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الأولى متوسط",
-      subject: "الجغرافيا", unit: "المجال الجغرافي", sequence: "الأرض في الفضاء",
-      domain: "", title: "الأرض في الفضاء", situationType: "learning",
+      subject: "الجغرافيا", unit: "المجال الجغرافي", sequence: "المعالم والإحداثيات الجغرافية",
+      domain: "", title: "المعالم والإحداثيات الجغرافية", situationType: "learning",
       situationKind: "cognitive", durationMin: 55, learnerCount: 32, region: "وهران",
     };
     const spec = await buildLessonPlanPrompt({
@@ -22,11 +22,11 @@ describe("حقن الولاية في مطالبة المذكرة", () => {
     expect(spec.user).toContain("واقع المتعلمين");
     // أمثلة مرجعية من نفس الدرس (لا بنية عامة من درس آخر) + عدم النسخ
     expect(spec.user).toContain("وضعيات-مشكلات مرجعية حقيقية لنفس الدرس");
-    expect(spec.user).toContain("«الأرض في الفضاء»");
+    expect(spec.user).toContain("«المعالم والإحداثيات الجغرافية»");
     expect(spec.user).toContain("دون نسخ حرفي");
     // قاعدة منع الخلط مع الوضعيات الشقيقة في المقطع
     expect(spec.user).toContain("قاعدة صارمة لعدم الخلط");
-    expect(spec.user).toContain("المجموعات الكبرى في العالم");
+    expect(spec.user).toContain("المجموعات الكبرى على سطح الأرض");
     // بلا ولاية: لا قسم للمنطقة
     const spec2 = await buildLessonPlanPrompt({
       ...{ meta: { ...meta, region: undefined } },

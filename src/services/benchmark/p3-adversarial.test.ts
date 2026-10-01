@@ -120,7 +120,7 @@ describe("P3-4 — الحالات الاعتراضية الخمس عشرة (ال
 
   /* 5 — درس آخر نفس المادة والمستوى */
   it("5a. عنوان درس من مقطع آخر كاملًا → OUT_OF_SCOPE_CONTENT", () => {
-    const r = checkQuestionScope({ text: "اشرح أبعاد الصراع في بؤرة من بؤر التوتر (فلسطين)." }, H4, preparedH4.pool, preparedH4.index);
+    const r = checkQuestionScope({ text: "اشرح أبعاد الصراع في القضية الفلسطينية بين 1948 و1967." }, H4, preparedH4.pool, preparedH4.index);
     expect(r.verdict).toBe("out_of_scope");
     expect(r.code).toBe("OUT_OF_SCOPE_CONTENT");
   });

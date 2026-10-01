@@ -59,7 +59,7 @@ describe("FINDING-1 — memoAvailable semantics (الحالات الأربع)", 
     const ctx = await buildTeacherContext("t", {
       level: "السنة الرابعة متوسط",
       subject: "التاريخ",
-      lessonTitle: "دراسة نقدية لرسالة بولينياك",
+      lessonTitle: "دراسة رسالة بولينياك",
       segment: "الوثائق التاريخية",
     });
     /* هذا درس رسمي — isOfficial=true */
@@ -75,10 +75,10 @@ describe("FINDING-1 — memoAvailable semantics (الحالات الأربع)", 
 
   it("Case D: الدروس الرسمية القائمة لم تتغير — عينة عبر المستويات والمواد", async () => {
     const cases: { level: string; subject: string; lessonTitle: string; segment: string }[] = [
-      { level: "السنة الأولى متوسط", subject: "الجغرافيا", lessonTitle: "الأرض في الفضاء", segment: "المجال الجغرافي" },
+      { level: "السنة الأولى متوسط", subject: "الجغرافيا", lessonTitle: "المعالم والإحداثيات الجغرافية", segment: "المجال الجغرافي" },
       { level: "السنة الثانية متوسط", subject: "التاريخ", lessonTitle: "مظاهر الحضارة الإسلامية", segment: "التاريخ العام" },
-      { level: "السنة الثالثة متوسط", subject: "التربية المدنية", lessonTitle: "حماية التراث", segment: "الحياة الجماعية" },
-      { level: "السنة الرابعة متوسط", subject: "التربية المدنية", lessonTitle: "حقوق الإنسان", segment: "الحياة المدنية" },
+      { level: "السنة الثالثة متوسط", subject: "التربية المدنية", lessonTitle: "المسؤولية تجاه قضايا المجتمع", segment: "الحياة الجماعية" },
+      { level: "السنة الرابعة متوسط", subject: "التربية المدنية", lessonTitle: "المؤسسات القضائية", segment: "الحياة المدنية" },
     ];
     for (const c of cases) {
       const ctx = await buildTeacherContext("t", c);
