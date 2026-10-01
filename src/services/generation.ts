@@ -448,6 +448,7 @@ export async function generateLessonPackage(
               dailyMemo: localPlan.dailyMemo as { entrySituation?: string; instructions?: { sources?: string; knowledge?: string }[] } | undefined,
             },
             parsed.meta.durationMin,
+            { singleInstructionExpected: parsed.meta.situationType === "integration" },
           );
           const planContent = localPlan as unknown as Record<string, unknown>;
           /* PR-3b: عنوان المصدر من المفتاح الرباعي (sourceRef الرسمي)،
