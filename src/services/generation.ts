@@ -19,12 +19,12 @@ import { pickBankTexts, bankTextsSection } from "@/lib/bank-texts";
 import { getExtendedSituationForMeta } from "@/data/curriculum-map-lookup";
 import {
   applyKnowledgeBaseToMemo,
+  composeEntrySituation,
   kbConceptsOr,
   MAX_KEY_CONCEPTS,
   type KbMemoContext,
   type KbMemoReport,
 } from "@/services/kb-memo";
-import type { SituationExtended } from "@/schemas/curriculum";
 /* PR-lazy-generation: المذكرة والأهداف فورًا، وباقي الموارد عند الطلب */
 import {
   computePendingResources,
@@ -65,6 +65,9 @@ import {
   type PedagogicalAnchor,
 } from "./generator-pipeline";
 import { chainStampInputSchema, type ChainStamp } from "@/schemas/chain";
+import { buildCreativeSituationPrompt, creativeSituationSchema } from "@/prompts/creative-situation";
+import type { LessonMeta } from "@/schemas/lesson";
+import type { SituationExtended } from "@/schemas/curriculum";
 import {
   checkReassessmentFocus,
   criterionKeyFromLabel,
@@ -140,6 +143,38 @@ async function resolveObjectives(
     userId,
   });
   return result.data;
+}
+
+/* ── الإبداع الافتراضي (قرار الأستاذ 2026-10-02): الوضعية المشكلة تُصمَّم
+ * من سياق المذكرة (كفاءة/مفاهيم/سندات/مضامين/ولاية) لا تُنسخ منها؛ المذكرة
+ * للاستئناس. سقوط كريم: إن تعذّر النموذج تبقى مذكرة الميدان وتُوسم memo-fallback. */
+async function applyCreativeSituation(
+  userId: string,
+  meta: LessonMeta,
+  kb: SituationExtended | null,
+  plan: LessonPlanContent,
+): Promise<void> {
+  if (!kb || !plan.dailyMemo) return;
+  if ((meta.situationOrigin ?? "creative") !== "creative") {
+    plan.situationOrigin = "memo";
+    return;
+  }
+  try {
+    const res = await generateStructured({
+      task: "creative_situation",
+      prompt: buildCreativeSituationPrompt(meta, kb),
+      schema: creativeSituationSchema,
+      input: { meta },
+      userId,
+    });
+    plan.dailyMemo.entrySituation = composeEntrySituation({
+      global: res.data.global,
+      partial: res.data.partial,
+    });
+    plan.situationOrigin = "creative";
+  } catch {
+    plan.situationOrigin = "memo-fallback";
+  }
 }
 
 export interface GeneratedPackage {
@@ -404,6 +439,7 @@ export async function generateLessonPackage(
         bankSourceLabel: facts.sourceLabel,
       };
       kbMemoReport = applyKnowledgeBaseToMemo(plan, kb, kbCtx);
+      await applyCreativeSituation(userId, meta, kb, plan);
 
       return plan;
     }
@@ -612,6 +648,7 @@ export async function generateLessonPackage(
           },
         });
         const plan = planRun.data as LessonPlanContent;
+        await applyCreativeSituation(userId, parsed.meta, kbSituation, plan);
         const planContent = plan as unknown as Record<string, unknown>;
         /* PR-3c: عنوان المصدر من المفتاح الرباعي إن كانت الوضعية مُثراة،
            وحارس خلط المواد في هذا المسار أيضًا — فلا تُدّعى مذكرة جغرافيا

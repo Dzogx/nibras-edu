@@ -22,6 +22,8 @@ export const lessonMetaSchema = z.object({
   /** ذاكرة القسم: تصحيحات مساعد التصحيح (تخزين مرن — لا يولّده AI) */
   corrections: z.array(z.record(z.string(), z.unknown())).optional(),
   systemId: z.string().optional(),
+  /** مصدر الوضعية المشكلة: إبداع من سياق المذكرة (افتراضي) أو نص المذكرة حرفيًا */
+  situationOrigin: z.enum(["creative", "memo"]).optional(),
   cycle: z.string().min(1, "الطور مطلوب"),
   level: z.string().min(1, "المستوى مطلوب"),
   subject: z.string().min(1, "المادة مطلوبة"),
@@ -185,6 +187,8 @@ export const lessonPlanContentSchema = z.object({
   teachingMethods: z.array(z.string()).default([]),
   strategyProfile: strategyProfileSchema.optional(),
   dailyMemo: dailyMemoSchema.optional(),
+  /** ما طُبّق فعليًا على الوضعية: creative | memo | memo-fallback (سقوط كريم) */
+  situationOrigin: z.enum(["creative", "memo", "memo-fallback"]).optional(),
   /** سندات حقيقية مقترحة من بنك الزملاء (تُرفق آليًا — لا يولدها الذكاء الاصطناعي) */
   bankResources: z
     .array(

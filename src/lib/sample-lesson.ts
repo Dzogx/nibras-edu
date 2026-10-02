@@ -17,6 +17,7 @@ import type { LessonMeta, ObjectivesSet, Competency } from "@/schemas/lesson";
 
 const SAMPLE_META: LessonMeta = {
   country: "الجزائر",
+  situationOrigin: "memo",
   cycle: "التعليم المتوسط",
   level: "السنة الرابعة متوسط",
   subject: "التاريخ",

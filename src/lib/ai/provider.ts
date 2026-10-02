@@ -20,7 +20,8 @@ export type AITask =
   | "assessment"
   | "rubric"
   | "correction"
-  | "curriculum_extract";
+  | "curriculum_extract"
+  | "creative_situation";
 
 export interface AIRequest<T> {
   task: AITask;
