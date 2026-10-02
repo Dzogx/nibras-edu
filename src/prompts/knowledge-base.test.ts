@@ -79,7 +79,7 @@ describe("teacherContextPromptSection — بعد إثراء Knowledge Base", () 
   it("يعرض القيم المستهدفة", () => {
     const out = teacherContextPromptSection(baseCtx);
     expect(out).toContain("القيم المستهدفة");
-    expect(out).toContain("الاعتزاز بالهوية");
+    expect(out).toContain("الهوية الوطنية"); /* قيم ما بعد قرار 1ج */
   });
 
   it("يعرض توزيع Bloom", () => {

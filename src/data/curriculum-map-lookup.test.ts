@@ -159,7 +159,7 @@ describe("الطبقة الموسعة (Knowledge Base)", () => {
     expect(r).not.toBeNull();
     expect(r!.problemSituation?.global).toContain("14 جوان 1830");
     expect(r!.concepts).toHaveLength(10);
-    expect(r!.values).toHaveLength(4);
+    expect(r!.values).toEqual(["الهوية الوطنية", "الذاكرة الوطنية"]); /* بعد قرار الأستاذ 1ج: قيم مشتقة من نص الكفاءة */
     expect(r!.bloomTags).toHaveLength(8);
     expect(typeof r!.instructions!.first).toBe("string"); /* صيغة PR-2 النصية */
   });

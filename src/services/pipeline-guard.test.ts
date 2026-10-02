@@ -50,7 +50,7 @@ const DOCUMENT_SCHEMAS = [
 ];
 
 /** المخططات المساعدة المسموح بها في generation.ts (مدخلات لا وثائق) */
-const HELPER_SCHEMAS = ["strategyChoiceSchema", "objectivesSetSchema", "quickSuggestionSchema"];
+const HELPER_SCHEMAS = ["strategyChoiceSchema", "objectivesSetSchema", "quickSuggestionSchema", "creativeSituationSchema"];
 
 function extractCallBlocks(source: string): string[] {
   /* كل كتلة generateStructured({ ... }) حتى قوسها الغالب تقريبيًا */
