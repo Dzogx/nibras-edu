@@ -4,6 +4,8 @@
 # الخروج: 0 = كل الطبقات خضراء؛ 1 = طبقة حمراء.
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# أسرار محلية إن وُجدت (تفعيل طبقتي parity وchain-health)
+if [ -f .env.local ]; then set -a; . ./.env.local; set +a; fi
 FAIL=0
 step() { # step <اسم> <أمر...>
   local name="$1"; shift
