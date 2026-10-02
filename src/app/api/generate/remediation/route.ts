@@ -113,7 +113,9 @@ export async function POST(request: Request) {
 
     /* 2) السياق الأصلي: المذكرة والتقييم المصحَّح (P4.3: التقويم المصدر المنتقى) */
     const resources = await repo.listResources(user.id, { lessonId: lesson.id });
-    const planResource = resources.find((r) => r.type === "lesson_plan");
+    const planResource = resources.find(
+      (r) => r.type === "lesson_plan" && (r.kind == null || r.kind === ""),
+    );
     const plan = planResource
       ? lessonPlanContentSchema.safeParse(planResource.content).data ?? null
       : null;
@@ -215,6 +217,31 @@ export async function POST(request: Request) {
       }
       usedLocalFallback = true;
     }
+
+    /* 3-b) كيان التشخيص المستقل (kind=diagnosis): عقدة حقيقية في السلسلة
+     *    remediation → diagnosis → assessment → lesson، تُقرأ لاحقًا للاستمرارية */
+    const diagnosisResource = await repo.createResource(user.id, {
+      id: randomUUID(),
+      lessonId: lesson.id,
+      userId: user.id,
+      type: "lesson_plan",
+      kind: "diagnosis",
+      title: `تشخيص قسم: ${lesson.meta?.sequence || lesson.title}`,
+      content: {
+        assessmentId: sourceAssessmentId,
+        assessmentTitle: sourceAssessmentTitle,
+        lessonId: lesson.id,
+        criteriaAvgs: diagnosis.criteriaAvgs,
+        weakest: remediationMeta.weakest,
+        weakCount: diagnosis.weakStudents.length,
+        studentsCount: diagnosis.studentsCount,
+        correctionIds: records.map((r) => r.id),
+        generatedAt: remediationMeta.generatedAt,
+      },
+      isFavorite: false,
+      tags: ["diagnosis"],
+    });
+    remediationMeta.diagnosisId = diagnosisResource.id;
 
     /* 4) الحفظ موردًا في نفس الدرس (العنوان والوسم ضُبطا داخل العقد)
      *    + اللقطة المرجعية remediationMeta (P4.3) — تُقرأ لاحقًا ولا تعاد حسابها */

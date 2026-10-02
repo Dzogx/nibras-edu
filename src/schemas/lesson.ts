@@ -189,6 +189,19 @@ export const lessonPlanContentSchema = z.object({
   dailyMemo: dailyMemoSchema.optional(),
   /** ما طُبّق فعليًا على الوضعية: creative | memo | memo-fallback (سقوط كريم) */
   situationOrigin: z.enum(["creative", "memo", "memo-fallback"]).optional(),
+  /** استمرارية القسم: provenance بالمعرّفات من الذاكرة التشغيلية (Remediation → Next Lesson) */
+  continuity: z
+    .object({
+      prevLessonId: z.string().optional(),
+      prevRemediationId: z.string().optional(),
+      prevDiagnosisId: z.string().optional(),
+      prevAssessmentId: z.string().optional(),
+      weakestKey: z.string().optional(),
+      weakestCriterion: z.string().optional(),
+      weakestAvg: z.number().optional(),
+      capturedAt: z.string().optional(),
+    })
+    .optional(),
   /** سندات حقيقية مقترحة من بنك الزملاء (تُرفق آليًا — لا يولدها الذكاء الاصطناعي) */
   bankResources: z
     .array(

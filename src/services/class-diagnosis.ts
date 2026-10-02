@@ -296,6 +296,8 @@ export interface RemediationSnapshot {
   studentsCount: number;
   criteriaAvgs: CriterionAverage[];
   generatedAt: string;
+  /** معرّف كيان التشخيص المستقل (kind=diagnosis) — عقدة السلسلة للاستمرارية */
+  diagnosisId?: string;
 }
 
 /**

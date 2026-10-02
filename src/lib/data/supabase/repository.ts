@@ -511,6 +511,8 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         const { data, error } = await q.order("updated_at", { ascending: false });
         if (error) throw new Error(error.message);
         for (const row of (data ?? []) as ResourceRow[]) {
+          /* كيان التشخيص الداخلي (kind=diagnosis) ليس موردًا يُعرض — provenance خلفي فقط */
+          if (row.kind === "diagnosis") continue;
           const rec = rowToResource(row, type);
           if (filters.search) {
             const q1 = filters.search.trim();
@@ -536,6 +538,23 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         return b.updatedAt.localeCompare(a.updatedAt);
       });
       return filters.limit ? results.slice(0, filters.limit) : results;
+    },
+
+    /* صفوف أنواع خاصة (remediation/diagnosis) عبر الجداول — لاستمرارية القسم */
+    async listKindRows(userId: string, kinds: string[]) {
+      const out: (ResourceRecord & { lessonTitle: string | null })[] = [];
+      for (const [type, table] of Object.entries(TABLES)) {
+        if (type !== "lesson_plan") continue;
+        const { data, error } = await client
+          .from(table)
+          .select("*")
+          .eq("user_id", userId)
+          .in("kind", kinds)
+          .order("created_at", { ascending: false });
+        if (error) throw new Error(error.message);
+        for (const row of (data ?? []) as ResourceRow[]) out.push({ ...rowToResource(row, type as ResourceType), lessonTitle: null });
+      }
+      return out;
     },
 
     async updateResource(userId, type, resourceId, patch) {

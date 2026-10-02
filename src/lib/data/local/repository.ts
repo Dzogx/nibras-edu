@@ -296,6 +296,11 @@ export const localRepository: DataRepository = {
     );
   },
 
+  async listKindRows(userId: string, kinds: string[]) {
+    const all = await this.listResources(userId);
+    return all.filter((r) => r.kind && kinds.includes(r.kind));
+  },
+
   async listResources(userId, filters = {}) {
     const store = getStore();
     return store.read((data) => {

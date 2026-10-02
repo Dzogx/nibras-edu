@@ -67,6 +67,7 @@ import {
 import { chainStampInputSchema, type ChainStamp } from "@/schemas/chain";
 import { buildCreativeSituationPrompt, creativeSituationSchema } from "@/prompts/creative-situation";
 import type { LessonMeta } from "@/schemas/lesson";
+import { applyClassContinuity, continuityPromptSection, loadClassContinuity } from "@/services/class-continuity";
 import type { SituationExtended } from "@/schemas/curriculum";
 import {
   checkReassessmentFocus,
@@ -458,6 +459,8 @@ export async function generateLessonPackage(
         /* مسار البرق: بنية المذكرة الأصلية جاهزة والوضعية رسمية؟ خذها فورًا.
            الوضعيات غير الرسمية لا ترث مذكرة وضعية شقيقة بصمت — تمضي
            في مسار AI (مع تحذير المراجعة) وإن شحّت تعليماتها رُكّبت فوقها. */
+        /* إغلاق الحلقة (قرار الأستاذ): آخر معالجة/تشخيص للقسم من المخزن الدائم */
+        const classContinuity = await loadClassContinuity(userId, parsed.meta, repo);
         const isOfficial = isOfficialSituationTitle(
           parsed.meta.level,
           parsed.meta.subject,
@@ -476,6 +479,7 @@ export async function generateLessonPackage(
             )
           : null;
         if (localPlan) {
+          applyClassContinuity(localPlan, classContinuity);
           localPlan.pedagogicalScore = validateLessonPlan(localPlan);
           /* المولد المحلي يخضع لنفس تحقق العقد — لا استثناء للمسار السريع */
           const localValidation = validateLessonPlanDoc(
@@ -545,6 +549,7 @@ export async function generateLessonPackage(
         });
         if (reference) planPrompt.user += reference;
         if (bankSection) planPrompt.user += bankSection;
+        if (classContinuity) planPrompt.user += continuityPromptSection(classContinuity);
         const planRun = await runDocumentGenerator({
           task: "lesson_plan",
           documentType: "lesson_plan",
@@ -649,6 +654,7 @@ export async function generateLessonPackage(
         });
         const plan = planRun.data as LessonPlanContent;
         await applyCreativeSituation(userId, parsed.meta, kbSituation, plan);
+        applyClassContinuity(plan, classContinuity);
         const planContent = plan as unknown as Record<string, unknown>;
         /* PR-3c: عنوان المصدر من المفتاح الرباعي إن كانت الوضعية مُثراة،
            وحارس خلط المواد في هذا المسار أيضًا — فلا تُدّعى مذكرة جغرافيا

@@ -206,6 +206,10 @@ export interface DataRepository {
   createResource(userId: string, resource: Omit<ResourceRecord, "createdAt" | "updatedAt" | "version">): Promise<ResourceRecord>;
   getResource(userId: string, type: ResourceType, resourceId: string): Promise<ResourceRecord | null>;
   listResources(userId: string, filters?: ResourceFilters): Promise<(ResourceRecord & { lessonTitle: string | null })[]>;
+  listKindRows(
+    userId: string,
+    kinds: string[],
+  ): Promise<(ResourceRecord & { lessonTitle: string | null })[]>;
   updateResource(userId: string, type: ResourceType, resourceId: string, patch: Partial<Pick<ResourceRecord, "title" | "content" | "isFavorite" | "tags" | "kind">>): Promise<ResourceRecord | null>;
   deleteResource(userId: string, type: ResourceType, resourceId: string): Promise<boolean>;
   duplicateResource(userId: string, type: ResourceType, resourceId: string): Promise<ResourceRecord | null>;
