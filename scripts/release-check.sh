@@ -34,6 +34,12 @@ fi
 
 step "7) ESLint كما يشغّله next build" npx next lint
 
+if [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+  echo "══ 8) parity بين مخزني التصحيحات (تناقض=فشل، تأخر مرآة=تحذير) ══"
+  if npx tsx --env-file=.env.local scripts/corrections-parity.ts; then :; else echo "❌ تناقض مخزنين"; FAIL=1; fi
+  echo "══ 9) صحة سلسلة المزودين 24h ══"
+  if npx tsx --env-file=.env.local scripts/chain-health.ts; then :; else echo "❌ إنذار سلسلة"; FAIL=1; fi
+fi
 echo ""
 if [ "$FAIL" -eq 0 ]; then echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
 exit "$FAIL"
