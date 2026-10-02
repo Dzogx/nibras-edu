@@ -29,6 +29,6 @@ describe("الوضعيات الإبداعية (قرار الأستاذ 2026-10-0
   });
   it("المخطط يرفض وضعيات قصيرة", () => {
     expect(creativeSituationSchema.safeParse({ global: "قصير", partial: "ق" }).success).toBe(false);
-    expect(creativeSituationSchema.safeParse({ global: "وضعية انطلاقية كاملة بسياق حياتي جزائري ينتهي بسؤال", partial: "وضعية جزئية ممهدة كافية" }).success).toBe(true);
+    expect(creativeSituationSchema.safeParse({ global: "وضعية انطلاقية كاملة بسياق حياتي جزائري ينتهي بسؤال", partial: "وضعية جزئية ممهدة تكفي لبناء أول مرحلة تعلمية" }).success).toBe(true);
   });
 });
