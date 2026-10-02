@@ -29,6 +29,10 @@ export async function GET(request: Request) {
       repo.getProfile(user.id).catch(() => null),
     ]);
 
+    /* كيانات التشخيص الداخلية جزء من حالة الأستاذ: تُنسخ وإن أُخفيت من قوائم UI */
+    const diagRows = await repo.listKindRows(user.id, ["diagnosis"]).catch(() => []);
+    const allResourcesWithDiag = [...allResources, ...diagRows];
+
     /* الوثائق المرجعية: تُجلب درسًا درسًا */
     const documents: BackupFile["data"]["documents"] = [];
     for (const lesson of lessons.slice(0, 500)) {
@@ -47,7 +51,7 @@ export async function GET(request: Request) {
       profile: { fullName: profile?.fullName, country: profile?.country },
       counts: {
         lessons: lessons.length,
-        resources: allResources.length,
+        resources: allResourcesWithDiag.length,
         gradebooks: gradebooks.length,
         documents: documents.length,
       },
@@ -64,7 +68,7 @@ export async function GET(request: Request) {
           createdAt: l.createdAt,
           updatedAt: l.updatedAt,
         })),
-        resources: allResources.map((r) => ({
+        resources: allResourcesWithDiag.map((r) => ({
           id: r.id,
           lessonId: r.lessonId,
           type: r.type,
