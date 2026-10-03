@@ -11,6 +11,7 @@ import {
 
 const [inPath, outPath, docTitle] = process.argv.slice(2);
 if (!inPath || !outPath) throw new Error("الاستعمال: md-to-docx <in.md> <out.docx>");
+const OUT_PATH: string = outPath;
 const md = readFileSync(resolve(process.cwd(), inPath), "utf-8");
 
 function runs(line: string): TextRun[] {
@@ -80,7 +81,7 @@ const doc = new Document({
 });
 async function main(): Promise<void> {
   const buf = await Packer.toBuffer(doc);
-  writeFileSync(resolve(process.cwd(), outPath), buf);
-  console.log("✓", outPath, buf.length + "B");
+  writeFileSync(resolve(process.cwd(), OUT_PATH), buf);
+  console.log("✓", OUT_PATH, buf.length + "B");
 }
 void main();
