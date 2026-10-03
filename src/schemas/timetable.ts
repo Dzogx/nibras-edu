@@ -58,7 +58,14 @@ export function parsePastedSlots(text: string): { slots: Omit<Slot, "id">[]; ski
     const day = /^\d$/.test(dayTok) ? Number(dayTok) : dayByName.get(dayTok);
     const known = TIMETABLE_SUBJECTS.find((t) => rest.includes(t) || t.includes(rest));
     if (day === undefined || Number.isNaN(day) || day < 0 || day > 4) { skipped++; continue; }
-    slots.push({ day, startTime: st.padStart(5, "0"), endTime: en.padStart(5, "0"), section, subject: known ?? rest, room });
+    /* جرس المدرسة 55 دقيقة = نفس حصة الشبكة الساعةية (9:00-9:55 ≡ 9:00-10:00) */
+    let endNorm = en.padStart(5, "0");
+    const [sh, sm] = st.split(":").map(Number);
+    const [eh, em] = en.split(":").map(Number);
+    if (eh !== undefined && em === 55 && sh !== undefined && sm !== undefined && eh * 60 + em - (sh * 60 + sm) === 55) {
+      endNorm = `${String(eh + 1).padStart(2, "0")}:00`;
+    }
+    slots.push({ day, startTime: st.padStart(5, "0"), endTime: endNorm, section, subject: known ?? rest, room });
   }
   return { slots, skipped };
 }

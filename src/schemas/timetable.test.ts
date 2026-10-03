@@ -16,6 +16,10 @@ describe("timetable: الأقسام المسندة واللصق الجماعي",
     expect(r.slots[0]).toMatchObject({ day: 0, startTime: "08:00", endTime: "09:00", section: "4/1", subject: "التاريخ" });
     expect(r.slots[2]).toMatchObject({ day: 2, section: "2/1", subject: "التربية المدنية" });
   });
+  it("جرس 55 دقيقة يُطبَّع على خانة الساعة نفسها (لا صف شبح)", () => {
+    const r = parsePastedSlots("الاثنين 09:00-09:55 4م2 ق2 جغرافيا");
+    expect(r.slots[0]).toMatchObject({ startTime: "09:00", endTime: "10:00", section: "4م2" });
+  });
   it("القاعة اختيارية في اللصق وتُحفظ", () => {
     const r = parsePastedSlots("الأحد 14:00-15:00 4/1 ق12 اجتماعيات");
     expect(r.slots[0]).toMatchObject({ section: "4/1", room: "ق12", subject: "اجتماعيات" });
