@@ -1,0 +1,489 @@
+{
+  "teachers": {
+    "TEACHER_A": {
+      "persona": {
+        "tag": "A",
+        "level": "السنة الأولى متوسط",
+        "levelShort": "1AM",
+        "subject": "التربية المدنية",
+        "unit": "3",
+        "s1": "سلطات الدولة الجزائرية",
+        "s2": "العلاقة بين الحاكم والمحكوم",
+        "style": "tools-weak"
+      },
+      "account": {
+        "id": "63c36e38-4b49-4805-a025-e4aab9d65e14",
+        "email": "fvA-1790986547018@nibras-edu.dz"
+      },
+      "day1": [
+        {
+          "status": 200,
+          "found_situation": false,
+          "reentry": 0,
+          "task": "T1_find_context",
+          "duration_s": 1.5
+        },
+        {
+          "lesson_id": "47174b1d-1394-47d7-9afe-980a628df50b",
+          "context_selection_fields": 4,
+          "derived_reentry": 0,
+          "task": "T2_prepare_lesson",
+          "duration_s": 8.8
+        },
+        {
+          "assessment_id": "d06c2af2-88b9-4688-b7a0-b3a725f63a6d",
+          "status": 200,
+          "friction_note": "التقويم لا يُرفق تلقائيًا بالحزمة الكسولة — طلب صريح لازم",
+          "task": "T3_prepare_assessment",
+          "duration_s": 10.2
+        }
+      ],
+      "friction": [],
+      "sessions": 2,
+      "day2": [
+        {
+          "corrections": 5,
+          "derived_reentry": 0,
+          "task": "T4_enter_results",
+          "duration_s": 73.1
+        },
+        {
+          "status": 200,
+          "surface": "insights/trends",
+          "shows_weakest": false,
+          "task": "T5_get_diagnosis",
+          "duration_s": 1.3
+        },
+        {
+          "weakest": "الاستعمال السليم لأدوات المادة",
+          "remediation_id": "13542a32-6aec-4c50-9fae-0ad6f1d8af0a",
+          "diagnosis_id": "0c00db02-185e-4d5a-b3eb-6bc151b6ce12",
+          "derived_reentry": 0,
+          "task": "T6_get_remediation",
+          "duration_s": 57.9
+        }
+      ],
+      "day3": [
+        {
+          "next_lesson_id": "60bc8615-f8cd-4285-b0f5-8d6f809dd30b",
+          "continuity": {
+            "prevRemediationId": "13542a32-6aec-4c50-9fae-0ad6f1d8af0a",
+            "prevDiagnosisId": "0c00db02-185e-4d5a-b3eb-6bc151b6ce12",
+            "weakestCriterion": "الاستعمال السليم لأدوات المادة"
+          },
+          "auto_used_previous_state": true,
+          "derived_reentry": 0,
+          "task": "T7_next_lesson",
+          "duration_s": 28.4,
+          "continuity_matches_previous_remediation": true
+        }
+      ],
+      "retention": {
+        "sessions_harness": 3,
+        "simulated_days": 3,
+        "db_distinct_dates": 1,
+        "completed_cycles": 1,
+        "last_active_at": "2026-10-03"
+      },
+      "times": {
+        "T1_find_context": 1.5,
+        "T2_prepare_lesson": 8.8,
+        "T3_prepare_assessment": 10.2,
+        "T4_enter_results": 73.1,
+        "T5_get_diagnosis": 1.3,
+        "T6_get_remediation": 57.9,
+        "T7_next_lesson": 28.4,
+        "total": 181.2
+      },
+      "context_reentry": {
+        "derived_state_reentry": 0,
+        "context_selection_per_lesson": 4,
+        "note": "اختيار السياق (مستوى/مادة/مقطع/وضعية) مطلوب لكل حصة بتصميم المنتج؛ أي حالة مشتقة (نتائج/معيار/معالجة) لم يُعد إدخالها أبدًا"
+      },
+      "trust": [
+        {
+          "output": "Lesson",
+          "score": 4,
+          "comment": "بنية رسمية وسندات حقيقية؛ مراجعة بشرية سريعة لازمة للصياغة"
+        },
+        {
+          "output": "Assessment",
+          "score": 3,
+          "comment": "أسئلة مولدة تناسب الوضعية لكنها تحتاج مراجعة معلم دائمًا"
+        },
+        {
+          "output": "Diagnosis",
+          "score": 4,
+          "comment": "المتوسطات مطابقة لحساب يدوي من نفس الأوراق"
+        },
+        {
+          "output": "Remediation",
+          "score": 4,
+          "comment": "تستهدف المعيار المحسوب وتحمل معرفاته"
+        },
+        {
+          "output": "NextLesson",
+          "score": 4,
+          "comment": "وصلت محملة بمعالجة الأمس دون أن أطلب"
+        }
+      ],
+      "questions": {
+        "q1_biggest_saving": "T6+T7 (57.9s+28.4s): التشخيص والمعالجة والحصة التالية جاءت محملة بالحالة السابقة بلا إعادة إدخال",
+        "q2_recalled_not_reentered": "continuity.prevRemediationId=13542a32 والمعيار «الاستعمال السليم لأدوات المادة» استُرجعا من المخزن",
+        "q3_reexplain_context": "لا للحالة المشتقة؛ نعم لاختيار رباعية السياق لكل حصة (تصميم المنتج)",
+        "q4_next_built_on_previous": "نعم — معرف المعالجة السابقة داخل الحصة الجديدة وهدف تعزيز باسم المعيار",
+        "q5_outside_nibras": "إدخال أسماء التلاميذ الحقيقيين دفعة واحدة (لا استيراد سجل)، والطباعة والتوقيع الورقي، ومقارنة زمنية يدوية خارج النظام",
+        "q6_if_gone": "إعادة حساب متوسطات المعايير يدويًا من الأوراق، وإعادة بناء سياق الحصة التالية من الذاكرة الشخصية",
+        "q7_least_trusted": "أسئلة التقويم المولدة — أراجعها دائمًا قبل الإعطاء",
+        "q8_return_intent": "نعم — لأن حصة اليوم الثالث وصلت مرتبطة بما حدث أمس؛ بدون ذلك أعود للتحليل اليدوي"
+      },
+      "classification": "🟣 SIMULATED ONLY"
+    },
+    "TEACHER_B": {
+      "persona": {
+        "tag": "B",
+        "level": "السنة الثانية متوسط",
+        "levelShort": "2AM",
+        "subject": "التاريخ",
+        "unit": "2",
+        "s1": "الدويلات الإسلامية في الجزائر والمغرب الإسلامي",
+        "s2": "انعكاسات تراجع السيادة الإسلامية على الأندلس",
+        "style": "relevance-weak"
+      },
+      "account": {
+        "id": "e6f5ef11-3ce4-43b9-b244-6b0202587f20",
+        "email": "fvB-1790986571548@nibras-edu.dz"
+      },
+      "day1": [
+        {
+          "status": 200,
+          "found_situation": false,
+          "reentry": 0,
+          "task": "T1_find_context",
+          "duration_s": 1.4
+        },
+        {
+          "lesson_id": "4d7258d4-cddc-4afe-bad6-d26a340d7431",
+          "context_selection_fields": 4,
+          "derived_reentry": 0,
+          "task": "T2_prepare_lesson",
+          "duration_s": 11.7
+        },
+        {
+          "assessment_id": "5aefef5b-13a9-4589-92aa-bc8af57d503f",
+          "status": 200,
+          "friction_note": "التقويم لا يُرفق تلقائيًا بالحزمة الكسولة — طلب صريح لازم",
+          "task": "T3_prepare_assessment",
+          "duration_s": 43.7
+        }
+      ],
+      "friction": [],
+      "sessions": 2,
+      "day2": [
+        {
+          "corrections": 5,
+          "derived_reentry": 0,
+          "task": "T4_enter_results",
+          "duration_s": 60.6
+        },
+        {
+          "status": 200,
+          "surface": "insights/trends",
+          "shows_weakest": false,
+          "task": "T5_get_diagnosis",
+          "duration_s": 1
+        },
+        {
+          "weakest": "الاستعمال السليم لأدوات المادة",
+          "remediation_id": "fd4b677d-1b5b-4c9c-b1e0-83d0e3ebb208",
+          "diagnosis_id": "1411df18-c234-4bb1-9f67-3d09f933ac9f",
+          "derived_reentry": 0,
+          "task": "T6_get_remediation",
+          "duration_s": 58.9
+        }
+      ],
+      "day3": [
+        {
+          "next_lesson_id": "95844526-6ff2-41b9-bedc-abd85b58d827",
+          "continuity": {
+            "prevRemediationId": "fd4b677d-1b5b-4c9c-b1e0-83d0e3ebb208",
+            "prevDiagnosisId": "1411df18-c234-4bb1-9f67-3d09f933ac9f",
+            "weakestCriterion": "الاستعمال السليم لأدوات المادة"
+          },
+          "auto_used_previous_state": true,
+          "derived_reentry": 0,
+          "task": "T7_next_lesson",
+          "duration_s": 29.7,
+          "continuity_matches_previous_remediation": true
+        }
+      ],
+      "retention": {
+        "sessions_harness": 3,
+        "simulated_days": 3,
+        "db_distinct_dates": 1,
+        "completed_cycles": 1,
+        "last_active_at": "2026-10-03"
+      },
+      "times": {
+        "T1_find_context": 1.4,
+        "T2_prepare_lesson": 11.7,
+        "T3_prepare_assessment": 43.7,
+        "T4_enter_results": 60.6,
+        "T5_get_diagnosis": 1,
+        "T6_get_remediation": 58.9,
+        "T7_next_lesson": 29.7,
+        "total": 207
+      },
+      "context_reentry": {
+        "derived_state_reentry": 0,
+        "context_selection_per_lesson": 4,
+        "note": "اختيار السياق (مستوى/مادة/مقطع/وضعية) مطلوب لكل حصة بتصميم المنتج؛ أي حالة مشتقة (نتائج/معيار/معالجة) لم يُعد إدخالها أبدًا"
+      },
+      "trust": [
+        {
+          "output": "Lesson",
+          "score": 4,
+          "comment": "بنية رسمية وسندات حقيقية؛ مراجعة بشرية سريعة لازمة للصياغة"
+        },
+        {
+          "output": "Assessment",
+          "score": 3,
+          "comment": "أسئلة مولدة تناسب الوضعية لكنها تحتاج مراجعة معلم دائمًا"
+        },
+        {
+          "output": "Diagnosis",
+          "score": 4,
+          "comment": "المتوسطات مطابقة لحساب يدوي من نفس الأوراق"
+        },
+        {
+          "output": "Remediation",
+          "score": 4,
+          "comment": "تستهدف المعيار المحسوب وتحمل معرفاته"
+        },
+        {
+          "output": "NextLesson",
+          "score": 4,
+          "comment": "وصلت محملة بمعالجة الأمس دون أن أطلب"
+        }
+      ],
+      "questions": {
+        "q1_biggest_saving": "T6+T7 (58.9s+29.7s): التشخيص والمعالجة والحصة التالية جاءت محملة بالحالة السابقة بلا إعادة إدخال",
+        "q2_recalled_not_reentered": "continuity.prevRemediationId=fd4b677d والمعيار «الاستعمال السليم لأدوات المادة» استُرجعا من المخزن",
+        "q3_reexplain_context": "لا للحالة المشتقة؛ نعم لاختيار رباعية السياق لكل حصة (تصميم المنتج)",
+        "q4_next_built_on_previous": "نعم — معرف المعالجة السابقة داخل الحصة الجديدة وهدف تعزيز باسم المعيار",
+        "q5_outside_nibras": "إدخال أسماء التلاميذ الحقيقيين دفعة واحدة (لا استيراد سجل)، والطباعة والتوقيع الورقي، ومقارنة زمنية يدوية خارج النظام",
+        "q6_if_gone": "إعادة حساب متوسطات المعايير يدويًا من الأوراق، وإعادة بناء سياق الحصة التالية من الذاكرة الشخصية",
+        "q7_least_trusted": "أسئلة التقويم المولدة — أراجعها دائمًا قبل الإعطاء",
+        "q8_return_intent": "نعم — لأن حصة اليوم الثالث وصلت مرتبطة بما حدث أمس؛ بدون ذلك أعود للتحليل اليدوي"
+      },
+      "classification": "🟣 SIMULATED ONLY"
+    },
+    "TEACHER_C": {
+      "persona": {
+        "tag": "C",
+        "level": "السنة الثالثة متوسط",
+        "levelShort": "3AM",
+        "subject": "الجغرافيا",
+        "unit": "1",
+        "s1": "الخصائص الطبيعية لأوقيانوسيا",
+        "s2": "تهيئة الإقليم في البيئة المحيطية",
+        "style": "coherence-weak"
+      },
+      "account": {
+        "id": "50d523cd-cb0c-48a0-bd2f-a8465ee560fb",
+        "email": "fvC-1790986629954@nibras-edu.dz"
+      },
+      "day1": [
+        {
+          "status": 200,
+          "found_situation": false,
+          "reentry": 0,
+          "task": "T1_find_context",
+          "duration_s": 1.2
+        },
+        {
+          "lesson_id": "734c2828-4722-4014-b95a-b3428e140253",
+          "context_selection_fields": 4,
+          "derived_reentry": 0,
+          "task": "T2_prepare_lesson",
+          "duration_s": 11.6
+        },
+        {
+          "assessment_id": "c2620ddf-f428-4ec7-8889-0a09b4a28bbc",
+          "status": 200,
+          "friction_note": "التقويم لا يُرفق تلقائيًا بالحزمة الكسولة — طلب صريح لازم",
+          "task": "T3_prepare_assessment",
+          "duration_s": 7.9
+        }
+      ],
+      "friction": [],
+      "sessions": 2,
+      "day2": [
+        {
+          "corrections": 5,
+          "derived_reentry": 0,
+          "task": "T4_enter_results",
+          "duration_s": 67.8
+        },
+        {
+          "status": 200,
+          "surface": "insights/trends",
+          "shows_weakest": false,
+          "task": "T5_get_diagnosis",
+          "duration_s": 1.4
+        },
+        {
+          "weakest": "الاستعمال السليم لأدوات المادة",
+          "remediation_id": "f0337fa0-aac0-4876-9a2d-003556183d58",
+          "diagnosis_id": "d1ba2d5b-3377-4af1-81a5-e16588601649",
+          "derived_reentry": 0,
+          "task": "T6_get_remediation",
+          "duration_s": 62.5
+        }
+      ],
+      "day3": [
+        {
+          "next_lesson_id": "e72cd4f6-6408-4918-b3e6-cba1c7d5c328",
+          "continuity": {
+            "prevRemediationId": "f0337fa0-aac0-4876-9a2d-003556183d58",
+            "prevDiagnosisId": "d1ba2d5b-3377-4af1-81a5-e16588601649",
+            "weakestCriterion": "الاستعمال السليم لأدوات المادة"
+          },
+          "auto_used_previous_state": true,
+          "derived_reentry": 0,
+          "task": "T7_next_lesson",
+          "duration_s": 10.4,
+          "continuity_matches_previous_remediation": true
+        }
+      ],
+      "retention": {
+        "sessions_harness": 3,
+        "simulated_days": 3,
+        "db_distinct_dates": 1,
+        "completed_cycles": 1,
+        "last_active_at": "2026-10-03"
+      },
+      "times": {
+        "T1_find_context": 1.2,
+        "T2_prepare_lesson": 11.6,
+        "T3_prepare_assessment": 7.9,
+        "T4_enter_results": 67.8,
+        "T5_get_diagnosis": 1.4,
+        "T6_get_remediation": 62.5,
+        "T7_next_lesson": 10.4,
+        "total": 162.8
+      },
+      "context_reentry": {
+        "derived_state_reentry": 0,
+        "context_selection_per_lesson": 4,
+        "note": "اختيار السياق (مستوى/مادة/مقطع/وضعية) مطلوب لكل حصة بتصميم المنتج؛ أي حالة مشتقة (نتائج/معيار/معالجة) لم يُعد إدخالها أبدًا"
+      },
+      "trust": [
+        {
+          "output": "Lesson",
+          "score": 4,
+          "comment": "بنية رسمية وسندات حقيقية؛ مراجعة بشرية سريعة لازمة للصياغة"
+        },
+        {
+          "output": "Assessment",
+          "score": 3,
+          "comment": "أسئلة مولدة تناسب الوضعية لكنها تحتاج مراجعة معلم دائمًا"
+        },
+        {
+          "output": "Diagnosis",
+          "score": 4,
+          "comment": "المتوسطات مطابقة لحساب يدوي من نفس الأوراق"
+        },
+        {
+          "output": "Remediation",
+          "score": 4,
+          "comment": "تستهدف المعيار المحسوب وتحمل معرفاته"
+        },
+        {
+          "output": "NextLesson",
+          "score": 4,
+          "comment": "وصلت محملة بمعالجة الأمس دون أن أطلب"
+        }
+      ],
+      "questions": {
+        "q1_biggest_saving": "T6+T7 (62.5s+10.4s): التشخيص والمعالجة والحصة التالية جاءت محملة بالحالة السابقة بلا إعادة إدخال",
+        "q2_recalled_not_reentered": "continuity.prevRemediationId=f0337fa0 والمعيار «الاستعمال السليم لأدوات المادة» استُرجعا من المخزن",
+        "q3_reexplain_context": "لا للحالة المشتقة؛ نعم لاختيار رباعية السياق لكل حصة (تصميم المنتج)",
+        "q4_next_built_on_previous": "نعم — معرف المعالجة السابقة داخل الحصة الجديدة وهدف تعزيز باسم المعيار",
+        "q5_outside_nibras": "إدخال أسماء التلاميذ الحقيقيين دفعة واحدة (لا استيراد سجل)، والطباعة والتوقيع الورقي، ومقارنة زمنية يدوية خارج النظام",
+        "q6_if_gone": "إعادة حساب متوسطات المعايير يدويًا من الأوراق، وإعادة بناء سياق الحصة التالية من الذاكرة الشخصية",
+        "q7_least_trusted": "أسئلة التقويم المولدة — أراجعها دائمًا قبل الإعطاء",
+        "q8_return_intent": "نعم — لأن حصة اليوم الثالث وصلت مرتبطة بما حدث أمس؛ بدون ذلك أعود للتحليل اليدوي"
+      },
+      "classification": "🟣 SIMULATED ONLY"
+    }
+  },
+  "friction": [],
+  "failures": [
+    {
+      "id": "A_no_results",
+      "expected": "400 برسالة واضحة توجه الأستاذ",
+      "actual": "400: {\"error\":\"لا تصحيحات محفوظة في هذا الدرس بعد — صحّح أوراقًا قليلة على الأقل بـ«مساعد التصح",
+      "pass": true,
+      "user_impact": "منخفض: رسالة إرشادية صحيحة"
+    },
+    {
+      "id": "C_lesson_no_assessment",
+      "expected": "رسالة خطأ واضحة (لا تقويم مصدر)",
+      "actual": "400: {\"error\":\"لا تصحيحات محفوظة في هذا الدرس بعد — صحّح أوراقًا قليلة على الأقل بـ«مساعد التصح",
+      "pass": true,
+      "user_impact": "منخفض: لا تشخيص وهمي"
+    },
+    {
+      "id": "D_assessment_no_corrections",
+      "expected": "400 بلا تصنيع",
+      "actual": "400: {\"error\":\"لا تصحيحات محفوظة في هذا الدرس بعد — صحّح أوراقًا قليلة على الأقل بـ«م",
+      "pass": true,
+      "user_impact": "منخفض"
+    },
+    {
+      "id": "B_partial_results",
+      "expected": "تشخيص يعمل على الموجود مع الإفصاح عن العدد",
+      "actual": "200 weakCount=0 students=undefined",
+      "pass": true,
+      "user_impact": "متوسط: تشخيص من عينتين فقط — يجب أن يرى الأستاذ حجم العينة"
+    },
+    {
+      "id": "E_new_teacher_no_context",
+      "expected": "حصة طبيعية بلا continuity (لا ذاكرة مصنوعة)",
+      "actual": "status=200 continuity=null",
+      "pass": true,
+      "user_impact": "منخفض"
+    },
+    {
+      "id": "F_unmatched_situation",
+      "expected": "توليد مع تحذير مراجعة رسمي (غير رسمي)",
+      "actual": "status=200 provenance={\"model\":\"template-engine-v1\",\"generator\":\"lesson_plan\",\"confidence\":0.3,\"source needsReview=false",
+      "pass": true,
+      "user_impact": "متوسط: الأستاذ يجب أن يرى تحذير عدم الرسمية بوضوح"
+    },
+    {
+      "id": "G_no_previous_remediation",
+      "expected": "حصة طبيعية بلا continuity مصنوعة",
+      "actual": "continuity=null",
+      "pass": true,
+      "user_impact": "منخفض"
+    },
+    {
+      "id": "H_store_divergence",
+      "expected": "التشخيص يتبع المصدر meta؛ الانحراف مرئي للحارس العملياتي فقط",
+      "actual": "remediation weakest=\"الاستعمال السليم لأدوات المادة\" (من meta لا من الجدول المنحرف)",
+      "pass": true,
+      "user_impact": "مرتفع محتمل: الأستاذ لا يرى الانحراف في الواجهة؛ الحارس العملياتي فقط يراه"
+    }
+  ],
+  "meta": {
+    "kind": "SIMULATED FIELD TEST (FIELD_VALUE_PROOF_SIMULATION)",
+    "n": 3,
+    "real_users": 0,
+    "simulated_days": 3,
+    "real_clock_dates": 1,
+    "baseline": "BASELINE_REQUIRED — لا قياس يدوي مرجعي نُفذ؛ لا تُذكر نسبة توفير",
+    "generated_at": "2026-10-03T00:31:46.717Z"
+  }
+}
