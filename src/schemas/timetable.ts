@@ -34,7 +34,28 @@ export type Slot = z.infer<typeof slotSchema>;
 export const timetableSchema = z.object({
   slots: z.array(slotSchema).default([]),
   schoolName: z.string().max(120).default(""),
+  /** الأقسام المسندة للأستاذ — تُعلن مرة واحدة وتُستعمل في المحرر واللصق الجماعي */
+  assignedSections: z.array(z.string().min(1).max(20)).max(60).default([]),
 });
+
+/** محلل اللصق الجماعي: سطر لكل حصة — «الأحد 08:00-09:00 4/1 تاريخ» */
+export function parsePastedSlots(text: string): { slots: Omit<Slot, "id">[]; skipped: number } {
+  const dayByName = new Map<string, number>(DAYS.map((d) => [d.name, d.id]));
+  const slots: Omit<Slot, "id">[] = [];
+  let skipped = 0;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    if (!line) continue;
+    const m = line.match(/^(\S+)\s+(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s+(\S+)\s+(.+)$/);
+    if (!m) { skipped++; continue; }
+    const dayTok = m[1]!, st = m[2]!, en = m[3]!, section = m[4]!, subjectRaw = m[5]!.trim();
+    const day = /^\d$/.test(dayTok) ? Number(dayTok) : dayByName.get(dayTok);
+    const known = TIMETABLE_SUBJECTS.find((t) => subjectRaw.includes(t) || t.includes(subjectRaw));
+    if (day === undefined || Number.isNaN(day) || day < 0 || day > 4) { skipped++; continue; }
+    slots.push({ day, startTime: st.padStart(5, "0"), endTime: en.padStart(5, "0"), section, subject: known ?? subjectRaw });
+  }
+  return { slots, skipped };
+}
 export type Timetable = z.infer<typeof timetableSchema>;
 
 /** ألوان تلقائية للمواد */

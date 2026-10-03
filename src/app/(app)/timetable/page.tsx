@@ -14,6 +14,7 @@ import {
   BREAKS,
   subjectColor,
   parseTimeRange,
+  parsePastedSlots,
   newSlotId,
   type Slot,
   type Timetable,
@@ -29,11 +30,24 @@ export default function TimetablePage() {
   const [loading, setLoading] = React.useState(true);
   const [saving, setSaving] = React.useState(false);
   const [editingSlot, setEditingSlot] = React.useState<Slot | null>(null);
+  const [sectionsInput, setSectionsInput] = React.useState("");
+  const [pasteText, setPasteText] = React.useState("");
 
   React.useEffect(() => {
     api<{ timetable: Timetable }>("/api/timetable")
-      .then((d) => setTimetable(d.timetable))
-      .catch(() => setTimetable({ slots: [], schoolName: "" }))
+      .then((d) => {
+        setTimetable(d.timetable);
+        /* اسم المدرسة من الملف الشخصي — لا يُسأل الأستاذ مرتين */
+        if (!d.timetable.schoolName) {
+          api<{ user?: { school?: string } }>("/api/auth/me")
+            .then((me) => {
+              const sc = me.user?.school ?? "";
+              if (sc) setTimetable((t) => (t && !t.schoolName ? { ...t, schoolName: sc } : t));
+            })
+            .catch(() => {});
+        }
+      })
+      .catch(() => setTimetable({ slots: [], schoolName: "", assignedSections: [] }))
       .finally(() => setLoading(false));
   }, []);
 
@@ -63,6 +77,34 @@ export default function TimetablePage() {
     const next = { ...timetable!, slots: timetable!.slots.filter((s) => s.id !== id) };
     setEditingSlot(null);
     void save(next);
+  }
+
+  const assigned = timetable?.assignedSections ?? [];
+  function addSection() {
+    const v = sectionsInput.trim();
+    if (!v || !timetable || assigned.includes(v)) return;
+    setSectionsInput("");
+    void save({ ...timetable, assignedSections: [...assigned, v].sort() });
+  }
+  function removeSection(sec: string) {
+    if (!timetable) return;
+    void save({ ...timetable, assignedSections: assigned.filter((x) => x !== sec) });
+  }
+  function insertPasted() {
+    if (!timetable) return;
+    const { slots: parsed, skipped } = parsePastedSlots(pasteText);
+    if (parsed.length === 0) {
+      push({ tone: "error", title: "لا أسطر صالحة", description: "سطر لكل حصة: اليوم الفترة القسم المادة — مثال: الأحد 08:00-09:00 4/1 تاريخ" });
+      return;
+    }
+    const next = { ...timetable };
+    next.slots = [...next.slots, ...parsed.map((sl) => ({ ...sl, id: newSlotId() }))];
+    next.slots.sort((a, b) => a.day - b.day || a.startTime.localeCompare(b.startTime));
+    const newSections = [...new Set([...assigned, ...parsed.map((x) => x.section)])].sort();
+    next.assignedSections = newSections;
+    setPasteText("");
+    void save(next);
+    push({ tone: "success", title: `أُدرجت ${parsed.length} حصة`, description: skipped ? `${skipped} سطر غير مفهوم تُجاهل` : undefined });
   }
 
   if (loading) {
@@ -114,6 +156,22 @@ export default function TimetablePage() {
               ⬇ حفظ PDF
             </Button>
           </div>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {assigned.map((sec) => (
+            <Badge key={sec} tone="default">
+              {sec}
+              <button type="button" onClick={() => removeSection(sec)} className="ms-1 text-ink-400 hover:text-red-500" aria-label={`حذف ${sec}`}>×</button>
+            </Badge>
+          ))}
+          <Input
+            value={sectionsInput}
+            onChange={(e) => setSectionsInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSection(); } }}
+            placeholder="أقسامك المسندة: 4/1 ثم Enter"
+            className="h-8 w-40 text-xs"
+          />
+          <Button variant="outline" className="h-8 px-2 text-xs" onClick={addSection}>+ قسم</Button>
         </div>
         {uniqueSections.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -250,11 +308,30 @@ export default function TimetablePage() {
         </CardContent>
       </Card>
 
+      {/* اللصق الجماعي: ورقة الأستاذ كاملة في حقل واحد */}
+      <Card>
+        <CardContent className="space-y-2 p-4">
+          <Label>لصق الجدول من ورقتك — سطر لكل حصة</Label>
+          <textarea
+            value={pasteText}
+            onChange={(e) => setPasteText(e.target.value)}
+            rows={4}
+            dir="rtl"
+            placeholder={"الأحد 08:00-09:00 4/1 تاريخ\nالاثنين 10:00-11:00 3/2 جغرافيا\nالثلاثاء 13:00-14:00 2/1 تربية مدنية"}
+            className="w-full rounded-xl border border-sand-200 p-2 text-sm"
+          />
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-ink-500">اليوم بالاسم أو الرقم (0=الأحد)، الفترة ساعة-ساعة، ثم القسم والمادة</span>
+            <Button onClick={insertPasted}>إدراج الحصص</Button>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* نافذة تعديل/إضافة حصة */}
       {editingSlot ? (
         <SlotEditor
           slot={editingSlot}
-          existingSections={uniqueSections}
+          existingSections={[...new Set([...assigned, ...uniqueSections])].sort()}
           onSave={addOrEditSlot}
           onDelete={removeSlot}
           onClose={() => setEditingSlot(null)}

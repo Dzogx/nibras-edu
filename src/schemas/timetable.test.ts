@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { parsePastedSlots, timetableSchema } from "./timetable";
+
+describe("timetable: الأقسام المسندة واللصق الجماعي", () => {
+  it("التوافق الخلفي: حمولة قديمة بلا assignedSections تُقبل", () => {
+    const r = timetableSchema.safeParse({ slots: [], schoolName: "متوسطة" });
+    expect(r.success).toBe(true);
+    expect(r.data!.assignedSections).toEqual([]);
+  });
+  it("اللصق الجماعي: أسطر صحيحة تُحلل وخاطئة تُعدّ", () => {
+    const r = parsePastedSlots(
+      ["الأحد 08:00-09:00 4/1 تاريخ", "الاثنين 10:00-11:00 3/2 جغرافيا", "سطر خاطئ", "الثلاثاء 8:00-9:00 2/1 مدنية"].join("\n"),
+    );
+    expect(r.slots).toHaveLength(3);
+    expect(r.skipped).toBe(1);
+    expect(r.slots[0]).toMatchObject({ day: 0, startTime: "08:00", endTime: "09:00", section: "4/1", subject: "التاريخ" });
+    expect(r.slots[2]).toMatchObject({ day: 2, section: "2/1", subject: "التربية المدنية" });
+  });
+});
