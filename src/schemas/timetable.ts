@@ -58,14 +58,9 @@ export function parsePastedSlots(text: string): { slots: Omit<Slot, "id">[]; ski
     const day = /^\d$/.test(dayTok) ? Number(dayTok) : dayByName.get(dayTok);
     const known = TIMETABLE_SUBJECTS.find((t) => rest.includes(t) || t.includes(rest));
     if (day === undefined || Number.isNaN(day) || day < 0 || day > 4) { skipped++; continue; }
-    /* جرس المدرسة 55 دقيقة = نفس حصة الشبكة الساعةية (9:00-9:55 ≡ 9:00-10:00) */
-    let endNorm = en.padStart(5, "0");
-    const [sh, sm] = st.split(":").map(Number);
-    const [eh, em] = en.split(":").map(Number);
-    if (eh !== undefined && em === 55 && sh !== undefined && sm !== undefined && eh * 60 + em - (sh * 60 + sm) === 55) {
-      endNorm = `${String(eh + 1).padStart(2, "0")}:00`;
-    }
-    slots.push({ day, startTime: st.padStart(5, "0"), endTime: endNorm, section, subject: known ?? rest, room });
+    /* الجرس الفعلي 55 دقيقة فقط للحصص قبل/بعد الاستراحة → تُردّ إلى صف الورقة؛ وما عداها يبقى كما كُتب */
+    const norm = canonicalTimeRange(st, en);
+    slots.push({ day, startTime: norm.start, endTime: norm.end, section, subject: known ?? rest, room });
   }
   return { slots, skipped };
 }
@@ -95,25 +90,53 @@ export function subjectColor(subject: string) {
 }
 
 /**
- * التوقيت الرسمي للتعليم المتوسط في الجزائر:
- * صباحًا: 4 حصص (8:00 → 12:00) مع راحة 9:55-10:05
- * مساءً: 3 حصص (14:00 → 17:00) مع راحة 15:55-16:05
+ * صفوف الشبكة = توقيت ورقة المؤسسة بالساعة الكاملة (كما في الجدول الورقي: 08←09، 09←10 …).
+ * الجرس الفعلي 55 دقيقة يقتصر على الحصص قبل الاستراحة وبعدها (قاعدة الأستاذ):
+ * استراحة الصباح 9:55←10:05 واستراحة المساء 15:55←16:05 تقتطع 5 دقائق من الحصة قبلها والحصة بعدها،
+ * وبقية الحصص ساعة كاملة (60 د).
  */
 export const TIME_SLOTS = [
   "08:00-09:00",
-  "09:00-09:55",
-  "10:05-11:00",
+  "09:00-10:00",
+  "10:00-11:00",
   "11:00-12:00",
   "14:00-15:00",
-  "15:00-15:55",
-  "16:05-17:00",
+  "15:00-16:00",
+  "16:00-17:00",
 ] as const;
 
-/** فترات الراحة (تُعرض كصف مميز) */
+/** كل جرس فعلي (55 د) mapped إلى صف الورقة المقابل — وما عداه ليس جرسًا رسميًا ويُترك كما كُتب */
+export const BELL_TO_ROW: Record<string, string> = {
+  "09:00-09:55": "09:00-10:00",
+  "10:05-11:00": "10:00-11:00",
+  "15:00-15:55": "15:00-16:00",
+  "16:05-17:00": "16:00-17:00",
+};
+
+/** الجرس الفعلي لكل صف مجاور للاستراحة (يُعرض تحت الساعة في الشبكة والطباعة) */
+export const ROW_BELLS: Record<string, string> = {
+  "09:00-10:00": "الجرس 09:00 ← 09:55",
+  "10:00-11:00": "الجرس 10:05 ← 11:00",
+  "15:00-16:00": "الجرس 15:00 ← 15:55",
+  "16:00-17:00": "الجرس 16:05 ← 17:00",
+};
+
+/** توحيد أي فترة إلى صف ورقتها؛ الفترة التي ليست جرسًا فعليًا تبقى كما كُتبت */
+export function canonicalTimeRange(start: string, end: string): { start: string; end: string } {
+  const key = `${start.padStart(5, "0")}-${end.padStart(5, "0")}`;
+  const row = BELL_TO_ROW[key];
+  if (row) {
+    const [s, e] = row.split("-");
+    return { start: s ?? "08:00", end: e ?? "09:00" };
+  }
+  return { start: start.padStart(5, "0"), end: end.padStart(5, "0") };
+}
+
+/** فترات الراحة (تُعرض كصف مميز) — المفاتيح صفوف الورقة */
 export const BREAKS = [
-  { after: "09:00-09:55", label: "راحة 9:55 ← 10:05" },
+  { after: "09:00-10:00", label: "استراحة 9:55 ← 10:05" },
   { after: "11:00-12:00", label: "استراحة الغداء" },
-  { after: "15:00-15:55", label: "راحة 15:55 ← 16:05" },
+  { after: "15:00-16:00", label: "استراحة 15:55 ← 16:05" },
 ] as const;
 
 /** فكّ فترة زمنية إلى بداية ونهاية */

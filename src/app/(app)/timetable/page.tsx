@@ -12,6 +12,8 @@ import {
   TIMETABLE_SUBJECTS,
   TIME_SLOTS,
   BREAKS,
+  ROW_BELLS,
+  canonicalTimeRange,
   subjectColor,
   parseTimeRange,
   parsePastedSlots,
@@ -123,7 +125,7 @@ export default function TimetablePage() {
 
   /* الفترات الرسمية دائمًا + أي فترة مخصصة أضافها الأستاذ */
   const officialTimes = [...TIME_SLOTS];
-  const customTimes = [...new Set(slots.map((s) => `${s.startTime}-${s.endTime}`))]
+  const customTimes = [...new Set(slots.map((s) => { const c = canonicalTimeRange(s.startTime, s.endTime); return `${c.start}-${c.end}`; }))]
     .filter((t) => !officialTimes.includes(t as (typeof TIME_SLOTS)[number]))
     .sort();
   const displayTimes = [...officialTimes, ...customTimes];
@@ -215,11 +217,19 @@ export default function TimetablePage() {
                         {start}
                         <br />
                         {end}
+                        {ROW_BELLS[time] ? (
+                          <>
+                            <br />
+                            <span className="text-[10px] font-normal text-ink-400">{ROW_BELLS[time]}</span>
+                          </>
+                        ) : null}
                       </td>
                       {DAYS.map((day) => {
-                        const cellSlots = slots.filter(
-                          (s) => s.day === day.id && s.startTime === start && s.endTime === end,
-                        );
+                        const cellSlots = slots.filter((s) => {
+                          if (s.day !== day.id) return false;
+                          const c = canonicalTimeRange(s.startTime, s.endTime);
+                          return c.start === start && c.end === end;
+                        });
                         return (
                           <td
                             key={day.id}

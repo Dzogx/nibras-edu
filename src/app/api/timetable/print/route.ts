@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { handleRoute } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { timetableSchema, DAYS, TIME_SLOTS, BREAKS } from "@/schemas/timetable";
+import { timetableSchema, DAYS, TIME_SLOTS, BREAKS, ROW_BELLS, canonicalTimeRange } from "@/schemas/timetable";
 import { schoolYear } from "@/schemas/gradebook";
 
 /**
@@ -20,7 +20,8 @@ export async function GET(request: Request) {
     const tt = parsed.success ? parsed.data : { slots: [], schoolName: "" };
 
     const slots = tt.slots;
-    const customTimes = [...new Set(slots.map((s) => `${s.startTime}-${s.endTime}`))]
+    const canon = slots.map((s) => ({ s, c: canonicalTimeRange(s.startTime, s.endTime) }));
+    const customTimes = [...new Set(canon.map((x) => `${x.c.start}-${x.c.end}`))]
       .filter((t) => !TIME_SLOTS.includes(t as (typeof TIME_SLOTS)[number]))
       .sort();
     const times = [...TIME_SLOTS, ...customTimes];
@@ -34,14 +35,16 @@ export async function GET(request: Request) {
       .map((time) => {
         const [start, end] = time.split("-");
         const cells = DAYS.map((d) => {
-          const s = slots.find((x) => x.day === d.id && x.startTime === start);
-          return `<td class="${cell}">${s ? `${s.section}<br/><span style="font-size:8px">${s.subject.replace("التربية ", "")}</span>` : ""}</td>`;
+          const hit = canon.find((x) => x.s.day === d.id && x.c.start === start && x.c.end === end);
+          const s = hit?.s;
+          return `<td class="${cell}">${s ? `${s.section}<br/><span style="font-size:8px">${s.subject.replace("التربية ", "")}${s.room ? ` · ${s.room}` : ""}</span>` : ""}</td>`;
         }).join("");
         const breakAfter = BREAKS.find((b) => b.after === time);
         const breakRow = breakAfter
           ? `<tr><td colspan="6" style="text-align:center;font-size:8pt;color:#666;padding:1mm;border:none">☕ ${breakAfter.label}</td></tr>`
           : "";
-        return `<tr><td class="${head}">${start}<br/>${end}</td>${cells}</tr>${breakRow}`;
+        const bell = ROW_BELLS[time];
+        return `<tr><td class="${head}">${start}<br/>${end}${bell ? `<br/><span style="font-size:7.5pt;color:#555">${bell.replace("الجرس ", "")}</span>` : ""}</td>${cells}</tr>${breakRow}`;
       })
       .join("");
 
