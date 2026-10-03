@@ -50,13 +50,13 @@ export function parsePastedSlots(text: string): { slots: Omit<Slot, "id">[]; ski
     if (!line) continue;
     const m = line.match(/^(\S+)\s+(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})\s+(\S+)\s+(.+)$/);
     if (!m) { skipped++; continue; }
-    let dayTok = m[1]!, st = m[2]!, en = m[3]!, section = m[4]!;
+    const dayTok = m[1]!, st = m[2]!, en = m[3]!, section = m[4]!;
     let rest = m[5]!.trim();
     let room: string | undefined;
     const rm = rest.match(/^(ق\d+)\s+(.+)$/);
     if (rm) { room = rm[1]; rest = rm[2]!.trim(); }
     const day = /^\d$/.test(dayTok) ? Number(dayTok) : dayByName.get(dayTok);
-    const known = TIMETABLE_SUBJECTS.find((t) => subjectRaw.includes(t) || t.includes(subjectRaw));
+    const known = TIMETABLE_SUBJECTS.find((t) => rest.includes(t) || t.includes(rest));
     if (day === undefined || Number.isNaN(day) || day < 0 || day > 4) { skipped++; continue; }
     slots.push({ day, startTime: st.padStart(5, "0"), endTime: en.padStart(5, "0"), section, subject: known ?? rest, room });
   }
