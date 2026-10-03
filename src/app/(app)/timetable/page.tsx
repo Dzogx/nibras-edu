@@ -238,6 +238,7 @@ export default function TimetablePage() {
                                     <p className={`text-sm font-bold ${color.text}`}>{slot.section}</p>
                                     <p className="text-xs font-bold text-ink-500">
                                       {slot.subject.replace("التربية ", "").replace("ال", "")}
+                                      {slot.room ? ` · ${slot.room}` : ""}
                                     </p>
                                   </button>
                                 );

@@ -16,4 +16,8 @@ describe("timetable: الأقسام المسندة واللصق الجماعي",
     expect(r.slots[0]).toMatchObject({ day: 0, startTime: "08:00", endTime: "09:00", section: "4/1", subject: "التاريخ" });
     expect(r.slots[2]).toMatchObject({ day: 2, section: "2/1", subject: "التربية المدنية" });
   });
+  it("القاعة اختيارية في اللصق وتُحفظ", () => {
+    const r = parsePastedSlots("الأحد 14:00-15:00 4/1 ق12 اجتماعيات");
+    expect(r.slots[0]).toMatchObject({ section: "4/1", room: "ق12", subject: "اجتماعيات" });
+  });
 });
