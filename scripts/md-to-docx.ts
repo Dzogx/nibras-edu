@@ -56,7 +56,7 @@ while (i < lines.length) {
                 (c) =>
                   new TableCell({
                     width: { size: Math.floor(100 / r.length), type: WidthType.PERCENTAGE },
-                    children: [new Paragraph({ bidirectional: true, children: runs(c).length ? runs(c) : [new TextRun({ text: "", rightToLeft: true })] })],
+                    children: [new Paragraph({ bidirectional: true, children: (() => { const rr = runs(c ?? ""); return rr.length ? rr : [new TextRun({ text: "", rightToLeft: true })]; })() })],
                   }),
               ),
               tableHeader: ri === 0,
