@@ -6,8 +6,11 @@ import { buildTrends } from "./class-trends";
  (كان يظهر فقط داخل استجابة المعالجة)
  * ============================================================ */
 
+let seq = 0;
 function rec(student: string, scores: Record<string, number>, createdAt: string) {
+  seq += 1;
   return {
+    id: `c${seq}`,
     studentName: student,
     assessmentId: "a1",
     assessmentTitle: "تقويم 1",
