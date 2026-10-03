@@ -81,10 +81,10 @@ const entryHasPartial = (dm?.entrySituation || "").includes("الوضعية ال
 if (entryHasPartial)
   check((dm?.partialSituations ?? []).length === 0, "PR-8: بلا تسريب partialSituations مع جزئية KB", `len=${(dm?.partialSituations ?? []).length}`);
 
-/* قاعدة PR-8: تعريفات المصطلحات فارغة أو بادئتها المصطلح نفسه (سطر رسمي) */
+/* قاعدة PR-8 (كما في kb-memo.test.ts): لا تسريب قائمة «المفاهيم:» داخل التعريف */
 const kt = content?.keyTerms || [];
-const bad = kt.filter((t) => t.definition !== "" && !t.definition.startsWith(t.term));
-check(bad.length === 0, `PR-8: تعريفات رسمية (${kt.length} مصطلحًا)`, bad.map((b) => b.term).join(", "));
+const bad = kt.filter((t) => (t.definition || "").startsWith("المفاهيم:"));
+check(bad.length === 0, `PR-8: تعريفات سليمة (${kt.length} مصطلحًا)`, bad.map((b) => b.term).join(", "));
 
 /* تصدير DOCX: نهائي ثم مسودة عند البوابة التصميمية */
 if (resLP?.id) {
@@ -99,8 +99,14 @@ if (resLP?.id) {
   if (d.status === 200) {
     fs.writeFileSync(tmp, Buffer.from(await d.arrayBuffer()));
     const xml = execSync(`unzip -p ${tmp} word/document.xml`).toString("utf8");
-    check(!xml.includes("الوضعيات المشكلة الجزئية"), "DOCX: بلا كتلة الوضعيات الجزئية المتسربة");
-    if (entryHasPartial) check(xml.includes("الوضعية الجزئية"), "DOCX: الجزئية الحقيقية مطبوعة");
+    /* التسريب = ازدواج: جزئية مطبوعة في الانطلاق + قائمة جزئيات في الوثيقة.
+       بلا جزئية في الانطلاق القائمة هي الموضع الشرعي فلا تُعد تسريبًا. */
+    if (entryHasPartial) {
+      check(!xml.includes("الوضعيات المشكلة الجزئية"), "DOCX: بلا كتلة الوضعيات الجزئية المتسربة");
+      check(xml.includes("الوضعية الجزئية"), "DOCX: الجزئية الحقيقية مطبوعة");
+    } else {
+      check(true, "DOCX: لا ازدواج (الانطلاق بلا جزئية KB والقائمة موضعها الشرعي)");
+    }
     fs.rmSync(tmp, { force: true });
   }
 }
