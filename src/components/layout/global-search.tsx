@@ -4,6 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
+  Compass,
   Database,
   FileText,
   Loader2,
@@ -25,6 +26,14 @@ interface SearchResults {
   resources: { id: string; type: string; title: string; lessonId: string | null; lessonTitle: string | null }[];
   students: { gradebookId: string; className: string; studentId: string; name: string }[];
   bankTexts: { id: string; title: string; subject: string; level: string }[];
+  situations: {
+    levelId: string;
+    level: string;
+    subjectKey: string;
+    subject: string;
+    segment: string;
+    title: string;
+  }[];
   total: number;
 }
 
@@ -62,6 +71,18 @@ function toRows(results: SearchResults): { label: string; rows: Row[] }[] {
         title: l.title,
         subtitle: `${l.subject} · ${l.unit || "—"} · ${l.level}`,
         href: `/lessons/${l.id}`,
+      })),
+    });
+  }
+  if (results.situations.length > 0) {
+    groups.push({
+      label: "الوضعيات الرسمية (البرنامج 144)",
+      rows: results.situations.map((s, i) => ({
+        key: `s-${s.levelId}-${s.subjectKey}-${i}`,
+        icon: Compass,
+        title: s.title,
+        subtitle: `${s.level} · ${s.subject} · مقطع: ${s.segment}`,
+        href: `/generate/segment?level=${encodeURIComponent(s.levelId)}&subjectKey=${encodeURIComponent(s.subjectKey)}&segment=${encodeURIComponent(s.segment)}`,
       })),
     });
   }

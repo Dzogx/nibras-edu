@@ -58,6 +58,16 @@ export default function SegmentChainPage() {
   const [level, setLevel] = React.useState<string>("");
   const [subjectKey, setSubjectKey] = React.useState<string>("");
   const [segment, setSegment] = React.useState<string>("");
+  /* T1: تعبئة مسبقة من رابط البحث الشامل (?level=&subjectKey=&segment=) — بلا SSR */
+  const prefillRef = React.useRef({ segment: "" });
+  React.useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const lv = p.get("level") ?? "";
+    const sk = p.get("subjectKey") ?? "";
+    prefillRef.current.segment = p.get("segment") ?? "";
+    if (lv) setLevel(lv);
+    if (sk) setSubjectKey(sk);
+  }, []);
   const [segments, setSegments] = React.useState<SegmentOption[]>([]);
   const [depth, setDepth] = React.useState<"memos" | "full">("memos");
   const [includeExam, setIncludeExam] = React.useState(true);
@@ -81,7 +91,15 @@ export default function SegmentChainPage() {
     setSegments([]);
     fetch(`/api/generate/segment-chain?level=${level}&subjectKey=${subjectKey}`, { credentials: "include" })
       .then((r) => r.json())
-      .then((d) => setSegments(d.segments ?? []))
+      .then((d) => {
+        const list = (d.segments ?? []) as SegmentOption[];
+        setSegments(list);
+        const want = prefillRef.current.segment;
+        if (want && list.some((x) => x.name === want)) {
+          setSegment(want);
+          prefillRef.current.segment = "";
+        }
+      })
       .catch(() => setSegments([]));
   }, [level, subjectKey]);
 

@@ -25,5 +25,14 @@ export interface SearchResults {
   resources: { id: string; type: string; title: string; lessonId: string | null; lessonTitle: string | null }[];
   students: { gradebookId: string; className: string; studentId: string; name: string }[];
   bankTexts: { id: string; title: string; subject: string; level: string }[];
+  /** T1: الوضعيات الرسمية من الخريطة 144 — بحث مباشر بالعنوان */
+  situations: {
+    levelId: string;
+    level: string;
+    subjectKey: string;
+    subject: string;
+    segment: string;
+    title: string;
+  }[];
   total: number;
 }

@@ -2,6 +2,7 @@ import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { normalizeArabic, searchMatches as matches, type SearchResults } from "@/lib/search";
+import { SITUATIONS } from "@/data/situations";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export async function GET(request: Request) {
         resources: [],
         students: [],
         bankTexts: [],
+        situations: [],
         total: 0,
       });
     }
@@ -110,14 +112,49 @@ export async function GET(request: Request) {
       .slice(0, LIMIT)
       .map((t) => ({ id: t.id, title: t.title, subject: t.subject, level: t.level }));
 
+    /* T1: الوضعيات الرسمية من الخريطة 144 — بحث مباشر بالعنوان (سطح بحث باسم الوضعية) */
+    const LEVEL_NAMES: Record<string, string> = {
+      "1AM": "السنة الأولى متوسط",
+      "2AM": "السنة الثانية متوسط",
+      "3AM": "السنة الثالثة متوسط",
+      "4AM": "السنة الرابعة متوسط",
+    };
+    const SUBJECT_NAMES: Record<string, string> = {
+      "sub-hist": "التاريخ",
+      "sub-geo": "الجغرافيا",
+      "sub-civ": "التربية المدنية",
+    };
+    const matchedSituations: SearchResults["situations"] = [];
+    for (const [levelId, subjects] of Object.entries(SITUATIONS)) {
+      for (const [subjectKey, segments] of Object.entries(subjects)) {
+        for (const [segment, list] of Object.entries(segments)) {
+          for (const s of list) {
+            if (matchedSituations.length >= LIMIT) break;
+            if (matches(s.title, needle)) {
+              matchedSituations.push({
+                levelId,
+                level: LEVEL_NAMES[levelId] ?? levelId,
+                subjectKey,
+                subject: SUBJECT_NAMES[subjectKey] ?? subjectKey,
+                segment,
+                title: s.title,
+              });
+            }
+          }
+        }
+      }
+    }
+
     return ok<SearchResults>({
       query,
       lessons: matchedLessons,
       resources: matchedResources,
       students: matchedStudents,
       bankTexts: matchedBankTexts,
+      situations: matchedSituations,
       total:
         matchedLessons.length +
+        matchedSituations.length +
         matchedResources.length +
         matchedStudents.length +
         matchedBankTexts.length,

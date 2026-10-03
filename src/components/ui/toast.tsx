@@ -15,6 +15,8 @@ export interface ToastItem {
   description?: string;
   tone: ToastTone;
   action?: { label: string; onClick: () => void };
+  /** وقت الدفع — نافذة منع التكرار */
+  createdAt?: number;
 }
 
 interface ToastStore {
@@ -23,11 +25,28 @@ interface ToastStore {
   dismiss: (id: string) => void;
 }
 
-export const useToastStore = create<ToastStore>((set) => ({
+/** نافذة منع التكرار: نفس العنوان والنبرة خلال 2.5 ثانية = إشعار واحد */
+const TOAST_DEDUP_MS = 2500;
+/** أقصى إشعارات مرئية دفعة واحدة */
+const TOAST_MAX = 4;
+
+export const useToastStore = create<ToastStore>((set, get) => ({
   toasts: [],
   push: (toast) => {
+    const now = Date.now();
+    const dup = [...get().toasts]
+      .reverse()
+      .find(
+        (t) =>
+          t.title === toast.title &&
+          t.tone === toast.tone &&
+          now - (t.createdAt ?? 0) < TOAST_DEDUP_MS,
+      );
+    if (dup) return dup.id;
     const id = Math.random().toString(36).slice(2, 9);
-    set((state) => ({ toasts: [...state.toasts, { ...toast, id }] }));
+    set((state) => ({
+      toasts: [...state.toasts, { ...toast, id, createdAt: now }].slice(-TOAST_MAX),
+    }));
     return id;
   },
   dismiss: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),

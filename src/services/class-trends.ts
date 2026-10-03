@@ -55,6 +55,9 @@ export interface ClassTrends {
   monthsCount: number;
   monthly: TrendPoint[];
   criteria: CriterionTrend[];
+  /** T5: متوسطات المعايير على كل التصحيحات + أضعف معيار عام */
+  criteriaAvgs: { key: string; label: string; avg5: number }[];
+  weakest: { key: string; label: string; avg5: number } | null;
   studentsTrend: StudentTrend[];
   /** أول وآخر متوسط شهري والفرق بينهما */
   overall: { firstAvg20: number; lastAvg20: number; delta: number } | null;
@@ -143,6 +146,25 @@ export function buildTrends(rawCorrections: unknown): ClassTrends | null {
     return { key: crit.key, label: crit.label, first, last, delta: round1(last - first) };
   });
 
+  /* T5: متوسط كل معيار على كل التصحيحات (سلم 0←5) + الأضعف عامًّا */
+  const criteriaAvgs = CORRECTION_CRITERIA.map((crit) => {
+    const avg5 = round1(
+      tagged.reduce(
+        (a, c) =>
+          a +
+          Math.min(
+            5,
+            ((Number((c.result as Record<string, unknown>)[crit.key]) || 0) /
+              ((c.maxPoints || 20) / 4)) *
+              5,
+          ),
+        0,
+      ) / tagged.length,
+    );
+    return { key: crit.key, label: crit.label, avg5 };
+  });
+  const weakest = [...criteriaAvgs].sort((a, b) => a.avg5 - b.avg5)[0] ?? null;
+
   /* التلاميذ: متوسط أول شهر مقابل متوسط آخر شهر */
   const byStudent = new Map<string, TaggedCorrection[]>();
   for (const c of tagged) {
@@ -200,6 +222,8 @@ export function buildTrends(rawCorrections: unknown): ClassTrends | null {
     monthsCount: monthly.length,
     monthly,
     criteria,
+    criteriaAvgs,
+    weakest,
     studentsTrend,
     overall,
   };

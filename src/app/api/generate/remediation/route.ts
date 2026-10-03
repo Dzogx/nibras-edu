@@ -51,14 +51,19 @@ export async function POST(request: Request) {
 
     const lesson = await repo.getLesson(user.id, body.lessonId);
     if (!lesson) return fail("الدرس غير موجود.", "NOT_FOUND", 404);
+    const resources = await repo.listResources(user.id, { lessonId: lesson.id });
+    const hasAssessment = resources.some((r) => r.type === "assessment");
 
     /* 1) التشخيص من المصدر الموحد (P4.3) — آخر تصحيح لكل تلميذ×تقويم هو المعتمد */
     const rawCorrections = (lesson.meta as unknown as { corrections?: unknown })?.corrections;
     const records = toCorrectionRecords(rawCorrections);
 
     if (records.length === 0) {
+      /* حالة C: فرق واضح بين «لا تقويم أصلًا» و«تقويم بلا تصحيحات بعد» */
       return fail(
-        "لا تصحيحات محفوظة في هذا الدرس بعد — صحّح أوراقًا قليلة على الأقل بـ«مساعد التصحيح» ثم عُد لإنشاء المعالجة.",
+        hasAssessment
+          ? "لا تصحيحات محفوظة في هذا الدرس بعد — صحّح أوراقًا قليلة على الأقل بـ«مساعد التصحيح» ثم عُد لإنشاء المعالجة."
+          : "لا يوجد تقويم محفوظ لهذا الدرس بعد — أنشئ تقويمًا من تبويب «التقويم» أولًا، ثم صحّح أوراقه لتصبح المعالجة ممكنة.",
         "BAD_REQUEST",
         400,
       );
@@ -112,7 +117,6 @@ export async function POST(request: Request) {
     };
 
     /* 2) السياق الأصلي: المذكرة والتقييم المصحَّح (P4.3: التقويم المصدر المنتقى) */
-    const resources = await repo.listResources(user.id, { lessonId: lesson.id });
     const planResource = resources.find(
       (r) => r.type === "lesson_plan" && (r.kind == null || r.kind === ""),
     );

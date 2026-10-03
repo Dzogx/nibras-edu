@@ -63,6 +63,14 @@ export function CorrectionsTrendsSection() {
               {t.overall.delta})
             </span>
           )}
+          {t.weakest && (
+            <span
+              className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800"
+              title="أدنى معيار متوسطًا عبر كل التصحيحات — مرشح هدف المعالجة"
+            >
+              أضعف معيار عام: {t.weakest.label} ({t.weakest.avg5}/5)
+            </span>
+          )}
         </div>
 
         {/* الأعمدة الشهرية */}

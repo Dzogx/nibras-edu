@@ -117,6 +117,19 @@ describe("تطبيع البحث العربي", () => {
 });
 
 describe("البحث الشامل — المجموعات", () => {
+  it("T1: يعثر على وضعية رسمية بعنوانها من الخريطة 144", async () => {
+    const res = await searchGet(makeRequest("دراسة الآثار"));
+    const body = await res.json();
+    expect(body.situations.length).toBeGreaterThan(0);
+    expect(body.situations[0]).toMatchObject({
+      levelId: "1AM",
+      subjectKey: "sub-hist",
+      segment: "الوثائق التاريخية",
+      title: "دراسة الآثار",
+    });
+    expect(body.total).toBeGreaterThanOrEqual(body.situations.length);
+  });
+
   it("يعثر على درس بالعنوان مع تطبيع التاء المربوطة", async () => {
     const res = await searchGet(makeRequest("رساله"));
     const body = await res.json();

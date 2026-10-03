@@ -494,6 +494,11 @@ export function LessonWorkspaceView({
                   {diagnosis.count} أوراق مصححة لـ{diagnosis.studentsCount} تلميذًا في هذا الدرس —
                   آخر تصحيح لكل تلميذ هو المعتمد، ومنه تُبنى المعالجة تلقائيًا.
                 </p>
+                <p className="mt-1 text-[11px] text-ink-400">
+                  مصدر التشخيص: تصحيحات الحصة المحفوظة داخل الدرس (قاعدة P4.5). إن حرّرت التصحيحات من
+                  صفحة النتائج لاحقًا فأعد توليد المعالجة ليطابقها المصدر — وحارس التكافؤ العملياتي
+                  (corrections-parity) يكشف أي انحراف بين المصدرين.
+                </p>
               </div>
               <Link href={`/correct/${lesson.id}?view=dashboard`}>
                 <Button variant="outline" size="sm">
