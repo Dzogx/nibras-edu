@@ -14,6 +14,11 @@ import { ApiClientError } from "@/lib/api-client";
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuthStore();
+  /* مسجّل الدخول لا يرى نموذج الدخول — تحويل لطيف إلى لوحته */
+  const user = useAuthStore((s) => s.user);
+  React.useEffect(() => {
+    if (user) router.replace("/dashboard");
+  }, [user, router]);
   const { push } = useToast();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");

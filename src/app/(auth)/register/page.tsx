@@ -22,6 +22,11 @@ import { REGIONS } from "@/data/regions";
 
 export default function RegisterPage() {
   const router = useRouter();
+  /* مسجّل الدخول لا يرى نموذج التسجيل — تحويل لطيف إلى لوحته */
+  const user = useAuthStore((s) => s.user);
+  React.useEffect(() => {
+    if (user) router.replace("/dashboard");
+  }, [user, router]);
   const { register } = useAuthStore();
   const { push } = useToast();
   const [form, setForm] = React.useState({
