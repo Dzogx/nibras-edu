@@ -31,6 +31,14 @@ export function GeneratorWizard() {
   const router = useRouter();
   const { push } = useToast();
   const { step, setStep, input, mode, reset } = useWizardStore();
+  /* محرك المذكرة: اختيار الأستاذ الصريح — محفوظ في جهازه بين الجلسات */
+  const [engine, setEngine] = React.useState<"ai" | "local">(() => {
+    try {
+      return localStorage.getItem("nibras_engine") === "local" ? "local" : "ai";
+    } catch {
+      return "ai";
+    }
+  });
   const [phase, setPhase] = React.useState<Phase>("form");
   const [stages, setStages] = React.useState<Record<GenerationStage, StageState>>(
     () => Object.fromEntries(generationStages.map((s) => [s, "pending"])) as Record<GenerationStage, StageState>,
@@ -89,7 +97,7 @@ export function GeneratorWizard() {
       push({ tone: "warning", title: err });
       return;
     }
-    const parsed = lessonPackageInputSchema.safeParse(input);
+    const parsed = lessonPackageInputSchema.safeParse({ ...input, engine });
     if (!parsed.success) {
       const first = parsed.error.issues[0];
       push({
@@ -156,7 +164,7 @@ export function GeneratorWizard() {
           onRetry={() => {
             setError(null);
             setStages(Object.fromEntries(generationStages.map((s) => [s, "pending"])) as Record<GenerationStage, StageState>);
-            const parsed = lessonPackageInputSchema.safeParse(input);
+            const parsed = lessonPackageInputSchema.safeParse({ ...input, engine });
             if (parsed.success) void runGeneration(parsed.data);
           }}
           onCancel={() => {
@@ -184,6 +192,35 @@ export function GeneratorWizard() {
       </div>
 
       <Stepper steps={steps} current={step} />
+
+      {/* محرك المذكرة (قرار الأستاذ 2026-10-04): اختيار صريح بين الذكاء والمحلي المؤرض */}
+      <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-sand-200 bg-sand-50 px-4 py-3">
+        <span className="text-sm font-black text-ink-800">محرك المذكرة:</span>
+        {(
+          [
+            ["ai", "ذكاء اصطناعي — يصمم المذكرة عبر سلسلة المزودين (أبطأ، أكثر تنويعًا)"],
+            ["local", "محلي مؤرض — نص المذكرة الرسمية من القاعدة فورًا (أسرع، حرفي للعناوين الرسمية)"],
+          ] as const
+        ).map(([value, label]) => (
+          <label key={value} className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-ink-700">
+            <input
+              type="radio"
+              name="gen-engine"
+              checked={engine === value}
+              onChange={() => {
+                setEngine(value);
+                try {
+                  localStorage.setItem("nibras_engine", value);
+                } catch {
+                  /* تخزين مقيد — لا يوقف الاختيار */
+                }
+              }}
+              className="size-3.5 accent-brand-600"
+            />
+            {label}
+          </label>
+        ))}
+      </div>
 
       <Card>
         <CardContent className="p-5 md:p-6">

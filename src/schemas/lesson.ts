@@ -24,6 +24,8 @@ export const lessonMetaSchema = z.object({
   systemId: z.string().optional(),
   /** مصدر الوضعية المشكلة: إبداع من سياق المذكرة (افتراضي) أو نص المذكرة حرفيًا */
   situationOrigin: z.enum(["creative", "memo"]).optional(),
+  /** محرك توليد المذكرة: ai سلسلة المزودين / local المؤرض الرسمي (يُحفظ للشفافية) */
+  engine: z.enum(["ai", "local"]).optional(),
   cycle: z.string().min(1, "الطور مطلوب"),
   level: z.string().min(1, "المستوى مطلوب"),
   subject: z.string().min(1, "المادة مطلوبة"),
@@ -233,6 +235,8 @@ export const documentContextSchema = z.object({
 export const lessonPackageInputSchema = z.object({
   documentContext: documentContextSchema.optional(),
   meta: lessonMetaSchema,
+  /** محرك المذكرة (قرار الأستاذ 2026-10-04): ai = سلسلة المزودين، local = المذكرة الرسمية المؤرضة */
+  engine: z.enum(["ai", "local"]).default("ai"),
   objectivesMode: z.enum(["auto", "manual"]).default("auto"),
   objectives: objectivesSetSchema.default({ cognitive: [], skill: [], affective: [] }),
   competency: competencySchema.default({

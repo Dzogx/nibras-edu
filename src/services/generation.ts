@@ -220,7 +220,7 @@ export async function generateLessonPackage(
   // إنشاء سجل الدرس أولًا (يبقى حتى عند الفشل الجزئي)
   const lesson = await repo.createLesson(userId, {
     title: parsed.meta.title,
-    meta: parsed.meta,
+    meta: { ...parsed.meta, engine: parsed.engine },
     status: "generating",
   });
   await report("analyze", "done");
@@ -468,16 +468,17 @@ export async function generateLessonPackage(
         );
         /* PR-3b: الوضعية الموسّعة بالمفتاح الرباعي — مطابقة حرفية، لا includes() */
         const kbSituation = getExtendedSituationForMeta(parsed.meta);
-        const localPlan = isOfficial
-          ? await buildLocalGroundedPlan(
-              parsed.meta,
-              strategy,
-              objectives,
-              parsed.competency,
-              memoFactsEarly,
-              kbSituation,
-            )
-          : null;
+        const localPlan =
+          parsed.engine === "local" && isOfficial
+            ? await buildLocalGroundedPlan(
+                parsed.meta,
+                strategy,
+                objectives,
+                parsed.competency,
+                memoFactsEarly,
+                kbSituation,
+              )
+            : null;
         if (localPlan) {
           applyClassContinuity(localPlan, classContinuity);
           localPlan.pedagogicalScore = validateLessonPlan(localPlan);

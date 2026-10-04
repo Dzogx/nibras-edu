@@ -55,7 +55,7 @@ if (GENERATE) {
   const g = await fetch(`${BASE}/api/generate/package`, {
     method: "POST",
     headers: { ...H, "Content-Type": "application/json" },
-    body: JSON.stringify({ meta: JSON.parse(GENERATE), lazy: true }),
+    body: JSON.stringify({ meta: JSON.parse(GENERATE), lazy: true, ...(arg("engine") ? { engine: arg("engine") } : {}) }),
   });
   const txt = await g.text();
   lessonId = [...txt.matchAll(/"lessonId":"([^"]+)"/g)].pop()?.[1];
