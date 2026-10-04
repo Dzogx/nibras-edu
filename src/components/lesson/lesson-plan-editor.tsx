@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { KnowledgeBlocks } from "@/components/lesson/knowledge-blocks";
 import {
   ArrowDown,
   ArrowUp,
