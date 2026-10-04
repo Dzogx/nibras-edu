@@ -23,7 +23,7 @@ function env(): Record<string, string> {
 }
 
 const E = env();
-const URL_BASE = E.SUPABASE_URL ?? process.env.SUPABASE_URL;
+const URL_BASE = E.SUPABASE_URL ?? E.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
 const SERVICE = E.SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
 const APP = "https://nibras-edu.vercel.app";
 
