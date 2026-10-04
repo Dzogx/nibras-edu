@@ -1,24 +1,12 @@
 {
   "_meta": {
     "tool": "kb-lint",
-    "ranAt": "2026-10-04T20:37:46.977Z",
+    "ranAt": "2026-10-04T21:43:59.280Z",
     "total": 144,
     "enriched": 144,
     "whitelisted": 2
   },
   "findings": [
-    {
-      "quadruple": "1AM|sub-hist|1|1",
-      "field": "instructions.second.knowledge",
-      "code": "G3w",
-      "snippet": "أنواع الآثار القديمة: 1- آثار مادية مثل: الأدوات الحجرية - ا"
-    },
-    {
-      "quadruple": "1AM|sub-hist|1|1",
-      "field": "instructions.third.knowledge",
-      "code": "G3w",
-      "snippet": "الخطوات المنهجية لدراسة الآثار: يتبع علماء الآثار (هم علماء "
-    },
     {
       "quadruple": "1AM|sub-hist|3|2",
       "field": "instructions.first.knowledge",
@@ -26,28 +14,10 @@
       "snippet": "منجزات الحضارات القديمة: المصرية: الأهرامات - الكتابة الهيرو"
     },
     {
-      "quadruple": "1AM|sub-civ|3|2",
-      "field": "problemSituation.partial",
-      "code": "G3w",
-      "snippet": "يعتقد بعض زملائك أن استقلالية السلطات تعني القطيعة بين السلط"
-    },
-    {
-      "quadruple": "2AM|sub-hist|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "2AM|sub-hist|2|2",
       "field": "instructions.third.knowledge",
       "code": "G3w",
       "snippet": "دور الدويلات في نشر الإسلام: لعبت الدول المستقلة والموحدة دو"
-    },
-    {
-      "quadruple": "2AM|sub-hist|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "2AM|sub-hist|3|1",
@@ -57,21 +27,9 @@
     },
     {
       "quadruple": "2AM|sub-hist|3|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "2AM|sub-hist|3|4",
       "field": "instructions.first.knowledge",
       "code": "G3w",
       "snippet": "أقام المسلمون حضارة راقية كانت لها تأثيرات ايجابية على الأور"
-    },
-    {
-      "quadruple": "2AM|sub-geo|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "2AM|sub-geo|1|4",
@@ -80,28 +38,10 @@
       "snippet": "ساهم امتداد قارة آسيا من الدائرة القطبية الاستوائية جنوبا إل"
     },
     {
-      "quadruple": "2AM|sub-geo|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "2AM|sub-geo|3|2",
       "field": "instructions.first.knowledge",
       "code": "G3w",
       "snippet": "الموارد الطبيعية في البرازيل: تزخر البرازيل بثروات طبيعية مت"
-    },
-    {
-      "quadruple": "2AM|sub-geo|3|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "2AM|sub-civ|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "2AM|sub-civ|2|1",
@@ -116,40 +56,16 @@
       "snippet": "مخاطر سوء استخدامها: الإصابة ببعض الأمراض لقلة الحركة مثل ال"
     },
     {
-      "quadruple": "2AM|sub-civ|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "2AM|sub-civ|3|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "3AM|sub-hist|1|1",
       "field": "partialIntegration",
       "code": "G3w",
       "snippet": "اعتمادا على سندات ص 14-15 استنتج أهمية الخريطة. تتمثل أهمية "
     },
     {
-      "quadruple": "3AM|sub-hist|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "3AM|sub-hist|2|3",
       "field": "partialIntegration",
       "code": "G3w",
       "snippet": "قلت لزميلك الدول الأوروبية كانت لها أطماع في احتلال الجزائر "
-    },
-    {
-      "quadruple": "3AM|sub-hist|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "3AM|sub-hist|3|1",
@@ -164,22 +80,10 @@
       "snippet": "اذكر أسباب اختلال التوازن بين العالمين الإسلامي والمسيحي: 1-"
     },
     {
-      "quadruple": "3AM|sub-hist|3|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "3AM|sub-geo|1|2",
       "field": "instructions.second.knowledge",
       "code": "G3w",
       "snippet": "الموارد الطبيعية والبشرية بأوقيانوسيا: الموارد الطبيعية: الع"
-    },
-    {
-      "quadruple": "3AM|sub-geo|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "3AM|sub-geo|2|1",
@@ -188,40 +92,10 @@
       "snippet": "للتنباين والتنوع المناخي انعكاسات عديدة ذكرها: إنتاج كل أنوا"
     },
     {
-      "quadruple": "3AM|sub-geo|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "3AM|sub-geo|3|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "3AM|sub-civ|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "3AM|sub-civ|2|3",
       "field": "instructions.second.knowledge",
       "code": "G3w",
       "snippet": "أمثلة عن المساهمة في تنشيط الحياة المدرسية: 1-المبادرة بحملا"
-    },
-    {
-      "quadruple": "3AM|sub-civ|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "3AM|sub-civ|3|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "4AM|sub-hist|2|2",
@@ -234,42 +108,6 @@
       "field": "partialIntegration",
       "code": "G3w",
       "snippet": "إليك الجدول التالي لتطور سكان الجزائر: السنة 1962/1975/1985/"
-    },
-    {
-      "quadruple": "4AM|sub-geo|2|2",
-      "field": "instructions.third.knowledge",
-      "code": "G3w",
-      "snippet": "أهمية الصناعة: تزود بعض القطاعات ببعض المصنوعات كقطاع النقل "
-    },
-    {
-      "quadruple": "4AM|sub-geo|2|2",
-      "field": "instructions.fourth.knowledge",
-      "code": "G3w",
-      "snippet": "أ-أهمية النقل والمواصلات: نقل الثروات الطبيعية إلى مراكز الت"
-    },
-    {
-      "quadruple": "4AM|sub-geo|2|2",
-      "field": "instructions.fifth.knowledge",
-      "code": "G3w",
-      "snippet": "التجارة الخارجية: تعريفها: هي عملية التصدير والاستيراد. أهمي"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|1",
-      "field": "instructions.second.knowledge",
-      "code": "G3w",
-      "snippet": "تعريف الوساطة: إجراء اجتماعي أو قضائي لحل النزاع وديا وذلك ب"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|1",
-      "field": "instructions.fourth.knowledge",
-      "code": "G3w",
-      "snippet": "أهمية الحل السلمي للخلافات: 1-الوقاية من تطور النزاعات وتفاق"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|4",
-      "field": "instructions.first.knowledge",
-      "code": "G3w",
-      "snippet": "تقتضي الحياة التعامل مع الآخرين والدفاع عن المصالح مما ينجر "
     },
     {
       "quadruple": "4AM|sub-civ|2|1",
