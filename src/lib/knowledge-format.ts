@@ -29,7 +29,7 @@ function splitEnum(text: string): string[] | null {
     clean(text.slice(mk.start, i + 1 < marks.length ? marks[i + 1]!.at : text.length)),
   ).filter((x) => x.length > 1);
   if (items.length < 2) return null;
-  if (preamble) items[0] = clean(`${preamble}: ${items[0]}`);
+  if (preamble) items[0] = clean(`${preamble}${/[:：]$/.test(preamble) ? "" : ":"} ${items[0]}`);
   return items;
 }
 
