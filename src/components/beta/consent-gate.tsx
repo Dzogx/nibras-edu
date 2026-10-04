@@ -18,8 +18,16 @@ interface ConsentState {
   version: string;
 }
 
-export function BetaConsentGate({ children }: { children: React.ReactNode }) {
-  const [state, setState] = React.useState<ConsentState | null>(null);
+export function BetaConsentGate({
+  children,
+  initialBlocked = false,
+}: {
+  children: React.ReactNode;
+  initialBlocked?: boolean;
+}) {
+  const [state, setState] = React.useState<ConsentState | null>(
+    initialBlocked ? { beta: true, consent: null, version: BETA_CONSENT_VERSION } : null,
+  );
   const [read, setRead] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
