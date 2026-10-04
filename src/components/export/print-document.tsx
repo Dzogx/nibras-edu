@@ -170,11 +170,13 @@ function LessonPlanDoc({
       />
 
       {/* الكفاءة */}
-      {content.competency?.target && (
+      {(content.competency?.target || content.competencyGlobal || content.competencyFinal) && (
         <DocumentSection number={next()} title="الكفاءة المستهدفة" theme={theme}>
-          <DocumentCallout label="الكفاءة" theme={theme}>
-            {content.competency.target}
-          </DocumentCallout>
+          {content.competency?.target ? (
+            <DocumentCallout label="الكفاءة" theme={theme}>
+              {content.competency.target}
+            </DocumentCallout>
+          ) : null}
           {content.competencyGlobal && (
             <p className="mt-2 text-[9.5pt] leading-relaxed">
               <span className="font-bold" style={{ color: theme.primary }}>الكفاءة الشاملة (للمقطع): </span>
