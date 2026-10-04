@@ -1,12 +1,7 @@
 [
   "1AM|sub-hist|1|1 instructions.second.knowledge (بادئ غير فريد/بلا مصدر)",
   "1AM|sub-hist|1|1 instructions.third.knowledge (بادئ غير فريد/بلا مصدر)",
-  "1AM|sub-hist|1|4 concepts (لا سطر مفاهيم رسمي)",
-  "1AM|sub-hist|2|4 concepts (لا سطر مفاهيم رسمي)",
   "1AM|sub-hist|3|2 instructions.first.knowledge (بادئ غير فريد/بلا مصدر)",
-  "1AM|sub-hist|3|4 concepts (لا سطر مفاهيم رسمي)",
-  "1AM|sub-geo|1|4 concepts (لا سطر مفاهيم رسمي)",
-  "1AM|sub-civ|1|4 concepts (لا سطر مفاهيم رسمي)",
   "1AM|sub-civ|3|2 problemSituation.partial (بادئ غير فريد/بلا مصدر)",
   "2AM|sub-hist|1|4 concepts (لا سطر مفاهيم رسمي)",
   "2AM|sub-hist|2|2 instructions.third.knowledge (بادئ غير فريد/بلا مصدر)",
@@ -41,19 +36,14 @@
   "3AM|sub-civ|2|4 concepts (لا سطر مفاهيم رسمي)",
   "3AM|sub-civ|3|4 concepts (لا سطر مفاهيم رسمي)",
   "4AM|sub-hist|2|2 instructions.third.knowledge (بادئ غير فريد/بلا مصدر)",
-  "4AM|sub-hist|2|4 concepts (لا سطر مفاهيم رسمي)",
   "4AM|sub-geo|2|1 partialIntegration (لا قيمة)",
   "4AM|sub-geo|2|2 instructions.third.knowledge (بادئ غير فريد/بلا مصدر)",
   "4AM|sub-geo|2|2 instructions.fourth.knowledge (بادئ غير فريد/بلا مصدر)",
   "4AM|sub-geo|2|2 instructions.fifth.knowledge (بادئ غير فريد/بلا مصدر)",
-  "4AM|sub-geo|2|4 concepts (لا سطر مفاهيم رسمي)",
   "4AM|sub-civ|1|1 instructions.second.knowledge (بادئ غير فريد/بلا مصدر)",
   "4AM|sub-civ|1|1 instructions.fourth.knowledge (بادئ غير فريد/بلا مصدر)",
-  "4AM|sub-civ|1|4 concepts (لا سطر مفاهيم رسمي)",
   "4AM|sub-civ|1|4 instructions.first.knowledge (بادئ غير فريد/بلا مصدر)",
   "4AM|sub-civ|2|1 instructions.second.knowledge (بادئ غير فريد/بلا مصدر)",
   "4AM|sub-civ|2|2 instructions.fourth.knowledge (بادئ غير فريد/بلا مصدر)",
-  "4AM|sub-civ|2|4 concepts (لا سطر مفاهيم رسمي)",
-  "4AM|sub-civ|3|2 instructions.first.knowledge (بادئ غير فريد/بلا مصدر)",
-  "4AM|sub-civ|3|4 concepts (لا سطر مفاهيم رسمي)"
+  "4AM|sub-civ|3|2 instructions.first.knowledge (بادئ غير فريد/بلا مصدر)"
 ]

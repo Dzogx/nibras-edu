@@ -72,11 +72,13 @@ const memos = [
     subject: c.subject === "تاريخ" ? "sub-hist" : c.subject === "جغرافيا" ? "sub-geo" : "sub-civ",
     title: c.fullText,
   })),
-  ...extra,
+  ...extra.map((e) => ({ level: e.level, subject: e.subject, title: e.text })),
 ];
 
 function memoTexts(level: string, subject: string): string[] {
-  return memos.filter((m) => m.level === level && m.subject === subject).map((m) => m.title);
+  return memos
+    .filter((m) => m.level === level && (m.subject === subject || m.subject === "*"))
+    .map((m) => m.title);
 }
 
 /* مطبعة تطبيع مع خريطة فهارس إلى النص الأصلي (نصوص المذكرات ممسوحة ضوئيًا) */
