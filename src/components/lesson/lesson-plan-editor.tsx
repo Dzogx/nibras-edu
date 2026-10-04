@@ -551,7 +551,9 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                             <p className="mt-1 text-[10.5px] text-emerald-800">📄 {inst.sources}</p>
                           ) : null}
                         </td>
-                        <td className="border border-emerald-200 bg-white p-2 leading-relaxed">{inst.knowledge || "—"}</td>
+                        <td className="border border-emerald-200 bg-white p-2 leading-relaxed">
+                          <KnowledgeBlocks text={inst.knowledge} />
+                        </td>
                         <td className="border border-emerald-200 bg-white p-2">
                           {(inst.concepts ?? []).length > 0 ? (
                             <div className="flex flex-wrap gap-1">

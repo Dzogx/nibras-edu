@@ -1,3 +1,4 @@
+import { knowledgeToPlainText } from "@/lib/knowledge-format";
 import {
   AlignmentType,
   BorderStyle,
@@ -336,7 +337,7 @@ export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
                     ],
                     ...plan.dailyMemo.instructions.map((inst) => [
                       `${inst.text || "—"}${inst.sources ? `\n📄 ${inst.sources}` : ""}`,
-                      inst.knowledge || "—",
+                      knowledgeToPlainText(inst.knowledge) || "—",
                       (inst.concepts ?? []).join("، ") || "—",
                       inst.indicators || "—",
                     ]),
