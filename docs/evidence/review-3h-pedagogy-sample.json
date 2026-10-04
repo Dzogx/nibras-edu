@@ -1,0 +1,60 @@
+[
+  {
+    "lesson": "المخاطر الكبرى في الجزائر وآثارها",
+    "level": "السنة الرابعة متوسط",
+    "subject": "الجغرافيا",
+    "unit": "السكان والبيئة",
+    "officialTitle": true,
+    "officialSegment": "السكان والبيئة",
+    "unitKeyMatchesMap": true,
+    "objectivesCount": 7,
+    "bloomVerdicts": {
+      "uncertain": 6,
+      "match": 1
+    },
+    "memoEntryLen": 367,
+    "memoKeys": [
+      "product",
+      "instructions",
+      "entrySituation",
+      "partialSituations",
+      "competencyComponent",
+      "integrationSituation"
+    ],
+    "keyTerms": 6,
+    "pr8Clean": true,
+    "assessmentQuestions": 8,
+    "pointsSum": 20,
+    "maxPoints": null,
+    "pointsMatch": true
+  },
+  {
+    "lesson": "موقف الجزائر من القضايا العادلة",
+    "level": "السنة الرابعة متوسط",
+    "subject": "التاريخ",
+    "unit": "التاريخ العام",
+    "officialTitle": true,
+    "officialSegment": "التاريخ العام",
+    "unitKeyMatchesMap": true,
+    "objectivesCount": 12,
+    "bloomVerdicts": {
+      "uncertain": 10,
+      "match": 2
+    },
+    "memoEntryLen": 439,
+    "memoKeys": [
+      "product",
+      "instructions",
+      "entrySituation",
+      "partialSituations",
+      "competencyComponent",
+      "integrationSituation"
+    ],
+    "keyTerms": 4,
+    "pr8Clean": true,
+    "assessmentQuestions": 8,
+    "pointsSum": 20,
+    "maxPoints": null,
+    "pointsMatch": true
+  }
+]
