@@ -14,7 +14,11 @@
 # ============================================================
 set -euo pipefail
 
-API_KEY="${1:-sk-73yZvyWfzWx5pMTj0lLVUKzUbsunEIPsf2fGA7piQxaNl98S}"
+API_KEY="${1:-${AGENTROUTER_API_KEY:-}}"
+if [ -z "$API_KEY" ]; then
+  echo "❌ مرّر المفتاح صراحةً: bash scripts/local-agentrouter-eval.sh <API_KEY> [MODEL] — أو صدّر AGENTROUTER_API_KEY"
+  exit 2
+fi
 MODEL="${2:-claude-sonnet-4-5-20250929}"
 BASE="http://localhost:3000"
 EMAIL="demo@nibras-edu.local"
