@@ -304,7 +304,11 @@ export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
             : []),
         ]
       : []),
-    ...(plan.dailyMemo && (plan.dailyMemo.entrySituation || plan.dailyMemo.instructions.length > 0)
+    ...(plan.competencyGlobal ? [heading("الكفاءة الشاملة (للمقطع)"), rtl(plan.competencyGlobal)] : []),
+    ...(plan.competencyFinal ? [heading("الكفاءة الختامية (للوضعية)"), rtl(plan.competencyFinal)] : []),
+    ...(plan.segmentLaunchSituation ? [heading("الوضعية المشكلة الانطلاقية (للمقطع ككل — تُحل تدريجيًا)"), rtl(plan.segmentLaunchSituation)] : []),
+    ...(plan.methodologyTable?.steps?.length ? [heading(plan.methodologyTable.title || "الجدول المنهجي المرجعي"), ...plan.methodologyTable.steps.map((st) => bullet(st))] : []),
+        ...(plan.dailyMemo && (plan.dailyMemo.entrySituation || plan.dailyMemo.instructions.length > 0)
       ? [
           heading("المذكرة اليومية الرسمية"),
           ...(plan.dailyMemo.competencyComponent
@@ -320,7 +324,7 @@ export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
             : []),
           ...(plan.dailyMemo.entrySituation
             ? [
-                rtl("الوضعية المشكلة الانطلاقية:", { bold: true, color: BRAND }),
+                rtl("الوضعية المشكلة الجزئية (لهذا الدرس):", { bold: true, color: BRAND }),
                 rtl(plan.dailyMemo.entrySituation),
               ]
             : []),
@@ -403,15 +407,6 @@ export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
     children.push(heading("ملخص الدرس"), rtl(plan.summary));
   }
   /* معيار المفتش 2026-10-04: أقسام المذكرة النموذجية المتكاملة */
-  if (plan.competencyGlobal) children.push(heading("الكفاءة الشاملة (للمقطع)"), rtl(plan.competencyGlobal));
-  if (plan.competencyFinal) children.push(heading("الكفاءة الختامية (للوضعية)"), rtl(plan.competencyFinal));
-  if (plan.segmentLaunchSituation)
-    children.push(heading("الوضعية المشكلة الانطلاقية (للمقطع ككل — تُحل تدريجيًا)"), rtl(plan.segmentLaunchSituation));
-  if (plan.methodologyTable?.steps?.length)
-    children.push(
-      heading(plan.methodologyTable.title || "الجدول المنهجي المرجعي"),
-      ...plan.methodologyTable.steps.map((st) => bullet(st)),
-    );
   if (plan.summaryDiagram) children.push(heading("خطاطة التركيب"), rtl(plan.summaryDiagram));
   if (plan.evaluation?.formative?.length || plan.evaluation?.summative?.length)
     children.push(

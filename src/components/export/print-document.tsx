@@ -9,7 +9,6 @@ import { assessmentContentSchema, type AssessmentContent } from "@/schemas/asses
 import { rubricContentSchema, type RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels, type ResourceType } from "@/schemas/common";
 import { KnowledgeBlocks } from "@/components/lesson/knowledge-blocks";
-import { InspectorSections } from "@/components/lesson/inspector-sections";
 import { activityTypeLabels } from "@/schemas/activities";
 import { difficultyLabels } from "@/schemas/common";
 import { questionTypeLabels } from "@/schemas/assessment";
@@ -176,6 +175,18 @@ function LessonPlanDoc({
           <DocumentCallout label="الكفاءة" theme={theme}>
             {content.competency.target}
           </DocumentCallout>
+          {content.competencyGlobal && (
+            <p className="mt-2 text-[9.5pt] leading-relaxed">
+              <span className="font-bold" style={{ color: theme.primary }}>الكفاءة الشاملة (للمقطع): </span>
+              {content.competencyGlobal}
+            </p>
+          )}
+          {content.competencyFinal && (
+            <p className="mt-1 text-[9.5pt] leading-relaxed">
+              <span className="font-bold" style={{ color: theme.primary }}>الكفاءة الختامية (للوضعية): </span>
+              {content.competencyFinal}
+            </p>
+          )}
           {content.competency.components.length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {content.competency.components.map((c, i) => (
@@ -205,9 +216,27 @@ function LessonPlanDoc({
           </DocumentSection>
         )}
 
+      {/* الجدول المنهجي المرجعي (خصوصية المادة) */}
+      {content.methodologyTable?.steps?.length ? (
+        <DocumentSection number={next()} title={content.methodologyTable.title || "الجدول المنهجي المرجعي"} theme={theme}>
+          <ol className="space-y-0.5 text-[9.5pt] leading-relaxed">
+            {content.methodologyTable.steps.map((st, i) => (
+              <li key={i}>{st}</li>
+            ))}
+          </ol>
+        </DocumentSection>
+      ) : null}
+
       {/* المذكرة اليومية */}
+      {content.segmentLaunchSituation && (
+        <DocumentSection number={next()} title="الوضعية المشكلة الانطلاقية (للمقطع ككل — تُحل تدريجيًا)" theme={theme}>
+          <DocumentCallout label="إشكالية المقطع الكبرى" theme={theme} tone="info">
+            {content.segmentLaunchSituation}
+          </DocumentCallout>
+        </DocumentSection>
+      )}
       {content.dailyMemo?.entrySituation && (
-        <DocumentSection number={next()} title="الوضعية المشكلة الانطلاقية" theme={theme}>
+        <DocumentSection number={next()} title="الوضعية المشكلة الجزئية (لهذا الدرس)" theme={theme}>
           <DocumentCallout label="السياق" theme={theme} tone="info">
             {content.dailyMemo.entrySituation}
           </DocumentCallout>
@@ -235,8 +264,6 @@ function LessonPlanDoc({
           />
         </DocumentSection>
       )}
-
-      {content && <InspectorSections content={content} />}
 
       {/* سير الحصة */}
       {content.phases && content.phases.length > 0 && (
@@ -322,6 +349,18 @@ function LessonPlanDoc({
       {content.assessment && (
         <DocumentSection number={next()} title="التقويم" theme={theme}>
           <p className="text-[10pt] leading-relaxed">{content.assessment}</p>
+          {content.evaluation?.formative?.length ? (
+            <p className="mt-2 text-[9.5pt]">
+              <span className="font-bold" style={{ color: theme.primary }}>مرحلي: </span>
+              {content.evaluation.formative.join(" · ")}
+            </p>
+          ) : null}
+          {content.evaluation?.summative?.length ? (
+            <p className="mt-1 text-[9.5pt]">
+              <span className="font-bold" style={{ color: theme.primary }}>ختامي: </span>
+              {content.evaluation.summative.join(" · ")}
+            </p>
+          ) : null}
         </DocumentSection>
       )}
 
@@ -330,6 +369,25 @@ function LessonPlanDoc({
         <DocumentSection number={next()} title="الواجب المنزلي" theme={theme}>
           <DocumentCallout label="الواجب" theme={theme} tone="success">
             {(content as { homework?: string }).homework}
+          </DocumentCallout>
+        </DocumentSection>
+      )}
+
+      {/* خطاطة التركيب والقيم وتركيز الشهادة */}
+      {content.summaryDiagram && (
+        <DocumentSection number={next()} title="خطاطة التركيب" theme={theme}>
+          <pre className="whitespace-pre-wrap text-[9.5pt] leading-relaxed">{content.summaryDiagram}</pre>
+        </DocumentSection>
+      )}
+      {content.transversalCompetency && (
+        <DocumentSection number={next()} title="الكفاءة العرضية (القيم والمواقف)" theme={theme}>
+          <p className="text-[10pt]">{content.transversalCompetency}</p>
+        </DocumentSection>
+      )}
+      {content.bemFocus && (
+        <DocumentSection number={next()} title="تركيز شهادة التعليم المتوسط" theme={theme}>
+          <DocumentCallout label="BEM" theme={theme} tone="warning">
+            {content.bemFocus}
           </DocumentCallout>
         </DocumentSection>
       )}

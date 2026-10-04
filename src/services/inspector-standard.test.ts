@@ -73,17 +73,36 @@ describe("معيار المفتش", () => {
 });
 
 describe("فرض المعيار على المخرَج", () => {
-  it("enforceInspectorStandard يستكمل الناقص من المصادر الرسمية", async () => {
+  it("enforceInspectorStandard: أسئلة حقيقية، خطاطة هرمية، عرضية منتخبة، منزلي حسب المادة", async () => {
     const { enforceInspectorStandard } = await import("./inspector-enforce");
-    const r = lessonPlanContentSchema.safeParse(base);
+    const r = lessonPlanContentSchema.safeParse({
+      ...base,
+      keyTerms: [
+        { term: "المقاومة الوطنية", definition: "مقاومة المحتل" },
+        { term: "الوثيقة التاريخية", definition: "مصدر" },
+      ],
+      dailyMemo: {
+        competencyComponent: "",
+        product: "جدول",
+        entrySituation: "في نقاش حول المقاومة اختلف زميلان. كيف نثبت؟",
+        partialSituations: [],
+        instructions: [
+          { text: "صنّف أشكال المقاومة", knowledge: "المقاومة السياسية: أحزاب وجمعيات", sources: "" },
+        ],
+        integrationSituation: "وضعية إدماج",
+      },
+    });
     const plan = r.data!;
-    enforceInspectorStandard(plan, base.meta as never, "وضعية إطلاقية للمقطع");
-    expect(plan.methodologyTable?.steps.length).toBeGreaterThanOrEqual(4);
-    expect(plan.segmentLaunchSituation).toBe("وضعية إطلاقية للمقطع");
-    expect(plan.competencyGlobal?.length ?? 0).toBeGreaterThan(10);
-    expect(plan.evaluation?.formative.length ?? 0).toBeGreaterThanOrEqual(0);
-    expect(plan.homework).toContain("بطاقة");
-    expect(plan.bemFocus).toContain("شهادة التعليم المتوسط");
+    enforceInspectorStandard(plan, base.meta as never, "");
+    expect(plan.evaluation?.formative[0]).toContain("؟");
+    expect(plan.evaluation?.formative[0]).toContain("المقاومة السياسية");
+    expect(plan.summaryDiagram).toContain("↓");
+    expect(plan.summaryDiagram).toContain("الإشكالية:");
+    expect((plan.transversalCompetency ?? "").split("، ").length).toBeLessThanOrEqual(3);
     expect(plan.transversalCompetency).toContain("المقاومة");
+    expect(plan.homework).toContain("حكاية");
+    expect(plan.bemFocus).toContain("تحليل وثيقة");
+    expect(plan.segmentLaunchSituation).toContain("مولّدة معياريًا");
+    expect(plan.segmentLaunchSituation).toContain("المقاومة الوطنية");
   });
 });

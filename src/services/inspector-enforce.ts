@@ -23,6 +23,42 @@ function officialSegmentLaunch(meta: LessonMeta): string {
   return hit?.text ?? "";
 }
 
+const VALUE_ROOTS: Record<string, string[]> = {
+  "الوطنية": ["وطن", "جزائر", "استقلال", "سيادة"],
+  "المقاومة": ["مقاوم", "ثورة", "جهاد", "انتفاض"],
+  "الذاكرة الجماعية": ["ذكرى", "تاريخ", "ذاكرة", "شهد"],
+  "التسامح": ["تسامح", "تعايش", "اختلاف"],
+  "الحوار": ["حوار", "نقاش", "تشاور"],
+  "الحفاظ على البيئة": ["بيئة", "تلوث", "موارد", "غاب"],
+  "التنمية المستدامة": ["تنمي", "اقتصاد", "موارد", "مستدام"],
+  "التوزيع العادل": ["توزع", "عدال", "فوارق"],
+  "المواطنة": ["مواطن", "دستور", "قانون", "حق"],
+  "الديمقراطية": ["ديمقراط", "انتخاب", "تمثيل", "تصويت"],
+  "الحقوق والواجبات": ["حق", "واجب", "التزام"],
+  "احترام القانون": ["قانون", "دستور", "نظام"],
+};
+
+/** قيمتان إلى ثلاث منتخبات من محتوى الدرس نفسه (لا إفراغ القائمة الكاملة) */
+function pickLessonValues(values: string[], plan: LessonPlanContent, meta: LessonMeta): string {
+  const haystack = [
+    meta.title,
+    meta.unit ?? "",
+    plan.summary ?? "",
+    plan.dailyMemo?.entrySituation ?? "",
+    ...(plan.keyTerms ?? []).map((t) => `${t.term} ${t.definition}`),
+  ].join(" ");
+  const scored = values
+    .map((v) => ({ v, score: (VALUE_ROOTS[v] ?? []).filter((r) => haystack.includes(r)).length }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score);
+  const picked = (scored.length >= 2 ? scored.slice(0, 3) : values.slice(0, 2)).map((x) => (typeof x === "string" ? x : x.v));
+  return picked.join("، ");
+}
+
+function where2(meta: LessonMeta): string {
+  return meta.region ? `من ولاية ${meta.region}` : "من محيطك";
+}
+
 export function enforceInspectorStandard(
   plan: LessonPlanContent,
   meta: LessonMeta,
@@ -33,7 +69,7 @@ export function enforceInspectorStandard(
     if (!plan.methodologyTable?.steps?.length) {
       plan.methodologyTable = { title: profile.methodologyTitle, steps: profile.steps };
     }
-    if (!plan.transversalCompetency) plan.transversalCompetency = profile.values.join("، ");
+    if (!plan.transversalCompetency) plan.transversalCompetency = pickLessonValues(profile.values, plan, meta);
   }
   const official = getCompetencyData(levelShortFromName(meta.level), meta.subject, meta.unit ?? "");
   if (!plan.competencyGlobal) plan.competencyGlobal = official.comprehensive;
@@ -41,29 +77,63 @@ export function enforceInspectorStandard(
   if (!plan.segmentLaunchSituation && officialLaunch) plan.segmentLaunchSituation = officialLaunch;
   if (!plan.segmentLaunchSituation) plan.segmentLaunchSituation = officialSegmentLaunch(meta);
   if (!plan.segmentLaunchSituation) {
-    /* لا نص رسمي للإطلاقية في هذا المقطع — توليد معياري من الكفاءة الشاملة الرسمية (يجيزه_spec) */
+    /* لا نص رسمي للإطلاقية — توليد معياري: موقف حياتي جزائري من مفاهيم المقطع وولاية المتعلم،
+       لا اقتباس من الكفاءة (قرار المفتش 2026-10-05) */
+    const c = (plan.keyTerms ?? []).map((t) => t.term).filter(Boolean);
+    const c1 = c[0] ?? "المفهوم الأول للمقطع";
+    const c2 = c[1] ?? "المفهوم الثاني للمقطع";
+    const where = meta.region ? `بولاية ${meta.region}` : "في محيط مؤسستك";
     plan.segmentLaunchSituation =
-      `وضعية إطلاقية للمقطع (مولّدة معياريًا): في سياق مقطع «${meta.unit}»، يعيش المتعلمون مواقف تستدعي ${official.comprehensive.slice(0, 140)}… فكيف نربط هذه الكفاءة بواقعهم؟ تُحل هذه الإشكالية تدريجيًا عبر الوضعيات التعلمية للمقطع، ومنها وضعية درسنا الحالي.`;
+      `وضعية إطلاقية للمقطع${officialLaunch ? "" : " (مولّدة معياريًا)"}: بينما كنتَ ${where} تتابع مع أسرتك خبرًا يتعلق بـ«${c1}»، ` +
+      `ثار نقاش حول أثر «${c2}» في حياتكم اليومية، فاختلفتَ مع زميلك: أيّهما أهمّ لمجتمعكم؟ وأيهما يستحق أن نفهمه أولًا؟ ` +
+      `هذه الإشكالية الكبرى للمقطع «${meta.unit}» تُحل تدريجيًا عبر وضعياته التعلمية، ومنها وضعية درسنا الحالي.`;
   }
   if (!plan.summaryDiagram) {
-    plan.summaryDiagram = `[${meta.unit}] ← [${meta.title}] ← المفاهيم: ${
-      (plan.keyTerms ?? []).slice(0, 3).map((t) => t.term).join("، ") || "مفاهيم الدرس"
-    } ← المنتوج: [${plan.dailyMemo?.product || "أثر كتابي كامل"}]`;
+    /* خطاطة هرمية باتجاه واضح (↓) لا سلسلة صناديق (قرار المفتش) */
+    const t = (plan.keyTerms ?? []).slice(0, 3).map((x) => x.term).filter(Boolean);
+    const problem = (plan.dailyMemo?.entrySituation ?? "").split(/[.!?؟]/)[0]?.slice(0, 70) || meta.title;
+    plan.summaryDiagram =
+      `الإشكالية: ${problem}…\n   ↓\n` +
+      `محوران: [${t[0] ?? "محور أول"}] ←معالجة→ [${t[1] ?? "محور ثان"}]\n   ↓\n` +
+      `مفاهيم مفاتيح: ${t.join(" / ") || "مفاهيم الدرس"}\n   ↓\n` +
+      `المنتوج: [${plan.dailyMemo?.product || "أثر كتابي كامل"}]`;
   }
-  if (!plan.evaluation?.formative?.length || !plan.evaluation?.summative?.length) {
+  if (!plan.evaluation?.formative?.length) {
+    /* التقويم المرحلي أسئلة فهم حقيقية من مضامين التعليمات (لا نسخ أفعال الأمر) */
+    const firstTerm = (k: string) => (k.split(":")[0] ?? k).split(/\s+/).slice(0, 5).join(" ").trim();
     plan.evaluation = {
-      formative: plan.evaluation?.formative?.length
-        ? plan.evaluation.formative
-        : (plan.dailyMemo?.instructions ?? []).slice(0, 2).map((i) => i.text).filter(Boolean),
-      summative: plan.evaluation?.summative?.length
-        ? plan.evaluation.summative
-        : [plan.dailyMemo?.integrationSituation || plan.dailyMemo?.product || ""].filter(Boolean),
+      formative: (plan.dailyMemo?.instructions ?? []).slice(0, 2).map((i) =>
+        i.knowledge
+          ? `ما المقصود بـ«${firstTerm(i.knowledge)}»؟ اشرح بأسلوبك كما لو تعلمه لزميلك.`
+          : `كيف تلخّص بأسلوبك مضمون تعليمة: «${i.text}»؟`,
+      ).filter(Boolean),
+      summative: plan.evaluation?.summative ?? [],
+    };
+  }
+  if (!plan.evaluation?.summative?.length) {
+    plan.evaluation = {
+      formative: plan.evaluation?.formative ?? [],
+      summative: [plan.dailyMemo?.integrationSituation || plan.dailyMemo?.product || ""].filter(Boolean),
     };
   }
   if (!plan.homework) {
-    plan.homework = `أنجز(ي) بطاقة من خمسة أسطر حول «${meta.title}»: عرّف المفهومين الرئيسيين ثم اربطهما بواقع ولايتك.`;
+    /* ثلاثة قوالب منزلية تتناوب حسب المادة (لا قالب واحد مملول) */
+    const mainConcept = (plan.keyTerms ?? [])[0]?.term ?? meta.title;
+    const home =
+      meta.subject === "التاريخ"
+        ? `اسأل أحد كبار أسرتك ${where2(meta)} حكاية أو شهادة تتعلق بـ«${mainConcept}»، ودوّنها في خمسة أسطر رابطًا إياها بما درسناه.`
+        : meta.subject === "الجغرافيا"
+          ? `أنجز خريطة ذهنية يدوية لعناصر «${mainConcept}» مع ثلاثة أمثلة محلية من ولايتك، وعلّقها في كراريسك.`
+          : `استطلع رأي ثلاثة أفراد من أسرتك حول «${mainConcept}»، ولخّص مواقفهم في جدول: الرأي/الحجة/موقفي أنا.`;
+    plan.homework = home;
   }
   if (meta.level.includes("الرابعة") && !plan.bemFocus) {
-    plan.bemFocus = levelDifferentiationNote(meta.level);
+    const bemMethod =
+      meta.subject === "التاريخ"
+        ? "تدرّب على منهجية الإجابة عن سؤال تحليل وثيقة: طبيعة/مصدر/إطار/مضمون/استنتاج، مضبوطًا بـ15 دقيقة."
+        : meta.subject === "الجغرافيا"
+          ? "تدرّب على منهجية الإجابة عن سؤال مبيان/خريطة: تحديد/وصف/تفسير/استنتاج، مضبوطًا بـ15 دقيقة."
+          : "تدرّب على منهجية الإجابة عن سؤال نص مدني: فكرة عامة/أفكار/شرح/استنتاج/موقف، مضبوطًا بـ15 دقيقة.";
+    plan.bemFocus = `${levelDifferentiationNote(meta.level)} ${bemMethod}`;
   }
 }
