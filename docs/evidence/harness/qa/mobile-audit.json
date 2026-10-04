@@ -1,0 +1,50 @@
+[
+  {
+    "page": "الرئيسية",
+    "url": "/",
+    "ok": true,
+    "issues": []
+  },
+  {
+    "page": "تسجيل الدخول",
+    "url": "/login",
+    "ok": true,
+    "issues": []
+  },
+  {
+    "page": "لوحة التحكم",
+    "url": "/dashboard",
+    "ok": true,
+    "issues": []
+  },
+  {
+    "page": "معالج التوليد",
+    "url": "/generate",
+    "ok": true,
+    "issues": []
+  },
+  {
+    "page": "صفحة الدرس",
+    "url": "/lessons/demo-lesson-0001",
+    "ok": true,
+    "issues": []
+  },
+  {
+    "page": "المكتبة",
+    "url": "/library",
+    "ok": true,
+    "issues": []
+  },
+  {
+    "page": "المناهج",
+    "url": "/curriculum",
+    "ok": true,
+    "issues": []
+  },
+  {
+    "page": "الإعدادات",
+    "url": "/settings",
+    "ok": true,
+    "issues": []
+  }
+]

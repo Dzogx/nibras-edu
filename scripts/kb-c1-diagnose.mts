@@ -20,7 +20,7 @@ const map = JSON.parse(readFileSync(resolve(process.cwd(), "src/data/curriculum-
   Record<string, { units: { unitNumber: number; unitTitle: string; situations: { situationNumber: number; situationTitle: string; concepts?: string[] }[] }[] }>
 >;
 const LEVEL_AR: Record<string, string> = { "1AM": "السنة الأولى متوسط", "2AM": "السنة الثانية متوسط", "3AM": "السنة الثالثة متوسط", "4AM": "السنة الرابعة متوسط" };
-const books = JSON.parse(readFileSync("/home/user/corpus-books.json", "utf8")) as { level: string; text: string }[];
+const books = JSON.parse(readFileSync(resolve(process.cwd(),"docs/evidence/corpus-books.json"), "utf8")) as { level: string; text: string }[];
 const bookNorm = new Map(books.map((b) => [b.level, normStr(b.text)]));
 
 const report = JSON.parse(readFileSync(resolve(process.cwd(), "docs/evidence/kb-lint-report.json"), "utf8")) as { findings: { quadruple: string; code: string; field: string }[] };

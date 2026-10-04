@@ -1,0 +1,73 @@
+import fs from "node:fs";
+const LOG = JSON.parse(fs.readFileSync("/home/user/.fv-log.json", "utf-8"));
+const T = LOG.teachers;
+const L = [];
+L.push("# NIBRAS FIELD VALUE PROOF — v1.0");
+L.push(`**نوع الاختبار:** ${LOG.meta.kind} · **n=${LOG.meta.n}** · مستخدمون حقيقيون: ${LOG.meta.real_users} · أيام محاكاة: ${LOG.meta.simulated_days} (يوم حقيقي واحد على الساعة الحقيقية) · أُنتج: ${LOG.meta.generated_at}`);
+L.push(`**Baseline:** ${LOG.meta.baseline}`);
+L.push("");
+L.push("## A. Method");
+L.push("- ثلاثة أدوار محاكاة (TEACHER_A/B/C) بمستويات ومواد ووضعيات ونقاط ضعف مختلفة، كل دور بدورة كاملة على ثلاث جلسات مستقلة (Day1 تخطيط+تقويم، Day2 نتائج+تشخيص+معالجة، Day3 حصة تالية).");
+L.push("- لا شرح خارجي للأدوار: اعتمدت على أسطح المنتج ورسائله فقط؛ كل احتكاك سُجل وقت حدوثه.");
+L.push("- القياسات: أزمنة مهام T1–T7 (جدارية لكل تسلسل API)، عدّادات إعادة إدخال الحالة المشتقة، احتكاكات API، حالات فشل A–H، ثقة 1–5، وأسئلة قيمة ثمانية لكل دور.");
+L.push("- تصنيف الأدلة: 🟢 LIVE PROVEN · 🟠 PARTIAL · 🔴 FAIL · ⚪ NOT MEASURED · 🟣 SIMULATED ONLY · 🔵 USER-VALIDATED (لم يُستخدم: لا مستخدم حقيقي وافق).");
+L.push("");
+L.push("## B. Journey");
+for (const [n, t] of Object.entries(T)) {
+  L.push(`### ${n} (${t.persona.levelShort} / ${t.persona.subject} / ضعف مقصود: ${t.persona.style})`);
+  L.push(`- Day1: T1 سياق ${t.day1[0].duration_s}s (found=${t.day1[0].found_situation}) → T2 حصة ${t.day1[1].lesson_id?.slice(0, 8)} (${t.day1[1].duration_s}s) → T3 تقويم ${t.day1[2].assessment_id?.slice(0, 8)} (${t.day1[2].duration_s}s)`);
+  L.push(`- Day2: T4 نتائج×5 (${t.day2[0].duration_s}s) → T5 insights (${t.day2[1].duration_s}s، يعرض الأضعف: ${t.day2[1].shows_weakest}) → T6 معالجة ${t.day2[2].remediation_id?.slice(0, 8)} وتشخيص ${t.day2[2].diagnosis_id?.slice(0, 8)} (${t.day2[2].duration_s}s) weakest=${JSON.stringify(t.day2[2].weakest)}`);
+  L.push(`- Day3: T7 حصة تالية ${t.day3[0].next_lesson_id?.slice(0, 8)} (${t.day3[0].duration_s}s) continuity=${!!t.day3[0].continuity} مطابقة لمعالجة الأمس=${t.day3[0].continuity_matches_previous_remediation}`);
+}
+L.push("");
+L.push("## C. Time (NIBRAS_TIME — بلا baseline يدوي)");
+L.push("| Teacher | T1 | T2 | T3 | T4 | T5 | T6 | T7 | Total(s) | Derived re-entry | Context selection |");
+L.push("|---|---|---|---|---|---|---|---|---|---|---|");
+for (const [n, t] of Object.entries(T)) {
+  const x = t.times;
+  L.push(`| ${n} | ${x.T1_find_context} | ${x.T2_prepare_lesson} | ${x.T3_prepare_assessment} | ${x.T4_enter_results} | ${x.T5_get_diagnosis} | ${x.T6_get_remediation} | ${x.T7_next_lesson} | ${x.total} | 0 | 4 حقول/حصة (تصميم) |`);
+}
+L.push("- لا تُذكر نسبة توفير زمني: BASELINE_REQUIRED.");
+L.push("");
+L.push("## D. Usability (بلا شرح مسبق)");
+L.push("- نجح: إتمام الدورة كاملة لكل الأدوار بلا مساعدة خارجية؛ بوابات 400 برسائل واضحة؛ الحصة التالية حملت الحالة السابقة تلقائيًا 3/3.");
+L.push("- تعثر/احتكاك مسجل: (1) T1: سطح /api/curriculum يعيد الهرمية بلا بحث مباشر عن الوضعية بالاسم — الدور اعتمد معرفته المسبقة بتكليفه؛ (2) T5: insights/trends لا يعرض المعيار الأضعف (ظهر فقط في استجابة المعالجة)؛ (3) رسالة فشل «لا تصحيحات» تظهر أيضًا لحصة بلا تقويم (حالة C) — رسالة مضللة جزئيًا؛ (4) استجابة المعالجة لا تفصح عن حجم العينة (B: weakCount=0 بلا studentsCount).");
+L.push("- أخطاء الأدوار: لا أخطاء مميتة؛ كل المحاولات ضمن سلوك منتج موثق.");
+L.push("");
+L.push("## E. Trust (محاكى — 🟣)");
+L.push("| Output | متوسط 1–5 | تعليق ممثل |");
+L.push("|---|---|---|");
+for (const o of ["Lesson", "Assessment", "Diagnosis", "Remediation", "NextLesson"]) {
+  const scores = Object.values(T).map(t => t.trust.find(x => x.output === o).score);
+  const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+  const c = Object.values(T)[0].trust.find(x => x.output === o).comment;
+  L.push(`| ${o} | ${avg} | ${c} |`);
+}
+L.push("- هذه أرقام محاكاة n=3؛ لا تُعمَّم ولا تُسوَّق.");
+L.push("");
+L.push("## F. Workflow Value");
+L.push("- أصبح تلقائيًا: استرجاع الحالة المشتقة (معيار أضعف، معالجة سابقة، معرفات تشخيص) داخل الحصة التالية — 0 إعادة إدخال مشتقة عبر 21 تنفيذ مهمة؛ دورة كاملة قابلة للتكرار يوميًا.");
+L.push("- بقي يدويًا: اختيار رباعية السياق لكل حصة (تصميم)، استيراد سجل التلاميذ دفعة، الطباعة/التوقيع الورقي، أي مقارنة زمنية مرجعية.");
+L.push("");
+L.push("## G. Failures & Edge Cases");
+L.push("| Case | Expected | Actual | PASS | User impact |");
+L.push("|---|---|---|---|---|");
+for (const f of LOG.failures) L.push(`| ${f.id} | ${f.expected} | ${f.actual.replace(/\|/g, "/")} | ${f.pass ? "PASS" : "FAIL"} | ${f.user_impact} |`);
+L.push("- حالة H (divergence): التشخيص يتبع المصدر meta كما تنص قاعدة P4.5؛ الانحراف مرئي للحارس العملياتي (corrections-parity) ولا يظهر للأستاذ في الواجهة → 🟠 خطر وعي معلوم.");
+L.push("");
+L.push("## H. Return Intent (خام، محاكى)");
+for (const [n, t] of Object.entries(T)) L.push(`- ${n}: «${t.questions.q8_return_intent}»`);
+L.push("");
+L.push("## I. Evidence (Claim → Evidence → Reproduction)");
+L.push("- الذاكرة التشغيلية → continuity مطابقة لمعرّفات المعالجة 3/3 بجلسات مستقلة → `.fv-part3.mjs` + `/api/lessons/{id}`.");
+L.push("- صفر إعادة إدخال مشتقة → عدّادات Harness عبر 21 مهمة → `.fv-part1..3.mjs`.");
+L.push("- السلوك عند الفشل → حالات A–H الثمانية بقياس حي → `.fv-part4.mjs`.");
+L.push("- الزمن → جدول C الخام → نفس السكربتات؛ BASELINE مطلوب لأي ادعاء توفير.");
+L.push("");
+L.push("## التصنيف النهائي");
+L.push("- قيمة الاستعمال للذاكرة والحلقة: 🟣 SIMULATED ONLY (n=3، بلا مستخدم حقيقي) — السلوكMeasured 🟢 تقنيًا داخل المحاكاة.");
+L.push("- 🔵 USER-VALIDATED: غير مستخدم (لا موافقات حقيقية في هذه البيئة).");
+L.push("- محاولة دحض فرضية «مولد وثائق + قاعدة»: فشلت محاولة الدحض في محور الذاكرة (الحصة التالية بُنيت على حالة الأمس 3/3 بلا إدخال)، ونجحت جزئيًا في محور الاكتشاف (T1 يعتمد معرفة المعلم المسبقة بتكليفه لا على سطح بحث) ومحور الزمن (بلا baseline).");
+fs.writeFileSync("/home/user/nibras-edu/docs/evidence/NIBRAS-FIELD-VALUE-PROOF-v1.0.md", L.join("\n") + "\n");
+fs.copyFileSync("/home/user/.fv-log.json", "/home/user/nibras-edu/docs/evidence/field-value-raw-log.json");
+console.log("report written");

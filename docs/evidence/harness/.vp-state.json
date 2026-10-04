@@ -1,0 +1,227 @@
+{
+  "teacher": {
+    "email": "vp001-1790942764883@nibras-edu.dz",
+    "user_id": "0a3a568e-3766-48c0-9259-f1dca5b8ab67",
+    "password": "ValueProof!2026-X1"
+  },
+  "baseline": {
+    "api_lessons": 0,
+    "db_lessons": 0,
+    "db_corrections": 0
+  },
+  "jar": [
+    "sb-csyxxkwtyfmlvufonqaj-auth-token.0=base64-eyJhY2Nlc3NfdG9rZW4iOiJleUpoYkdjaU9pSkZVekkxTmlJc0ltdHBaQ0k2SWpBeU4yVmlaVEEwTFRCbE5qQXROREEwTlMxaE5qUmlMV1F5WXpVMlltWXlZell4WmlJc0luUjVjQ0k2SWtwWFZDSjkuZXlKcGMzTWlPaUpvZEhSd2N6b3ZMMk56ZVhoNGEzZDBlV1p0YkhaMVptOXVjV0ZxTG5OMWNHRmlZWE5sTG1OdkwyRjFkR2d2ZGpFaUxDSnpkV0lpT2lJd1lUTmhOVFk0WlMwek56WTJMVFE0WXpBdE9USTFPUzFtTVdSallUVmlPR0ZpTmpjaUxDSmhkV1FpT2lKaGRYUm9aVzUwYVdOaGRHVmtJaXdpWlhod0lqb3hOemt3T1RRMk5ERTRMQ0pwWVhRaU9qRTNPVEE1TkRJNE1UZ3NJbVZ0WVdsc0lqb2lkbkF3TURFdE1UYzVNRGswTWpjMk5EZzRNMEJ1YVdKeVlYTXRaV1IxTG1SNklpd2ljR2h2Ym1VaU9pSWlMQ0poY0hCZmJXVjBZV1JoZEdFaU9uc2ljSEp2ZG1sa1pYSWlPaUpsYldGcGJDSXNJbkJ5YjNacFpHVnljeUk2V3lKbGJXRnBiQ0pkZlN3aWRYTmxjbDl0WlhSaFpHRjBZU0k2ZXlKamIzVnVkSEo1SWpvaTJLZlpoTmlzMkxMWXA5aW0yTEVpTENKbGJXRnBiQ0k2SW5ad01EQXhMVEUzT1RBNU5ESTNOalE0T0ROQWJtbGljbUZ6TFdWa2RTNWtlaUlzSW1WdFlXbHNYM1psY21sbWFXVmtJanAwY25WbExDSm1hWEp6ZEY5dVlXMWxJam9pMktqWXNkbUgyS2ZaaGlJc0ltWjFiR3hmYm1GdFpTSTZJdGlvMkxIWmg5aW4yWVlnMktmWmhObUMyWXJaaGRpcElpd2laMlZ1WkdWeUlqb2liU0lzSW14aGJtZDFZV2RsSWpvaVlYSWlMQ0pzWVhOMFgyNWhiV1VpT2lMWXA5bUUyWUxaaXRtRjJLa2lMQ0p3YUc5dVpTSTZJakExTlRVd01EQXdNakVpTENKd2FHOXVaVjkyWlhKcFptbGxaQ0k2Wm1Gc2MyVXNJbk5qYUc5dmJDSTZJdG1GMktyWmlOaXoyTGZZcVNEWXFOaXgyWWZZcDltR0lOaW4yWVRaZ3RtSzJZWFlxU0lzSW5OMVlpSTZJakJoTTJFMU5qaGxMVE0zTmpZdE5EaGpNQzA1TWpVNUxXWXhaR05oTldJNFlXSTJOeUlzSW5kcGJHRjVZU0k2SXRpbzJLZllxdG1HMktraWZTd2ljbTlzWlNJNkltRjFkR2hsYm5ScFkyRjBaV1FpTENKaFlXd2lPaUpoWVd3eElpd2lZVzF5SWpwYmV5SnRaWFJvYjJRaU9pSndZWE56ZDI5eVpDSXNJblJwYldWemRHRnRjQ0k2TVRjNU1EazBNamd4T0gxZExDSnpaWE56YVc5dVgybGtJam9pTmpJME9ESXlaV1F0TldSbU5pMDBZVGc1TFdJek5qWXRaalV6WmpSaE5qYzJOV1JqSWl3aWFYTmZZVzV2Ym5sdGIzVnpJanBtWVd4elpYMC5sbFlHaFhwdHNRTGJyVHM2dDJlQVdDT0JvWkhOcTN2WFY1dWZfMkRxaVI2Y0JPbmsyNk5iWGMwUDBpczg1MVdzeFBUUEhOcVlsVVRVQmhMc3BEMFduQSIsInRva2VuX3R5cGUiOiJiZWFyZXIiLCJleHBpcmVzX2luIjozNjAwLCJleHBpcmVzX2F0IjoxNzkwOTQ2NDE4LCJyZWZyZXNoX3Rva2VuIjoiNWRoZDcyYjJyeDJvIiwidXNlciI6eyJpZCI6IjBhM2E1NjhlLTM3NjYtNDhjMC05MjU5LWYxZGNhNWI4YWI2NyIsImF1ZCI6ImF1dGhlbnRpY2F0ZWQiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsImVtYWlsIjoidnAwMDEtMTc5MDk0Mjc2NDg4M0BuaWJyYXMtZWR1LmR6IiwiZW1haWxfY29uZmlybWVkX2F0IjoiMjAyNi0xMC0wMlQxMjowNjo1Ni4zOTcyMTVaIiwicGhvbmUiOiIiLCJjb25maXJtYXRpb25fc2VudF9hdCI6IjIwMjYtMTAtMDJUMTI6MDY6MDguNTMyODYzWiIsImNvbmZpcm1lZF9hdCI6IjIwMjYtMTAtMDJUMTI6MDY6NTYuMzk3MjE1WiIsImxhc3Rfc2lnbl9pbl9hdCI6IjIwMjYtMTAtMDJUMTI6MDY6NTguMDI4NTc2NDMzWiIsImFwcF9tZXRhZGF0YSI6eyJwcm92aWRlciI6ImVtYWlsIiwicHJvdmlkZXJzIjpbImVtYWlsIl19LCJ1c2VyX21ldGFkYXRhIjp7ImNvdW50cnkiOiLYp9mE2KzYstin2KbYsSIsImVtYWlsIjoidnAwMDEtMTc5MDk0Mjc2NDg4M0BuaWJyYXMtZWR1LmR6IiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImZpcnN0X25hbWUiOiLYqNix2YfYp9mGIiwiZnVsbF9uYW1lIjoi2KjYsdmH2KfZhiDYp9mE2YLZitmF2KkiLCJnZW5kZXIiOiJtIiwibGFuZ3VhZ2UiOiJhciIsImxhc3RfbmFtZSI6Itin2YTZgtmK2YXYqSIsInBob25lIjoiMDU1NTAwMDAyMSIsInBob25lX3ZlcmlmaWVkIjpmYWxzZSwic2Nob29sIjoi2YXYqtmI2LPYt9ipINio2LHZh9in2YYg2KfZhNmC2YrZhdipIiwic3ViIjoiMGEzYTU2OGUtMzc2Ni00OGMwLTkyNTktZjFkY2E1YjhhYjY3Iiwid2lsYXlhIjoi2KjYp9iq2YbYqSJ9LCJpZGVudGl0aWVzIjpbeyJpZGVudGl0eV9pZCI6Ijg5ZTU4Njk3LWIxZWYtNGE5Yi1iY2VhLWFkY2E0MWYzNjEzMyIsImlkIjoiMGEzYTU2OGUtMzc2Ni00OGMwLTkyNTktZjFkY2E1YjhhYjY3IiwidXNlcl9pZCI6IjBhM2E1NjhlLTM3NjYtNDhjMC05MjU5LWYxZGNhNWI4YWI2NyIsImlkZW50aXR5X2RhdGEiOnsiY291b",
+    "sb-csyxxkwtyfmlvufonqaj-auth-token.1=nRyeSI6Itin2YTYrNiy2KfYptixIiwiZW1haWwiOiJ2cDAwMS0xNzkwOTQyNzY0ODgzQG5pYnJhcy1lZHUuZHoiLCJlbWFpbF92ZXJpZmllZCI6ZmFsc2UsImZpcnN0X25hbWUiOiLYqNix2YfYp9mGIiwiZnVsbF9uYW1lIjoi2KjYsdmH2KfZhiDYp9mE2YLZitmF2KkiLCJnZW5kZXIiOiJtIiwibGFuZ3VhZ2UiOiJhciIsImxhc3RfbmFtZSI6Itin2YTZgtmK2YXYqSIsInBob25lIjoiMDU1NTAwMDAyMSIsInBob25lX3ZlcmlmaWVkIjpmYWxzZSwic2Nob29sIjoi2YXYqtmI2LPYt9ipINio2LHZh9in2YYg2KfZhNmC2YrZhdipIiwic3ViIjoiMGEzYTU2OGUtMzc2Ni00OGMwLTkyNTktZjFkY2E1YjhhYjY3Iiwid2lsYXlhIjoi2KjYp9iq2YbYqSJ9LCJwcm92aWRlciI6ImVtYWlsIiwibGFzdF9zaWduX2luX2F0IjoiMjAyNi0xMC0wMlQxMjowNjowOC40OTI5NjVaIiwiY3JlYXRlZF9hdCI6IjIwMjYtMTAtMDJUMTI6MDY6MDguNDkzMDE0WiIsInVwZGF0ZWRfYXQiOiIyMDI2LTEwLTAyVDEyOjA2OjA4LjQ5MzAxNFoiLCJlbWFpbCI6InZwMDAxLTE3OTA5NDI3NjQ4ODNAbmlicmFzLWVkdS5keiJ9XSwiY3JlYXRlZF9hdCI6IjIwMjYtMTAtMDJUMTI6MDY6MDguNDE1NjMxWiIsInVwZGF0ZWRfYXQiOiIyMDI2LTEwLTAyVDEyOjA2OjU4LjA4ODA0MVoiLCJpc19hbm9ueW1vdXMiOmZhbHNlfSwid2Vha19wYXNzd29yZCI6bnVsbH0"
+  ],
+  "SR": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNzeXh4a3d0eWZtbHZ1Zm9ucWFqIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4Nzc4MTUxMSwiZXhwIjoyMTAzMzU3NTExfQ.BRU3A5qezN_zIHo5OolG2m2czTkA_5JoieyGJGVK_m8",
+  "steps": [
+    {
+      "step": "admin-confirm",
+      "status": 200
+    },
+    {
+      "step": "login",
+      "status": 200
+    }
+  ],
+  "L001": "66169469-b0a0-4633-b4ad-d43a664f2192",
+  "L002": "900683c1-63b0-43e5-aa19-3110f9b84ec6",
+  "A001": "89c81cb6-fa76-404b-9ab2-519b7a045df6",
+  "A002": "9bc54857-3518-4375-a53d-1663e7325ff7",
+  "datasetA": {
+    "ids": [
+      "2a3dd1bd-e9b4-47c2-8708-5da2636e2e66",
+      "78cc4283-9563-449c-ab30-bc50a3fab763",
+      "551ed852-6f44-43dd-bb8a-82f62849ae8d",
+      "363495c0-d18f-42e6-9d22-8142b72ebb10",
+      "8ede80c6-a8ff-4328-b223-513b6762e287"
+    ],
+    "DS": {
+      "relevance": [
+        4,
+        4,
+        3,
+        4,
+        4
+      ],
+      "tools": [
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "coherence": [
+        3,
+        3,
+        2,
+        3,
+        2
+      ],
+      "mastery": [
+        3,
+        4,
+        3,
+        4,
+        3
+      ]
+    }
+  },
+  "D001": {
+    "remediation_id": "088aad8f-7592-428f-96f1-06ee91fd5f2e",
+    "weakest": "الاستعمال السليم لأدوات المادة",
+    "snap": {
+      "weakest": {
+        "avg": 0.6,
+        "key": "toolsScore",
+        "max": null,
+        "label": "الاستعمال السليم لأدوات المادة"
+      },
+      "weakCount": 1,
+      "generatedAt": "2026-10-02T12:14:48.040Z",
+      "assessmentId": "89c81cb6-fa76-404b-9ab2-519b7a045df6",
+      "criteriaAvgs": [
+        {
+          "avg": 3.8,
+          "key": "relevanceScore",
+          "max": null,
+          "label": "الوجاهة (فهم التعليمة)"
+        },
+        {
+          "avg": 0.6,
+          "key": "toolsScore",
+          "max": null,
+          "label": "الاستعمال السليم لأدوات المادة"
+        },
+        {
+          "avg": 2.6,
+          "key": "coherenceScore",
+          "max": null,
+          "label": "الانسجام (التسلسل واللغة)"
+        },
+        {
+          "avg": 3.4,
+          "key": "masteryScore",
+          "max": null,
+          "label": "الإتقان (الاكتمال والشكل)"
+        }
+      ],
+      "studentsCount": 5,
+      "assessmentTitle": "تقويم تكويني: سلطات الدولة الجزائرية"
+    }
+  },
+  "F": {
+    "weakestB": "الوجاهة (فهم التعليمة)",
+    "rmB": "1da7c1fc-f11c-4d61-8eaa-2e38cd1d38b6",
+    "rmA": "088aad8f-7592-428f-96f1-06ee91fd5f2e"
+  },
+  "L003": "f3aa13d0-1b19-40ba-a058-e0eece717061",
+  "L004": "b6c1028d-341f-4a1a-bff7-20de768e14eb",
+  "H": {
+    "A": {
+      "id": "f02e757c-d7e6-408b-916b-7e8e94c9a133",
+      "lesson": "4c7d7a20-d478-4b32-b5be-88b9c2db1f9f"
+    },
+    "B": {
+      "id": "ca47848e-ae11-4531-a2ff-a4ac3f28877b",
+      "lesson": "2e301f05-1d46-4fac-bb9e-95b0ebcf5564"
+    },
+    "weakestA": "الاستعمال السليم لأدوات المادة",
+    "weakestB": "الوجاهة (فهم التعليمة)",
+    "crossStatus": 404
+  },
+  "J": {
+    "before": 403,
+    "draft": 200,
+    "approve": 200,
+    "after": 200
+  },
+  "MUT2": {
+    "A": {
+      "weak": "الاستعمال السليم لأدوات المادة",
+      "lesson": "e559c430-9efc-4bcb-a403-18d069603d0d",
+      "mentions": [
+        false,
+        false
+      ]
+    },
+    "B": {
+      "weak": "الوجاهة (فهم التعليمة)",
+      "lesson": "78c449e2-d3da-4121-b0f4-da969e7648ca",
+      "mentions": [
+        false,
+        false
+      ]
+    }
+  },
+  "LOOP": {
+    "A": {
+      "R": "2249f901-09ef-44a1-9a74-ca4e414c3e74",
+      "D": "8d49e70a-a42c-49f5-b68b-eea820a307ae",
+      "L": "05e094e6-2d52-4bde-b29c-98af1405b07e",
+      "cont": {
+        "capturedAt": "2026-10-02T18:00:43.153Z",
+        "weakestAvg": 0.6,
+        "weakestKey": "toolsScore",
+        "prevLessonId": "66169469-b0a0-4633-b4ad-d43a664f2192",
+        "prevDiagnosisId": "8d49e70a-a42c-49f5-b68b-eea820a307ae",
+        "prevAssessmentId": "89c81cb6-fa76-404b-9ab2-519b7a045df6",
+        "weakestCriterion": "الاستعمال السليم لأدوات المادة",
+        "prevRemediationId": "2249f901-09ef-44a1-9a74-ca4e414c3e74"
+      }
+    },
+    "B": {
+      "R": "79227b15-df75-44ba-975a-090dd22864e8",
+      "D": "77b72a41-33b3-4b73-b85e-e4e4d54b3385",
+      "L": "1b11529a-026a-4d3a-bd27-257a33645bde",
+      "cont": {
+        "capturedAt": "2026-10-02T18:01:50.430Z",
+        "weakestAvg": 0.6,
+        "weakestKey": "relevanceScore",
+        "prevLessonId": "66169469-b0a0-4633-b4ad-d43a664f2192",
+        "prevDiagnosisId": "77b72a41-33b3-4b73-b85e-e4e4d54b3385",
+        "prevAssessmentId": "89c81cb6-fa76-404b-9ab2-519b7a045df6",
+        "weakestCriterion": "الوجاهة (فهم التعليمة)",
+        "prevRemediationId": "79227b15-df75-44ba-975a-090dd22864e8"
+      }
+    }
+  },
+  "ISO2": {
+    "X": {
+      "R": "d970d489-05d6-481f-8d33-e6778c08d459",
+      "D": null,
+      "LN": "27022bd8-33bb-4513-ad74-b32dbb8697aa",
+      "cont": {
+        "capturedAt": "2026-10-02T18:03:35.665Z",
+        "weakestAvg": 0.6,
+        "weakestKey": "toolsScore",
+        "prevLessonId": "2ac7e34d-30c0-4f62-ba47-161427542344",
+        "prevDiagnosisId": "0355b2c8-ecd5-4099-9d8c-4dd04fa8db69",
+        "weakestCriterion": "الاستعمال السليم لأدوات المادة",
+        "prevRemediationId": "d970d489-05d6-481f-8d33-e6778c08d459"
+      }
+    },
+    "Y": {
+      "R": "14e647ec-541c-46e0-b9e7-a46b0cbf90c6",
+      "LN": "7d699c33-c3b5-43c6-b2fb-d4337ffcb791",
+      "cont": {
+        "capturedAt": "2026-10-02T18:05:28.223Z",
+        "weakestAvg": 0.6,
+        "weakestKey": "relevanceScore",
+        "prevLessonId": "f7f70251-ec92-4b6b-8a0b-c505ca2989c2",
+        "prevDiagnosisId": "696994fc-76e1-4ed8-b21e-85883809ebab",
+        "weakestCriterion": "الوجاهة (فهم التعليمة)",
+        "prevRemediationId": "14e647ec-541c-46e0-b9e7-a46b0cbf90c6"
+      }
+    },
+    "crossStatus": 404
+  },
+  "RESTORE": {
+    "teacher": "6ed7219a-169b-43eb-84e3-635544435312",
+    "L": "13929b8b-e6ce-44d8-95d5-18d3504c5b57",
+    "R": "6aba3eee-b1a7-496c-bcd7-462ecfcbe4b5",
+    "D": "bc23fd57-2cb3-4413-85b1-ab8919552b6e",
+    "restored": 200,
+    "continuityOk": true
+  }
+}

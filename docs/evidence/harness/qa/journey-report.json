@@ -1,0 +1,120 @@
+{
+  "results": [
+    {
+      "step": 1,
+      "name": "الصفحة الرئيسية تُصيَّر بعنوان نبراس",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 2,
+      "name": "تسجيل الحساب وتحويل تلقائي للوحة التحكم",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 3,
+      "name": "لوحة التحكم: ترحيب + سؤال الإنشاء + حالات فراغ",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 4,
+      "name": "قائمة الوحدات ظهرت واختيرت وحدة",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 5,
+      "name": "اكتمل التوليد وانتقل لصفحة الدرس",
+      "pass": true,
+      "detail": "/lessons/fc66e96b-6c5f-4117-9941-dbfbcfd9f607"
+    },
+    {
+      "step": 6,
+      "name": "تبويبات الدرس السبعة ظاهرة (7)",
+      "pass": true,
+      "detail": "المذكرة / بطاقة التعلم النشط / الخريطة الذهنية / الأنشطة / التقويم التكويني / الاختبار / شبكة التقييم"
+    },
+    {
+      "step": 7,
+      "name": "المؤشر التربوي معروض",
+      "pass": true,
+      "detail": "94/100"
+    },
+    {
+      "step": 8,
+      "name": "الخريطة الذهنية تعرض عقدًا",
+      "pass": true,
+      "detail": "17 عقدة"
+    },
+    {
+      "step": 9,
+      "name": "تعديل عنوان المرحلة الأولى",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 10,
+      "name": "الحفظ نجح (الزر أصبح «محفوظ ✓»)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 11,
+      "name": "تاريخ النسخ يعرض الإصدار 1",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 12,
+      "name": "تصدير DOCX يعيد ملف Word صالحًا",
+      "pass": true,
+      "detail": "{\"ok\":true,\"status\":200,\"type\":\"application/vnd.openxmlformats-officedocument.wordprocessingml.document\"}"
+    },
+    {
+      "step": 13,
+      "name": "صفحة الطباعة PDF تستجيب",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 14,
+      "name": "المكتبة تعرض موارد الدرس الجديد",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 15,
+      "name": "زر التفضيل موجود وقابل للنقر",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 16,
+      "name": "الاستخراج الآلي كشف الوحدات",
+      "pass": true,
+      "detail": "17 مرشحًا"
+    },
+    {
+      "step": 17,
+      "name": "استيراد الوحدات المحددة من الملف",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 18,
+      "name": "لوحة التحكم تعرض آخر الأعمال",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "step": 19,
+      "name": "صفحة الإعدادات تعمل",
+      "pass": true,
+      "detail": ""
+    }
+  ],
+  "consoleErrors": [],
+  "failedRequests": []
+}
