@@ -1,0 +1,101 @@
+[
+  {
+    "lesson": "المقاومات الشعبية المسلحة",
+    "lessonId": "5d3c2e8b-928b-459f-8e66-7fabb53bbe65",
+    "bloom": "evaluate",
+    "text": "يقارن بين مقاومات مختلفة لتقييم فعالية أساليبها",
+    "note": "تعارض واضح: النموذج وسم evaluate بينما الصياغة (قارن) توحي بـanalyze — راجع السؤال أو وسمه.",
+    "proposedBloom": "analyze",
+    "confidence": "high"
+  },
+  {
+    "lesson": "سلطات الدولة الجزائرية",
+    "lessonId": "a59813ab-fb2f-4621-9aed-b36501120d7c",
+    "bloom": "synthesize",
+    "text": "كتابة ملخص يوضح كيفية التوازن بين السلطات.",
+    "note": "تعارض واضح: النموذج وسم synthesize بينما الصياغة (تلخيص/إعادة صياغة) توحي بـunderstand — راجع السؤال أو وسمه.",
+    "proposedBloom": "understand",
+    "confidence": "high"
+  },
+  {
+    "lesson": "المعالم والإحداثيات الجغرافية",
+    "lessonId": "3bf6d2f5-6541-4b21-903f-860aff4ba55e",
+    "bloom": "understand",
+    "text": "يشرح الطالب الفرق بين الإحداثيات الطولية والعرضية",
+    "note": "تعارض واضح: النموذج وسم understand بينما الصياغة (قارن) توحي بـanalyze — راجع السؤال أو وسمه.",
+    "proposedBloom": "analyze",
+    "confidence": "high"
+  },
+  {
+    "lesson": "انتشار الإسلام في الشرق والغرب",
+    "lessonId": "f9aaad7f-c427-48cd-8bda-652fdb916d00",
+    "bloom": "understand",
+    "text": "يفهم الفرق بين انتشار الإسلام في الشرق والغرب.",
+    "note": "تعارض واضح: النموذج وسم understand بينما الصياغة (قارن) توحي بـanalyze — راجع السؤال أو وسمه.",
+    "proposedBloom": "analyze",
+    "confidence": "high"
+  },
+  {
+    "lesson": "انعكاسات تراجع السيادة الإسلامية على الأندلس",
+    "lessonId": "b5db4cd0-5708-442a-aff0-44ff70c5c4a0",
+    "bloom": "evaluate",
+    "text": "يستطيع الطالب مقارنة بين سيادة إسلامية وأخرى في منطقة مختلفة لتقييم أثرها",
+    "note": "تعارض واضح: النموذج وسم evaluate بينما الصياغة (قارن) توحي بـanalyze — راجع السؤال أو وسمه.",
+    "proposedBloom": "analyze",
+    "confidence": "high"
+  },
+  {
+    "lesson": "الدولة الجزائرية الحديثة من القرن 16م إلى الاحتلال",
+    "lessonId": "da4048d7-aa57-44fa-92c8-90bcb0748a9d",
+    "bloom": "apply",
+    "text": "يستخرج المتعلم المعلومات من المصادر التاريخية ويصمم مخططاً زمنياً للمرحلة الحديثة من الدولة الجزائرية",
+    "note": "تعارض واضح: النموذج وسم apply بينما الصياغة (إنشاء/اقتراح (إنتاج)) توحي بـsynthesize — راجع السؤال أو وسمه.",
+    "proposedBloom": "synthesize",
+    "confidence": "high"
+  },
+  {
+    "lesson": "المخاطر الكبرى في الجزائر وآثارها",
+    "lessonId": "615adf15-3f5b-4f54-84fc-653d3a63ce40",
+    "bloom": "evaluate",
+    "text": "يستطيع الطالب مقارنة تأثيرات الفيضانات في شمال الجزائر مع جنوبها",
+    "note": "تعارض واضح: النموذج وسم evaluate بينما الصياغة (قارن) توحي بـanalyze — راجع السؤال أو وسمه.",
+    "proposedBloom": "analyze",
+    "confidence": "high"
+  },
+  {
+    "lesson": "التنوع والتباين الإقليمي في الجزائر",
+    "lessonId": "50671791-3e1b-49b6-af65-97a2690ef774",
+    "bloom": "evaluate",
+    "text": "يقارن بين خصائص المناطق الجغرافية الثلاث (الصحراوية، الجبلية، الساحلية) ويقيم أهميتها الاقتصادية والاجتماعية.",
+    "note": "تعارض واضح: النموذج وسم evaluate بينما الصياغة (قارن) توحي بـanalyze — راجع السؤال أو وسمه.",
+    "proposedBloom": "analyze",
+    "confidence": "high"
+  },
+  {
+    "lesson": "الاحتلال الفرنسي للجزائر ومقاومته",
+    "lessonId": "9a476169-234b-4050-a16f-c2be5f85b7ab",
+    "bloom": "apply",
+    "text": "يصمم المتعلم خريطة زمنية توضح أهم الأحداث في مقاومة الاحتلال",
+    "note": "تعارض واضح: النموذج وسم apply بينما الصياغة (إنشاء/اقتراح (إنتاج)) توحي بـsynthesize — راجع السؤال أو وسمه.",
+    "proposedBloom": "synthesize",
+    "confidence": "high"
+  },
+  {
+    "lesson": "السكان في الجزائر",
+    "lessonId": "be85af45-7946-4ea2-897b-7e5b838a6331",
+    "bloom": "synthesize",
+    "text": "ينجز تركيبًا معرفيًا (خريطة/ملخصًا) يلخّص محاور «السكان في الجزائر».",
+    "note": "تعارض واضح: النموذج وسم synthesize بينما الصياغة (تلخيص/إعادة صياغة) توحي بـunderstand — راجع السؤال أو وسمه.",
+    "proposedBloom": "understand",
+    "confidence": "high"
+  },
+  {
+    "lesson": "الثورة التحريرية 1954",
+    "lessonId": "e8bdc363-8d4f-4213-9609-575d105af7a8",
+    "bloom": "synthesize",
+    "text": "ينجز تركيبًا معرفيًا (خريطة/ملخصًا) يلخّص محاور «الثورة التحريرية 1954».",
+    "note": "تعارض واضح: النموذج وسم synthesize بينما الصياغة (تلخيص/إعادة صياغة) توحي بـunderstand — راجع السؤال أو وسمه.",
+    "proposedBloom": "understand",
+    "confidence": "high"
+  }
+]
