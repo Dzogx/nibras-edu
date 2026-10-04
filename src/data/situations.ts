@@ -292,6 +292,7 @@ export function getSituations(
   if (!bySegment) return [];
   // تنظيف عنوان المقطع من البادئات (المقطع 1: ...) والمدة — معالجة دقيقة للعربية
   const cleanTitle = segmentTitle
+    .replace(/^المقطع\s*(?:التعلمي\s*)?(?:الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|\d+)\s*[:：\-]?\s*/, "")
     .replace(/المقطع\s*\d*\s*:?\s*/g, "")
     .replace(/\s*\(\s*\d+.*سا.*\)\s*/g, "")
     .replace(/^\s*\d+\s*[:.]\s*/g, "")
@@ -300,6 +301,12 @@ export function getSituations(
   if (bySegment[cleanTitle]) return bySegment[cleanTitle];
   for (const [segmentName, situations] of Object.entries(bySegment)) {
     if (segmentName === cleanTitle) return situations;
+  }
+  // رقم مقطع صرف (3 = المقطع الثالث بترتيب القائمة) — حتمي لا تقريبي
+  if (/^\d+$/.test(cleanTitle)) {
+    const idx = Number(cleanTitle) - 1;
+    const values = Object.values(bySegment);
+    if (values[idx]) return values[idx]!;
   }
   return [];
 }
