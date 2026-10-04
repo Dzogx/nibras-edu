@@ -493,6 +493,7 @@ describe("التوصيل الفعلي — الحزمة الكاملة عبر ا�
       "teacher-1",
       {
         lazy: false,
+        engine: "local",
         meta: META,
         objectivesMode: "auto",
         strategyMode: "auto",

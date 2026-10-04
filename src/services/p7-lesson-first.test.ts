@@ -220,6 +220,7 @@ describe("P7-5 — الحزمة الكاملة (محرك المنصة): المخ
     const noopReport = async () => undefined as never;
     const result = await generateLessonPackage("p7-user", {
       lazy: false,
+      engine: "local",
       meta: { ...META },
       objectives: { cognitive: [], skill: [], affective: [] },
       competency: {

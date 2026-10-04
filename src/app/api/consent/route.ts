@@ -49,8 +49,13 @@ export async function POST(request: Request) {
       acceptedAt: new Date().toISOString(),
     };
     await repo.updateProfile(user.id, { settings: { ...settings, consent } });
-    /* إبطال فوري لذاكرة قرار البوابة حتى تُفتح الصفحة التالية حالًا */
-    revalidateTag(betaGateTag(user.id));
+    /* إبطال فوري لذاكرة قرار البوابة حتى تُفتح الصفحة التالية حالًا
+       (خارج سياق طلب — كاختبارات الوحدة — يُتجاهل بأمان) */
+    try {
+      revalidateTag(betaGateTag(user.id));
+    } catch {
+      /* بيئة بلا طلب HTTP — لا ذاكرة لإبطالها */
+    }
     return NextResponse.json(ok({ consent, version: BETA_CONSENT_VERSION }));
   });
 }
