@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { z } from "zod";
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { BETA_CONSENT_VERSION } from "@/lib/beta-consent";
+import { betaGateTag } from "@/lib/beta-gate";
 
 /* ============================================================
  * موافقة فوج البيتا — قراءة وختم
@@ -47,6 +49,8 @@ export async function POST(request: Request) {
       acceptedAt: new Date().toISOString(),
     };
     await repo.updateProfile(user.id, { settings: { ...settings, consent } });
+    /* إبطال فوري لذاكرة قرار البوابة حتى تُفتح الصفحة التالية حالًا */
+    revalidateTag(betaGateTag(user.id));
     return NextResponse.json(ok({ consent, version: BETA_CONSENT_VERSION }));
   });
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -27,7 +28,11 @@ import { siteConfig } from "@/config/site";
 import { NibrasLogo } from "@/components/brand/logo";
 import { OfflineBadge } from "@/components/layout/offline-badge";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { GlobalSearch } from "@/components/layout/global-search";
+/* البحث الشامل جزيرة ثقيلة — تُحمَّل عميلًا عند الحاجة فقط */
+const GlobalSearch = dynamic(() => import("@/components/layout/global-search").then((m) => m.GlobalSearch), {
+  ssr: false,
+  loading: () => null,
+});
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { PwaRegister } from "@/components/layout/pwa-register";
 
