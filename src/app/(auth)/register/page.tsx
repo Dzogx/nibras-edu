@@ -22,10 +22,11 @@ import { REGIONS } from "@/data/regions";
 
 export default function RegisterPage() {
   const router = useRouter();
-  /* مسجّل الدخول لا يرى نموذج التسجيل — تحويل لطيف إلى لوحته */
+  /* المسجّل الدخول لا يرى نموذج التسجيل — بلا مزاحمة تنقّل الإرسال الناجح */
   const user = useAuthStore((s) => s.user);
+  const submitting = React.useRef(false);
   React.useEffect(() => {
-    if (user) router.replace("/dashboard");
+    if (user && !submitting.current) router.replace("/dashboard");
   }, [user, router]);
   const { register } = useAuthStore();
   const { push } = useToast();
@@ -65,6 +66,7 @@ export default function RegisterPage() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!validate()) return;
+    submitting.current = true;
     setLoading(true);
     try {
       await register({

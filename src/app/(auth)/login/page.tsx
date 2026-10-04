@@ -14,10 +14,11 @@ import { ApiClientError } from "@/lib/api-client";
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuthStore();
-  /* مسجّل الدخول لا يرى نموذج الدخول — تحويل لطيف إلى لوحته */
+  /* المسجّل الدخول لا يرى نموذج الدخول — لكن لا نزاحم تنقّل إرسال ناجح أبدًا */
   const user = useAuthStore((s) => s.user);
+  const submitting = React.useRef(false);
   React.useEffect(() => {
-    if (user) router.replace("/dashboard");
+    if (user && !submitting.current) router.replace("/dashboard");
   }, [user, router]);
   const { push } = useToast();
   const [email, setEmail] = React.useState("");
@@ -27,6 +28,7 @@ export default function LoginPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    submitting.current = true;
     setError(null);
     setLoading(true);
     try {
