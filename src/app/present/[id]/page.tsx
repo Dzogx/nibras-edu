@@ -219,8 +219,8 @@ export default function PresentPage() {
               <p className="mb-5 text-sm font-black tracking-widest text-gray-500">🎟️ بطاقة الخروج — قبل مغادرة القسم</p>
               <div className="rounded-2xl border-2 border-dashed border-gray-400 bg-gray-50 p-8">
                 <ol className="space-y-5 text-2xl font-semibold leading-relaxed">
-                  <li>١. أهم فكرة استخلصتها اليوم: ………………………</li>
-                  <li>٢. ما الذي ما زال غامضًا؟ ………………………</li>
+                  <li>1. أهم فكرة استخلصتها اليوم: ………………………</li>
+                  <li>2. ما الذي ما زال غامضًا؟ ………………………</li>
                 </ol>
               </div>
             </div>

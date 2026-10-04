@@ -78,7 +78,7 @@ function RecommendationCard({
                 </span>
               ) : (
                 <span className="ms-2 rounded-full bg-sand-100 px-2 py-0.5 text-xs font-bold text-ink-600">
-                  بديل مناسب {rank === 2 ? "٢" : "٣"}
+                  بديل مناسب {rank === 2 ? "2" : "3"}
                 </span>
               )}
             </p>
