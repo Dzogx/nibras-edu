@@ -353,7 +353,7 @@ export function normalizeBatchFile(raw: RawBatchFile | BatchFile): BatchFile {
     throw new Error("ملف الدفعة غير صالح: لا `items` ولا `patches`");
   if (r.items.length === 0) throw new Error("الدفعة فارغة");
 
-  const patches: BatchPatchEntry[] = r.items.map((it, i) => ({
+  const patches: BatchPatchEntry[] = r.items.map((it) => ({
     _meta: {
       level: it.level ?? r.level ?? "",
       subject: it.subject ?? r.subject ?? "",

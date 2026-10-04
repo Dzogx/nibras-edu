@@ -17,10 +17,9 @@ import ws from "ws";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-// @ts-ignore — Node 20 بلا WebSocket أصلي
-if (typeof global !== "undefined" && !(global as any).WebSocket) {
-  (global as any).WebSocket = ws;
-}
+/* Node 20 بلا WebSocket أصلي — حقن polyfill عند الغياب */
+const g = global as { WebSocket?: unknown };
+if (!g.WebSocket) g.WebSocket = ws;
 
 import { FIELD_MAPPING } from "../src/data/curriculum-map-lookup";
 import { situationExtendedSchema } from "../src/schemas/curriculum";

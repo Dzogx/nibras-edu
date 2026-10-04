@@ -19,6 +19,28 @@ const subjMap: Record<string, string> = {
   "التربية المدنية": "sub-civ",
 };
 
+interface SeedSit {
+  situationNumber: number;
+  situationTitle: string;
+  isIntegration: boolean;
+  duration: number;
+  competency: string;
+  compositeCompetency: string;
+  sourceRef: string;
+  verifiedFrom: string;
+  resources: unknown;
+  learningElements: unknown;
+  sources: unknown;
+  activity: unknown;
+  relation: unknown;
+}
+interface SeedUnit {
+  unitNumber: number;
+  unitTitle: string;
+  unitDuration: number;
+  situations: SeedSit[];
+}
+
 async function main() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -31,11 +53,11 @@ async function main() {
   const data = JSON.parse(fs.readFileSync(jsonPath, "utf-8"));
 
   let units = 0, sits = 0;
-  for (const [arLevel, subjects] of Object.entries(data as Record<string, any>)) {
+  for (const [arLevel, subjects] of Object.entries(data as Record<string, Record<string, { units: SeedUnit[] }>>)) {
     const levelCode = levelMap[arLevel];
-    for (const [arSubj, subjData] of Object.entries(subjects as Record<string, any>)) {
+    for (const [arSubj, subjData] of Object.entries(subjects)) {
       const subjectCode = subjMap[arSubj];
-      for (const u of (subjData as any).units) {
+      for (const u of subjData.units) {
         // upsert unit
         const { error: uErr } = await supabase.from("curriculum_map_units").upsert({
           level_code: levelCode, level_name_ar: arLevel,
