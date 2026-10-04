@@ -1,7 +1,7 @@
 {
   "_meta": {
     "tool": "kb-lint",
-    "ranAt": "2026-10-04T00:27:51.415Z",
+    "ranAt": "2026-10-04T10:20:44.293Z",
     "total": 144,
     "enriched": 144,
     "whitelisted": 2
@@ -20,40 +20,10 @@
       "snippet": "الخطوات المنهجية لدراسة الآثار: يتبع علماء الآثار (هم علماء "
     },
     {
-      "quadruple": "1AM|sub-hist|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "1AM|sub-hist|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "1AM|sub-hist|3|2",
       "field": "instructions.first.knowledge",
       "code": "G3w",
       "snippet": "منجزات الحضارات القديمة: المصرية: الأهرامات - الكتابة الهيرو"
-    },
-    {
-      "quadruple": "1AM|sub-hist|3|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "1AM|sub-geo|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
-      "quadruple": "1AM|sub-civ|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "1AM|sub-civ|3|2",
@@ -260,12 +230,6 @@
       "snippet": "اندلاع الثورة: اندلعت الثورة التحريرية في 1 نوفمبر 1954 في ش"
     },
     {
-      "quadruple": "4AM|sub-hist|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "4AM|sub-geo|2|1",
       "field": "partialIntegration",
       "code": "G3w",
@@ -290,12 +254,6 @@
       "snippet": "التجارة الخارجية: تعريفها: هي عملية التصدير والاستيراد. أهمي"
     },
     {
-      "quadruple": "4AM|sub-geo|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "4AM|sub-civ|1|1",
       "field": "instructions.second.knowledge",
       "code": "G3w",
@@ -306,12 +264,6 @@
       "field": "instructions.fourth.knowledge",
       "code": "G3w",
       "snippet": "أهمية الحل السلمي للخلافات: 1-الوقاية من تطور النزاعات وتفاق"
-    },
-    {
-      "quadruple": "4AM|sub-civ|1|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     },
     {
       "quadruple": "4AM|sub-civ|1|4",
@@ -332,22 +284,10 @@
       "snippet": "ب- تأسيس النقابة: يتم تأسيس النقابات عبر المراحل التالية: 1-"
     },
     {
-      "quadruple": "4AM|sub-civ|2|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
-    },
-    {
       "quadruple": "4AM|sub-civ|3|2",
       "field": "instructions.first.knowledge",
       "code": "G3w",
       "snippet": "مقدمة: يحدد الدستور صلاحيات مؤسسات الجمهورية وينظم عملها. مؤ"
-    },
-    {
-      "quadruple": "4AM|sub-civ|3|4",
-      "field": "concepts",
-      "code": "C1w",
-      "snippet": "بلا مفاهيم"
     }
   ]
 }
