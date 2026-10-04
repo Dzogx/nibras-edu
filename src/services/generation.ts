@@ -3,6 +3,7 @@ import { getRepository } from "@/lib/data";
 import { logger } from "@/lib/logger";
 import { generateStructured } from "./ai";
 import { methodologyProfileFor, levelDifferentiationNote } from "@/data/methodology-profiles";
+import { enforceInspectorStandard } from "./inspector-enforce";
 import {
   buildObjectivesPrompt,
   buildLessonPlanPrompt,
@@ -334,20 +335,10 @@ export async function generateLessonPackage(
       }
 
       const plan = lessonPlanDemo({ meta, objectives: objs, competency: realComp, strategy: strat });
-      /* معيار المفتش 2026-10-04: الأقسام الثابتة تُحتمل محليًا (بلا ذكاء) */
-      const inspectorProfile = methodologyProfileFor(meta.subject);
+      /* معيار المفتش 2026-10-04: الأولوية للمصادر الرسمية ثم الفرض الموحد */
       plan.competencyGlobal = globalComp;
       plan.competencyFinal = finalCompShort;
-      plan.segmentLaunchSituation = cleanTxt(body.launch);
-      if (inspectorProfile) plan.methodologyTable = { title: inspectorProfile.methodologyTitle, steps: inspectorProfile.steps };
-      plan.transversalCompetency = inspectorProfile ? inspectorProfile.values.join("، ") : "";
-      plan.homework = `أنجز(ي) بطاقة من خمسة أسطر حول «${meta.title}»: عرّف المفهومين الرئيسيين ثم اربطهما بواقع ولايتك.`;
-      plan.summaryDiagram = `[${meta.unit}] ← [${meta.title}] ← المفاهيم: ${groundedConcepts.slice(0, 3).join("، ") || "مفاهيم الدرس"} ← المنتوج: [${plan.dailyMemo?.product || "أثر كتابي كامل"}]`;
-      plan.evaluation = {
-        formative: (plan.dailyMemo?.instructions ?? []).slice(0, 2).map((i) => i.text).filter(Boolean),
-        summative: [plan.dailyMemo?.integrationSituation || plan.dailyMemo?.product || ""].filter(Boolean),
-      };
-      if (meta.level.includes("الرابعة")) plan.bemFocus = levelDifferentiationNote(meta.level);
+      enforceInspectorStandard(plan, meta, cleanTxt(body.launch));
       /* P7: سطر الربط فقط — التفاصيل في بطاقة الاستراتيجية المستقلة */
       plan.strategyProfile = leanStrategyProfile(
         buildStrategyProfileContent(strat, {
@@ -580,6 +571,7 @@ export async function generateLessonPackage(
           /* التعزيز الحتمي داخل العقد قبل التحقق: سندات المذكرة والبنك والدرجات */
           postProcess: (raw) => {
             const plan = raw as LessonPlanContent;
+            enforceInspectorStandard(plan, parsed.meta, memoFactsEarly.memoBody?.launch ?? "");
             /* P7 «الدرس أولًا»: strategyProfile خفيف دائمًا — سطر الربط لا شرح.
                (ما يولده المزود من شرح يُستبدل حتميًا — البطاقة المستقلة تحمله) */
             plan.strategyProfile = leanStrategyProfile(

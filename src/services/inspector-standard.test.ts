@@ -71,3 +71,19 @@ describe("معيار المفتش", () => {
     expect(all).toContain("شهادة التعليم المتوسط");
   });
 });
+
+describe("فرض المعيار على المخرَج", () => {
+  it("enforceInspectorStandard يستكمل الناقص من المصادر الرسمية", async () => {
+    const { enforceInspectorStandard } = await import("./inspector-enforce");
+    const r = lessonPlanContentSchema.safeParse(base);
+    const plan = r.data!;
+    enforceInspectorStandard(plan, base.meta as never, "وضعية إطلاقية للمقطع");
+    expect(plan.methodologyTable?.steps.length).toBeGreaterThanOrEqual(4);
+    expect(plan.segmentLaunchSituation).toBe("وضعية إطلاقية للمقطع");
+    expect(plan.competencyGlobal?.length ?? 0).toBeGreaterThan(10);
+    expect(plan.evaluation?.formative.length ?? 0).toBeGreaterThanOrEqual(0);
+    expect(plan.homework).toContain("بطاقة");
+    expect(plan.bemFocus).toContain("شهادة التعليم المتوسط");
+    expect(plan.transversalCompetency).toContain("المقاومة");
+  });
+});
