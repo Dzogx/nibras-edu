@@ -149,7 +149,7 @@ export const dailyMemoSchema = z.object({
   competencyComponent: z.string().default(""),
   /** المنتوج المتوقع (الأثر الكتابي) */
   product: z.string().default(""),
-  /** الوضعية المشكلة الانطلاقية (نص كامل) */
+  /** الوضعية المشكلة الجزئية للدرس (مشتقة من انطلاقية المقطع — معيار المفتش) */
   entrySituation: z.string().default(""),
   /** الوضعيات المشكلة الجزئية */
   partialSituations: z.array(z.string()).default([]),
@@ -219,6 +219,29 @@ export const lessonPlanContentSchema = z.object({
   assessment: flexibleText,
   summary: flexibleText,
   keyTerms: z.array(z.object({ term: z.string(), definition: z.string() })).default([]),
+  /* ── معيار المفتش (2026-10-04): أقسام المذكرة النموذجية المتكاملة ── */
+  /** الكفاءة الشاملة (مرتبطة بالمقطع) */
+  competencyGlobal: flexibleText.optional(),
+  /** الكفاءة الختامية (مرتبطة بالوضعية التعلمية) */
+  competencyFinal: flexibleText.optional(),
+  /** الوضعية المشكلة الانطلاقية للمقطع — تُذكر مرة واحدة ويُشار أنها للمقطع ككل */
+  segmentLaunchSituation: flexibleText.optional(),
+  /** الجدول المنهجي المرجعي حسب المادة (خطوات دراسة الوثيقة/الظاهرة/النص) */
+  methodologyTable: z
+    .object({ title: z.string().default(""), steps: z.array(z.string()).default([]) })
+    .optional(),
+  /** خطاطة التركيب/الخلاصة (نص مخطط بصناديق وأسهم) */
+  summaryDiagram: flexibleText.optional(),
+  /** النشاط المنزلي المقترح */
+  homework: flexibleText.optional(),
+  /** الكفاءة العرضية: القيم والمواقف المستخلصة */
+  transversalCompetency: flexibleText.optional(),
+  /** التقويم المرحلي والختامي كأسئلة صريحة */
+  evaluation: z
+    .object({ formative: z.array(z.string()).default([]), summative: z.array(z.string()).default([]) })
+    .optional(),
+  /** تركيز شهادة التعليم المتوسط (4AM) */
+  bemFocus: flexibleText.optional(),
   approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
   pedagogicalScore: pedagogicalScoreSchema,

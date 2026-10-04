@@ -19,8 +19,10 @@ export async function buildLessonPlanPrompt(input: {
   objectives: ObjectivesSet;
   competency: Competency;
   strategy: string;
+  methodology?: { methodologyTitle: string; steps: string[]; terms: string[]; values: string[]; supports: string[]; realityLink: string } | null;
+  levelNote?: string;
 }): Promise<PromptSpec> {
-  const { meta, objectives, competency, strategy } = input;
+  const { meta, objectives, competency, strategy, methodology, levelNote } = input;
   const objText = [
     ...objectives.cognitive.map((o) => `- (معرفي/${o.bloom}) ${o.text}`),
     ...objectives.skill.map((o) => `- (مهاري/${o.bloom}) ${o.text}`),
@@ -154,6 +156,17 @@ ${objText || "استنتجها من الدرس"}
 - dailyMemo (المذكرة اليومية الرسمية — إلزامي): { competencyComponent: مركب الكفاءة المستهدف، product: المنتوج المتوقع (الأثر الكتابي)، entrySituation: نص الوضعية المشكلة الانطلاقية كاملًا بأسلوب المثالين أعلاه (موقف حياتي جزائري ينتهي بطلب مساعدة أو حل مشكل)، partialSituations: [وضعيات مشكلة جزئية]، instructions: [{ text: التعليمة بفعل إجرائي، sources: السندات ومراجع صفحات الكتاب (مثل: صور ص 10-11-12)، knowledge: المضامين المعرفية منظمة (عناصر مرقمة «1. … 2. …»، والمصطلحات بصيغة «المصطلح: مضمونه»، والتتابعات بأسهم «→» — بلا فقرات مصمتة)، concepts: [المفاهيم الأساسية]، indicators: مؤشر الكفاءة }] من 3 إلى 4 تعليمات متدرجة، integrationSituation: وضعية الإدماج الجزئي }
 - phases[]: كل مرحلة { title, durationMin, teacherRole, learnerRole, activity, tools[], assessment, promptingQuestions: [سؤالان إلى ثلاثة موجهة للمتعلمين في هذه المرحلة بفعل إجرائي], expectedOutput: "المنتوج/الإجابة المنتظرة من هذه المرحلة", remediationTips: "كيف يتدخل الأستاذ إذا تعثر المتعلمون" } — رتّبها: مرحلة الانطلاق (تقديم الوضعية المشكلة ومحاولة الحل) ← مرحلة بناء التعلمات (معالجة التعليمات والسندات بمراجعها) ← مرحلة التركيب/الخلاصة ← مرحلة التقويم
 - assessment: خطة التقويم نصًّا (سلسلة نصية فقط — ليس كائنًا)، summary: فقرة نصية، keyTerms: [{term, definition}]
+
+معيار المفتش (إلزامي — أقسام المذكرة النموذجية المتكاملة):
+- segmentLaunchSituation: الوضعية المشكلة الانطلاقية للمقطع ككل — تُذكر مرة واحدة هنا بنص شامل محفز وسياق جزائري، مع جملة إشارة أنها تُطرح بداية المقطع وتُحل تدريجيًا عبر الوضعيات التعلمية.
+- dailyMemo.entrySituation: الوضعية المشكلة الجزئية لهذا الدرس — مشتقة صراحةً من الانطلاقية أعلاه (جملة ربط: «ومن الإشكالية الكبرى…») وتُطرح بداية سير الحصة.
+- competencyGlobal: الكفاءة الشاملة المرتبطة بالمقطع. competencyFinal: الكفاءة الختامية المرتبطة بالوضعية التعلمية الحالية.
+${methodology ? `- methodologyTable: انقل حرفيًا الجدول المنهجي المرجعي: عنوانه «${methodology.methodologyTitle}» وخطواته:\n${methodology.steps.map((x) => "  " + x).join("\n")}\n- وظّف مصطلحات المادة: ${methodology.terms.slice(0, 6).join("، ")}، والسندات: ${methodology.supports.slice(0, 4).join("، ")}، و${methodology.realityLink}.` : ""}
+- summaryDiagram: خطاطة التركيب نصيًا بصناديق وأسهم (سطر لكل عقدة، الأسهم بـ ←).
+- homework: نشاط منزلي مقترح مرتبط بالوضعية. transversalCompetency: القيم والمواقف المستخلصة${methodology ? ` (منها: ${methodology.values.slice(0, 4).join("، ")})` : ""}.
+- evaluation: { formative: سؤالان إلى ثلاثة مرحلية أثناء الحصة، summative: سؤالان ختامية أحدهما تركيبياً }.
+${levelNote ? `- تمايز المستوى: ${levelNote}` : ""}
+- لا تختصر المضامين المعرفية: يخرج المتعلم بدرس كامل مكتوب في الكراس.
 
 ملاحظات:
 - اجعل مجموع "durationMin" في phases يساوي ${meta.durationMin} بالضبط.

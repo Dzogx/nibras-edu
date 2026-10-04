@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { KnowledgeBlocks } from "@/components/lesson/knowledge-blocks";
+import { InspectorSections } from "@/components/lesson/inspector-sections";
 import {
   ArrowDown,
   ArrowUp,
@@ -530,6 +531,8 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                 <p className="mt-1.5 text-sm leading-relaxed text-ink-800">{content.dailyMemo.entrySituation}</p>
               </div>
             ) : null}
+
+            <InspectorSections content={content} />
 
             {content.dailyMemo.instructions.length > 0 ? (
               <div className="overflow-x-auto">

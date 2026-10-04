@@ -402,6 +402,28 @@ export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
   if (plan.summary) {
     children.push(heading("ملخص الدرس"), rtl(plan.summary));
   }
+  /* معيار المفتش 2026-10-04: أقسام المذكرة النموذجية المتكاملة */
+  if (plan.competencyGlobal) children.push(heading("الكفاءة الشاملة (للمقطع)"), rtl(plan.competencyGlobal));
+  if (plan.competencyFinal) children.push(heading("الكفاءة الختامية (للوضعية)"), rtl(plan.competencyFinal));
+  if (plan.segmentLaunchSituation)
+    children.push(heading("الوضعية المشكلة الانطلاقية (للمقطع ككل — تُحل تدريجيًا)"), rtl(plan.segmentLaunchSituation));
+  if (plan.methodologyTable?.steps?.length)
+    children.push(
+      heading(plan.methodologyTable.title || "الجدول المنهجي المرجعي"),
+      ...plan.methodologyTable.steps.map((st) => bullet(st)),
+    );
+  if (plan.summaryDiagram) children.push(heading("خطاطة التركيب"), rtl(plan.summaryDiagram));
+  if (plan.evaluation?.formative?.length || plan.evaluation?.summative?.length)
+    children.push(
+      heading("التقويم: مرحلي وختامي"),
+      ...(plan.evaluation?.formative ?? []).map((q) => bullet(`مرحلي: ${q}`)),
+      ...(plan.evaluation?.summative ?? []).map((q) => bullet(`ختامي: ${q}`)),
+    );
+  if (plan.homework) children.push(heading("النشاط المنزلي"), rtl(plan.homework));
+  if (plan.transversalCompetency) children.push(heading("الكفاءة العرضية (القيم والمواقف)"), rtl(plan.transversalCompetency));
+  if (plan.bemFocus) children.push(heading("تركيز شهادة التعليم المتوسط"), rtl(plan.bemFocus));
+  if (false) {
+  }
   return children;
 }
 

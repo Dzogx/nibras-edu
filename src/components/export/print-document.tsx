@@ -9,6 +9,7 @@ import { assessmentContentSchema, type AssessmentContent } from "@/schemas/asses
 import { rubricContentSchema, type RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels, type ResourceType } from "@/schemas/common";
 import { KnowledgeBlocks } from "@/components/lesson/knowledge-blocks";
+import { InspectorSections } from "@/components/lesson/inspector-sections";
 import { activityTypeLabels } from "@/schemas/activities";
 import { difficultyLabels } from "@/schemas/common";
 import { questionTypeLabels } from "@/schemas/assessment";
@@ -234,6 +235,8 @@ function LessonPlanDoc({
           />
         </DocumentSection>
       )}
+
+      {content && <InspectorSections content={content} />}
 
       {/* سير الحصة */}
       {content.phases && content.phases.length > 0 && (
