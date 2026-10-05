@@ -36,6 +36,8 @@ export type Slot = z.infer<typeof slotSchema>;
 export const timetableSchema = z.object({
   slots: z.array(slotSchema).default([]),
   schoolName: z.string().max(120).default(""),
+  /** R4 طور1: مشاركة طوعية لجدولي مع منسّق المؤسسة */
+  share: z.boolean().default(false),
   /** الأقسام المسندة للأستاذ — تُعلن مرة واحدة وتُستعمل في المحرر واللصق الجماعي */
   assignedSections: z.array(z.string().min(1).max(20)).max(60).default([]),
 });

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { CalendarDays, Loader2, Plus, Printer, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api-client";
+import { InstitutionCard } from "@/components/timetable/institution-card";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Select } from "@/components/ui/form-controls";
@@ -49,7 +50,7 @@ export default function TimetablePage() {
             .catch(() => {});
         }
       })
-      .catch(() => setTimetable({ slots: [], schoolName: "", assignedSections: [] }))
+      .catch(() => setTimetable({ slots: [], schoolName: "", assignedSections: [], share: false }))
       .finally(() => setLoading(false));
   }, []);
 
@@ -115,6 +116,18 @@ export default function TimetablePage() {
       .then((d) => setLessons((d.lessons ?? []) as never))
       .catch(() => setLessons([]));
   }, []);
+  const [inst, setInst] = React.useState<{
+    school: string;
+    teachers: { name: string; slots: number }[];
+    slots: { teacher: string; day: number; startTime: string; endTime: string; section: string; subject: string; room?: string }[];
+    conflicts: { day: number; startTime: string; endTime: string; kind: "room" | "section"; key: string; teachers: string[] }[];
+  } | null>(null);
+  React.useEffect(() => {
+    if (!timetable?.schoolName) return;
+    api("/api/timetable/institution")
+      .then((d) => setInst(d as never))
+      .catch(() => setInst(null));
+  }, [timetable?.schoolName, timetable?.share]);
   const linkedPrep = (slot: { section: string; day: number; startTime: string }) =>
     lessons.find(
       (l) =>
@@ -367,7 +380,9 @@ export default function TimetablePage() {
           onClose={() => setEditingSlot(null)}
         />
       ) : null}
+    <InstitutionCard timetable={timetable} onSave={save} />
     </div>
+
   );
 }
 

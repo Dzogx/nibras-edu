@@ -293,6 +293,19 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
     },
 
     /* --- الملف الشخصي --- */
+    async listSharedProfiles(schoolName) {
+      const { data, error } = await client
+        .from("profiles")
+        .select("id, full_name, settings")
+        .filter("settings->timetable->>schoolName", "eq", schoolName)
+        .filter("settings->timetable->>share", "eq", "true");
+      if (error) throw new Error(error.message);
+      return (data ?? []).map((r) => ({
+        id: r.id as string,
+        fullName: (r.full_name as string | null) ?? null,
+        settings: (r.settings as Record<string, unknown> | null) ?? {},
+      }));
+    },
     async getProfile(userId) {
       const { data, error } = await client.from("profiles").select("*").eq("id", userId).maybeSingle();
       if (error) throw new Error(error.message);

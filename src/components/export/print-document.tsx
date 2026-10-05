@@ -8,7 +8,7 @@ import { activitiesContentSchema, type ActivitiesContent } from "@/schemas/activ
 import { assessmentContentSchema, type AssessmentContent } from "@/schemas/assessment";
 import { rubricContentSchema, type RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels, type ResourceType } from "@/schemas/common";
-import { KnowledgeBlocks } from "@/components/lesson/knowledge-blocks";
+import { KnowledgeBlocks, TruncationBadge } from "@/components/lesson/knowledge-blocks";
 import { activityTypeLabels } from "@/schemas/activities";
 import { difficultyLabels } from "@/schemas/common";
 import { questionTypeLabels } from "@/schemas/assessment";
@@ -260,7 +260,10 @@ function LessonPlanDoc({
             rows={content.dailyMemo.instructions.map((inst) => [
               <span key={inst.text} className="font-semibold">{inst.text}</span>,
               inst.sources || "—",
-              <KnowledgeBlocks key={inst.knowledge ?? "k"} text={inst.knowledge} compact />,
+              <span key={inst.knowledge ?? "k"}>
+                <TruncationBadge text={inst.knowledge} print />
+                <KnowledgeBlocks text={inst.knowledge} compact />
+              </span>,
             ])}
             widths={["35%", "25%", "40%"]}
           />

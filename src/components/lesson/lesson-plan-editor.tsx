@@ -4,6 +4,7 @@ import * as React from "react";
 import { KnowledgeBlocks } from "@/components/lesson/knowledge-blocks";
 import { InspectorHead, InspectorTail } from "@/components/lesson/inspector-sections";
 import { placementLabel } from "@/services/placement";
+import { TruncationBadge } from "@/components/lesson/knowledge-blocks";
 import {
   ArrowDown,
   ArrowUp,
@@ -562,6 +563,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                           ) : null}
                         </td>
                         <td className="border border-emerald-200 bg-white p-2 leading-relaxed">
+                          <TruncationBadge text={inst.knowledge} />
                           <KnowledgeBlocks text={inst.knowledge} />
                         </td>
                         <td className="border border-emerald-200 bg-white p-2">

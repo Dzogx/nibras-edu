@@ -182,6 +182,10 @@ export const localRepository: DataRepository = {
   },
 
   /* --- الملف الشخصي --- */
+  async listSharedProfiles(_schoolName) {
+    /* R4 طور1: التخزين المحلي بلا إعدادات مشتركة — الميزة على Supabase فقط */
+    return [];
+  },
   async getProfile(userId) {
     const store = getStore();
     const user = await store.read((data) => data.users.find((u) => u.id === userId));

@@ -56,3 +56,19 @@ export function KnowledgeBlocks({ text, compact = false }: { text?: string | nul
     </div>
   );
 }
+
+/** شارة صدق: نص معرفي مبتور يحتاج مراجعة الأستاذ (لا نُكمل بالتخمين) */
+export function TruncationBadge({ text, print = false }: { text?: string | null; print?: boolean }) {
+  if (!text || !/\.\.\.|…/.test(text)) return null;
+  if (print)
+    return (
+      <span style={{ fontSize: "7.5pt", color: "#b45309", fontWeight: 700 }}>
+        {" "}(⚠ نص مبتور — يحتاج مراجعة الأستاذ)
+      </span>
+    );
+  return (
+    <span className="mb-1 inline-block rounded-md border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[9.5px] font-black text-amber-800">
+      ⚠ نص مبتور — يحتاج مراجعتك
+    </span>
+  );
+}

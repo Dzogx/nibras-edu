@@ -190,6 +190,8 @@ export interface DataRepository {
   importCurriculumBundle(bundle: CurriculumBundleInput): Promise<CurriculumImportResult>;
 
   /* --- الملف الشخصي --- */
+  /** R4: ملفات المشاركين في مؤسسة واحدة (جدول مشترك) */
+  listSharedProfiles(schoolName: string): Promise<{ id: string; fullName: string | null; settings: Record<string, unknown> }[]>;
   getProfile(userId: string): Promise<Profile | null>;
   updateProfile(userId: string, patch: Partial<Omit<Profile, "id" | "createdAt">>): Promise<Profile>;
 
