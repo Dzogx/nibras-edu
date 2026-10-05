@@ -294,17 +294,27 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
 
     /* --- الملف الشخصي --- */
     async listSharedProfiles(schoolName) {
-      const { data, error } = await client
+      /* R4: قراءة خادمية بمفتاح الخدمة (RLS يمنع قراءة ملفات الغير بجلسة المستخدم).
+         تُعاد أقل الحقول حاجة: المعرّف والاسم والجدول المشارك فقط. */
+      const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (!serviceKey) return [];
+      const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, serviceKey, {
+        auth: { persistSession: false },
+      });
+      const { data, error } = await admin
         .from("profiles")
         .select("id, full_name, settings")
         .filter("settings->timetable->>schoolName", "eq", schoolName)
         .filter("settings->timetable->>share", "eq", "true");
       if (error) throw new Error(error.message);
-      return (data ?? []).map((r) => ({
-        id: r.id as string,
-        fullName: (r.full_name as string | null) ?? null,
-        settings: (r.settings as Record<string, unknown> | null) ?? {},
-      }));
+      return (data ?? []).map((r) => {
+        const settings = (r.settings as Record<string, unknown> | null) ?? {};
+        return {
+          id: r.id as string,
+          fullName: (r.full_name as string | null) ?? null,
+          settings: { timetable: settings.timetable },
+        };
+      });
     },
     async getProfile(userId) {
       const { data, error } = await client.from("profiles").select("*").eq("id", userId).maybeSingle();
