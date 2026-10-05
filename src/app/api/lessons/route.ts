@@ -31,6 +31,8 @@ export async function GET(request: Request) {
         subject: l.meta.subject,
         cycle: l.meta.cycle,
         unit: l.meta.unit,
+        placement: (l.meta as { placement?: unknown }).placement,
+        engine: (l.meta as { engine?: unknown }).engine,
         isFavorite: l.isFavorite,
         tags: l.tags,
         status: l.status,
