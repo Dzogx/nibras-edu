@@ -116,18 +116,6 @@ export default function TimetablePage() {
       .then((d) => setLessons((d.lessons ?? []) as never))
       .catch(() => setLessons([]));
   }, []);
-  const [inst, setInst] = React.useState<{
-    school: string;
-    teachers: { name: string; slots: number }[];
-    slots: { teacher: string; day: number; startTime: string; endTime: string; section: string; subject: string; room?: string }[];
-    conflicts: { day: number; startTime: string; endTime: string; kind: "room" | "section"; key: string; teachers: string[] }[];
-  } | null>(null);
-  React.useEffect(() => {
-    if (!timetable?.schoolName) return;
-    api("/api/timetable/institution")
-      .then((d) => setInst(d as never))
-      .catch(() => setInst(null));
-  }, [timetable?.schoolName, timetable?.share]);
   const linkedPrep = (slot: { section: string; day: number; startTime: string }) =>
     lessons.find(
       (l) =>
