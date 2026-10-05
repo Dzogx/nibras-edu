@@ -1,4 +1,5 @@
 import { randomUUID } from "crypto";
+import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   CurriculumSnapshot,
@@ -307,8 +308,8 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         .filter("settings->timetable->>schoolName", "eq", schoolName)
         .filter("settings->timetable->>share", "eq", "true");
       if (error) throw new Error(error.message);
-      return (data ?? []).map((r) => {
-        const settings = (r.settings as Record<string, unknown> | null) ?? {};
+      return (data ?? []).map((r: { id: string; full_name: string | null; settings: Record<string, unknown> | null }) => {
+        const settings = r.settings ?? {};
         return {
           id: r.id as string,
           fullName: (r.full_name as string | null) ?? null,
