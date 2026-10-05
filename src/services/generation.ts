@@ -4,7 +4,7 @@ import { logger } from "@/lib/logger";
 import { generateStructured } from "./ai";
 import { methodologyProfileFor, levelDifferentiationNote } from "@/data/methodology-profiles";
 import { enforceInspectorStandard } from "./inspector-enforce";
-import { officialDefinitionFromLearningElements } from "./kb-memo";
+import { officialDefinitionFromLearningElements, officialSentenceForTerm } from "./kb-memo";
 import { computePlacement, matchingSlots } from "./placement";
 import {
   buildObjectivesPrompt,
@@ -426,6 +426,7 @@ export async function generateLessonPackage(
           term,
           definition:
             (kbSit ? officialDefinitionFromLearningElements(term, kbSit.learningElements) : "") ||
+            (kbSit ? officialSentenceForTerm(term, kbSit.learningElements) : "") ||
             modelDefs.get(term) ||
             "",
         }));

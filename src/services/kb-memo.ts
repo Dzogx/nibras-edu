@@ -395,3 +395,23 @@ export function applyKnowledgeBaseToMemo(
 
   return report;
 }
+
+/** اقتباس جملة رسمية من مضامين المذكرة تحتوي المصطلح — تعريف موثّق بالمصدر لا اختلاق */
+export function officialSentenceForTerm(term: string, learningElements: unknown): string {
+  if (!learningElements || typeof learningElements !== "object") return "";
+  const texts: string[] = [];
+  const walk = (v: unknown): void => {
+    if (typeof v === "string") texts.push(v);
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v as Record<string, unknown>).forEach(walk);
+  };
+  walk(learningElements);
+  for (const t of texts) {
+    for (const sentence of t.split(/(?<=[.!?؟])\s+/)) {
+      if (sentence.includes(term) && sentence.length >= 20 && sentence.length <= 220) {
+        return sentence.replace(/\s+/g, " ").trim();
+      }
+    }
+  }
+  return "";
+}
