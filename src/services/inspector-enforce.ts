@@ -120,11 +120,13 @@ export function enforceInspectorStandard(
     /* المنتوج الكتابي: تركيب حتمي من مضامين المذكرة نفسها (لا اختلاق) */
     const sections: { title: string; body: string }[] = [];
     const terms = (plan.keyTerms ?? []).filter((t) => t.term && t.definition);
-    if (terms.length)
-      sections.push({
-        title: "المفاهيم وتعريفاتها (تُنقل إلى الكراس)",
-        body: terms.map((t, i) => `${i + 1}. ${t.term}: ${t.definition}`).join("\n"),
-      });
+    const openTerms = (plan.keyTerms ?? []).filter((t) => t.term && !t.definition).map((t) => t.term);
+    if (terms.length || openTerms.length) {
+      const lines = terms.map((t, i) => `${i + 1}. ${t.term}: ${t.definition}`);
+      if (openTerms.length)
+        lines.push(`تُدوَّن تعريفاتها أثناء الحصة من السندات: ${openTerms.join("، ")}`);
+      sections.push({ title: "المفاهيم وتعريفاتها (تُنقل إلى الكراس)", body: lines.join("\n") });
+    }
     const knows = (plan.dailyMemo?.instructions ?? [])
       .map((ins, i) => ({ i, k: (ins.knowledge ?? "").trim() }))
       .filter((x) => x.k);
