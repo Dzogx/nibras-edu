@@ -25,6 +25,7 @@ export interface WizardInput {
   strategyMode: "auto" | "manual";
   strategy?: string;
   resources: NonNullable<LessonPackageInput["resources"]>;
+  placement?: LessonPackageInput["placement"];
 }
 
 export interface WizardState {

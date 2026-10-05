@@ -4,6 +4,7 @@ import { logger } from "@/lib/logger";
 import { generateStructured } from "./ai";
 import { methodologyProfileFor, levelDifferentiationNote } from "@/data/methodology-profiles";
 import { enforceInspectorStandard } from "./inspector-enforce";
+import { computePlacement, matchingSlots } from "./placement";
 import {
   buildObjectivesPrompt,
   buildLessonPlanPrompt,
@@ -220,9 +221,29 @@ export async function generateLessonPackage(
 
   await report("analyze", "running");
   // إنشاء سجل الدرس أولًا (يبقى حتى عند الفشل الجزئي)
+  /* ربط التحضير بالتوزيع السنوي والجدول الأسبوعي (حتمي) */
+    const teacherTimetable =
+      typeof repo.getProfile === "function"
+        ? await repo
+            .getProfile(userId)
+            .then((p) => ((p as { settings?: Record<string, unknown> } | null)?.settings?.timetable as { slots?: unknown[] } | undefined)?.slots ?? [])
+            .catch(() => [])
+        : [];
+    const ttSlots = (teacherTimetable as { section: string; subject: string; day: number; startTime: string; endTime: string; room?: string }[]) ?? [];
+    const buildPlacement = (parsedInput: typeof parsed, _uid: string) => {
+      const chosen = parsedInput.placement;
+      const auto = computePlacement(parsedInput.meta, ttSlots);
+      if (!chosen) return auto;
+      const slot = matchingSlots(parsedInput.meta, ttSlots).find(
+        (s2) => s2.section === chosen.section && s2.startTime === chosen.startTime && s2.day === chosen.day,
+      );
+      return { ...(auto ?? {}), ...(slot ? { section: slot.section, day: slot.day, startTime: slot.startTime, endTime: slot.endTime, room: slot.room } : {}) };
+    };
+    const placementAuto = buildPlacement(parsed, userId);
+
   const lesson = await repo.createLesson(userId, {
     title: parsed.meta.title,
-    meta: { ...parsed.meta, engine: parsed.engine },
+    meta: { ...parsed.meta, engine: parsed.engine, placement: placementAuto },
     status: "generating",
   });
   await report("analyze", "done");
@@ -339,6 +360,7 @@ export async function generateLessonPackage(
       plan.competencyGlobal = globalComp;
       plan.competencyFinal = finalCompShort;
       enforceInspectorStandard(plan, meta, cleanTxt(body.launch));
+      plan.placement = placementAuto;
       /* P7: سطر الربط فقط — التفاصيل في بطاقة الاستراتيجية المستقلة */
       plan.strategyProfile = leanStrategyProfile(
         buildStrategyProfileContent(strat, {
@@ -572,6 +594,7 @@ export async function generateLessonPackage(
           postProcess: (raw) => {
             const plan = raw as LessonPlanContent;
             enforceInspectorStandard(plan, parsed.meta, memoFactsEarly.memoBody?.launch ?? "");
+            plan.placement = placementAuto;
             /* P7 «الدرس أولًا»: strategyProfile خفيف دائمًا — سطر الربط لا شرح.
                (ما يولده المزود من شرح يُستبدل حتميًا — البطاقة المستقلة تحمله) */
             plan.strategyProfile = leanStrategyProfile(

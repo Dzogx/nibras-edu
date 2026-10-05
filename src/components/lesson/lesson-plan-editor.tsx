@@ -3,6 +3,7 @@
 import * as React from "react";
 import { KnowledgeBlocks } from "@/components/lesson/knowledge-blocks";
 import { InspectorHead, InspectorTail } from "@/components/lesson/inspector-sections";
+import { placementLabel } from "@/services/placement";
 import {
   ArrowDown,
   ArrowUp,
@@ -532,6 +533,11 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
               </div>
             ) : null}
 
+            {content.placement && (
+              <div className="rounded-xl border border-sand-200 bg-sand-50 px-3 py-2 text-[11px] font-bold text-ink-700">
+                🔗 {placementLabel(content.placement)}
+              </div>
+            )}
             <InspectorHead content={content} />
 
             {content.dailyMemo.instructions.length > 0 ? (

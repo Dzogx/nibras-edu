@@ -26,6 +26,20 @@ export const lessonMetaSchema = z.object({
   situationOrigin: z.enum(["creative", "memo"]).optional(),
   /** محرك توليد المذكرة: ai سلسلة المزودين / local المؤرض الرسمي (يُحفظ للشفافية) */
   engine: z.enum(["ai", "local"]).optional(),
+  /** ربط التحضير بالتوزيع السنوي والجدول الأسبوعي (يُحفظ في meta لقوائم الجدول) */
+  placement: z
+    .object({
+      annualIndex: z.number().optional(),
+      annualTotal: z.number().optional(),
+      segmentIndex: z.number().optional(),
+      segmentTitle: z.string().optional(),
+      section: z.string().optional(),
+      day: z.number().optional(),
+      startTime: z.string().optional(),
+      endTime: z.string().optional(),
+      room: z.string().optional(),
+    })
+    .optional(),
   cycle: z.string().min(1, "الطور مطلوب"),
   level: z.string().min(1, "المستوى مطلوب"),
   subject: z.string().min(1, "المادة مطلوبة"),
@@ -242,6 +256,20 @@ export const lessonPlanContentSchema = z.object({
     .optional(),
   /** تركيز شهادة التعليم المتوسط (4AM) */
   bemFocus: flexibleText.optional(),
+  /** ربط التحضير بالتوزيع السنوي والجدول الأسبوعي للأستاذ (قرار 2026-10-05) */
+  placement: z
+    .object({
+      annualIndex: z.number().optional(),
+      annualTotal: z.number().optional(),
+      segmentIndex: z.number().optional(),
+      segmentTitle: z.string().optional(),
+      section: z.string().optional(),
+      day: z.number().optional(),
+      startTime: z.string().optional(),
+      endTime: z.string().optional(),
+      room: z.string().optional(),
+    })
+    .optional(),
   approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
   pedagogicalScore: pedagogicalScoreSchema,
@@ -260,6 +288,16 @@ export const lessonPackageInputSchema = z.object({
   meta: lessonMetaSchema,
   /** محرك المذكرة (قرار الأستاذ 2026-10-04): ai = سلسلة المزودين، local = المذكرة الرسمية المؤرضة */
   engine: z.enum(["ai", "local"]).default("ai"),
+  /** ربط يختاره الأستاذ من المعالج (وإلا حُسب حتميًا من جدوله) */
+  placement: z
+    .object({
+      section: z.string().optional(),
+      day: z.number().optional(),
+      startTime: z.string().optional(),
+      endTime: z.string().optional(),
+      room: z.string().optional(),
+    })
+    .optional(),
   objectivesMode: z.enum(["auto", "manual"]).default("auto"),
   objectives: objectivesSetSchema.default({ cognitive: [], skill: [], affective: [] }),
   competency: competencySchema.default({

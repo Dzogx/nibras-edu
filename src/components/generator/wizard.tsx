@@ -10,6 +10,8 @@ import { useWizardStore } from "@/stores/wizard";
 import { useToast } from "@/components/ui/toast";
 import { streamGeneration } from "@/lib/api-client";
 import { LessonMetaStep } from "./lesson-meta-step";
+import { api } from "@/lib/api-client";
+import { computePlacement, matchingSlots, placementLabel, DAY_NAMES } from "@/services/placement";
 import { ObjectivesStep, CompetencyStep } from "./steps-objectives-competency";
 import { StrategyStep } from "./strategy-step";
 import { GenerationProgress, type StageState } from "./generation-progress";
@@ -222,6 +224,8 @@ export function GeneratorWizard() {
         ))}
       </div>
 
+      <PlacementRow />
+
       <Card>
         <CardContent className="p-5 md:p-6">
           {step === 0 ? <LessonMetaStep /> : null}
@@ -252,6 +256,64 @@ export function GeneratorWizard() {
           </div>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+/* صف ربط التحضير بالتوزيع السنوي والجدول الأسبوعي (قرار الأستاذ 2026-10-05) */
+function PlacementRow() {
+  const { input, patchInput } = useWizardStore();
+  const [slots, setSlots] = React.useState<
+    { section: string; subject: string; day: number; startTime: string; endTime: string; room?: string }[]
+  >([]);
+  React.useEffect(() => {
+    api<{ slots?: unknown[] }>("/api/timetable")
+      .then((d) => setSlots((d.slots ?? []) as never))
+      .catch(() => setSlots([]));
+  }, []);
+  const meta = input.meta;
+  const candidates = React.useMemo(
+    () => (meta?.level && meta?.subject ? matchingSlots(meta as never, slots) : []),
+    [meta, slots],
+  );
+  const auto = React.useMemo(
+    () => (meta?.level && meta?.title ? computePlacement(meta as never, slots) : undefined),
+    [meta, slots],
+  );
+  const current = (input as { placement?: { section?: string; day?: number; startTime?: string } }).placement;
+  if (!meta?.level || !meta?.subject || !meta?.title) return null;
+  const label = placementLabel({ ...(auto ?? {}), ...(current ?? {}) });
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-sand-200 bg-sand-50 px-4 py-2 text-xs font-bold text-ink-700">
+      <span>🔗 الربط السياقي:</span>
+      <span className="font-semibold text-ink-600">
+        {label || "لا حصة مطابقة في جدولك بعد — سيُربط التحضير بالتوزيع السنوي فقط."}
+      </span>
+      {candidates.length > 1 && (
+        <select
+          aria-label="اختيار حصة الجدول المرتبطة"
+          className="rounded-lg border border-sand-300 bg-white px-2 py-1 text-[11px]"
+          value={current ? `${current.section}|${current.day}|${current.startTime}` : ""}
+          onChange={(e) => {
+            const [section, day, startTime] = e.target.value.split("|");
+            const slot = candidates.find(
+              (c) => c.section === section && String(c.day) === day && c.startTime === startTime,
+            );
+            if (slot)
+              patchInput({
+                placement: { section: slot.section, day: slot.day, startTime: slot.startTime, endTime: slot.endTime, room: slot.room },
+              });
+          }}
+        >
+          <option value="">أول حصة مطابقة تلقائيًا</option>
+          {candidates.map((c) => (
+            <option key={`${c.section}|${c.day}|${c.startTime}`} value={`${c.section}|${c.day}|${c.startTime}`}>
+              {DAY_NAMES[c.day]} {c.startTime} · {c.section}
+              {c.room ? ` · ${c.room}` : ""}
+            </option>
+          ))}
+        </select>
+      )}
     </div>
   );
 }

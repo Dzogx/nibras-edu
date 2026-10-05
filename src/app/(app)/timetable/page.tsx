@@ -121,6 +121,19 @@ export default function TimetablePage() {
   }
 
   const slots = timetable?.slots ?? [];
+  const [lessons, setLessons] = React.useState<{ id: string; title: string; meta?: { placement?: { section?: string; day?: number; startTime?: string } } }[]>([]);
+  React.useEffect(() => {
+    api<{ lessons?: unknown[] }>("/api/lessons")
+      .then((d) => setLessons((d.lessons ?? []) as never))
+      .catch(() => setLessons([]));
+  }, []);
+  const linkedPrep = (slot: { section: string; day: number; startTime: string }) =>
+    lessons.find(
+      (l) =>
+        l.meta?.placement?.section === slot.section &&
+        l.meta?.placement?.day === slot.day &&
+        l.meta?.placement?.startTime === slot.startTime,
+    )?.title;
   const uniqueSections = [...new Set(slots.map((s) => s.section))].sort();
 
   /* الفترات الرسمية دائمًا + أي فترة مخصصة أضافها الأستاذ */
@@ -250,6 +263,11 @@ export default function TimetablePage() {
                                       {slot.subject.replace("التربية ", "").replace("ال", "")}
                                       {slot.room ? ` · ${slot.room}` : ""}
                                     </p>
+                                    {linkedPrep(slot) && (
+                                      <p className="mt-0.5 truncate text-[9px] font-black text-brand-700" title={linkedPrep(slot)}>
+                                        📄 {linkedPrep(slot)}
+                                      </p>
+                                    )}
                                   </button>
                                 );
                               })
