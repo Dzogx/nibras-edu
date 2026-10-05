@@ -116,6 +116,30 @@ export function enforceInspectorStandard(
       summative: [plan.dailyMemo?.integrationSituation || plan.dailyMemo?.product || ""].filter(Boolean),
     };
   }
+  if (!plan.writtenProduct?.length) {
+    /* المنتوج الكتابي: تركيب حتمي من مضامين المذكرة نفسها (لا اختلاق) */
+    const sections: { title: string; body: string }[] = [];
+    const terms = (plan.keyTerms ?? []).filter((t) => t.term && t.definition);
+    if (terms.length)
+      sections.push({
+        title: "المفاهيم وتعريفاتها (تُنقل إلى الكراس)",
+        body: terms.map((t, i) => `${i + 1}. ${t.term}: ${t.definition}`).join("\n"),
+      });
+    const knows = (plan.dailyMemo?.instructions ?? [])
+      .map((ins, i) => ({ i, k: (ins.knowledge ?? "").trim() }))
+      .filter((x) => x.k);
+    if (knows.length)
+      sections.push({
+        title: "المضامين المعرفية حسب التعليمات",
+        body: knows.map((x) => `التعليمة ${x.i + 1}: ${x.k}`).join("\n"),
+      });
+    if (plan.summary)
+      sections.push({
+        title: "الخلاصة",
+        body: `${plan.summary}${plan.summaryDiagram ? `\n${plan.summaryDiagram}` : ""}`,
+      });
+    if (sections.length) plan.writtenProduct = sections;
+  }
   if (!plan.homework) {
     /* ثلاثة قوالب منزلية تتناوب حسب المادة (لا قالب واحد مملول) */
     const mainConcept = (plan.keyTerms ?? [])[0]?.term ?? meta.title;

@@ -350,6 +350,18 @@ function LessonPlanDoc({
         </DocumentSection>
       )}
 
+      {/* المنتوج الكتابي — الدرس الكامل للكراس */}
+      {(content.writtenProduct ?? []).length > 0 && (
+        <DocumentSection number={next()} title="المنتوج الكتابي — الدرس الكامل للكراس" theme={theme}>
+          {(content.writtenProduct ?? []).map((sec, i) => (
+            <div key={i} style={{ marginBottom: "1.5mm", breakInside: "avoid" }}>
+              <p style={{ fontSize: "9.5pt", fontWeight: 800 }}>{sec.title}</p>
+              <pre style={{ whiteSpace: "pre-wrap", fontSize: "9.5pt", lineHeight: 1.5 }}>{sec.body}</pre>
+            </div>
+          ))}
+        </DocumentSection>
+      )}
+
       {/* التقويم */}
       {content.assessment && (
         <DocumentSection number={next()} title="التقويم" theme={theme}>

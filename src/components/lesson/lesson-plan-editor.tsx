@@ -768,6 +768,17 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             </div>
           </div>
           <InspectorTail content={content} />
+            {(content.writtenProduct ?? []).length > 0 && (
+              <div className="rounded-xl border-2 border-brand-200 bg-brand-50/40 p-3">
+                <p className="text-xs font-black text-brand-900">📓 المنتوج الكتابي — الدرس الكامل للكراس</p>
+                {(content.writtenProduct ?? []).map((sec, i) => (
+                  <div key={i} className="mt-2">
+                    <p className="text-[11px] font-black text-ink-800">{sec.title}</p>
+                    <pre className="whitespace-pre-wrap text-[11px] leading-relaxed text-ink-700">{sec.body}</pre>
+                  </div>
+                ))}
+              </div>
+            )}
         </CardContent>
       </Card>
 

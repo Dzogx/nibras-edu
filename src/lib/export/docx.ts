@@ -405,6 +405,12 @@ export function lessonPlanBody(plan: LessonPlanContent): (Paragraph | Table)[] {
   }
   if (plan.summary) {
     children.push(heading("ملخص الدرس"), rtl(plan.summary));
+  if (plan.writtenProduct?.length) {
+    children.push(heading("المنتوج الكتابي — الدرس الكامل للكراس"));
+    for (const sec of plan.writtenProduct) {
+      children.push(rtl(sec.title, { bold: true }), ...sec.body.split("\n").map((ln) => rtl(ln)));
+    }
+  }
   }
   /* معيار المفتش 2026-10-04: أقسام المذكرة النموذجية المتكاملة */
   if (plan.summaryDiagram) children.push(heading("خطاطة التركيب"), rtl(plan.summaryDiagram));
