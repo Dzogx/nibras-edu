@@ -383,7 +383,7 @@ function LessonPlanDoc({
 
       {/* الواجب */}
       {(content as { homework?: string }).homework && (
-        <DocumentSection number={next()} title="الواجب المنزلي" theme={theme}>
+        <DocumentSection number={next()} title="النشاط المنزلي" theme={theme}>
           <DocumentCallout label="الواجب" theme={theme} tone="success">
             {(content as { homework?: string }).homework}
           </DocumentCallout>
