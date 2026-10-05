@@ -109,18 +109,6 @@ export default function TimetablePage() {
     push({ tone: "success", title: `أُدرجت ${parsed.length} حصة`, description: skipped ? `${skipped} سطر غير مفهوم تُجاهل` : undefined });
   }
 
-  if (loading) {
-    return (
-      <Card>
-        <CardContent className="flex items-center justify-center gap-3 p-16 text-brand-800">
-          <Loader2 className="size-6 animate-spin" aria-hidden />
-          جارٍ تحميل الجدول…
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const slots = timetable?.slots ?? [];
   const [lessons, setLessons] = React.useState<{ id: string; title: string; meta?: { placement?: { section?: string; day?: number; startTime?: string } } }[]>([]);
   React.useEffect(() => {
     api<{ lessons?: unknown[] }>("/api/lessons")
@@ -134,6 +122,19 @@ export default function TimetablePage() {
         l.meta?.placement?.day === slot.day &&
         l.meta?.placement?.startTime === slot.startTime,
     )?.title;
+
+  if (loading) {
+    return (
+      <Card>
+        <CardContent className="flex items-center justify-center gap-3 p-16 text-brand-800">
+          <Loader2 className="size-6 animate-spin" aria-hidden />
+          جارٍ تحميل الجدول…
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const slots = timetable?.slots ?? [];
   const uniqueSections = [...new Set(slots.map((s) => s.section))].sort();
 
   /* الفترات الرسمية دائمًا + أي فترة مخصصة أضافها الأستاذ */
