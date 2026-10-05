@@ -106,3 +106,27 @@ describe("فرض المعيار على المخرَج", () => {
     expect(plan.segmentLaunchSituation).toContain("المقاومة الوطنية");
   });
 });
+
+describe("المنتوج الكتابي (الدرس الكامل للكراس)", () => {
+  it("يُبنى حتميًا من مضامين المذكرة عند غيابه", async () => {
+    const { enforceInspectorStandard } = await import("./inspector-enforce");
+    const r = lessonPlanContentSchema.safeParse({
+      ...base,
+      keyTerms: [{ term: "الوثيقة التاريخية", definition: "مصدر أولي للمعرفة" }],
+      summary: "خلاصة معرفية جامعة للدرس",
+      dailyMemo: {
+        competencyComponent: "",
+        product: "جدول",
+        entrySituation: "وضعية",
+        partialSituations: [],
+        instructions: [{ text: "صنّف الآثار", knowledge: "الآثار المادية: أدوات حجرية ومسكوكات", sources: "" }],
+        integrationSituation: "",
+      },
+    });
+    const plan = r.data!;
+    enforceInspectorStandard(plan, base.meta as never, "");
+    expect(plan.writtenProduct?.length).toBe(3);
+    expect(plan.writtenProduct![0]!.body).toContain("1. الوثيقة التاريخية: مصدر أولي");
+    expect(plan.writtenProduct![2]!.title).toBe("الخلاصة");
+  });
+});

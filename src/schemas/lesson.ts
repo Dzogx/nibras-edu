@@ -26,8 +26,6 @@ export const lessonMetaSchema = z.object({
   situationOrigin: z.enum(["creative", "memo"]).optional(),
   /** محرك توليد المذكرة: ai سلسلة المزودين / local المؤرض الرسمي (يُحفظ للشفافية) */
   engine: z.enum(["ai", "local"]).optional(),
-  /** المنتوج الكتابي: الدرس الكامل للكراس (قرار المفتش 2026-10-05) */
-  writtenProduct: z.array(z.object({ title: z.string(), body: z.string() })).optional(),
   /** ربط التحضير بالتوزيع السنوي والجدول الأسبوعي (يُحفظ في meta لقوائم الجدول) */
   placement: z
     .object({
@@ -258,6 +256,8 @@ export const lessonPlanContentSchema = z.object({
     .optional(),
   /** تركيز شهادة التعليم المتوسط (4AM) */
   bemFocus: flexibleText.optional(),
+  /** المنتوج الكتابي: الدرس الكامل للكراس (قرار المفتش 2026-10-05) */
+  writtenProduct: z.array(z.object({ title: z.string(), body: z.string() })).optional(),
   /** ربط التحضير بالتوزيع السنوي والجدول الأسبوعي للأستاذ (قرار 2026-10-05) */
   placement: z
     .object({
