@@ -4,6 +4,7 @@ import { logger } from "@/lib/logger";
 import { generateStructured } from "./ai";
 import { methodologyProfileFor, levelDifferentiationNote } from "@/data/methodology-profiles";
 import { enforceInspectorStandard } from "./inspector-enforce";
+import { officialDefinitionFromLearningElements } from "./kb-memo";
 import { computePlacement, matchingSlots } from "./placement";
 import {
   buildObjectivesPrompt,
@@ -416,9 +417,17 @@ export async function generateLessonPackage(
          قاعدة المعرفة (kbKeyTerms)؛ مسار البنك/AI هنا يتركها فارغة بلا اختلاق،
          والأثراء 144/144 يجعل مسار KB هو الغالب دائمًا. */
       if (facts.concepts.length >= 2) {
+        /* التعريفات: رسمية من learningElements أولًا، ثم تعريف النموذج إن وجد — بلا اختلاق */
+        const kbSit = getExtendedSituationForMeta(parsed.meta);
+        const modelDefs = new Map(
+          (plan.keyTerms ?? []).filter((k) => k.definition).map((k) => [k.term, k.definition]),
+        );
         plan.keyTerms = facts.concepts.slice(0, MAX_KEY_CONCEPTS).map((term) => ({
           term,
-          definition: "",
+          definition:
+            (kbSit ? officialDefinitionFromLearningElements(term, kbSit.learningElements) : "") ||
+            modelDefs.get(term) ||
+            "",
         }));
       }
 
