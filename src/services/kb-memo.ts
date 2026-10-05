@@ -412,6 +412,18 @@ export function officialSentenceForTerm(term: string, learningElements: unknown)
         return sentence.replace(/\s+/g, " ").trim();
       }
     }
+    /* جملة أطول من الحد: اقتصاص رسمي مضبوط حول المصطلح عند حدود الفواصل */
+    const i = t.indexOf(term);
+    if (i >= 0) {
+      let from = Math.max(0, i - 70);
+      let to = Math.min(t.length, i + term.length + 150);
+      const cb = t.lastIndexOf("،", i);
+      if (cb > from) from = cb + 1;
+      const ce = t.indexOf("،", i + term.length);
+      if (ce > 0 && ce < to) to = ce;
+      const frag = t.slice(from, to).replace(/\s+/g, " ").trim();
+      if (frag.length >= 20) return frag;
+    }
   }
   return "";
 }
