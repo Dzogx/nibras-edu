@@ -696,6 +696,21 @@ export async function generateLessonPackage(
           },
         });
         const plan = planRun.data as LessonPlanContent;
+        /* المفاهيم في مسار AI أيضًا: تعريفات رسمية أو مقتبسة من المذكرة — لا مضامين هزيلة (قرار الأستاذ) */
+        if (memoFactsEarly.concepts.length >= 2) {
+          const kbSitAi = getExtendedSituationForMeta(parsed.meta);
+          const modelDefsAi = new Map(
+            (plan.keyTerms ?? []).filter((k) => k.definition).map((k) => [k.term, k.definition]),
+          );
+          plan.keyTerms = memoFactsEarly.concepts.slice(0, MAX_KEY_CONCEPTS).map((term) => ({
+            term,
+            definition:
+              (kbSitAi ? officialDefinitionFromLearningElements(term, kbSitAi.learningElements) : "") ||
+              (kbSitAi ? officialSentenceForTerm(term, kbSitAi.learningElements) : "") ||
+              modelDefsAi.get(term) ||
+              "",
+          }));
+        }
         await applyCreativeSituation(userId, parsed.meta, kbSituation, plan);
         applyClassContinuity(plan, classContinuity);
         const planContent = plan as unknown as Record<string, unknown>;
