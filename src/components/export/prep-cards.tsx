@@ -1,4 +1,5 @@
 import type { LessonPlanContent } from "@/schemas/lesson";
+import { FAMILIES, FamilyLegend, familyCardStyle, familyHeadStyle, type FamilyKey } from "@/components/lesson/family-card";
 
 /* ============================================================
  * الملف التحضيري الكامل — بطاقات مرتبة ومميزة بصريًا (قرار الأستاذ 2026-10-05)
@@ -11,27 +12,10 @@ const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربع�
 interface CardSpec {
   icon: string;
   title: string;
-  color: string;
-  bg: string;
+  family: FamilyKey;
   body: React.ReactNode;
 }
 
-const cardStyle = (c: string): React.CSSProperties => ({
-  border: `0.6mm solid ${c}`,
-  borderRadius: "4mm",
-  background: "#ffffff",
-  breakInside: "avoid",
-  marginBottom: "3mm",
-  overflow: "hidden",
-});
-const headStyle = (c: string, bg: string): React.CSSProperties => ({
-  background: bg,
-  color: c,
-  padding: "1.5mm 3mm",
-  fontSize: "10.5pt",
-  fontWeight: 900,
-  borderBottom: `0.4mm solid ${c}`,
-});
 const bodyStyle: React.CSSProperties = { padding: "2.5mm 3mm", fontSize: "9pt", lineHeight: 1.55 };
 const tbl: React.CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: "8.5pt" };
 const td: React.CSSProperties = { border: "0.25mm solid #00000055", padding: "1mm 1.5mm", verticalAlign: "top" };
@@ -46,8 +30,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   cards.push({
     icon: "🎯",
     title: "بطاقة الهوية والكفاءات",
-    color: "#0f766e",
-    bg: "#f0fdfa",
+    family: "identity" as const,
     body: (
       <table style={tbl}>
         <tbody>
@@ -101,8 +84,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   cards.push({
     icon: "🧩",
     title: "الوضعيتان: الانطلاقية والجزئية",
-    color: "#b45309",
-    bg: "#fffbeb",
+    family: "situation" as const,
     body: (
       <>
         <p style={{ fontWeight: 800 }}>الانطلاقية (للمقطع ككل — تُحل تدريجيًا):</p>
@@ -117,8 +99,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
     cards.push({
       icon: "🧭",
       title: content.methodologyTable.title || "الجدول المنهجي المرجعي",
-      color: "#6d28d9",
-      bg: "#f5f3ff",
+      family: "method" as const,
       body: (
         <ol style={{ margin: 0, paddingInlineStart: "5mm" }}>
           {content.methodologyTable.steps.map((s, i) => (
@@ -131,8 +112,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   cards.push({
     icon: "🎯",
     title: "الأهداف التعليمية المصنفة",
-    color: "#1d4ed8",
-    bg: "#eff6ff",
+    family: "method" as const,
     body: (
       <table style={tbl}>
         <tbody>
@@ -156,10 +136,9 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   });
 
   cards.push({
-    icon: "",
+    icon: FAMILIES.action.icon,
     title: "سير الحصة (توقيت وأدوار)",
-    color: "#0f766e",
-    bg: "#f0fdfa",
+    family: "action" as const,
     body: (
       <table style={tbl}>
         <tbody>
@@ -188,8 +167,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
     cards.push({
       icon: "📚",
       title: "تعليمات بناء التعلمات وسنداتها",
-      color: "#b45309",
-      bg: "#fffbeb",
+      family: "action" as const,
       body: (
         <table style={tbl}>
           <tbody>
@@ -214,8 +192,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
     cards.push({
       icon: "🔑",
       title: "المفاهيم الأساسية",
-      color: "#6d28d9",
-      bg: "#f5f3ff",
+      family: "notebook" as const,
       body: (
         <table style={tbl}>
           <tbody>
@@ -234,8 +211,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
     cards.push({
       icon: "📓",
       title: "المنتوج الكتابي — الدرس الكامل للكراس",
-      color: "#15803d",
-      bg: "#f0fdf4",
+      family: "notebook" as const,
       body: (
         <>
           {(content.writtenProduct ?? []).map((s, i) => (
@@ -251,8 +227,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   cards.push({
     icon: "✅",
     title: "التقويم والنشاط المنزلي والكفاءة العرضية",
-    color: "#be123c",
-    bg: "#fff1f2",
+    family: "closure" as const,
     body: (
       <>
         <p>
@@ -279,9 +254,12 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   return (
     <div style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
       <style>{`@page { size: A4 portrait; margin: 8mm; }`}</style>
+      <div style={{ marginBottom: "3mm" }}>
+        <FamilyLegend />
+      </div>
       {cards.map((c, i) => (
-        <section key={i} style={cardStyle(c.color)}>
-          <header style={headStyle(c.color, c.bg)}>
+        <section key={i} style={familyCardStyle(c.family)}>
+          <header style={familyHeadStyle(c.family)}>
             {c.icon} {c.title}
           </header>
           <div style={bodyStyle}>{c.body}</div>

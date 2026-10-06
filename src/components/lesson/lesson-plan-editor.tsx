@@ -5,6 +5,7 @@ import { KnowledgeBlocks } from "@/components/lesson/knowledge-blocks";
 import { InspectorHead, InspectorTail } from "@/components/lesson/inspector-sections";
 import { placementLabel } from "@/services/placement";
 import { TruncationBadge } from "@/components/lesson/knowledge-blocks";
+import { FamilyLegend, FAMILIES } from "@/components/lesson/family-card";
 import {
   ArrowDown,
   ArrowUp,
@@ -539,18 +540,19 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                 🔗 {placementLabel(content.placement)}
               </div>
             )}
+            <FamilyLegend />
             <InspectorHead content={content} />
 
             {content.dailyMemo.instructions.length > 0 ? (
-              <div className="overflow-x-auto">
-                <p className="mb-2 text-xs font-black text-ink-900">مرحلة بناء التعلمات — جدول التعليمات</p>
+              <div className="overflow-x-auto rounded-2xl border-2 p-2" style={{ borderColor: FAMILIES.action.color, background: FAMILIES.action.bg }}>
+                <p className="mb-2 text-xs font-black" style={{ color: FAMILIES.action.color }}>🧾 مرحلة بناء التعلمات — جدول التعليمات</p>
                 <table className="w-full min-w-[560px] border-collapse text-[11.5px]">
                   <thead>
                     <tr>
-                      <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">السندات والتعليمات</th>
-                      <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">المضامين المعرفية</th>
-                      <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">المفاهيم الأساسية</th>
-                      <th className="border border-emerald-300 bg-emerald-100 p-2 text-start text-emerald-900">مؤشرات الكفاءة</th>
+                      <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>السندات والتعليمات</th>
+                      <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>المضامين المعرفية</th>
+                      <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>المفاهيم الأساسية</th>
+                      <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>مؤشرات الكفاءة</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -714,11 +716,11 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             <Label>خطة التقويم العام</Label>
             <Textarea rows={2} value={content.assessment} onChange={(e) => patch((p) => ({ ...p, assessment: e.target.value }))} />
           </div>
-          <div>
+          <div className="rounded-2xl border-2 p-2" style={{ borderColor: FAMILIES.notebook.color, background: FAMILIES.notebook.bg }}>
             <Label>ملخص الدرس</Label>
             <Textarea rows={3} value={content.summary} onChange={(e) => patch((p) => ({ ...p, summary: e.target.value }))} />
           </div>
-          <div>
+          <div className="rounded-2xl border-2 p-2" style={{ borderColor: FAMILIES.notebook.color, background: FAMILIES.notebook.bg }}>
             <Label><KeyRound className="me-1 inline size-3.5" aria-hidden />الكلمات والمفاهيم الأساسية</Label>
             <div className="space-y-2">
               {content.keyTerms.map((term, i) => (
@@ -769,8 +771,8 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
           </div>
           <InspectorTail content={content} />
             {(content.writtenProduct ?? []).length > 0 && (
-              <div className="rounded-xl border-2 border-brand-200 bg-brand-50/40 p-3">
-                <p className="text-xs font-black text-brand-900">📓 المنتوج الكتابي — الدرس الكامل للكراس</p>
+              <div className="rounded-2xl border-2 p-3" style={{ borderColor: FAMILIES.notebook.color, background: FAMILIES.notebook.bg }}>
+                <p className="text-xs font-black" style={{ color: FAMILIES.notebook.color }}>📓 المنتوج الكتابي — الدرس الكامل للكراس</p>
                 {(content.writtenProduct ?? []).map((sec, i) => (
                   <div key={i} className="mt-2">
                     <p className="text-[11px] font-black text-ink-800">{sec.title}</p>
