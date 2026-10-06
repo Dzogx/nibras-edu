@@ -21,9 +21,10 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
   const p = content.placement;
   const dm = content.dailyMemo;
   const clamp = (s: string, n: number) => (s.length > n ? s.slice(0, n) + "…" : s);
+  void clamp;
   return (
     <div>
-      <style>{`@page { size: A4 landscape; margin: 6mm; } body{font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,sans-serif;color:#000}`}</style>
+      <style>{`@page { size: A4 landscape; margin: 6mm; } body{font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,sans-serif;color:#000} table{break-inside:auto} tr{break-inside:avoid} td,th{print-color-adjust:exact}`}</style>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
         <tbody>
           <tr>
@@ -44,18 +45,18 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
           </tr>
           <tr>
             <td style={cell} colSpan={2}>
-              <b>الكفاءة الشاملة:</b> {clamp(content.competencyGlobal ?? "", 220)}
+              <b>الكفاءة الشاملة:</b> {content.competencyGlobal ?? ""}
             </td>
             <td style={cell} colSpan={2}>
-              <b>الكفاءة الختامية:</b> {clamp(content.competencyFinal ?? "", 220)}
+              <b>الكفاءة الختامية:</b> {content.competencyFinal ?? ""}
             </td>
           </tr>
           <tr>
             <td style={cell} colSpan={2}>
-              <b>الوضعية الانطلاقية (المقطع):</b> {clamp(content.segmentLaunchSituation ?? "", 240)}
+              <b>الوضعية الانطلاقية (المقطع):</b> {content.segmentLaunchSituation ?? ""}
             </td>
             <td style={cell} colSpan={2}>
-              <b>الوضعية الجزئية (الدرس):</b> {clamp(dm?.entrySituation ?? "", 240)}
+              <b>الوضعية الجزئية (الدرس):</b> {dm?.entrySituation ?? ""}
             </td>
           </tr>
         </tbody>
@@ -93,9 +94,9 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
             <tr key={i}>
               <td style={{ ...cell, width: "16%" }}>{ph.title}</td>
               <td style={{ ...cell, width: "8%" }}>{ph.durationMin} د</td>
-              <td style={{ ...cell, width: "28%", fontSize: "7.5pt" }}>{clamp(ph.teacherRole, 160)}</td>
-              <td style={{ ...cell, width: "24%", fontSize: "7.5pt" }}>{clamp(ph.learnerRole, 140)}</td>
-              <td style={{ ...cell, width: "24%", fontSize: "7.5pt" }}>{clamp(ph.expectedOutput, 140)}</td>
+              <td style={{ ...cell, width: "28%", fontSize: "7.5pt" }}>{ph.teacherRole}</td>
+              <td style={{ ...cell, width: "24%", fontSize: "7.5pt" }}>{ph.learnerRole}</td>
+              <td style={{ ...cell, width: "24%", fontSize: "7.5pt" }}>{ph.expectedOutput}</td>
             </tr>
           ))}
         </tbody>
@@ -105,13 +106,13 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
         <tbody>
           <tr>
             <td style={cell}>
-              <b>التقويم:</b> مرحلي: {clamp((content.evaluation?.formative ?? []).join(" · "), 200)} | ختامي:{" "}
-              {clamp((content.evaluation?.summative ?? []).join(" · "), 160)}
+              <b>التقويم:</b> مرحلي: {(content.evaluation?.formative ?? []).join(" · ")} | ختامي:{" "}
+              {(content.evaluation?.summative ?? []).join(" · ")}
             </td>
           </tr>
           <tr>
             <td style={cell}>
-              <b>النشاط المنزلي:</b> {clamp(content.homework ?? "", 180)} — <b>الكفاءة العرضية:</b>{" "}
+              <b>النشاط المنزلي:</b> {content.homework ?? ""} — <b>الكفاءة العرضية:</b>{" "}
               {content.transversalCompetency ?? ""}
             </td>
           </tr>

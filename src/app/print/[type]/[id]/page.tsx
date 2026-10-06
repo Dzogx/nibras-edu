@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { PrintDocument } from "@/components/export/print-document";
 import { DailySheet } from "@/components/export/daily-sheet";
+import { PrepCards } from "@/components/export/prep-cards";
 import { PrintTrigger } from "@/components/export/print-trigger";
 import { resourceTypeSchema, resourceTypeLabels } from "@/schemas/common";
 import type { Metadata } from "next";
@@ -118,6 +119,8 @@ export default async function PrintPage({
           </div>
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
             <DailySheet content={lessonPlanContentSchema.parse(resource.content)} school={schoolName} />
+          ) : parsedType.data === "lesson_plan" ? (
+            <PrepCards content={lessonPlanContentSchema.parse(resource.content)} school={schoolName} />
           ) : (
           <PrintDocument
             type={parsedType.data}
