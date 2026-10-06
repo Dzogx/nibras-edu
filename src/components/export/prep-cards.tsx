@@ -1,5 +1,5 @@
 import type { LessonPlanContent } from "@/schemas/lesson";
-import { FAMILIES, FamilyLegend, familyCardStyle, familyHeadStyle, type FamilyKey } from "@/components/lesson/family-card";
+import { FamilyLegend, familyCardStyle, familyHeadStyle, type FamilyKey } from "@/components/lesson/family-card";
 import { FamilyIcon } from "@/components/lesson/family-icons";
 
 /* ============================================================
