@@ -57,6 +57,26 @@ export default async function LessonsPage() {
         ) : null}
       </div>
 
+      {displayLessons.length === 0 && (
+        <div className="rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/40 p-6 text-center">
+          <p className="text-sm font-black text-brand-900">لا دروس بعد — لنبدأ بأول مذكرة</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-600">
+            ولّد مذكرة بمعيار المفتش في دقيقة، أو الصق جدولك الأسبوعي أولًا لتُربط حصصك وتوزيعك السنوي تلقائيًا.
+          </p>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <Link href="/generate" className="rounded-lg bg-brand-700 px-3 py-1.5 text-[11px] font-bold text-white">
+              أنشئ أول مذكرة
+            </Link>
+            <Link href="/timetable" className="rounded-lg border border-brand-300 bg-white px-3 py-1.5 text-[11px] font-bold text-brand-800">
+              الصق جدولك
+            </Link>
+            <Link href="/guide" className="rounded-lg border border-sand-300 bg-white px-3 py-1.5 text-[11px] font-bold text-ink-700">
+              دليل الأستاذ
+            </Link>
+          </div>
+        </div>
+      )}
+
       {displayLessons.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="size-7" aria-hidden />}
