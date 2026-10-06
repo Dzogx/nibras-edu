@@ -1,5 +1,6 @@
 import type { LessonPlanContent } from "@/schemas/lesson";
 import { FAMILIES, FamilyLegend, familyCardStyle, familyHeadStyle, type FamilyKey } from "@/components/lesson/family-card";
+import { FamilyIcon } from "@/components/lesson/family-icons";
 
 /* ============================================================
  * الملف التحضيري الكامل — بطاقات مرتبة ومميزة بصريًا (قرار الأستاذ 2026-10-05)
@@ -260,7 +261,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
       {cards.map((c, i) => (
         <section key={i} style={familyCardStyle(c.family)}>
           <header style={familyHeadStyle(c.family)}>
-            {c.icon} {c.title}
+            <FamilyIcon family={c.family} className="inline size-4" /> {c.title}
           </header>
           <div style={bodyStyle}>{c.body}</div>
         </section>

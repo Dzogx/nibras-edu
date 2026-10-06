@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { FamilyIcon } from "./family-icons";
 
 /* ============================================================
  * النظام اللوني الدلالي للملف التحضيري والمحرر (تفويض الأستاذ 2026-10-05):
@@ -28,7 +29,7 @@ export function FamilyLegend() {
           className="rounded-full border px-2 py-0.5 text-[9.5px] font-black"
           style={{ borderColor: FAMILIES[k].color, color: FAMILIES[k].color, background: FAMILIES[k].bg }}
         >
-          {FAMILIES[k].icon} {FAMILIES[k].label}
+          <FamilyIcon family={k} className="inline size-3.5" /> {FAMILIES[k].label}
         </span>
       ))}
     </div>

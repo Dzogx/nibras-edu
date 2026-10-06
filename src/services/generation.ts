@@ -5,6 +5,7 @@ import { generateStructured } from "./ai";
 import { methodologyProfileFor, levelDifferentiationNote } from "@/data/methodology-profiles";
 import { enforceInspectorStandard } from "./inspector-enforce";
 import { officialDefinitionFromLearningElements, officialSentenceForTerm } from "./kb-memo";
+import { CONCEPT_DEFINITIONS } from "@/data/concept-definitions";
 import { computePlacement, matchingSlots } from "./placement";
 import {
   buildObjectivesPrompt,
@@ -427,6 +428,7 @@ export async function generateLessonPackage(
           definition:
             (kbSit ? officialDefinitionFromLearningElements(term, kbSit.learningElements) : "") ||
             (kbSit ? officialSentenceForTerm(term, kbSit.learningElements) : "") ||
+            CONCEPT_DEFINITIONS[term]?.definition ||
             modelDefs.get(term) ||
             "",
         }));
@@ -707,6 +709,7 @@ export async function generateLessonPackage(
             definition:
               (kbSitAi ? officialDefinitionFromLearningElements(term, kbSitAi.learningElements) : "") ||
               (kbSitAi ? officialSentenceForTerm(term, kbSitAi.learningElements) : "") ||
+              CONCEPT_DEFINITIONS[term]?.definition ||
               modelDefsAi.get(term) ||
               "",
           }));
