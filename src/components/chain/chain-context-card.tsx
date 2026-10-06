@@ -115,7 +115,7 @@ export function ChainContextCard({
           <Badge tone={snap.isOfficialLesson ? "default" : "sand"}>
             {snap.isOfficialLesson ? "درس رسمي في البرنامج" : "خارج البرنامج الرسمي"}
           </Badge>
-          {snap.memoAvailable ? <Badge tone="blue">📚 مذكرة مرجعية متاحة</Badge> : null}
+          {snap.memoAvailable ? <Badge tone="blue">مذكرة مرجعية متاحة</Badge> : null}
           {snap.segment ? <Badge tone="sand">{snap.segment}</Badge> : null}
           <Badge tone={snap.matchingStatus === "confirmed" ? "default" : "sand"}>
             مصدر الوثيقة: {matchingLabels[snap.matchingStatus] ?? snap.matchingStatus} ({Math.round(snap.confidence * 100)}%)

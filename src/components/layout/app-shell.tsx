@@ -144,6 +144,7 @@ function CollapsibleSection({
     <div className="mb-1.5">
       <button
         type="button"
+        aria-label="تبديل القائمة الجانبية"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         className="flex w-full items-center justify-between px-3.5 pb-1 pt-3 text-xs font-bold tracking-wider text-ink-500 hover:text-brand-700"

@@ -11,7 +11,6 @@ import { FamilyIcon } from "@/components/lesson/family-icons";
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
 
 interface CardSpec {
-  icon: string;
   title: string;
   family: FamilyKey;
   body: React.ReactNode;
@@ -29,7 +28,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   const cards: CardSpec[] = [];
 
   cards.push({
-    icon: "🎯",
     title: "بطاقة الهوية والكفاءات",
     family: "identity" as const,
     body: (
@@ -83,7 +81,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   });
 
   cards.push({
-    icon: "🧩",
     title: "الوضعيتان: الانطلاقية والجزئية",
     family: "situation" as const,
     body: (
@@ -98,7 +95,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
 
   if (content.methodologyTable?.steps?.length)
     cards.push({
-      icon: "🧭",
       title: content.methodologyTable.title || "الجدول المنهجي المرجعي",
       family: "method" as const,
       body: (
@@ -111,7 +107,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
     });
 
   cards.push({
-    icon: "🎯",
     title: "الأهداف التعليمية المصنفة",
     family: "method" as const,
     body: (
@@ -137,7 +132,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   });
 
   cards.push({
-    icon: FAMILIES.action.icon,
     title: "سير الحصة (توقيت وأدوار)",
     family: "action" as const,
     body: (
@@ -166,7 +160,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
 
   if ((dm?.instructions ?? []).length)
     cards.push({
-      icon: "📚",
       title: "تعليمات بناء التعلمات وسنداتها",
       family: "action" as const,
       body: (
@@ -191,7 +184,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
 
   if ((content.keyTerms ?? []).length)
     cards.push({
-      icon: "🔑",
       title: "المفاهيم الأساسية",
       family: "notebook" as const,
       body: (
@@ -210,7 +202,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
 
   if ((content.writtenProduct ?? []).length)
     cards.push({
-      icon: "📓",
       title: "المنتوج الكتابي — الدرس الكامل للكراس",
       family: "notebook" as const,
       body: (
@@ -226,7 +217,6 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
     });
 
   cards.push({
-    icon: "✅",
     title: "التقويم والنشاط المنزلي والكفاءة العرضية",
     family: "closure" as const,
     body: (
