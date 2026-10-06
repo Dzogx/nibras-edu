@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { LessonPlanContent } from "@/schemas/lesson";
+import { CapIcon } from "./mini-icons";
 
 /* ============================================================
  * بطاقة المفتش (2026-10-05): رأسٌ وذيلٌ بترتيب المواصفة الرسمية:
@@ -55,7 +56,7 @@ export function InspectorHead({ content, variant = "screen" }: { content: Lesson
   return (
     <details className="group">
       <summary className="cursor-pointer rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 text-xs font-black text-brand-900">
-        🎓 بطاقة المفتش — الرأس: الكفاءتان والوضعيتان والمنهجية ({rows.length} أقسام)
+        <CapIcon className="inline size-4" /> بطاقة المفتش — الرأس: الكفاءتان والوضعيتان والمنهجية ({rows.length} أقسام)
       </summary>
       <div className="mt-2 space-y-2">{inner}</div>
     </details>
@@ -92,7 +93,7 @@ export function InspectorTail({ content, variant = "screen" }: { content: Lesson
   return (
     <details className="group">
       <summary className="cursor-pointer rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 text-xs font-black text-brand-900">
-        🎓 بطاقة المفتش — الذيل: الخطاطة والتقويم والمنزلي والقيم ({rows.length} أقسام)
+        <CapIcon className="inline size-4" /> بطاقة المفتش — الذيل: الخطاطة والتقويم والمنزلي والقيم ({rows.length} أقسام)
       </summary>
       <div className="mt-2 space-y-2">{inner}</div>
     </details>

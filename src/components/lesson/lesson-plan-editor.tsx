@@ -6,6 +6,8 @@ import { InspectorHead, InspectorTail } from "@/components/lesson/inspector-sect
 import { placementLabel } from "@/services/placement";
 import { TruncationBadge } from "@/components/lesson/knowledge-blocks";
 import { FamilyLegend, FAMILIES } from "@/components/lesson/family-card";
+import { FamilyIcon } from "@/components/lesson/family-icons";
+import { CapIcon } from "@/components/lesson/mini-icons";
 import {
   ArrowDown,
   ArrowUp,
@@ -430,7 +432,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             ) : null}
             <div className="grid gap-3 md:grid-cols-2">
               <div className="rounded-xl border border-brand-200 bg-white p-3.5">
-                <p className="text-sm font-bold text-brand-900">🎓 دور الأستاذ</p>
+                <p className="text-sm font-bold text-brand-900"><CapIcon className="inline size-4" /> دور الأستاذ</p>
                 <ul className="mt-1.5 space-y-1 text-sm leading-relaxed text-ink-700">
                   {content.strategyProfile.teacherRole.map((role, i) => (
                     <li key={i}>• {role}</li>
@@ -545,11 +547,12 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
 
             {content.dailyMemo.instructions.length > 0 ? (
               <div className="overflow-x-auto rounded-2xl border-2 p-2" style={{ borderColor: FAMILIES.action.color, background: FAMILIES.action.bg }}>
+                <p className="mb-1 text-[10px] font-bold text-ink-400 md:hidden">اسحب الجدول جانبًا ↔</p>
                 <p className="mb-2 text-xs font-black" style={{ color: FAMILIES.action.color }}>🧾 مرحلة بناء التعلمات — جدول التعليمات</p>
                 <table className="w-full min-w-[560px] border-collapse text-[11.5px]">
                   <thead>
                     <tr>
-                      <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>السندات والتعليمات</th>
+                      <th className="border p-2 text-start sticky start-0 z-10" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>السندات والتعليمات</th>
                       <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>المضامين المعرفية</th>
                       <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>المفاهيم الأساسية</th>
                       <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>مؤشرات الكفاءة</th>
@@ -772,7 +775,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
           <InspectorTail content={content} />
             {(content.writtenProduct ?? []).length > 0 && (
               <div className="rounded-2xl border-2 p-3" style={{ borderColor: FAMILIES.notebook.color, background: FAMILIES.notebook.bg }}>
-                <p className="text-xs font-black" style={{ color: FAMILIES.notebook.color }}>📓 المنتوج الكتابي — الدرس الكامل للكراس</p>
+                <p className="text-xs font-black" style={{ color: FAMILIES.notebook.color }}><FamilyIcon family="notebook" className="inline size-4" /> المنتوج الكتابي — الدرس الكامل للكراس</p>
                 {(content.writtenProduct ?? []).map((sec, i) => (
                   <div key={i} className="mt-2">
                     <p className="text-[11px] font-black text-ink-800">{sec.title}</p>

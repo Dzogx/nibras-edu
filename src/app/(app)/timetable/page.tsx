@@ -258,7 +258,7 @@ export default function TimetablePage() {
                                     key={slot.id}
                                     type="button"
                                     onClick={() => setEditingSlot(slot)}
-                                    className={`mb-1 w-full rounded-xl border-2 p-2 text-center transition-transform hover:scale-[1.02] ${color.border} ${color.bg}`}
+                                    className={`mb-1 min-h-[44px] w-full rounded-xl border-2 p-2 text-center transition-transform hover:scale-[1.02] ${color.border} ${color.bg}`}
                                   >
                                     <p className={`text-sm font-bold ${color.text}`}>{slot.section}</p>
                                     <p className="text-xs font-bold text-ink-500">
