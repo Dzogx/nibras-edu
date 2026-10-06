@@ -26,7 +26,9 @@ for (const term of terms) {
     const ce = tb.indexOf("،", i + nt.length); if (ce > 0 && ce < to) to = ce;
     const ce2 = tb.indexOf(".", i + nt.length); if (ce2 > 0 && ce2 < to) to = ce2;
     const frag = tb.slice(from, to).replace(/\s+/g, " ").trim();
-    if (frag.length >= 25 && frag.includes(nt)) { bank[term] = { definition: frag, level: b.level }; break; }
+    const bad = /المفاهيم الاساسيه|المفاهيم الأساسية/.test(frag) || (frag.match(/[-–—]/g) ?? []).length >= 3;
+    const defLike = /هو|هي|يعني|يقصد|يمثل|تطلق|يسمى|هي أن|ويقصد/.test(frag) || frag.includes(nt + " ");
+    if (frag.length >= 25 && frag.includes(nt) && !bad && defLike) { bank[term] = { definition: frag, level: b.level }; break; }
   }
 }
 writeFileSync(resolve(process.cwd(), "src/data/concept-definitions.json"), JSON.stringify(bank, null, 1));
