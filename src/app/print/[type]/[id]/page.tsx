@@ -112,6 +112,10 @@ export default async function PrintPage({
           className="print-sheet rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10"
           style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}
         >
+          <div className="no-print" style={{ position: "sticky", top: 0, zIndex: 9, background: "#f0fdfa", border: "0.4mm solid #0d9488", borderRadius: 10, padding: "8px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginBottom: "3mm" }}>
+            <a href="?mode=daily" style={{ fontWeight: 800, color: mode === "daily" ? "#111" : "#0f766e", textDecoration: mode === "daily" ? "underline" : "none" }}>📄 المذكرة اليومية (صفحة A4 واحدة)</a>
+            <a href="?" style={{ fontWeight: 800, color: mode === "daily" ? "#0f766e" : "#111", textDecoration: mode === "daily" ? "none" : "underline" }}>📚 الملف التحضيري الكامل</a>
+          </div>
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
             <DailySheet content={lessonPlanContentSchema.parse(resource.content)} school={schoolName} />
           ) : (
