@@ -19,7 +19,8 @@ import {
 } from "@/components/icons/nibras";
 import { X,
   TrendingUp,
-  Wrench, LayoutDashboard } from "lucide-react";
+  Wrench, LayoutDashboard, HelpCircle,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -51,6 +52,7 @@ const navSections: {
       { href: "/backup", label: "حصة طارئة", icon: Wrench },
       { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
       { href: "/pace", label: "ميزان التقدم", icon: TrendingUp },
+      { href: "/guide", label: "دليل الأستاذ", icon: HelpCircle },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
       { href: "/studio", label: "استوديو الفيديو", icon: NibrasCreate },
       { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },

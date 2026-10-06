@@ -1,3 +1,4 @@
+import { sectionLevelCode } from "@/services/placement";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
@@ -35,6 +36,7 @@ interface SubjectPace {
   status: "ahead" | "onTrack" | "behind";
   gap: number;
   nextUp: string;
+  nextUpSeg: string;
   segments: {
     name: string;
     situations: string[];
@@ -49,6 +51,14 @@ export default async function PacePage() {
   const repo = await getRepository();
 
   const lessons = await repo.listLessons(user.id).catch(() => [] as LessonRecord[]);
+  const profile = await repo.getProfile(user.id).catch(() => null);
+  const ttSlots =
+    ((profile as { settings?: Record<string, unknown> } | null)?.settings?.timetable as {
+      slots?: { section: string; subject: string; day: number; startTime: string; endTime: string; room?: string }[];
+    } | undefined)?.slots ?? [];
+  const DAYS_SHORT = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+  const slotFor = (level: string, subject: string) =>
+    ttSlots.find((sl) => sl.subject === subject && sectionLevelCode(sl.section) === (level.includes("الأولى") ? "1AM" : level.includes("الثانية") ? "2AM" : level.includes("الثالثة") ? "3AM" : level.includes("الرابعة") ? "4AM" : ""));
   const week = schoolWeek();
 
   /* المواد والمستويات التي يدرسها الأستاذ (من دروسه) */
@@ -110,6 +120,7 @@ export default async function PacePage() {
     let currentSegment = segmentData[0]?.name ?? "";
     let currentSituation = segmentData[0]?.situations[0] ?? "";
     let nextUp = "";
+    let nextUpSeg = "";
 
     for (const seg of segmentData) {
       for (const sit of seg.situations) {
@@ -119,6 +130,7 @@ export default async function PacePage() {
           currentSituation = sit;
         } else if (!nextUp) {
           nextUp = sit;
+          nextUpSeg = seg.name;
         }
       }
     }
@@ -134,6 +146,7 @@ export default async function PacePage() {
         );
         if (!done && !nextUp) {
           nextUp = sit;
+          nextUpSeg = seg.name;
         }
       }
     }
@@ -148,6 +161,7 @@ export default async function PacePage() {
       status: gap > 0 ? "ahead" : gap === 0 ? "onTrack" : "behind",
       gap: Math.abs(gap),
       nextUp: nextUp || "أكملت كل الوضعيات!",
+      nextUpSeg,
       segments: segmentData,
     });
   }
@@ -198,6 +212,15 @@ export default async function PacePage() {
                 <div>
                   <p className="text-sm font-black text-ink-900">
                     {pace.subject} — {pace.level}
+                    {(() => {
+                      const sl = slotFor(pace.level, pace.subject);
+                      return sl ? (
+                        <span className="ms-2 rounded-md border border-sand-300 bg-sand-50 px-1.5 py-0.5 text-[9px] font-bold text-ink-600">
+                           {DAYS_SHORT[sl.day]} {sl.startTime} · {sl.section}
+                          {sl.room ? ` · ${sl.room}` : ""}
+                        </span>
+                      ) : null;
+                    })()}
                   </p>
                   <p className="mt-0.5 text-[11px] text-ink-500">
                     المفروض: {pace.expectedDone} وضعيات · أنجزت: {pace.actualDone}
@@ -236,6 +259,35 @@ export default async function PacePage() {
                     <p className="text-[10px]">
                       {seg.completedCount === seg.totalCount ? "✓ مكتمل" : `${seg.completedCount}/${seg.totalCount} وضعيات`}
                     </p>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {seg.situations.map((sit) => {
+                        const lesson = lessons.find(
+                          (l) =>
+                            l.meta?.level === pace.level &&
+                            l.meta?.subject === pace.subject &&
+                            (l.meta?.sequence === sit || l.meta?.title === sit),
+                        );
+                        return lesson ? (
+                          <Link
+                            key={sit}
+                            href={`/lessons/${lesson.id}`}
+                            title={sit}
+                            className="truncate rounded-md border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800"
+                          >
+                            ✓ {sit.slice(0, 18)}
+                          </Link>
+                        ) : (
+                          <Link
+                            key={sit}
+                            href={`/generate?level=${encodeURIComponent(pace.level)}&subject=${encodeURIComponent(pace.subject)}&unit=${encodeURIComponent(seg.name)}&title=${encodeURIComponent(sit)}`}
+                            title={sit}
+                            className="truncate rounded-md border border-sand-300 bg-white px-1.5 py-0.5 text-[9px] font-bold text-ink-500"
+                          >
+                            ○ {sit.slice(0, 18)}
+                          </Link>
+                        );
+                      })}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -248,7 +300,7 @@ export default async function PacePage() {
                     الوضعية القادمة: <span className="font-black">{pace.nextUp}</span>
                   </p>
                   <Link
-                    href="/generate"
+                    href={`/generate?level=${encodeURIComponent(pace.level)}&subject=${encodeURIComponent(pace.subject)}&unit=${encodeURIComponent(pace.nextUpSeg)}&title=${encodeURIComponent(pace.nextUp)}`}
                     className="flex items-center gap-1 rounded-lg bg-brand-700 px-3 py-1.5 text-[11px] font-bold text-white transition-opacity hover:opacity-90"
                   >
                     حضّرها الآن

@@ -6,6 +6,7 @@ import { ArrowLeft, ArrowRight, Rocket, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Stepper } from "@/components/ui/tabs";
+import { useSearchParams } from "next/navigation";
 import { useWizardStore } from "@/stores/wizard";
 import { useToast } from "@/components/ui/toast";
 import { streamGeneration } from "@/lib/api-client";
@@ -32,7 +33,26 @@ type Phase = "form" | "generating";
 export function GeneratorWizard() {
   const router = useRouter();
   const { push } = useToast();
-  const { step, setStep, input, mode, reset } = useWizardStore();
+  const { step, setStep, input, mode, reset, setMeta } = useWizardStore();
+  /* ربط عميق من التوزيع السنوي: /generate?level=&subject=&unit=&title= */
+  const searchParams = useSearchParams();
+  const appliedParams = React.useRef(false);
+  React.useEffect(() => {
+    if (appliedParams.current) return;
+    const lv = searchParams.get("level");
+    const sb = searchParams.get("subject");
+    const un = searchParams.get("unit");
+    const ti = searchParams.get("title");
+    if (lv || sb || un || ti) {
+      appliedParams.current = true;
+      setMeta({
+        ...(lv ? { level: lv } : {}),
+        ...(sb ? { subject: sb } : {}),
+        ...(un ? { unit: un } : {}),
+        ...(ti ? { title: ti } : {}),
+      });
+    }
+  }, [searchParams, setMeta]);
   /* محرك المذكرة: اختيار الأستاذ الصريح — محفوظ في جهازه بين الجلسات */
   const [engine, setEngine] = React.useState<"ai" | "local">(() => {
     try {
