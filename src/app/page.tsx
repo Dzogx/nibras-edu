@@ -120,6 +120,9 @@ export default async function LandingPage() {
                 وفق <strong className="text-ink-900">المقاطع الرسمية</strong> للمخططات السنوية 2022، ثم اعمل بها
                 <strong className="text-ink-900"> حتى دون إنترنت</strong>.
               </p>
+              <p className="mt-2 text-[13px] font-bold text-brand-700">
+                من تصميم الأستاذ الهاشمي عبيدلي — أستاذ الاجتماعيات، متوسطة الشهيد العربي بن مهدي، ورقلة
+              </p>
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link href={user ? "/generate" : "/register"} className="w-full sm:w-auto">
                   <Button size="lg" className="btn-shimmer min-h-11 w-full sm:w-auto">
@@ -216,6 +219,22 @@ export default async function LandingPage() {
         </div>
 
         {/* ===== How it works ===== */}
+        <section className="border-y border-sand-200 bg-white py-6">
+          <div className="mx-auto grid max-w-4xl grid-cols-2 gap-4 px-4 text-center sm:grid-cols-4">
+            {[
+              ["144", "وضعية رسمية موثقة"],
+              ["36", "مقطعًا تعلميًا"],
+              ["4", "مستويات متوسط"],
+              ["3", "مواد اجتماعيات"],
+            ].map(([n, l]) => (
+              <div key={l}>
+                <p className="title-illumined text-2xl font-black text-brand-800 sm:text-3xl">{n}</p>
+                <p className="text-[11px] font-bold text-ink-500">{l}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section id="how" className="relative overflow-x-clip bg-white py-12 sm:py-16">
           <div className="glow glow-amber hidden sm:block" style={{ width: 420, height: 420, top: 20, left: "8%" }} aria-hidden />
           <div className="mx-auto max-w-6xl px-4">
@@ -299,6 +318,19 @@ export default async function LandingPage() {
               هكذا تبدو الموارد التي تتسلمها — قابلة للتعديل والتصدير
             </p>
             <SubjectExamples />
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {[
+                ["/landing/daily.png", "المذكرة اليومية — صفحة A4 رسمية"],
+                ["/landing/prep.png", "الملف التحضيري — بطاقات ملونة"],
+                ["/landing/pace.png", "التوزيع السنوي مربوطًا بجدولك"],
+              ].map(([src, cap]) => (
+                <figure key={src} className="overflow-hidden rounded-2xl border border-sand-200 bg-sand-50 shadow-soft">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt={cap} className="h-44 w-full object-cover object-top" loading="lazy" />
+                  <figcaption className="p-2 text-center text-[11px] font-bold text-ink-600">{cap}</figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -312,6 +344,46 @@ export default async function LandingPage() {
 
         {/* ===== جرّب الآن — بلا حساب ===== */}
         <TryNowSection />
+
+        {/* ===== صاحب المنصة ===== */}
+        <section id="owner" className="relative overflow-x-clip bg-white py-12 sm:py-16">
+          <div className="mx-auto max-w-3xl px-4 text-center">
+            <SectionTitle>صاحب المنصة ومصممها</SectionTitle>
+            <StarDivider />
+            <div className="mt-6 rounded-3xl border-2 border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-6 sm:p-8">
+              <p className="title-illumined text-xl font-black text-brand-900 sm:text-2xl">الأستاذ الهاشمي عبيدلي</p>
+              <p className="mt-1 text-sm font-bold text-ink-600">
+                أستاذ التاريخ والجغرافيا والتربية المدنية — متوسطة الشهيد العربي بن مهدي، ورقلة
+              </p>
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-700">
+                «نبراس» وُلدت من قسم حقيقي: من مذكرات الأستاذ الهاشمي عبيدلي الميدانية، ومن قاعدته:
+                لا اختصار في المنتوج الكتابي، والوضعية الانطلاقية للمقطع والجزئية للدرس، والتلميذ يخرج من الحصة
+                بدرس كامل مكتوب في كراسه. كل وثيقة تولّدها المنصة تمرّ على معاييره قبل أن تصل يدك.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ===== أسئلة الأساتذة ===== */}
+        <section className="relative overflow-x-clip py-12 sm:py-16">
+          <div className="mx-auto max-w-3xl px-4">
+            <SectionTitle>أسئلة يسألها الأستاذ قبل الانضمام</SectionTitle>
+            <StarDivider />
+            <div className="mt-6 space-y-3">
+              {[
+                ["هل المنصة مجانية؟", "نعم — حساب مجاني بحزمة شهرية للتوليد بالذكاء، وكل أدوات الجدول والتصحيح والطباعة بلا حدود."],
+                ["هل تحتاج إنترنت دائمًا؟", "الموارد بعد توليدها تعمل وتُطبع حتى دون إنترنت؛ التوليد وحده يحتاج اتصالًا."],
+                ["هل وثائقي الرسمية محفوظة؟", "كل مذكرة تحمل مصدر سندها من المخططات الرسمية، ولا يُختلق سند ولا تعريف."],
+                ["هل تصلح لشهادتي BEM؟", "مذكرات الرابعة متوسط تحمل تركيز BEM: منهجية سؤال المادة مضبوطة بزمن الامتحان."],
+              ].map(([q, a]) => (
+                <details key={q} className="rounded-2xl border border-sand-200 bg-white p-4">
+                  <summary className="cursor-pointer text-sm font-black text-ink-900">{q}</summary>
+                  <p className="mt-2 text-[13px] leading-relaxed text-ink-600">{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
 
         {/* ===== CTA ===== */}
         <section className="relative overflow-x-clip py-12 sm:py-16">
@@ -359,6 +431,8 @@ export default async function LandingPage() {
           </nav>
           <p className="text-xs text-ink-500">
             © {new Date().getFullYear()} {siteConfig.name} — منصة أساتذة الاجتماعيات · التعليم المتوسط · الجزائر
+            <br />
+            تصميم وتطوير: الأستاذ الهاشمي عبيدلي — ورقلة، الجزائر
           </p>
         </div>
       </footer>

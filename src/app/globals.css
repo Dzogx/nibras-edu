@@ -835,3 +835,6 @@ html:not(.dark)[data-personality="notebook"] aside a.bg-gradient-to-l {
 html:not(.dark)[data-personality="notebook"] aside.border-e {
   border-inline-end-color: #f3ede0;
 }
+
+/* المناطق العائلية الملونة في الوضع الداكن: ورقة معتمة قليلا لا تصطدم بالخلفية */
+html.dark [data-family-zone] { filter: brightness(0.9) saturate(0.85); }

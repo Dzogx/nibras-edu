@@ -65,6 +65,9 @@ export default function GuidePage() {
           <BookOpen className="size-6 text-brand-700" aria-hidden />
           دليل الأستاذ السريع
         </h1>
+        <p className="mt-1 text-[12px] font-bold text-brand-700">
+          تصميم وتطوير: الأستاذ الهاشمي عبيدلي — أستاذ الاجتماعيات، ورقلة
+        </p>
         <p className="mt-1 text-sm text-ink-600">
           سبع محطات تختصر المنصة كلها: من توليد المذكرة إلى النسخة الاحتياطية — بلغة القسم لا بلغة المطورين.
         </p>

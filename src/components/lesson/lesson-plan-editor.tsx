@@ -546,7 +546,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             <InspectorHead content={content} />
 
             {content.dailyMemo.instructions.length > 0 ? (
-              <div className="overflow-x-auto rounded-2xl border-2 p-2" style={{ borderColor: FAMILIES.action.color, background: FAMILIES.action.bg }}>
+              <div data-family-zone className="overflow-x-auto rounded-2xl border-2 p-2" style={{ borderColor: FAMILIES.action.color, background: FAMILIES.action.bg }}>
                 <p className="mb-1 text-[10px] font-bold text-ink-400 md:hidden">اسحب الجدول جانبًا ↔</p>
                 <p className="mb-2 text-xs font-black" style={{ color: FAMILIES.action.color }}>🧾 مرحلة بناء التعلمات — جدول التعليمات</p>
                 <table className="w-full min-w-[560px] border-collapse text-[11.5px]">
@@ -774,7 +774,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
           </div>
           <InspectorTail content={content} />
             {(content.writtenProduct ?? []).length > 0 && (
-              <div className="rounded-2xl border-2 p-3" style={{ borderColor: FAMILIES.notebook.color, background: FAMILIES.notebook.bg }}>
+              <div data-family-zone className="rounded-2xl border-2 p-3" style={{ borderColor: FAMILIES.notebook.color, background: FAMILIES.notebook.bg }}>
                 <p className="text-xs font-black" style={{ color: FAMILIES.notebook.color }}><FamilyIcon family="notebook" className="inline size-4" /> المنتوج الكتابي — الدرس الكامل للكراس</p>
                 {(content.writtenProduct ?? []).map((sec, i) => (
                   <div key={i} className="mt-2">

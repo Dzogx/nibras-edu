@@ -243,7 +243,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
   });
 
   return (
-    <div style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+    <div data-family-zone style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
       <style>{`@page { size: A4 portrait; margin: 8mm; }`}</style>
       <div style={{ marginBottom: "3mm" }}>
         <FamilyLegend />
@@ -258,6 +258,9 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
       ))}
       <p style={{ fontSize: "8.5pt", fontWeight: 700, marginTop: "2mm" }}>
         توقيع الأستاذ(ة): .................... &nbsp;&nbsp; تأشير المدير(ة): ....................
+        <span style={{ float: "left", fontSize: "7.5pt", color: "#888", fontWeight: 400 }}>
+          نبراس — تصميم وتطوير: أ. الهاشمي عبيدلي
+        </span>
       </p>
     </div>
   );

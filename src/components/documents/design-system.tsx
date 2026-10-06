@@ -518,7 +518,9 @@ export function DocumentFooter({ theme }: { theme: DocTheme }) {
         وثيقة مولدة بواسطة <span className="font-bold" style={{ color: theme.primary }}>نبراس</span> ·
         منصة أستاذ الاجتماعيات
       </p>
-      <p style={{ color: theme.accent }}>◆ NIBRAS</p>
+      <p style={{ color: theme.accent }}>
+        ◆ NIBRAS — تصميم وتطوير: أ. الهاشمي عبيدلي
+      </p>
     </footer>
   );
 }
