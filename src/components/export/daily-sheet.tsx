@@ -1,0 +1,127 @@
+import type * as React from "react";
+import type { LessonPlanContent } from "@/schemas/lesson";
+
+/* ============================================================
+ * المذكرة اليومية الرسمية — صفحة A4 واحدة أفقية (قرار المفتش 2026-10-05):
+ * ما يُستعمل في القسم ويُسلَّم؛ الملف الكامل يبقى مرجعًا تحضيريًا.
+ * ============================================================ */
+
+const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+
+const cell: React.CSSProperties = {
+  border: "0.25mm solid #000",
+  padding: "0.8mm 1mm",
+  fontSize: "8pt",
+  verticalAlign: "top",
+};
+const head: React.CSSProperties = { ...cell, fontWeight: 800, background: "#00000010" };
+
+export function DailySheet({ content, school }: { content: LessonPlanContent; school?: string }) {
+  const m = content.meta;
+  const p = content.placement;
+  const dm = content.dailyMemo;
+  const clamp = (s: string, n: number) => (s.length > n ? s.slice(0, n) + "…" : s);
+  return (
+    <div>
+      <style>{`@page { size: A4 landscape; margin: 6mm; } body{font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,sans-serif;color:#000}`}</style>
+      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+        <tbody>
+          <tr>
+            <td style={{ ...head, textAlign: "center" } as React.CSSProperties} colSpan={4}>
+              الجمهورية الجزائرية الديمقراطية الشعبية — وزارة التربية الوطنية
+              <br />
+              {school ?? ""} — مذكرة يومية: {m.title}
+            </td>
+          </tr>
+          <tr>
+            <td style={head}>المادة: {m.subject}</td>
+            <td style={head}>المستوى: {m.level}</td>
+            <td style={head}>المقطع: {m.unit}</td>
+            <td style={head}>
+              المدة: {m.durationMin} د
+              {p?.section ? ` · ${DAYS[p.day ?? 0]} ${p.startTime}-${p.endTime} · ${p.section}${p.room ? ` · ${p.room}` : ""}` : ""}
+            </td>
+          </tr>
+          <tr>
+            <td style={cell} colSpan={2}>
+              <b>الكفاءة الشاملة:</b> {clamp(content.competencyGlobal ?? "", 220)}
+            </td>
+            <td style={cell} colSpan={2}>
+              <b>الكفاءة الختامية:</b> {clamp(content.competencyFinal ?? "", 220)}
+            </td>
+          </tr>
+          <tr>
+            <td style={cell} colSpan={2}>
+              <b>الوضعية الانطلاقية (المقطع):</b> {clamp(content.segmentLaunchSituation ?? "", 240)}
+            </td>
+            <td style={cell} colSpan={2}>
+              <b>الوضعية الجزئية (الدرس):</b> {clamp(dm?.entrySituation ?? "", 240)}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "1.5mm" }}>
+        <tbody>
+          <tr>
+            <td style={head}>التعليمة</td>
+            <td style={head}>السندات</td>
+            <td style={head}>المضامين المعرفية (المنتوج الكتابي)</td>
+          </tr>
+          {(dm?.instructions ?? []).map((ins, i) => (
+            <tr key={i}>
+              <td style={{ ...cell, width: "30%" }}>
+                {i + 1}. {ins.text}
+              </td>
+              <td style={{ ...cell, width: "20%" }}>{ins.sources || "—"}</td>
+              <td style={{ ...cell, width: "50%", fontSize: "7.5pt" }}>{ins.knowledge || "—"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "1.5mm" }}>
+        <tbody>
+          <tr>
+            <td style={head}>المرحلة</td>
+            <td style={head}>التوقيت</td>
+            <td style={head}>دور الأستاذ</td>
+            <td style={head}>دور المتعلم</td>
+            <td style={head}>المنتوج</td>
+          </tr>
+          {(content.phases ?? []).map((ph, i) => (
+            <tr key={i}>
+              <td style={{ ...cell, width: "16%" }}>{ph.title}</td>
+              <td style={{ ...cell, width: "8%" }}>{ph.durationMin} د</td>
+              <td style={{ ...cell, width: "28%", fontSize: "7.5pt" }}>{clamp(ph.teacherRole, 160)}</td>
+              <td style={{ ...cell, width: "24%", fontSize: "7.5pt" }}>{clamp(ph.learnerRole, 140)}</td>
+              <td style={{ ...cell, width: "24%", fontSize: "7.5pt" }}>{clamp(ph.expectedOutput, 140)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <table style={{ width: "100%", borderCollapse: "collapse", marginTop: "1.5mm" }}>
+        <tbody>
+          <tr>
+            <td style={cell}>
+              <b>التقويم:</b> مرحلي: {clamp((content.evaluation?.formative ?? []).join(" · "), 200)} | ختامي:{" "}
+              {clamp((content.evaluation?.summative ?? []).join(" · "), 160)}
+            </td>
+          </tr>
+          <tr>
+            <td style={cell}>
+              <b>النشاط المنزلي:</b> {clamp(content.homework ?? "", 180)} — <b>الكفاءة العرضية:</b>{" "}
+              {content.transversalCompetency ?? ""}
+            </td>
+          </tr>
+          <tr>
+            <td style={{ ...cell, height: "8mm" }}>
+              توقيع الأستاذ(ة): .................... &nbsp;&nbsp;&nbsp; تأشير المدير(ة): ....................
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}

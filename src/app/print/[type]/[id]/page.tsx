@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { PrintDocument } from "@/components/export/print-document";
+import { DailySheet } from "@/components/export/daily-sheet";
 import { PrintTrigger } from "@/components/export/print-trigger";
 import { resourceTypeSchema, resourceTypeLabels } from "@/schemas/common";
 import type { Metadata } from "next";
@@ -56,13 +57,16 @@ const amiri = Amiri({
 /** صفحة طباعة A4 — تُفتح في تبويب جديد ثم window.print() → PDF */
 export default async function PrintPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ type: string; id: string }>;
+  searchParams: Promise<{ mode?: string }>;
 }) {
   const user = await getSessionUser().catch(() => null);
   if (!user) redirect("/login");
 
   const { type, id } = await params;
+  const mode = (await searchParams).mode ?? "";
   const parsedType = resourceTypeSchema.safeParse(type);
   if (!parsedType.success) notFound();
 
@@ -75,6 +79,10 @@ export default async function PrintPage({
     ? await repo.getLesson(user.id, resource.lessonId).catch(() => null)
     : null;
   const lessonMeta = lesson?.meta ?? null;
+  const profile = await repo.getProfile(user.id).catch(() => null);
+  const schoolName =
+    ((profile as { settings?: Record<string, unknown> } | null)?.settings?.timetable as { schoolName?: string } | undefined)
+      ?.schoolName ?? "";
 
   /* حالة الوثيقة (P2.1-C): طباعة المسودة تظل ممكنة (زر المتصفح) لكنها
      موسومة بلا لبس — لا تُطبع وثيقة تحتاج مراجعة كأنها نهائية */
@@ -104,6 +112,9 @@ export default async function PrintPage({
           className="print-sheet rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10"
           style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}
         >
+          {mode === "daily" && parsedType.data === "lesson_plan" ? (
+            <DailySheet content={lessonPlanContentSchema.parse(resource.content)} school={schoolName} />
+          ) : (
           <PrintDocument
             type={parsedType.data}
             content={resource.content}
@@ -125,6 +136,7 @@ export default async function PrintPage({
                 : null
             }
           />
+          )}
         </div>
       </div>
     </div>
