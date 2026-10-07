@@ -55,6 +55,8 @@ export const questionSchema = z.object({
   pairs: z.array(matchingPairSchema).default([]),
   orderItems: z.array(z.string()).default([]),
   correctOrder: z.array(z.string()).default([]),
+  /** المعيار الرسمي الذي يقيسه السؤال (يطابق معايير مساعد التصحيح الأربعة) */
+  criterion: z.enum(["relevance", "tools", "coherence", "mastery"]).optional(),
   answer: z.string().default(""),
   points: z.coerce.number().min(0.5).max(20).default(2),
   bloom: bloomLevelSchema.default("understand"),

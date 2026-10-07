@@ -1,3 +1,4 @@
+import { levelDifferentiationNote } from "@/data/methodology-profiles";
 import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, noMixRuleText, type PromptSpec } from "./base";
 import { ASSESSMENT_CRITERIA } from "@/data/pedagogy";
 import type { LessonMeta } from "@/schemas/lesson";
@@ -136,6 +137,10 @@ export async function buildAssessmentPrompt(input: {
 }): Promise<PromptSpec> {
   const { options } = input;
   const social = socialStudiesGuidance(input.meta.subject) + "\n" + ASSESSMENT_CRITERIA;
+  /* حلقة مغلقة: التقويم يُصمَّم بالمعايير الأربعة التي يصحّح بها مساعد التصحيح */
+  const criterionTagging =
+    "- وسِم كل سؤال بحقل criterion بأحد المعايير الرسمية الأربعة: relevance (الوجاهة) / tools (أدوات المادة) / coherence (الانسجام) / mastery (الإتقان)، ووزّع النقاط لتغطي المعايير الأربعة كلها.\n" +
+    `- تمايز المستوى: ${levelDifferentiationNote(input.meta.level)}`;
 
   // التقويم التحصيلي (نهاية المقطع) — البنية الرسمية من دليل 2018
   if (options.kind === "exam") {
@@ -206,7 +211,7 @@ ${isBemLevel2
 ${combined.isCombined
   ? `الورقة واحدة تجمع المادتين: التاريخ أولًا (${combined.subjects[0]!.rule.subjectPoints} نقطة) ثم الجغرافيا (${combined.subjects[1]!.rule.subjectPoints} نقطة).`
   : `اختبار مدنية مستقل 20 نقطة.`}
-اجعل مجموع points يساوي ${combined.totalPoints} بالضبط.${bemText}${social}`,
+اجعل مجموع points يساوي ${combined.totalPoints} بالضبط.${bemText}${social}\n${criterionTagging}`,
     };
   }
 
@@ -241,7 +246,7 @@ ${options.types.length ? `- أنواع الأسئلة المطلوبة: ${option
   { "type": "analytical", "text": "...", "answer": "...", "points": 3, "bloom": "analyze", "difficulty": "hard" },
   { "type": "integration", "text": "وضعية إدماجية كاملة...", "answer": "معايير التقويم", "points": 5, "bloom": "synthesize", "difficulty": "hard" }
 ] }
-اجعل مجموع points يساوي ${options.totalPoints} بالضبط. لسؤال mcq ضع خيارًا صحيحًا واحدًا على الأقل. املأ فقط الحقول المناسبة لكل نوع سؤال والبقية مصفوفات فارغة.${social}`,
+اجعل مجموع points يساوي ${options.totalPoints} بالضبط. لسؤال mcq ضع خيارًا صحيحًا واحدًا على الأقل. املأ فقط الحقول المناسبة لكل نوع سؤال والبقية مصفوفات فارغة.${social}\n${criterionTagging}`,
   };
 }
 

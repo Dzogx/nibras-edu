@@ -44,6 +44,13 @@ export type LessonMetaInfo = Pick<
   "subject" | "level" | "unit" | "sequence" | "title" | "durationMin"
 > | null;
 
+const CRITERION_LABELS: Record<string, string> = {
+  relevance: "الوجاهة",
+  tools: "أدوات المادة",
+  coherence: "الانسجام",
+  mastery: "الإتقان",
+};
+
 export function PrintDocument({
   type,
   content,
@@ -411,6 +418,9 @@ function LessonPlanDoc({
 
       {/* المصدر */}
       <DocumentSource source={(content as unknown as { provenance?: { sourceTitle?: string; matchingStatus?: string; confidence?: number } }).provenance} theme={theme} />
+      <p style={{ fontSize: "7.5pt", color: "#666", marginTop: "1.5mm" }}>
+        يُصحَّح هذا التقويم بمعايير نبراس الرسمية الأربعة: الوجاهة · أدوات المادة · الانسجام · الإتقان — وهي نفسها معايير مساعد التصحيح.
+      </p>
       <DocumentSignature theme={theme} teacher={teacher} />
       <DocumentFooter theme={theme} />
     </>
@@ -832,6 +842,9 @@ function AssessmentDoc({
                     style={{ background: theme.primary, color: "#fff" }}
                   >
                     {q.points} ن
+                    {(q as { criterion?: string }).criterion ? (
+                      <span style={{ fontSize: "7pt", color: "#666" }}> · {CRITERION_LABELS[(q as { criterion?: string }).criterion!]}</span>
+                    ) : null}
                   </span>
                 </div>
               </div>
