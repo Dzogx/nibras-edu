@@ -422,6 +422,8 @@ export function officialSentenceForTerm(term: string, learningElements: unknown)
       const ce = t.indexOf("،", i + term.length);
       if (ce > 0 && ce < to) to = ce;
       const frag = t.slice(from, to).replace(/\s+/g, " ").trim();
+      /* PR-8: لا اقتباس يبدأ بقائمة المفاهيم ولا قوائم مشرطة */
+      if (/^المفاهيم|المفاهيم الأساسية/.test(frag) || (frag.match(/[-–—]/g) ?? []).length >= 3) continue;
       if (frag.length >= 20) return frag;
     }
   }
