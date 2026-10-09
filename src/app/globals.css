@@ -546,7 +546,10 @@ html.dark .text-teal-800 { color: #5eead4; }
 html.dark .text-teal-900 { color: #99f6e4; }
 html.dark .text-amber-800 { color: #fbbf24; }
 html.dark .text-amber-900 { color: #fcd34d; }
-html.dark .text-stone-400 { color: #a8a29e; }
+html.dark .text-stone-400 { color: #d6d3d1; }
+html.dark .text-amber-700 { color: #fcd34d; }
+html.dark .text-emerald-800 { color: #6ee7b7; }
+html.dark .text-brand-900 { color: #99f6e4; }
 html.dark .text-stone-500 { color: #b8b3ad; }
 html.dark .text-stone-600 { color: #c8c4bd; }
 
