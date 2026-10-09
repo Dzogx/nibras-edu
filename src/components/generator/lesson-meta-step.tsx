@@ -89,6 +89,17 @@ export function LessonMetaStep() {
   }))].filter((u, idx, arr) => arr.findIndex((x) => x.title === u.title) === idx);
   const hasUnits = units.length > 0;
 
+  /* الربط العميق من التوزيع السنوي يحمل اسم المقطع كما في الخريطة
+     (مثل «المجال الجغرافي») — إن لم يكن ضمن الخيارات المعروضة ظهر
+     الحقل فارغًا للأستاذ رغم أن القيمة محفوظة وتوليد الوضعية يعمل.
+     الحل: تُعرض القيمة المحفوظة خيارًا إضافيًا حتى لا يضيع الربط. */
+  const unitValue = input.meta?.unit ?? "";
+  const unitListed =
+    !unitValue ||
+    unitValue === "__manual__" ||
+    units.some((u) => u.title === unitValue) ||
+    (social && !hasUnits && (SOCIAL_SEGMENTS as readonly string[]).includes(unitValue));
+
   async function onQuickSuggest() {
     if (!input.meta?.level || !input.meta?.subject || !input.meta?.title || input.meta.title.length < 3) {
       push({
@@ -231,10 +242,11 @@ export function LessonMetaStep() {
               <Select
                 id="unit"
                 className="flex-1"
-                value={input.meta?.unit}
+                value={unitValue}
                 onChange={(e) => setMeta({ unit: e.target.value })}
               >
                 <option value="">{labels.unitPlaceholder}</option>
+                {!unitListed ? <option value={unitValue}>{unitValue}</option> : null}
                 {social && !hasUnits
                   ? SOCIAL_SEGMENTS.map((seg) => (
                       <option key={seg} value={seg}>{seg}</option>
