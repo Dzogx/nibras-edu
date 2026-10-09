@@ -90,7 +90,7 @@ function PhoneAppCard() {
               </li>
             </ol>
             <a href="/app" target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="default">
+              <Button variant="outline" size="default" className="min-h-11">
                 <Smartphone className="size-4" aria-hidden />
                 فتح نسخة الهاتف الآن
               </Button>
