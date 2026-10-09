@@ -179,7 +179,7 @@ function MyTextsCard() {
               </div>
               <div>
                 <Label>المستوى</Label>
-                <Select value={level} onChange={(e) => setLevel(e.target.value)}>
+                <Select aria-label="مستوى بنك النصوص" value={level} onChange={(e) => setLevel(e.target.value)}>
                   {BT_LEVELS.map((l) => (
                     <option key={l} value={l}>{l}</option>
                   ))}
@@ -187,7 +187,7 @@ function MyTextsCard() {
               </div>
               <div>
                 <Label>المادة</Label>
-                <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
+                <Select aria-label="مادة بنك النصوص" value={subject} onChange={(e) => setSubject(e.target.value)}>
                   {BT_SUBJECTS.map((sub) => (
                     <option key={sub} value={sub}>{sub}</option>
                   ))}
@@ -386,12 +386,12 @@ export default function BankPage() {
           <span className="flex items-center gap-1 text-xs font-bold text-ink-600">
             <Filter className="size-3.5" aria-hidden /> تصفية:
           </span>
-          <Select value={level} onChange={(e) => setLevel(e.target.value as BankLevel | "all")} className="!w-auto">
+          <Select aria-label="مستوى البحث في البنك" value={level} onChange={(e) => setLevel(e.target.value as BankLevel | "all")} className="!w-auto">
             {LEVELS.map((l) => (
               <option key={l.id} value={l.id}>{l.name}</option>
             ))}
           </Select>
-          <Select value={subject} onChange={(e) => setSubject(e.target.value as BankSubject | "all")} className="!w-auto">
+          <Select aria-label="مادة البحث في البنك" value={subject} onChange={(e) => setSubject(e.target.value as BankSubject | "all")} className="!w-auto">
             {SUBJECTS.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}

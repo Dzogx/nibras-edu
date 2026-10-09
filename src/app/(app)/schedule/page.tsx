@@ -89,7 +89,7 @@ export default function SchedulePage() {
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-sand-300 bg-white p-4 print:hidden">
         <div className="min-w-44">
           <Label>المستوى</Label>
-          <Select value={level} onChange={(e) => setLevel(e.target.value)}>
+          <Select aria-label="المستوى" value={level} onChange={(e) => setLevel(e.target.value)}>
             {LEVELS.map((l) => (
               <option key={l.id} value={l.id}>{l.name}</option>
             ))}
@@ -97,7 +97,7 @@ export default function SchedulePage() {
         </div>
         <div className="min-w-44">
           <Label>المادة</Label>
-          <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
+          <Select aria-label="المادة" value={subject} onChange={(e) => setSubject(e.target.value)}>
             {SUBJECTS.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}

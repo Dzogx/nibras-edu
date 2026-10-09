@@ -228,13 +228,14 @@ export function RubricGenerator() {
                 />
                 <Input
                   className="w-20 text-center"
+                  aria-label="وزن المعيار"
                   type="number"
                   min={1}
                   max={10}
                   value={c.weight}
                   onChange={(e) => updateCriterion(i, { weight: Number(e.target.value) || 1 })}
                 />
-                <span className="text-xs font-bold text-amber-600">/{c.weight}</span>
+                <span className="text-xs font-bold text-amber-700">/{c.weight}</span>
                 {criteria.length > 1 && (
                   <button
                     type="button"

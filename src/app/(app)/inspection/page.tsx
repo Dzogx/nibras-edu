@@ -177,7 +177,7 @@ export default function InspectionPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-sand-200 pt-4">
             <div className="flex items-center gap-3 text-sm">
               {loading ? (
-                <span className="flex items-center gap-2 text-stone-400">
+                <span className="flex items-center gap-2 text-stone-600">
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> جارٍ فحص مذكراتك…
                 </span>
               ) : withMemo.length > 0 ? (
@@ -235,7 +235,7 @@ export default function InspectionPage() {
                       </Badge>
                     )}
                   </span>
-                  <span className="shrink-0 text-xs text-stone-400">{lesson.unit}</span>
+                  <span className="shrink-0 text-xs text-stone-600">{lesson.unit}</span>
                 </li>
               ))}
             </ul>

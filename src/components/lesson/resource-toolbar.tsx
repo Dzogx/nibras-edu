@@ -176,7 +176,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
             </>
           ) : null}
           <span className="mx-1 text-brand-400">|</span>
-          <span className="text-brand-500">{new Date(resource.createdAt).toLocaleDateString("ar-DZ")}</span>
+          <span className="text-brand-700">{new Date(resource.createdAt).toLocaleDateString("ar-DZ")}</span>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sand-200 bg-white px-4 py-3 shadow-soft">

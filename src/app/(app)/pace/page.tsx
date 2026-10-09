@@ -272,7 +272,7 @@ export default async function PacePage() {
                             key={sit}
                             href={`/lessons/${lesson.id}`}
                             title={sit}
-                            className="truncate rounded-md border border-emerald-300 bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800"
+                            className="inline-flex min-h-6 max-w-full items-center truncate rounded-md border border-emerald-300 bg-emerald-50 px-1.5 text-[9px] font-bold text-emerald-800"
                           >
                             ✓ {sit.slice(0, 18)}
                           </Link>
@@ -281,7 +281,7 @@ export default async function PacePage() {
                             key={sit}
                             href={`/generate?level=${encodeURIComponent(pace.level)}&subject=${encodeURIComponent(pace.subject)}&unit=${encodeURIComponent(seg.name)}&title=${encodeURIComponent(sit)}`}
                             title={sit}
-                            className="truncate rounded-md border border-sand-300 bg-white px-1.5 py-0.5 text-[9px] font-bold text-ink-500"
+                            className="inline-flex min-h-6 max-w-full items-center truncate rounded-md border border-sand-300 bg-white px-1.5 text-[9px] font-bold text-ink-600"
                           >
                             ○ {sit.slice(0, 18)}
                           </Link>

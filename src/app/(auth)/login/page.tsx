@@ -25,6 +25,11 @@ export default function LoginPage() {
   const [password, setPassword] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(false);
+  /* حارس الإماهة (كشفه تدقيق UX 2026-10-09): إرسال النموذج قبل اكتمال
+     إماهة React يُرسل قيم الحالة الفارغة فترد الخادمة 400 «بريد غير صالح»
+     برسالة مربكة. الزر معطّل في HTML الخادم حتى تُماهى الصفحة. */
+  const [hydrated, setHydrated] = React.useState(false);
+  React.useEffect(() => setHydrated(true), []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -78,7 +83,7 @@ export default function LoginPage() {
             />
             <FieldError message={error ?? undefined} />
           </div>
-          <Button type="submit" className="w-full" loading={loading}>
+          <Button type="submit" className="w-full" loading={loading} disabled={!hydrated || loading}>
             تسجيل الدخول
           </Button>
         </form>

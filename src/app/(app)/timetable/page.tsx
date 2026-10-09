@@ -163,7 +163,7 @@ export default function TimetablePage() {
             {saving ? (
               <span className="text-xs font-bold text-brand-600">يُحفظ…</span>
             ) : slots.length > 0 ? (
-              <span className="text-xs font-bold text-emerald-600">✓ محفوظ</span>
+              <span className="text-xs font-bold text-emerald-700">✓ محفوظ</span>
             ) : null}
             <Button
               variant="outline"
@@ -178,7 +178,7 @@ export default function TimetablePage() {
           {assigned.map((sec) => (
             <Badge key={sec} tone="default">
               {sec}
-              <button type="button" onClick={() => removeSection(sec)} className="ms-1 text-ink-400 hover:text-red-500" aria-label={`حذف ${sec}`}>×</button>
+              <button type="button" onClick={() => removeSection(sec)} className="ms-1 inline-flex size-6 items-center justify-center rounded-md text-ink-600 hover:bg-red-50 hover:text-red-600" aria-label={`حذف ${sec}`}>×</button>
             </Badge>
           ))}
           <Input

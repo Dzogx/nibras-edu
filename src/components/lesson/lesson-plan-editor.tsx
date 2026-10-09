@@ -196,23 +196,24 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label>عنوان الدرس</Label>
-              <Input value={content.meta.title} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, title: e.target.value } }))} />
+              <Input aria-label="عنوان الدرس" value={content.meta.title} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, title: e.target.value } }))} />
             </div>
             <div>
               <Label>المادة</Label>
-              <Input value={content.meta.subject} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, subject: e.target.value } }))} />
+              <Input aria-label="المادة" value={content.meta.subject} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, subject: e.target.value } }))} />
             </div>
             <div>
               <Label>المستوى</Label>
-              <Input value={content.meta.level} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, level: e.target.value } }))} />
+              <Input aria-label="المستوى" value={content.meta.level} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, level: e.target.value } }))} />
             </div>
             <div>
               <Label>المقطع</Label>
-              <Input value={content.meta.unit} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, unit: e.target.value } }))} />
+              <Input aria-label="المقطع" value={content.meta.unit} onChange={(e) => patch((p) => ({ ...p, meta: { ...p.meta, unit: e.target.value } }))} />
             </div>
             <div>
               <Label>مدة الحصة (دقيقة)</Label>
               <Input
+                aria-label="مدة الحصة بالدقائق"
                 type="number"
                 min={15}
                 max={240}
@@ -223,6 +224,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             <div>
               <Label>عدد المتعلمين</Label>
               <Input
+                aria-label="عدد المتعلمين"
                 type="number"
                 min={1}
                 max={120}
@@ -244,7 +246,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
           <div className="space-y-3">
             <div>
               <Label>الكفاءة المستهدفة</Label>
-              <Textarea rows={2} value={content.competency.target}
+              <Textarea aria-label="الكفاءة المستهدفة" rows={2} value={content.competency.target}
                 onChange={(e) => patch((p) => ({ ...p, competency: { ...p.competency, target: e.target.value } }))} />
             </div>
             {(
@@ -258,6 +260,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
               <div key={key}>
                 <Label>{label}</Label>
                 <Textarea
+                  aria-label={label}
                   rows={2}
                   value={content.competency[key].join("\n")}
                   placeholder="كل عنصر في سطر"
@@ -376,17 +379,17 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
         <CardContent className="grid gap-4 p-5 md:grid-cols-3">
           <div>
             <Label><ClipboardCheck className="me-1 inline size-3.5" aria-hidden />المكتسبات القبلية</Label>
-            <Textarea rows={4} value={content.prerequisites.join("\n")} placeholder="كل عنصر في سطر"
+            <Textarea aria-label="المكتسبات القبلية" rows={4} value={content.prerequisites.join("\n")} placeholder="كل عنصر في سطر"
               onChange={(e) => patch((p) => ({ ...p, prerequisites: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) }))} />
           </div>
           <div>
             <Label><Wrench className="me-1 inline size-3.5" aria-hidden />الوسائل التعليمية</Label>
-            <Textarea rows={4} value={content.materials.join("\n")} placeholder="كل وسيلة في سطر"
+            <Textarea aria-label="الوسائل" rows={4} value={content.materials.join("\n")} placeholder="كل وسيلة في سطر"
               onChange={(e) => patch((p) => ({ ...p, materials: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) }))} />
           </div>
           <div>
             <Label><Lightbulb className="me-1 inline size-3.5" aria-hidden />طرائق التدريس</Label>
-            <Textarea rows={4} value={content.teachingMethods.join("\n")} placeholder="كل طريقة في سطر"
+            <Textarea aria-label="طرائق التدريس" rows={4} value={content.teachingMethods.join("\n")} placeholder="كل طريقة في سطر"
               onChange={(e) => patch((p) => ({ ...p, teachingMethods: e.target.value.split("\n").map((s) => s.trim()).filter(Boolean) }))} />
           </div>
         </CardContent>
@@ -665,40 +668,40 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
                     <Label>دور الأستاذ</Label>
-                    <Textarea rows={3} value={phase.teacherRole} onChange={(e) => updatePhase(i, { teacherRole: e.target.value })} />
+                    <Textarea aria-label={`دور الأستاذ في المرحلة ${i + 1}`} rows={3} value={phase.teacherRole} onChange={(e) => updatePhase(i, { teacherRole: e.target.value })} />
                   </div>
                   <div>
                     <Label>دور المتعلم</Label>
-                    <Textarea rows={3} value={phase.learnerRole} onChange={(e) => updatePhase(i, { learnerRole: e.target.value })} />
+                    <Textarea aria-label={`دور المتعلم في المرحلة ${i + 1}`} rows={3} value={phase.learnerRole} onChange={(e) => updatePhase(i, { learnerRole: e.target.value })} />
                   </div>
                   <div>
                     <Label>النشاط</Label>
-                    <Textarea rows={3} value={phase.activity} onChange={(e) => updatePhase(i, { activity: e.target.value })} />
+                    <Textarea aria-label={`سير النشاط في المرحلة ${i + 1}`} rows={3} value={phase.activity} onChange={(e) => updatePhase(i, { activity: e.target.value })} />
                   </div>
                   <div className="space-y-3">
                     <div>
                       <Label>الوسائل</Label>
-                      <Textarea rows={1} value={phase.tools.join("، ")} placeholder="وسيلة، وسيلة…"
+                      <Textarea aria-label={`وسائل المرحلة ${i + 1}`} rows={1} value={phase.tools.join("، ")} placeholder="وسيلة، وسيلة…"
                         onChange={(e) => updatePhase(i, { tools: e.target.value.split(/[،,]/).map((s) => s.trim()).filter(Boolean) })} />
                     </div>
                     <div>
                       <Label>التقويم</Label>
-                      <Textarea rows={1} value={phase.assessment} onChange={(e) => updatePhase(i, { assessment: e.target.value })} />
+                      <Textarea aria-label={`تقويم المرحلة ${i + 1}`} rows={1} value={phase.assessment} onChange={(e) => updatePhase(i, { assessment: e.target.value })} />
                     </div>
                     <div>
                       <Label>المنتوج المنتظر</Label>
-                      <Textarea rows={1} value={phase.expectedOutput ?? ""} placeholder="ماذا ينتج المتعلم في هذه المرحلة؟"
+                      <Textarea aria-label={`المنتوج المنتظر في المرحلة ${i + 1}`} rows={1} value={phase.expectedOutput ?? ""} placeholder="ماذا ينتج المتعلم في هذه المرحلة؟"
                         onChange={(e) => updatePhase(i, { expectedOutput: e.target.value })} />
                     </div>
                     <div>
                       <Label>تدخل الأستاذ عند التعثر</Label>
-                      <Textarea rows={1} value={phase.remediationTips ?? ""} placeholder="كيف يتدخل الأستاذ إذا تعثر المتعلمون؟"
+                      <Textarea aria-label={`نصائح المعالجة في المرحلة ${i + 1}`} rows={1} value={phase.remediationTips ?? ""} placeholder="كيف يتدخل الأستاذ إذا تعثر المتعلمون؟"
                         onChange={(e) => updatePhase(i, { remediationTips: e.target.value })} />
                     </div>
                   </div>
                   <div className="md:col-span-2">
                     <Label>الأسئلة الموجهة (سؤال في كل سطر)</Label>
-                    <Textarea rows={2} value={(phase.promptingQuestions ?? []).join("\n")} placeholder={"سؤال موجه بفعل إجرائي…\nسؤال آخر…"}
+                    <Textarea aria-label={`الأسئلة الموجهة في المرحلة ${i + 1}`} rows={2} value={(phase.promptingQuestions ?? []).join("\n")} placeholder={"سؤال موجه بفعل إجرائي…\nسؤال آخر…"}
                       onChange={(e) => updatePhase(i, { promptingQuestions: e.target.value.split("\n").map((x) => x.trim()).filter(Boolean) })} />
                   </div>
                 </div>
@@ -717,11 +720,11 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
           </h2>
           <div>
             <Label>خطة التقويم العام</Label>
-            <Textarea rows={2} value={content.assessment} onChange={(e) => patch((p) => ({ ...p, assessment: e.target.value }))} />
+            <Textarea aria-label="التقويم" rows={2} value={content.assessment} onChange={(e) => patch((p) => ({ ...p, assessment: e.target.value }))} />
           </div>
           <div className="rounded-2xl border-2 p-2" style={{ borderColor: FAMILIES.notebook.color, background: FAMILIES.notebook.bg }}>
             <Label>ملخص الدرس</Label>
-            <Textarea rows={3} value={content.summary} onChange={(e) => patch((p) => ({ ...p, summary: e.target.value }))} />
+            <Textarea aria-label="الخلاصة" rows={3} value={content.summary} onChange={(e) => patch((p) => ({ ...p, summary: e.target.value }))} />
           </div>
           <div className="rounded-2xl border-2 p-2" style={{ borderColor: FAMILIES.notebook.color, background: FAMILIES.notebook.bg }}>
             <Label><KeyRound className="me-1 inline size-3.5" aria-hidden />الكلمات والمفاهيم الأساسية</Label>

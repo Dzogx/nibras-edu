@@ -255,7 +255,7 @@ export default function GradebookListPage() {
             </div>
             <div>
               <Label>المستوى</Label>
-              <Select value={level} onChange={(e) => setLevel(e.target.value)}>
+              <Select aria-label="المستوى" value={level} onChange={(e) => setLevel(e.target.value)}>
                 {gradebookLevels.map((l) => (
                   <option key={l} value={l}>
                     {LEVEL_LABELS[l]}
@@ -265,7 +265,7 @@ export default function GradebookListPage() {
             </div>
             <div>
               <Label>الفصل</Label>
-              <Select value={semester} onChange={(e) => setSemester(e.target.value)}>
+              <Select aria-label="الفصل" value={semester} onChange={(e) => setSemester(e.target.value)}>
                 <option value="1">الفصل الأول</option>
                 <option value="2">الفصل الثاني</option>
                 <option value="3">الفصل الثالث</option>
