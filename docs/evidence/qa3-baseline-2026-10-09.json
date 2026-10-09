@@ -1,0 +1,262 @@
+{
+  "ranAt": "2026-10-09T12:03:27.655Z",
+  "base": "https://nibras-edu.vercel.app",
+  "account": "qa3.sprite@nibras-edu.dz",
+  "passed": 10,
+  "total": 10,
+  "totalConsole": 0,
+  "totalFailed": 0,
+  "results": [
+    {
+      "id": "01",
+      "name": "الدخول والجلسة (API + لوحة البداية)",
+      "ok": true,
+      "ms": 6337,
+      "detail": "HTTP 200 · → /dashboard · dir=rtl · الجلسة حية=true",
+      "facts": {
+        "status": 200,
+        "url": "https://nibras-edu.vercel.app/dashboard",
+        "dir": "rtl",
+        "apiLogin": 200,
+        "userId": "2c7407b5-f97c-4b2e-a067-3e09335ec111",
+        "head": "تخطَّ إلى المحتوى الرئيسي الرئيسية حضّر درسًا الاستوديو الاستراتيجيات دروسي مكتبتي الإعدادات هذا هو الوضع المبسّط — أساسيات عملك في خمس خطوات. أدوات أكثر (دفتر "
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "02",
+      "name": "الدخول الفاشل (كلمة مرور خاطئة)",
+      "ok": true,
+      "ms": 11642,
+      "detail": "بقي في /login · HTTP=401 · رفض=true · حد=false · 5xx=false · أُرسل البريد=true",
+      "facts": {
+        "url": "https://nibras-edu.vercel.app/login",
+        "statuses": [
+          401
+        ],
+        "rejected": true,
+        "guarded": false,
+        "sentEmail": "qa3.sprite@nibras-edu.dz",
+        "sentPassLen": 21,
+        "message": "تخطَّ إلى المحتوى الرئيسي تسجيل الدخول مرحبًا بعودتك إلى نبراس البريد الإلكتروني* كلمة المرور* البريد الإلكتروني أو كلمة المرور غير صحيحة. تسجيل الدخول نسيت كلمة المرور؟ ليس لديك حساب؟ إنشاء حساب"
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "03",
+      "name": "لوحة البداية /dashboard",
+      "ok": true,
+      "ms": 6405,
+      "detail": "HTTP 200 · dir=rtl · NaN/undefined=0 · console=0",
+      "facts": {
+        "status": 200,
+        "url": "https://nibras-edu.vercel.app/dashboard",
+        "dir": "rtl",
+        "bad": 0,
+        "head": "تخطَّ إلى المحتوى الرئيسي الرئيسية حضّر درسًا الاستوديو الاستراتيجيات دروسي مكتبتي الإعدادات هذا هو الوضع المبسّط — أساسيات عملك في خمس خطوات. أدوات أكثر (دفتر التنقيط، الجدول، التفتيش، الاحتياطي…) في الوضع الكامل. إظهار"
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "04",
+      "name": "دروسي /lessons",
+      "ok": true,
+      "ms": 2397,
+      "detail": "HTTP 200 · 4 رابط درس · الأول: موقع الجزائر وأهميته",
+      "facts": {
+        "status": 200,
+        "url": "https://nibras-edu.vercel.app/lessons",
+        "links": 4,
+        "first": "موقع الجزائر وأهميته",
+        "head": "تخطَّ إلى المحتوى الرئيسي الرئيسية حضّر درسًا الاستوديو الاستراتيجيات دروسي مكتبتي الإعدادات هذا هو الوضع المبسّط — أساسيات عملك في خمس خطوات. أدوات أكثر (دفتر "
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "05",
+      "name": "صفحة الدرس /lessons/{id}",
+      "ok": true,
+      "ms": 6996,
+      "detail": "HTTP 200 · مناطق أسرية=2 · حجم النص=11718 · console=0",
+      "facts": {
+        "status": 200,
+        "url": "https://nibras-edu.vercel.app/lessons/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+        "zones": 2,
+        "len": 11718,
+        "markers": {
+          "المنتوج الكتابي": true,
+          "الدرس الكامل للكراس": true,
+          "مقطع": true,
+          "الحصة القادمة/الربط": true
+        },
+        "head": "تخطَّ إلى المحتوى الرئيسي الرئيسية حضّر درسًا الاستوديو الاستراتيجيات دروسي مكتبتي الإعدادات هذا هو الوضع المبسّط — أساسيات عملك في خمس خطوات. أدوات أكثر (دفتر التنقيط، الجدول، التفتيش، الاحتياطي…) في الوضع الكامل. إظهار كل الأقسام ← حزمة ت"
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "06",
+      "name": "المعالج /generate برابط عميق من التوزيع السنوي",
+      "ok": true,
+      "ms": 10187,
+      "detail": "HTTP 200 · تعبئة 4/4 · /generate?level=السنة الثانية متوسط&subject=الجغرافيا&unit=المجال الجغرافي&title=الخصائص الط",
+      "facts": {
+        "status": 200,
+        "params": {
+          "level": "السنة الثانية متوسط",
+          "subject": "الجغرافيا",
+          "unit": "المجال الجغرافي",
+          "title": "الخصائص الطبيعية لقارة آسيا"
+        },
+        "checks": {
+          "level": true,
+          "subject": true,
+          "unit": true,
+          "title": true
+        },
+        "unitSelect": {
+          "id": "unit",
+          "value": "المجال الجغرافي",
+          "options": 6,
+          "listed": true
+        },
+        "subjectChecked": [
+          "الجغرافيا"
+        ],
+        "hidden": [
+          "الجزائر",
+          "التعليم المتوسط",
+          "الخصائص الطبيعية لقارة آسيا"
+        ],
+        "generate": [
+          {
+            "t": "توليد سريع",
+            "disabled": false
+          },
+          {
+            "t": "توليد مفصّل",
+            "disabled": false
+          },
+          {
+            "t": "وثيقة مرجعية (اختياري) ا",
+            "disabled": false
+          }
+        ],
+        "deepLinksInPace": 19
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "07",
+      "name": "الجدول الأسبوعي /timetable",
+      "ok": true,
+      "ms": 7801,
+      "detail": "HTTP 200 · الشارة=18 · المواد 3/3 · أقسام=2م1,2م2,2م3,4م1,4م2,4م3 · أجراس 55د=0",
+      "facts": {
+        "status": 200,
+        "url": "https://nibras-edu.vercel.app/timetable",
+        "badge": "18",
+        "sections": [
+          "2م1",
+          "2م2",
+          "2م3",
+          "4م1",
+          "4م2",
+          "4م3"
+        ],
+        "subjects": [
+          "التاريخ",
+          "الجغرافيا",
+          "التربية المدنية"
+        ],
+        "times": [
+          "14:00-15:00",
+          "15:00-16:00",
+          "08:00-09:00",
+          "09:00-10:00",
+          "10:00-11:00",
+          "11:00-12:00",
+          "16:00-17:00"
+        ],
+        "head": "تخطَّ إلى المحتوى الرئيسي الرئيسية حضّر درسًا الاستوديو الاستراتيجيات دروسي مكتبتي الإعدادات هذا هو الوضع المبسّط — أساسيات عملك في خمس خطوات. أدوات أكثر (دفتر التنقيط، الجدول، التفتيش، الاحتياطي…) في"
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "08",
+      "name": "التوزيع السنوي /pace",
+      "ok": true,
+      "ms": 8270,
+      "detail": "HTTP 200 · مقاطع=6 · ✓=1 ○=17 · روابط معالج=19 · دروس=3",
+      "facts": {
+        "status": 200,
+        "url": "https://nibras-edu.vercel.app/pace",
+        "segRows": 6,
+        "deepLinks": 19,
+        "lessonLinks": 3,
+        "head": "تخطَّ إلى المحتوى الرئيسي الرئيسية حضّر درسًا الاستوديو الاستراتيجيات دروسي مكتبتي الإعدادات هذا هو الوضع المبسّط — أساسيات عملك في خمس خطوات. أدوات أكثر (دفتر التنقيط، الجدول، التفتيش، الاحتياطي…) في الوضع الكامل. إظهار"
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "09",
+      "name": "الطباعة — الملف التحضيري (بطاقات)",
+      "ok": true,
+      "ms": 5299,
+      "detail": "HTTP 200 · غلاف=1 · بطاقات=9 · أسر 6/6 · الفضل=true · تبديل=1 · فيض=0",
+      "facts": {
+        "status": 200,
+        "url": "https://nibras-edu.vercel.app/print/lesson_plan/3fc6863b-dcc6-4d1e-b048-9d09a79106db",
+        "zones": 1,
+        "cards": 9,
+        "familyTitles": [
+          "الهوية والكفاءات",
+          "الوضعيات",
+          "المنهج والأهداف",
+          "سير الحصة",
+          "المفاهيم والمنتوج الكتابي",
+          "التقويم والنشاط المنزلي"
+        ],
+        "credit": true,
+        "toggle": 1,
+        "overflow": 0,
+        "len": 12088,
+        "markers": {
+          "الدرس الكامل للكراس": true,
+          "تُدوَّن أثناء الحصة": true,
+          "توقيع الأستاذ": true
+        }
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "id": "10",
+      "name": "الطباعة — المذكرة اليومية (?mode=daily)",
+      "ok": true,
+      "ms": 5199,
+      "detail": "HTTP 200 · جداول=4 · خلايا تفيض=0 · «المنتوج الكتابي»=true",
+      "facts": {
+        "status": 200,
+        "url": "https://nibras-edu.vercel.app/print/lesson_plan/3fc6863b-dcc6-4d1e-b048-9d09a79106db?mode=daily",
+        "tables": 4,
+        "overflow": {
+          "count": 0,
+          "sample": []
+        },
+        "written": true,
+        "len": 8532,
+        "credit": true
+      },
+      "consoleErrors": [],
+      "failedRequests": []
+    }
+  ]
+}
