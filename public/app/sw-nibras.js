@@ -41,12 +41,17 @@ const CORE = [
   "/app/assets/assets/fonts/Tajawal-700.ttf",
 ];
 
+/* الطبقة الأولى تكفي للإقلاع دون إنترنت؛ النواة تُخزَّن تاليا */
+const TIER1 = ["/app/", "/app/index.html", "/app/flutter_bootstrap.js", "/app/manifest.json"];
+
 self.addEventListener("install", (event) => {
+  /* التفعيل فوريًا: الإقلاع دون إنترنت لا ينتظر تخزين 3MB */
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE).then(async (cache) => {
+      await Promise.allSettled(TIER1.map((u) => cache.add(new Request(u, { cache: "reload" }))));
       /* فشل مورد واحد لا يُسقط التثبيت */
       await Promise.allSettled(CORE.map((u) => cache.add(new Request(u, { cache: "reload" }))));
-      return self.skipWaiting();
     }),
   );
 });
