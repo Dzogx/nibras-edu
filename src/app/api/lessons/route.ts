@@ -34,6 +34,7 @@ export async function GET(request: Request) {
         meta: {
           placement: (l.meta as { placement?: unknown }).placement,
           engine: (l.meta as { engine?: unknown }).engine,
+          classVoice: (l.meta as { classVoice?: unknown }).classVoice,
         },
         isFavorite: l.isFavorite,
         tags: l.tags,
