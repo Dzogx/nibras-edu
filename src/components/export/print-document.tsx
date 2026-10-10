@@ -57,18 +57,22 @@ export function PrintDocument({
   teacher,
   lessonMeta,
   draft,
+  qrDataUrl,
 }: {
   type: ResourceType | "learning_situation";
   content: unknown;
   teacher?: PrintTeacher;
   lessonMeta?: LessonMetaInfo | null;
   draft?: boolean;
+  /** dataURL لرمز QR نحو الدرس (يولّده طرف الصفحة) */
+  qrDataUrl?: string;
 }) {
   const themeName = themeForResource(type);
   const theme = DOC_THEMES[themeName]!;
 
   const shell = (children: React.ReactNode) => (
     <DocumentShell theme={theme}>
+      {/* تتبع رقمي: رمز QR نحو درس الورقة (اقتراح الأستاذ 2026-10-10) */}
       {draft && (
         <div
           className="no-print mb-3 rounded border-2 border-dashed border-amber-400 bg-amber-50 px-3 py-1.5 text-center text-[10pt] font-bold text-amber-800"
@@ -77,6 +81,14 @@ export function PrintDocument({
         </div>
       )}
       {children}
+      {qrDataUrl ? (
+        <div className="avoid-break" style={{ display: "flex", alignItems: "center", gap: "3mm", marginTop: "6mm" }}>
+          <img src={qrDataUrl} alt="رمز التتبع الرقمي للورقة" style={{ width: "19mm", height: "19mm", border: "0.4mm solid #e5dfd2", borderRadius: "2mm" }} />
+          <span style={{ fontSize: "8pt", color: theme.muted }}>
+            تتبّع هذه الورقة رقميًا في منصة نبراس — صاحب المنصة ومصممها: أ. الهاشمي عبيدلي
+          </span>
+        </div>
+      ) : null}
     </DocumentShell>
   );
 

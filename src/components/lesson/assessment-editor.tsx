@@ -16,6 +16,7 @@ import {
 } from "@/schemas/assessment";
 import { bloomLevelLabels, bloomLevels, difficultyLabels, difficultyLevels } from "@/schemas/common";
 import { useResourceEditor } from "./use-resource-editor";
+import { legacyCriterionFor, LEGACY_TAG_RULES } from "@/services/assessment-tagging";
 import type { ResourceInfo } from "./lesson-view";
 import { cn } from "@/lib/utils";
 
@@ -79,6 +80,38 @@ export function AssessmentEditor({ resource }: { resource: ResourceInfo }) {
           </Button>
         </CardContent>
       </Card>
+
+      {/* وسم المعايير للوثائق السابقة للميزة — قاعدة شفافة حتمية */}
+      {content.questions.some((q) => !q.criterion) && (
+        <Card className="border-gold-300 bg-gold-50">
+          <CardContent className="space-y-2 p-4">
+            <p className="text-sm font-black text-gold-800">
+              {content.questions.filter((q) => !q.criterion).length} سؤالًا بلا وسم معيار (وثيقة سابقة لميزة المعايير)
+            </p>
+            <details>
+              <summary className="cursor-pointer text-xs font-bold text-gold-700">القاعدة الشفافة (حتمية، بلا ذكاء)</summary>
+              <ul className="mt-1 space-y-0.5 text-[11px] text-gold-800">
+                {LEGACY_TAG_RULES.map((r) => (
+                  <li key={r.criterion}>• {r.label} ← {r.marks}</li>
+                ))}
+              </ul>
+            </details>
+            <Button
+              variant="outline"
+              className="border-gold-400 text-gold-800 hover:bg-gold-100"
+              onClick={() =>
+                patch((p) => ({
+                  ...p,
+                  questions: p.questions.map((q) => (q.criterion ? q : { ...q, criterion: legacyCriterionFor(q) })),
+                }))
+              }
+            >
+              <CheckCircle2 className="size-4" aria-hidden />
+              وسم الأسئلة بلا معيار بالقاعدة
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardContent className="grid gap-3 p-5 sm:grid-cols-2">

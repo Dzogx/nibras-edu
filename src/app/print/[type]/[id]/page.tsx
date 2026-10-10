@@ -48,6 +48,7 @@ export async function generateMetadata({
 }
 
 import { Amiri } from "next/font/google";
+import QRCode from "qrcode";
 
 const amiri = Amiri({
   subsets: ["arabic", "latin"],
@@ -88,6 +89,16 @@ export default async function PrintPage({
 
   /* حالة الوثيقة (P2.1-C): طباعة المسودة تظل ممكنة (زر المتصفح) لكنها
      موسومة بلا لبس — لا تُطبع وثيقة تحتاج مراجعة كأنها نهائية */
+  /* تتبع رقمي (اقتراح الأستاذ): QR نحو صفحة الدرس — بلا خدمة خارجية */
+  const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://nibras-edu.vercel.app";
+  const qrDataUrl = resource.lessonId
+    ? await QRCode.toDataURL(`${APP_URL}/lessons/${resource.lessonId}`, {
+        width: 160,
+        margin: 1,
+        color: { dark: "#0e211d", light: "#ffffff" },
+      }).catch(() => "")
+    : "";
+
   const status = deriveDocumentStatus(resource.content);
   const needsBanner = status.status === "needs_review";
 
@@ -143,6 +154,7 @@ export default async function PrintPage({
                   }
                 : null
             }
+            qrDataUrl={qrDataUrl}
           />
           )}
         </div>
