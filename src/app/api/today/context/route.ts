@@ -137,7 +137,7 @@ export async function GET(request: Request) {
           description: nextSituation
             ? `الوضعية المقترحة: «${nextSituation}»`
             : "أنشئ أول مذكرة لهذا القسم",
-          actionUrl: "/generate",
+          actionUrl: `/generate?level=${encodeURIComponent(level)}&subject=${encodeURIComponent(slot.subject)}${nextSituation ? `&title=${encodeURIComponent(nextSituation)}` : ""}`,
         };
       } else if (strugglingCount >= 3) {
         suggestion = {
@@ -151,7 +151,7 @@ export async function GET(request: Request) {
           type: "prepare",
           title: `جهّز مذكرة لـ${slot.section}`,
           description: nextSituation ? `الوضعية التالية: «${nextSituation}»` : "حضّر وضعية جديدة",
-          actionUrl: "/generate",
+          actionUrl: `/generate?level=${encodeURIComponent(level)}&subject=${encodeURIComponent(slot.subject)}${nextSituation ? `&title=${encodeURIComponent(nextSituation)}` : ""}`,
         };
       } else {
         suggestion = {
