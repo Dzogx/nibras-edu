@@ -546,6 +546,8 @@ html.dark .hover\:bg-violet-200:hover { background-color: rgb(167 139 250 / 0.30
 html.dark .focus\:bg-violet-200:focus { background-color: rgb(167 139 250 / 0.30); }
 html.dark .hover\:bg-purple-50:hover { background-color: rgb(192 132 252 / 0.18); }
 html.dark .focus\:bg-purple-50:focus { background-color: rgb(192 132 252 / 0.18); }
+html.dark .hover\:bg-gold-100:hover { background-color: rgb(201 162 39 / 0.24); }
+html.dark .focus\:bg-gold-100:focus { background-color: rgb(201 162 39 / 0.24); }
 /* نصوص مُضاءة (WCAG AA على الأسطح الداكنة) */
 html.dark .text-brand-400 { color: #5eead4; }
 html.dark .text-brand-500 { color: #2dd4bf; }
