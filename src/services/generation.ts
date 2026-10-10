@@ -821,6 +821,16 @@ export async function generateLessonPackage(
           userId,
           anchor: anchorFromMeta(parsed.meta),
         });
+        /* تصميم 2026-10-10: ربط البطاقة بوضعية الدرس — جملة الاقتباس من
+           وثيقة المذكرة المحفوظة نفسها (لا توليد جديد) */
+        const cardData = run.data as Record<string, unknown>;
+        if (!String(cardData.situationRef ?? "").trim()) {
+          const plans = await repo
+            .listResources(userId, { lessonId: lesson.id, types: ["lesson_plan"] })
+            .catch(() => []);
+          const launch = String((plans[0]?.content as Record<string, unknown> | undefined)?.segmentLaunchSituation ?? "").trim();
+          if (launch) cardData.situationRef = launch.slice(0, 160);
+        }
         /* P7: يُختم النسب بعد اكتمال المراحل (المراحل متوازية — الختم هنا سباق) */
         const cardRes = await repo.createResource(userId, {
           id: randomUUID(),
@@ -829,7 +839,7 @@ export async function generateLessonPackage(
           type: "active_card",
           kind: null,
           title: `بطاقة تعلم نشط: ${parsed.meta.title}`,
-          content: asDraft(applyPipelineMeta(run.data as Record<string, unknown>, run)),
+          content: asDraft(applyPipelineMeta(cardData, run)),
           isFavorite: false,
           tags: [],
         });

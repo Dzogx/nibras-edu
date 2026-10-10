@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
+import { ActiveCardDesigned } from "@/components/lesson/active-card-design";
 import { activeCardContentSchema, type ActiveCardContent } from "@/schemas/active-learning";
 import { mindMapContentSchema, type MindMapContent } from "@/schemas/mind-map";
 import { activitiesContentSchema, type ActivitiesContent } from "@/schemas/activities";
@@ -442,116 +443,18 @@ function ActiveCardDoc({
   lessonMeta?: LessonMetaInfo;
   theme: DocTheme;
 }) {
-  let sec = 0;
-  const next = () => ++sec;
-
+  /* تصميم 2026-10-10 المميز: ورقة نشاط بعصبة الوضعية ومسار المهام —
+     الترويسة الرسمية تبقى للتعريف (المؤسسة/الأستاذ) */
   return (
     <>
       <DocumentHeader
-        info={{
-          docType: "بطاقة استراتيجية تعلم نشط",
-          title: content.strategy || "استراتيجية",
-          teacher,
-        }}
+        info={{ docType: "بطاقة استراتيجية تعلم نشط", title: content.strategy || "استراتيجية", teacher }}
         theme={theme}
       />
-      <DocumentMeta
-        theme={theme}
-        rows={[
-          { label: "الاستراتيجية", value: content.strategy },
-          { label: "الهدف", value: content.objective },
-          { label: "المدة", value: `${content.durationMin} دقيقة` },
-          { label: "القسم", value: lessonMeta?.level },
-          { label: "المادة", value: lessonMeta?.subject },
-          { label: "الحجم", value: `${content.learnerCount} متعلمًا` },
-        ]}
-      />
-
-      {/* لماذا وكيف مع هذا الدرس */}
-      {content.whyThisLesson && (
-        <DocumentSection number={next()} title="لماذا تناسب هذا الدرس؟" theme={theme}>
-          <DocumentCallout label="الملاءمة" theme={theme} tone="info">
-            {content.whyThisLesson}
-          </DocumentCallout>
-        </DocumentSection>
-      )}
-      {content.lessonApplication && (
-        <DocumentSection number={next()} title="كيف تُطبَّق على هذا الدرس" theme={theme}>
-          <p className="text-[10pt] leading-relaxed">{content.lessonApplication}</p>
-        </DocumentSection>
-      )}
-
-      {/* التعليمات */}
-      {content.teacherInstructions.length > 0 && (
-        <DocumentSection number={next()} title="تعليمات الأستاذ" theme={theme}>
-          <ol className="list-inside list-decimal space-y-1 text-[10pt]">
-            {content.teacherInstructions.map((t, i) => <li key={i}>{t}</li>)}
-          </ol>
-        </DocumentSection>
-      )}
-      {content.learnerInstructions.length > 0 && (
-        <DocumentSection number={next()} title="تعليمات المتعلمين" theme={theme}>
-          <ul className="list-inside list-disc space-y-1 text-[10pt]">
-            {content.learnerInstructions.map((t, i) => <li key={i}>{t}</li>)}
-          </ul>
-        </DocumentSection>
-      )}
-
-      {/* الخطوات — Timeline */}
-      {content.steps.length > 0 && (
-        <DocumentSection number={next()} title="خطوات التنفيذ" theme={theme}>
-          <DocumentTimeline
-            theme={theme}
-            steps={content.steps.map((s) => ({
-              title: s.title,
-              description: s.description,
-              duration: s.durationMin ? `${s.durationMin} د` : undefined,
-            }))}
-          />
-        </DocumentSection>
-      )}
-
-      {/* الأسئلة المحفزة */}
-      {content.promptingQuestions.length > 0 && (
-        <DocumentSection number={next()} title="أسئلة محفزة للتفكير" theme={theme}>
-          <ul className="list-inside list-disc space-y-0.5 text-[10pt]">
-            {content.promptingQuestions.map((q, i) => <li key={i}>{q}</li>)}
-          </ul>
-        </DocumentSection>
-      )}
-
-      {/* نقاط الانتباه */}
-      {(content.watchouts ?? []).length > 0 && (
-        <DocumentSection number={next()} title="نقاط الانتباه" theme={theme}>
-          <DocumentCallout label="تنبيه" theme={theme} tone="warning">
-            <ul className="list-inside list-disc">
-              {content.watchouts.map((w, i) => <li key={i}>{w}</li>)}
-            </ul>
-          </DocumentCallout>
-        </DocumentSection>
-      )}
-
-      {/* الوسائل */}
-      {content.tools.length > 0 && (
-        <DocumentSection number={next()} title="الوسائل والأدوات" theme={theme} tight>
-          <div className="flex flex-wrap gap-1.5">
-            {content.tools.map((t, i) => (
-              <DocBadge key={i} text={t} theme={theme} />
-            ))}
-          </div>
-        </DocumentSection>
-      )}
-
-      <DocumentSource source={null} theme={theme} />
-      <DocumentFooter theme={theme} />
+      <ActiveCardDesigned content={content} lessonMeta={lessonMeta} />
     </>
   );
 }
-
-/* ═══════════════════════════════════════════════
- * 3) الخريطة الذهنية — VISUAL theme
- * ═══════════════════════════════════════════════ */
-
 const MIND_COLORS = ["#7c3aed", "#0891b2", "#d97706", "#059669", "#dc2626", "#4f46e5"];
 
 function MindMapDoc({

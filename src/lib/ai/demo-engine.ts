@@ -972,6 +972,8 @@ export function activeCardDemo(input: {
   meta: LessonMeta;
   strategy: string;
   objective: string;
+  /** جملة الوضعية المقتبسة من وثيقة الدرس (تصميم 2026-10-10) */
+  situationRef?: string;
 }): ActiveCardContent {
   const strat = input.strategy in strategyCards ? input.strategy : "cooperative_learning";
   const card = strategyCards[strat]!;
@@ -1011,6 +1013,7 @@ export function activeCardDemo(input: {
     promptingQuestions: card.questions,
     outcomes: card.outcomes,
     assessment: card.assessment,
+    situationRef: input.situationRef ?? "",
     meta_info: {
       provider: "demo",
       model: "template-engine-v1",
@@ -1693,12 +1696,13 @@ export function generateDemoData(task: AITask, input: unknown): unknown {
       return lessonPlanDemo({ meta, objectives, competency, strategy });
     }
     case "active_card": {
-      const { meta, strategy, objective } = input as {
+      const { meta, strategy, objective, situationRef } = input as {
         meta: LessonMeta;
         strategy: string;
         objective: string;
+        situationRef?: string;
       };
-      return activeCardDemo({ meta, strategy, objective });
+      return activeCardDemo({ meta, strategy, objective, situationRef });
     }
     case "mind_map": {
       const { meta, objectives } = input as { meta: LessonMeta; objectives?: ObjectivesSet };

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label, Textarea } from "@/components/ui/form-controls";
 import { activeCardContentSchema, type ActiveCardContent } from "@/schemas/active-learning";
+import { ActiveCardDesigned } from "./active-card-design";
 import { useResourceEditor } from "./use-resource-editor";
 import type { ResourceInfo } from "./lesson-view";
 
@@ -30,6 +31,13 @@ export function ActiveCardEditor({ resource }: { resource: ResourceInfo }) {
 
   return (
     <div className="space-y-5">
+      {/* معاينة حيّة بالتصميم المميز (شاشة = طباعة) */}
+      <details className="rounded-2xl border border-sand-300 bg-sand-50 p-4" open={false}>
+        <summary className="cursor-pointer text-sm font-black text-ink-900">👁 معاينة ورقة النشاط كما تُطبع</summary>
+        <div className="mt-4 rounded-xl bg-white p-4">
+          <ActiveCardDesigned content={content} />
+        </div>
+      </details>
       <Card className="sticky top-16 z-10">
         <CardContent className="flex items-center justify-between gap-3 p-4">
           <p className="flex items-center gap-2 text-sm font-bold text-ink-900">
@@ -49,6 +57,12 @@ export function ActiveCardEditor({ resource }: { resource: ResourceInfo }) {
             <Label>الهدف من النشاط</Label>
             <Textarea rows={2} value={content.objective}
               onChange={(e) => patch((p) => ({ ...p, objective: e.target.value }))} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>جملة من وضعية درسك (تربط البطاقة بالوضعية المقترحة)</Label>
+            <Textarea rows={2} value={content.situationRef}
+              placeholder="تُملأ تلقائيًا من وثيقة المذكرة عند التوليد — ويمكن تعديلها هنا"
+              onChange={(e) => patch((p) => ({ ...p, situationRef: e.target.value }))} />
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div>

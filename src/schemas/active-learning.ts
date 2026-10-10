@@ -30,6 +30,9 @@ export const activeCardContentSchema = z.object({
   lessonApplication: z.string().default(""),
   /** نقاط الانتباه والأخطاء المحتملة */
   watchouts: z.array(z.string()).default([]),
+  /* تصميم 2026-10-10: ربط البطاقة بوضعية الدرس — جملة الاقتباس من
+     وثيقة الدرس نفسها (لا توليد جديد)؛ فارغ = تُخفى العصبة */
+  situationRef: z.string().default(""),
   approval: approvalSchema.optional(),
   meta_info: generationMetaSchema,
 });
