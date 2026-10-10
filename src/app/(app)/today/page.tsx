@@ -47,6 +47,7 @@ interface TodayContextResponse {
     hasMemo: boolean;
     memoLessonId: string | null;
     memoResourceId: string | null;
+    day: number;
     strugglingCount: number;
     totalStudents: number;
     suggestion: { type: string; title: string; description: string; actionUrl: string };
@@ -387,7 +388,7 @@ export default function TodayPage() {
                       </div>
 
                       {(() => {
-                        const lv = lastVoiceFor(lessonsData?.lessons ?? [], session.section, session.subject);
+                        const lv = lastVoiceFor(lessonsData?.lessons ?? [], session.section, session.day, session.startTime);
                         return lv ? (
                           <p className="mt-1 text-xs font-bold text-amber-800">
                             🗣 آخر صوت للقسم ({lv.voice.date}): {lv.voice.mood}

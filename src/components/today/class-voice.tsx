@@ -96,14 +96,16 @@ export function ClassVoiceTap({ lessonId, meta }: { lessonId: string; meta: Reco
 export function lastVoiceFor(
   lessons: { meta?: Record<string, unknown> | null }[],
   section: string,
-  subject: string,
+  day: number | undefined,
+  startTime: string,
 ): { voice: ClassVoice; lessonTitle: string } | null {
   let best: { voice: ClassVoice; lessonTitle: string } | null = null;
   for (const l of lessons) {
     const m = (l.meta ?? {}) as Record<string, unknown>;
     const pl = (m.placement ?? {}) as Record<string, unknown>;
     if (pl.section !== section) continue;
-    if (m.subject !== subject) continue;
+    if (day !== undefined && pl.day !== day) continue;
+    if (pl.startTime !== startTime) continue;
     const vs: ClassVoice[] = Array.isArray(m.classVoice) ? m.classVoice : [];
     const v = vs[vs.length - 1];
     if (v && (!best || v.date >= best.voice.date)) best = { voice: v, lessonTitle: String(m.title ?? "") };
