@@ -1,11 +1,7 @@
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   BookOpen,
-  Brain,
   Layers,
-  PenTool,
-  Printer,
   ShieldCheck,
   Sparkles,
   Target,
@@ -14,22 +10,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/card";
 import { NibrasLogo } from "@/components/brand/logo";
-import { SectionTitle, StarDivider, GoldSwash } from "@/components/brand/ornaments";
-import { HeroQuickFilter } from "@/components/landing/interactive";
+import { GoldSwash } from "@/components/brand/ornaments";
 
-/* الأقسام الثقيلة تُحمَّل عند ظهورها في الشاشة — لا تحجب العرض الأول */
-const FeaturesTabs = dynamic(
-  () => import("@/components/landing/interactive").then((m) => m.FeaturesTabs),
-  { ssr: true, loading: () => <div className="h-64" aria-hidden /> }
-);
-const SubjectExamples = dynamic(
-  () => import("@/components/landing/interactive").then((m) => m.SubjectExamples),
-  { ssr: true, loading: () => <div className="h-64" aria-hidden /> }
-);
-const TryNowSection = dynamic(
-  () => import("@/components/landing/try-now").then((m) => m.TryNowSection),
-  { ssr: true, loading: () => <div className="h-64" aria-hidden /> }
-);
 import { siteConfig } from "@/config/site";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -120,9 +102,6 @@ export default async function LandingPage() {
                 وفق <strong className="text-ink-900">المقاطع الرسمية</strong> للمخططات السنوية 2022، ثم اعمل بها
                 <strong className="text-ink-900"> حتى دون إنترنت</strong>.
               </p>
-              <p className="mt-2 text-[13px] font-bold text-brand-700">
-                من تصميم الأستاذ الهاشمي عبيدلي — أستاذ الاجتماعيات، متوسطة الشهيد العربي بن مهدي، ورقلة
-              </p>
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <Link href={user ? "/generate" : "/register"} className="w-full sm:w-auto">
                   <Button size="lg" className="btn-shimmer min-h-11 w-full sm:w-auto">
@@ -136,8 +115,6 @@ export default async function LandingPage() {
                   </Button>
                 </Link>
               </div>
-              {/* مصفاة سريعة — انطباع تفاعلي فوري قبل الدخول */}
-              <HeroQuickFilter authenticated={Boolean(user)} />
 
               <dl className="mt-3 flex flex-wrap gap-4 text-sm sm:gap-6">
                 <div className="flex shrink-0 items-center gap-2">
@@ -219,197 +196,7 @@ export default async function LandingPage() {
         </div>
 
         {/* ===== How it works ===== */}
-        <section className="border-y border-sand-200 bg-white py-6">
-          <div className="mx-auto grid max-w-4xl grid-cols-2 gap-4 px-4 text-center sm:grid-cols-4">
-            {[
-              ["144", "وضعية رسمية موثقة"],
-              ["36", "مقطعًا تعلميًا"],
-              ["4", "مستويات متوسط"],
-              ["3", "مواد اجتماعيات"],
-            ].map(([n, l]) => (
-              <div key={l}>
-                <p className="title-illumined text-2xl font-black text-brand-800 sm:text-3xl">{n}</p>
-                <p className="text-[11px] font-bold text-ink-500">{l}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section id="how" className="relative overflow-x-clip bg-white py-12 sm:py-16">
-          <div className="glow glow-amber hidden sm:block" style={{ width: 420, height: 420, top: 20, left: "8%" }} aria-hidden />
-          <div className="mx-auto max-w-6xl px-4">
-            <SectionTitle>كيف تعمل المنصة؟</SectionTitle>
-            <StarDivider />
-            <p className="mx-auto mt-3 max-w-2xl text-center text-ink-500">
-              ثلاث خطوات فقط بين وضعيتك التعليمية وحزمة جاهزة للطباعة — بمقاطع الاجتماعيات الرسمية
-            </p>
-            <div className="mt-8 grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                {
-                  step: "1",
-                  icon: PenTool,
-                  title: "أدخل معلومات درسك",
-                  text: "المستوى، المادة، المقطع، عنوان الدرس والمدة — أو اكتفِ بثلاثة حقول في التوليد السريع واطلب من المحرك اقتراح الباقي.",
-                },
-                {
-                  step: "2",
-                  icon: Brain,
-                  title: "المحرك يبني الحزمة",
-                  text: "أهداف مرتبطة بمستويات بلوم، أفضل استراتيجية تدريس، مراحل حصة متزنة زمنيًا، وتقويم مطابق للأهداف — مع تحقق تربوي آلي.",
-                },
-                {
-                  step: "3",
-                  icon: Printer,
-                  title: "عدّل، اعتمد، واطبع",
-                  text: "ملفات Word نظيفة باتجاه عربي سليم — راجعها واختمها ✓ ثم اطبعها. كل ناتج يُحفظ في مكتبتك مع تاريخ نسخ يمكنك استرجاعه.",
-                },
-              ].map((item) => (
-                <div key={item.step} className="relative overflow-hidden rounded-2xl border border-sand-200 bg-white p-6 shadow-sm">
-                  <span className="absolute -top-2 -start-2 flex size-12 items-center justify-center rounded-full bg-brand-700 text-lg font-black text-white shadow-soft sm:size-14 sm:text-xl" aria-hidden>
-                    {item.step}
-                  </span>
-                  <div className="relative p-6 pt-8">
-                    <item.icon className="size-8 text-brand-700" aria-hidden />
-                    <h3 className="mt-3 text-lg font-bold text-ink-900">{item.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-500">{item.text}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* فاصل متموج: كيف تعمل ← الميزات (القسم الأبيض ينتهي بموجة) */}
-        <div className="divider-wave" aria-hidden="true">
-          <svg viewBox="0 0 1440 64" preserveAspectRatio="none">
-            <path d="M0,26 C240,-6 480,58 720,34 C960,10 1200,52 1440,22 L1440,0 L0,0 Z" fill="var(--nb-section)" />
-            <path d="M0,26 C240,-6 480,58 720,34 C960,10 1200,52 1440,22" fill="none" stroke="#C9A227" strokeWidth="1.5" strokeDasharray="7 6" opacity="0.28" />
-          </svg>
-        </div>
-
-        {/* ===== Features ===== */}
-        <section id="features" className="relative overflow-x-clip py-12 sm:py-16">
-          <div className="glow glow-teal" style={{ width: 460, height: 460, top: "30%", right: -140 }} aria-hidden />
-          <div className="mx-auto max-w-6xl px-4">
-            <SectionTitle>أهم الميزات</SectionTitle>
-            <StarDivider />
-            <p className="mx-auto mt-3 max-w-2xl text-center text-ink-500">
-              أربع عائلات أدوات تخدم رحلتك كاملة: من التحضير البيداغوجي إلى سندات القسم، ثم التقويم والمتابعة، حتى الوثيقة المطبوعة
-            </p>
-            <FeaturesTabs />
-          </div>
-        </section>
-
-        {/* فاصل متموج: الميزات ← الأمثلة */}
-        <div className="divider-wave" aria-hidden="true">
-          <svg viewBox="0 0 1440 64" preserveAspectRatio="none">
-            <path d="M0,40 C260,8 520,64 760,36 C1000,8 1240,56 1440,24 L1440,64 L0,64 Z" fill="var(--nb-section)" />
-            <path d="M0,40 C260,8 520,64 760,36 C1000,8 1240,56 1440,24" fill="none" stroke="#1A5C4F" strokeWidth="1.5" strokeDasharray="7 6" opacity="0.22" />
-          </svg>
-        </div>
-
-        {/* ===== Examples ===== */}
-        <section id="examples" className="relative overflow-x-clip bg-white py-12 sm:py-16">
-          <div className="glow glow-amber" style={{ width: 440, height: 440, bottom: 0, right: "10%" }} aria-hidden />
-          <div className="mx-auto max-w-6xl px-4">
-            <SectionTitle>أمثلة من النواتج</SectionTitle>
-            <StarDivider />
-            <p className="mx-auto mt-3 max-w-2xl text-center text-ink-500">
-              هكذا تبدو الموارد التي تتسلمها — قابلة للتعديل والتصدير
-            </p>
-            <SubjectExamples />
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {[
-                ["/landing/daily.png", "المذكرة اليومية — صفحة A4 رسمية"],
-                ["/landing/prep.png", "الملف التحضيري — بطاقات ملونة"],
-                ["/landing/pace.png", "التوزيع السنوي مربوطًا بجدولك"],
-              ].map(([src, cap]) => (
-                <figure key={src} className="overflow-hidden rounded-2xl border border-sand-200 bg-sand-50 shadow-soft">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={src} alt={cap} className="h-44 w-full object-cover object-top" loading="lazy" />
-                  <figcaption className="p-2 text-center text-[11px] font-bold text-ink-600">{cap}</figcaption>
-                </figure>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* فاصل متموج: الأمثلة ← الدعوة (القسم الأبيض ينتهي بموجة) */}
-        <div className="divider-wave" aria-hidden="true">
-          <svg viewBox="0 0 1440 64" preserveAspectRatio="none">
-            <path d="M0,26 C260,-6 520,58 760,34 C1000,10 1240,52 1440,22 L1440,0 L0,0 Z" fill="var(--nb-section)" />
-            <path d="M0,26 C260,-6 520,58 760,34 C1000,10 1240,52 1440,22" fill="none" stroke="#C9A227" strokeWidth="1.5" strokeDasharray="7 6" opacity="0.26" />
-          </svg>
-        </div>
-
-        {/* ===== جرّب الآن — بلا حساب ===== */}
-        <TryNowSection />
-
-        {/* ===== صاحب المنصة ===== */}
-        <section id="owner" className="relative overflow-x-clip bg-white py-12 sm:py-16">
-          <div className="mx-auto max-w-3xl px-4 text-center">
-            <SectionTitle>صاحب المنصة ومصممها</SectionTitle>
-            <StarDivider />
-            <div className="mt-6 rounded-3xl border-2 border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-6 sm:p-8">
-              <p className="title-illumined text-xl font-black text-brand-900 sm:text-2xl">الأستاذ الهاشمي عبيدلي</p>
-              <p className="mt-1 text-sm font-bold text-ink-600">
-                أستاذ التاريخ والجغرافيا والتربية المدنية — متوسطة الشهيد العربي بن مهدي، ورقلة
-              </p>
-              <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-ink-700">
-                «نبراس» وُلدت من قسم حقيقي: من مذكرات الأستاذ الهاشمي عبيدلي الميدانية، ومن قاعدته:
-                لا اختصار في المنتوج الكتابي، والوضعية الانطلاقية للمقطع والجزئية للدرس، والتلميذ يخرج من الحصة
-                بدرس كامل مكتوب في كراسه. كل وثيقة تولّدها المنصة تمرّ على معاييره قبل أن تصل يدك.
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* ===== أسئلة الأساتذة ===== */}
-        <section className="relative overflow-x-clip py-12 sm:py-16">
-          <div className="mx-auto max-w-3xl px-4">
-            <SectionTitle>أسئلة يسألها الأستاذ قبل الانضمام</SectionTitle>
-            <StarDivider />
-            <div className="mt-6 space-y-3">
-              {[
-                ["هل المنصة مجانية؟", "نعم — حساب مجاني بحزمة شهرية للتوليد بالذكاء، وكل أدوات الجدول والتصحيح والطباعة بلا حدود."],
-                ["هل تحتاج إنترنت دائمًا؟", "الموارد بعد توليدها تعمل وتُطبع حتى دون إنترنت؛ التوليد وحده يحتاج اتصالًا."],
-                ["هل وثائقي الرسمية محفوظة؟", "كل مذكرة تحمل مصدر سندها من المخططات الرسمية، ولا يُختلق سند ولا تعريف."],
-                ["هل تصلح لشهادتي BEM؟", "مذكرات الرابعة متوسط تحمل تركيز BEM: منهجية سؤال المادة مضبوطة بزمن الامتحان."],
-              ].map(([q, a]) => (
-                <details key={q} className="rounded-2xl border border-sand-200 bg-white p-4">
-                  <summary className="cursor-pointer text-sm font-black text-ink-900">{q}</summary>
-                  <p className="mt-2 text-[13px] leading-relaxed text-ink-600">{a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ===== CTA ===== */}
-        <section className="relative overflow-x-clip py-12 sm:py-16">
-          <div className="glow glow-teal hidden sm:block" style={{ width: 500, height: 500, top: -60, left: "30%" }} aria-hidden />
-          <div className="mx-auto max-w-4xl px-4">
-            <div className="rounded-2xl bg-brand-800 p-8 text-center text-white shadow-soft sm:rounded-3xl sm:p-10">
-              <h2 className="title-illumined text-2xl leading-tight sm:text-3xl md:text-4xl">جاهز لإعداد وضعيتك القادمة؟</h2>
-              <p className="mx-auto mt-3 max-w-xl text-brand-100">
-                أنشئ حسابك وولّد أول حزمة لوضعيتك القادمة خلال دقائق — وضعية واحدة تكفي.
-              </p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
-                <Link href={user ? "/generate" : "/register"} className="w-full sm:w-auto">
-                  <Button size="lg" className="min-h-11 w-full bg-white text-brand-800 hover:bg-brand-50 sm:w-auto">
-                    <Sparkles className="size-4" aria-hidden />
-                    ابدأ الآن مجانًا
-                  </Button>
-                </Link>
-                <Link href="/try" className="w-full sm:w-auto">
-                  <Button size="lg" variant="outline" className="min-h-11 w-full border-white/30 bg-transparent text-white hover:bg-white/10 sm:w-auto">
-                    جرب عينة كاملة
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
+        
       </main>
 
       {/* ===== Footer ===== */}
@@ -423,8 +210,7 @@ export default async function LandingPage() {
             </div>
           </div>
           <nav className="flex flex-wrap items-center justify-center gap-5 text-sm font-semibold text-ink-500" aria-label="روابط التذييل">
-            <a href="#features" className="hover:text-brand-700">الميزات</a>
-            <a href="#how" className="hover:text-brand-700">كيف تعمل</a>
+            <a href="/guide" className="hover:text-brand-700">دليل الأستاذ</a>
             <a href="/app" className="hover:text-brand-700">نسخة الهاتف</a>
             <Link href="/login" className="hover:text-brand-700">تسجيل الدخول</Link>
             <Link href="/register" className="hover:text-brand-700">إنشاء حساب</Link>

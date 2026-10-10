@@ -119,7 +119,7 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
           <tr>
             <td style={{ ...cell, height: "8mm" }}>
               توقيع الأستاذ(ة): .................... &nbsp;&nbsp;&nbsp; تأشير المدير(ة): ....................
-              <span style={{ float: "left", fontSize: "7pt", color: "#888" }}>نبراس — تصميم: أ. الهاشمي عبيدلي</span>
+              <span style={{ float: "left", fontSize: "7pt", color: "#888" }}>نبراس</span>
             </td>
           </tr>
         </tbody>

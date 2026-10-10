@@ -519,7 +519,7 @@ export function DocumentFooter({ theme }: { theme: DocTheme }) {
         منصة أستاذ الاجتماعيات
       </p>
       <p style={{ color: theme.accent }}>
-        ◆ NIBRAS — تصميم وتطوير: أ. الهاشمي عبيدلي
+        ◆ NIBRAS — منصة أساتذة الاجتماعيات
       </p>
     </footer>
   );

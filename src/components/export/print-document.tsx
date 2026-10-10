@@ -85,7 +85,7 @@ export function PrintDocument({
         <div className="avoid-break" style={{ display: "flex", alignItems: "center", gap: "3mm", marginTop: "6mm" }}>
           <img src={qrDataUrl} alt="رمز التتبع الرقمي للورقة" style={{ width: "19mm", height: "19mm", border: "0.4mm solid #e5dfd2", borderRadius: "2mm" }} />
           <span style={{ fontSize: "8pt", color: theme.muted }}>
-            تتبّع هذه الورقة رقميًا في منصة نبراس — صاحب المنصة ومصممها: أ. الهاشمي عبيدلي
+            تتبّع هذه الورقة رقميًا في منصة نبراس
           </span>
         </div>
       ) : null}
