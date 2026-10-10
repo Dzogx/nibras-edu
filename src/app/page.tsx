@@ -425,7 +425,7 @@ export default async function LandingPage() {
           <nav className="flex flex-wrap items-center justify-center gap-5 text-sm font-semibold text-ink-500" aria-label="روابط التذييل">
             <a href="#features" className="hover:text-brand-700">الميزات</a>
             <a href="#how" className="hover:text-brand-700">كيف تعمل</a>
-            <a href="/app" className="hover:text-brand-700">نسخة الهاتف</a>
+            <a href="/app/" className="hover:text-brand-700">نسخة الهاتف</a>
             <Link href="/login" className="hover:text-brand-700">تسجيل الدخول</Link>
             <Link href="/register" className="hover:text-brand-700">إنشاء حساب</Link>
           </nav>

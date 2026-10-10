@@ -89,7 +89,7 @@ function PhoneAppCard() {
                 دروسك في جهازك — تعمل بعدها دون أي اتصال
               </li>
             </ol>
-            <a href="/app" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center">
+            <a href="/app/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center">
               <Button variant="outline" size="default" className="min-h-11">
                 <Smartphone className="size-4" aria-hidden />
                 فتح نسخة الهاتف الآن

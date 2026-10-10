@@ -55,5 +55,12 @@
   ],
   "regions": [
     "fra1"
+  ],
+  "redirects": [
+    {
+      "source": "/app",
+      "destination": "/app/",
+      "permanent": false
+    }
   ]
 }
