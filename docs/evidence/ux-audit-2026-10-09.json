@@ -1,0 +1,5288 @@
+{
+  "ranAt": "2026-10-10T00:06:17.738Z",
+  "base": "https://nibras-edu.vercel.app",
+  "results": [
+    {
+      "viewport": "سطح-مكتب",
+      "id": "01",
+      "path": "/",
+      "name": "صفحة الهبوط",
+      "kind": "public",
+      "status": 200,
+      "loadMs": 6752,
+      "finalUrl": "/",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "وضعية تعليمية واحدة…حزمة اجتماعيات كاملة"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 7,
+        "h3": 10
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 4434,
+      "fontFamilies": [
+        "Tajawal",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 20,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "التاريخ الجغرافيا التربية المدنية",
+            "w": 202,
+            "h": 42
+          },
+          {
+            "t": "السنة الأولى متوسط السنة الثانية م",
+            "w": 202,
+            "h": 42
+          },
+          {
+            "t": "ابدأ بهذا الاختيار ←",
+            "w": 414,
+            "h": 32
+          },
+          {
+            "t": "ابدأ بهذا الاختيار ←",
+            "w": 414,
+            "h": 32
+          },
+          {
+            "t": "البيداغوجيا والتحضير",
+            "w": 188,
+            "h": 40
+          },
+          {
+            "t": "الأدوات الذكية (سند)",
+            "w": 180,
+            "h": 40
+          },
+          {
+            "t": "القسم والتقويم",
+            "w": 157,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 6,
+        "sample": [
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 1645,
+            "w": 1770
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 1476,
+            "w": 364
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 1633,
+            "w": 1758
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 1645,
+            "w": 1770
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 343,
+            "w": 376
+          },
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 1585,
+            "w": 996
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 53,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "02",
+      "path": "/login",
+      "name": "تسجيل الدخول",
+      "kind": "public",
+      "status": 200,
+      "loadMs": 5471,
+      "finalUrl": "/login",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "تسجيل الدخول"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 151,
+      "fontFamilies": [
+        "Tajawal",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 6,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "INPUT",
+            "w": 382,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 382,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الدخول",
+            "w": 382,
+            "h": 40
+          },
+          {
+            "t": "نسيت كلمة المرور؟",
+            "w": 123,
+            "h": 20
+          },
+          {
+            "t": "إنشاء حساب",
+            "w": 83,
+            "h": 14
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 6,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "03",
+      "path": "/guide",
+      "name": "دليل الأستاذ",
+      "kind": "public",
+      "status": 200,
+      "loadMs": 6769,
+      "finalUrl": "/guide",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "دليل الأستاذ السريع | منصة نبراس",
+      "h1": [
+        "دليل الأستاذ السريع"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 7,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1896,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 12,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "افتح المعالج ←",
+            "w": 81,
+            "h": 16
+          },
+          {
+            "t": "دروسي ← طباعة ←",
+            "w": 100,
+            "h": 16
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 19,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "04",
+      "path": "/app",
+      "name": "نسخة الهاتف (Flutter)",
+      "kind": "public",
+      "status": 200,
+      "loadMs": 15805,
+      "finalUrl": "/app",
+      "dir": null,
+      "lang": "ar",
+      "title": "نبراس — منصة أستاذ الاجتماعيات",
+      "h1": [],
+      "h": {
+        "h1": 0,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": true,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 0,
+      "fontFamilies": [
+        "\"Times New Roman\""
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 0,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "05",
+      "path": "/dashboard",
+      "name": "لوحة البداية",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 7448,
+      "finalUrl": "/dashboard",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "أستاذ حساب"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1120,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 14,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تخطي الجولة",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تخطٍّ",
+            "w": 61,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 40,
+        "gradSkipped": 4,
+        "fails": 1,
+        "worst": [
+          {
+            "t": "يوم راحة — وقت مثالي للتحضير",
+            "ratio": 1.18,
+            "size": 14,
+            "fg": "rgb(223, 240, 235)",
+            "bg": "rgb(255,255,255)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "06",
+      "path": "/today",
+      "name": "اليوم",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 6032,
+      "finalUrl": "/today",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "السلام عليكم، أستاذ حساب 🌿"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 5,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1614,
+      "fontFamilies": [
+        "Tajawal",
+        "Amiri",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 20,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "دروسي",
+            "w": 63,
+            "h": 32
+          },
+          {
+            "t": "دروسي",
+            "w": 63,
+            "h": 32
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 60,
+        "gradSkipped": 3,
+        "fails": 6,
+        "worst": [
+          {
+            "t": "2",
+            "ratio": 1,
+            "size": 20,
+            "fg": "rgb(255, 255, 255)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "2",
+            "ratio": 1,
+            "size": 20,
+            "fg": "rgb(255, 255, 255)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "2",
+            "ratio": 1,
+            "size": 20,
+            "fg": "rgb(255, 255, 255)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "درسًا",
+            "ratio": 1.18,
+            "size": 12,
+            "fg": "oklab(0.941114 -0.0190697 0.00121176 / 0.8)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "مكتملًا",
+            "ratio": 1.18,
+            "size": 12,
+            "fg": "oklab(0.941114 -0.0190697 0.00121176 / 0.8)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "أقسامًا",
+            "ratio": 1.18,
+            "size": 12,
+            "fg": "oklab(0.941114 -0.0190697 0.00121176 / 0.8)",
+            "bg": "rgb(255,255,255)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "07",
+      "path": "/lessons",
+      "name": "دروسي",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5105,
+      "finalUrl": "/lessons",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "دروسي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 2,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 571,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 12,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "موقع الجزائر وأهميته",
+            "w": 426,
+            "h": 36
+          },
+          {
+            "t": "فتح الدرس",
+            "w": 241,
+            "h": 36
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 26,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "08",
+      "path": "/lessons/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "name": "صفحة الدرس",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5034,
+      "finalUrl": "/lessons/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مراحل الثورة التحريرية"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 7,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 11743,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 123,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "▶ شغّل الحصة",
+            "w": 105,
+            "h": 28
+          },
+          {
+            "t": "استمع",
+            "w": 84,
+            "h": 32
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 3,
+        "sample": [
+          {
+            "tag": "button",
+            "cls": "flex shrink-0 items-center gap-1.5 round",
+            "right": 10,
+            "w": 103
+          },
+          {
+            "tag": "svg",
+            "cls": "[object SVGAnimatedString]",
+            "right": -2,
+            "w": 16
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": -4,
+            "w": 12
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 71,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "09",
+      "path": "/generate",
+      "name": "معالج التحضير",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5333,
+      "finalUrl": "/generate",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مولد الحزمة التعليمية"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 2159,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 23,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 14,
+            "h": 14
+          },
+          {
+            "t": "INPUT",
+            "w": 14,
+            "h": 14
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 35,
+        "gradSkipped": 1,
+        "fails": 1,
+        "worst": [
+          {
+            "t": "1",
+            "ratio": 1,
+            "size": 12,
+            "fg": "rgb(255, 255, 255)",
+            "bg": "rgb(255,255,255)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "10",
+      "path": "/timetable",
+      "name": "الجدول الأسبوعي",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5312,
+      "finalUrl": "/timetable",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "الجدول الأسبوعي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 17,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 6131,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 18,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "⬇ حفظ PDF",
+            "w": 132,
+            "h": 40
+          },
+          {
+            "t": "×",
+            "w": 24,
+            "h": 24
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 287,
+        "gradSkipped": 2,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "11",
+      "path": "/schedule",
+      "name": "جدول اليوم",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4627,
+      "finalUrl": "/schedule",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "التوزيع السنوي الرسمي",
+        "التوزيع السنوي لمادة التاريخ — السنة الأولى متوسط"
+      ],
+      "h": {
+        "h1": 2,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1932,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 9,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "السنة الأولى متوسط السنة الثانية م",
+            "w": 176,
+            "h": 40
+          },
+          {
+            "t": "التاريخ الجغرافيا التربية المدنية",
+            "w": 176,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 55,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "12",
+      "path": "/weekly",
+      "name": "الأسبوع",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4846,
+      "finalUrl": "/weekly",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "نشرة الأسبوع | منصة نبراس",
+      "h1": [
+        "نشرة الأسبوع"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1074,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 9,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "حضّر ما ينقص ←",
+            "w": 138,
+            "h": 42
+          },
+          {
+            "t": "سلسلة مقطع كامل",
+            "w": 164,
+            "h": 42
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 57,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "13",
+      "path": "/pace",
+      "name": "التوزيع السنوي",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4996,
+      "finalUrl": "/pace",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "ميزان التقدم السنوي | منصة نبراس",
+      "h1": [
+        "ميزان التقدم السنوي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1276,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 26,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "○ الخصائص الطبيعية ل",
+            "w": 117,
+            "h": 24
+          },
+          {
+            "t": "○ التنوع والتباين ال",
+            "w": 95,
+            "h": 24
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 49,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "14",
+      "path": "/library",
+      "name": "المكتبة",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5217,
+      "finalUrl": "/library",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مكتبتي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 585,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 23,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "مورد جديد",
+            "w": 93,
+            "h": 40
+          },
+          {
+            "t": "مورد جديد",
+            "w": 93,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 26,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "15",
+      "path": "/analytics",
+      "name": "التحليلات",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5276,
+      "finalUrl": "/analytics",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [],
+      "h": {
+        "h1": 0,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 427,
+      "fontFamilies": [
+        "Tajawal"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 6,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 13,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "16",
+      "path": "/gradebook",
+      "name": "دفتر التنقيط",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4745,
+      "finalUrl": "/gradebook",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "دفتر التنقيط"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1018,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 10,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 253,
+            "h": 40
+          },
+          {
+            "t": "السنة الأولى متوسط السنة الثانية م",
+            "w": 253,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 16,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "17",
+      "path": "/inspection",
+      "name": "التفتيش",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4850,
+      "finalUrl": "/inspection",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "ملف التفتيش"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1169,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 15,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "1AM",
+            "w": 59,
+            "h": 38
+          },
+          {
+            "t": "2AM",
+            "w": 61,
+            "h": 38
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 29,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "18",
+      "path": "/bank",
+      "name": "بنك النصوص",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4898,
+      "finalUrl": "/bank",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "بنك سندات الاجتماعيات"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 12,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 9477,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 28,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 341,
+            "h": 40
+          },
+          {
+            "t": "السنة الأولى متوسط السنة الثانية م",
+            "w": 341,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 159,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "19",
+      "path": "/community",
+      "name": "الجماعة",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5155,
+      "finalUrl": "/community",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مكتبة المشاركة"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 733,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 12,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "نشر",
+            "w": 71,
+            "h": 32
+          },
+          {
+            "t": "نشر",
+            "w": 71,
+            "h": 32
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 22,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "20",
+      "path": "/tools",
+      "name": "الأدوات",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4648,
+      "finalUrl": "/tools",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "أدوات الأستاذ"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 3,
+        "h3": 1
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 2357,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 47,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 513,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 513,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 101,
+        "gradSkipped": 10,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "21",
+      "path": "/workspace/lesson/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "name": "فضاء الدرس",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4832,
+      "finalUrl": "/workspace/lesson/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مراحل الثورة التحريرية"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 3,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 2208,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 24,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "الرئيسية",
+            "w": 41,
+            "h": 16
+          },
+          {
+            "t": "دروسي",
+            "w": 37,
+            "h": 16
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 84,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "22",
+      "path": "/settings",
+      "name": "الإعدادات",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5927,
+      "finalUrl": "/settings",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "الإعدادات"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 8,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 1,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 3902,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 21,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "اختبر الاتصال",
+            "w": 94,
+            "h": 32
+          },
+          {
+            "t": "هنا (مجاني)",
+            "w": 58,
+            "h": 37
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 69,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "23",
+      "path": "/print/lesson_plan/3fc6863b-dcc6-4d1e-b048-9d09a79106db",
+      "name": "طباعة — بطاقات",
+      "kind": "print",
+      "status": 200,
+      "loadMs": 4597,
+      "finalUrl": "/print/lesson_plan/3fc6863b-dcc6-4d1e-b048-9d09a79106db",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "مذكرة - مراحل الثورة التحريرية",
+      "h1": [],
+      "h": {
+        "h1": 0,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 12088,
+      "fontFamilies": [
+        "Tajawal",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 4,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "⬇ حفظ PDF",
+            "w": 130,
+            "h": 40
+          },
+          {
+            "t": "المذكرة اليومية (صفحة A4 واحدة)",
+            "w": 202,
+            "h": 24
+          },
+          {
+            "t": "الملف التحضيري الكامل",
+            "w": 145,
+            "h": 24
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 87,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "سطح-مكتب",
+      "id": "24",
+      "path": "/print/lesson_plan/3fc6863b-dcc6-4d1e-b048-9d09a79106db?mode=daily",
+      "name": "طباعة — يومية",
+      "kind": "print",
+      "status": 200,
+      "loadMs": 4507,
+      "finalUrl": "/print/lesson_plan/3fc6863b-dcc6-4d1e-b048-9d09a79106db?mode=daily",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "مذكرة - مراحل الثورة التحريرية",
+      "h1": [],
+      "h": {
+        "h1": 0,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 8532,
+      "fontFamilies": [
+        "\"Segoe UI\"",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 4,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 216,
+            "h": 36
+          },
+          {
+            "t": "⬇ حفظ PDF",
+            "w": 144,
+            "h": 40
+          },
+          {
+            "t": "المذكرة اليومية (صفحة A4 واحدة)",
+            "w": 202,
+            "h": 24
+          },
+          {
+            "t": "الملف التحضيري الكامل",
+            "w": 145,
+            "h": 24
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 39,
+        "gradSkipped": 0,
+        "fails": 1,
+        "worst": [
+          {
+            "t": "نبراس — تصميم: أ. الهاشمي عب",
+            "ratio": 3.54,
+            "size": 9,
+            "fg": "rgb(136, 136, 136)",
+            "bg": "rgb(255,255,255)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "01",
+      "path": "/",
+      "name": "صفحة الهبوط",
+      "kind": "public",
+      "status": 200,
+      "loadMs": 5825,
+      "finalUrl": "/",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "وضعية تعليمية واحدة…حزمة اجتماعيات كاملة"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 7,
+        "h3": 10
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 4410,
+      "fontFamilies": [
+        "Tajawal",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 18,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "ابدأ بهذا الاختيار ←",
+            "w": 324,
+            "h": 40
+          },
+          {
+            "t": "ابدأ بهذا الاختيار ←",
+            "w": 324,
+            "h": 40
+          },
+          {
+            "t": "البيداغوجيا والتحضير",
+            "w": 188,
+            "h": 40
+          },
+          {
+            "t": "الأدوات الذكية (سند)",
+            "w": 180,
+            "h": 40
+          },
+          {
+            "t": "القسم والتقويم",
+            "w": 157,
+            "h": 40
+          },
+          {
+            "t": "التصدير والطباعة",
+            "w": 166,
+            "h": 40
+          },
+          {
+            "t": "📜 التاريخ",
+            "w": 90,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 6,
+        "sample": [
+          {
+            "tag": "g",
+            "cls": "[object SVGAnimatedString]",
+            "right": 976,
+            "w": 1494
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 833,
+            "w": 307
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 807,
+            "w": 241
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 785,
+            "w": 182
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 966,
+            "w": 1484
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": 976,
+            "w": 1494
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 39,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "02",
+      "path": "/login",
+      "name": "تسجيل الدخول",
+      "kind": "public",
+      "status": 200,
+      "loadMs": 5261,
+      "finalUrl": "/login",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "تسجيل الدخول"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 151,
+      "fontFamilies": [
+        "Tajawal",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 6,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "INPUT",
+            "w": 292,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 292,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الدخول",
+            "w": 292,
+            "h": 40
+          },
+          {
+            "t": "نسيت كلمة المرور؟",
+            "w": 114,
+            "h": 40
+          },
+          {
+            "t": "إنشاء حساب",
+            "w": 148,
+            "h": 34
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 6,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "03",
+      "path": "/guide",
+      "name": "دليل الأستاذ",
+      "kind": "public",
+      "status": 200,
+      "loadMs": 5947,
+      "finalUrl": "/guide",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "دليل الأستاذ السريع | منصة نبراس",
+      "h1": [
+        "دليل الأستاذ السريع"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 7,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 1690,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 10,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "افتح المعالج ←",
+            "w": 81,
+            "h": 16
+          },
+          {
+            "t": "دروسي ← طباعة ←",
+            "w": 100,
+            "h": 16
+          },
+          {
+            "t": "مساعد التصحيح ←",
+            "w": 103,
+            "h": 16
+          },
+          {
+            "t": "ميزان التقدم ←",
+            "w": 79,
+            "h": 16
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 15,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "04",
+      "path": "/app",
+      "name": "نسخة الهاتف (Flutter)",
+      "kind": "public",
+      "status": 200,
+      "loadMs": 15566,
+      "finalUrl": "/app",
+      "dir": null,
+      "lang": "ar",
+      "title": "نبراس — منصة أستاذ الاجتماعيات",
+      "h1": [],
+      "h": {
+        "h1": 0,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": true,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 0,
+      "fontFamilies": [
+        "\"Times New Roman\""
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 0,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "05",
+      "path": "/dashboard",
+      "name": "لوحة البداية",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5849,
+      "finalUrl": "/dashboard",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "أستاذ حساب"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 914,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 12,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تخطي الجولة",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تخطٍّ",
+            "w": 61,
+            "h": 40
+          },
+          {
+            "t": "التالي",
+            "w": 67,
+            "h": 40
+          },
+          {
+            "t": "حضّر درسًا قادمًا",
+            "w": 160,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 36,
+        "gradSkipped": 3,
+        "fails": 1,
+        "worst": [
+          {
+            "t": "يوم راحة — وقت مثالي للتحضير",
+            "ratio": 1.18,
+            "size": 14,
+            "fg": "rgb(223, 240, 235)",
+            "bg": "rgb(255,255,255)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "06",
+      "path": "/today",
+      "name": "اليوم",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5767,
+      "finalUrl": "/today",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "السلام عليكم، أستاذ حساب 🌿"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 5,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 1408,
+      "fontFamilies": [
+        "Tajawal",
+        "Amiri",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 18,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "دروسي",
+            "w": 71,
+            "h": 40
+          },
+          {
+            "t": "دروسي",
+            "w": 71,
+            "h": 40
+          },
+          {
+            "t": "إنشاء مورد",
+            "w": 91,
+            "h": 40
+          },
+          {
+            "t": "إنشاء مورد",
+            "w": 91,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 2,
+        "sample": [
+          {
+            "tag": "div",
+            "cls": "pointer-events-none absolute -top-10 -st",
+            "right": 414,
+            "w": 192
+          },
+          {
+            "tag": "div",
+            "cls": "pointer-events-none absolute -bottom-8 -",
+            "right": 112,
+            "w": 128
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 56,
+        "gradSkipped": 3,
+        "fails": 6,
+        "worst": [
+          {
+            "t": "2",
+            "ratio": 1,
+            "size": 20,
+            "fg": "rgb(255, 255, 255)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "2",
+            "ratio": 1,
+            "size": 20,
+            "fg": "rgb(255, 255, 255)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "2",
+            "ratio": 1,
+            "size": 20,
+            "fg": "rgb(255, 255, 255)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "درسًا",
+            "ratio": 1.18,
+            "size": 12,
+            "fg": "oklab(0.941114 -0.0190697 0.00121176 / 0.8)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "مكتملًا",
+            "ratio": 1.18,
+            "size": 12,
+            "fg": "oklab(0.941114 -0.0190697 0.00121176 / 0.8)",
+            "bg": "rgb(255,255,255)"
+          },
+          {
+            "t": "أقسامًا",
+            "ratio": 1.18,
+            "size": 12,
+            "fg": "oklab(0.941114 -0.0190697 0.00121176 / 0.8)",
+            "bg": "rgb(255,255,255)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "07",
+      "path": "/lessons",
+      "name": "دروسي",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5002,
+      "finalUrl": "/lessons",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "دروسي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 2,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 365,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 10,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "موقع الجزائر وأهميته",
+            "w": 246,
+            "h": 36
+          },
+          {
+            "t": "فتح الدرس",
+            "w": 151,
+            "h": 36
+          },
+          {
+            "t": "مساحة الدرس",
+            "w": 153,
+            "h": 36
+          },
+          {
+            "t": "مراحل الثورة التحريرية",
+            "w": 246,
+            "h": 36
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 22,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "08",
+      "path": "/lessons/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "name": "صفحة الدرس",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4563,
+      "finalUrl": "/lessons/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مراحل الثورة التحريرية"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 7,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 11558,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 121,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "▶ شغّل الحصة",
+            "w": 105,
+            "h": 28
+          },
+          {
+            "t": "استمع",
+            "w": 92,
+            "h": 40
+          },
+          {
+            "t": "المذكرة",
+            "w": 94,
+            "h": 36
+          },
+          {
+            "t": "بطاقة النشط !",
+            "w": 154,
+            "h": 36
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 6,
+        "sample": [
+          {
+            "tag": "button",
+            "cls": "flex shrink-0 items-center gap-1.5 round",
+            "right": -10,
+            "w": 122
+          },
+          {
+            "tag": "svg",
+            "cls": "[object SVGAnimatedString]",
+            "right": -22,
+            "w": 16
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": -26,
+            "w": 8
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": -28,
+            "w": 4
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": -29,
+            "w": 3
+          },
+          {
+            "tag": "span",
+            "cls": "rounded-full px-1.5 py-0.5 text-[10px] f",
+            "right": -105,
+            "w": 15
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 60,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "09",
+      "path": "/generate",
+      "name": "معالج التحضير",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4665,
+      "finalUrl": "/generate",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مولد الحزمة التعليمية"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 1953,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 20,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 13,
+            "h": 14
+          },
+          {
+            "t": "INPUT",
+            "w": 13,
+            "h": 14
+          },
+          {
+            "t": "توليد سريع",
+            "w": 121,
+            "h": 40
+          },
+          {
+            "t": "توليد مفصّل",
+            "w": 112,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 6,
+        "sample": [
+          {
+            "tag": "li",
+            "cls": "flex shrink-0 items-center gap-1",
+            "right": 24,
+            "w": 141
+          },
+          {
+            "tag": "div",
+            "cls": "flex items-center gap-2 rounded-full bor",
+            "right": 24,
+            "w": 121
+          },
+          {
+            "tag": "span",
+            "cls": "flex size-5 items-center justify-center ",
+            "right": 11,
+            "w": 20
+          },
+          {
+            "tag": "span",
+            "cls": "h-px w-4 bg-sand-300",
+            "right": -101,
+            "w": 16
+          },
+          {
+            "tag": "li",
+            "cls": "flex shrink-0 items-center gap-1",
+            "right": -121,
+            "w": 107
+          },
+          {
+            "tag": "div",
+            "cls": "flex items-center gap-2 rounded-full bor",
+            "right": -121,
+            "w": 87
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 31,
+        "gradSkipped": 0,
+        "fails": 1,
+        "worst": [
+          {
+            "t": "1",
+            "ratio": 1,
+            "size": 12,
+            "fg": "rgb(255, 255, 255)",
+            "bg": "rgb(255,255,255)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "10",
+      "path": "/timetable",
+      "name": "الجدول الأسبوعي",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5090,
+      "finalUrl": "/timetable",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "الجدول الأسبوعي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 17,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 5925,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 16,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "⬇ حفظ PDF",
+            "w": 132,
+            "h": 40
+          },
+          {
+            "t": "×",
+            "w": 24,
+            "h": 24
+          },
+          {
+            "t": "×",
+            "w": 24,
+            "h": 24
+          },
+          {
+            "t": "×",
+            "w": 24,
+            "h": 24
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 6,
+        "sample": [
+          {
+            "tag": "table",
+            "cls": "w-full min-w-[600px] border-collapse",
+            "right": 361,
+            "w": 600
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 361,
+            "w": 600
+          },
+          {
+            "tag": "tr",
+            "cls": "",
+            "right": 361,
+            "w": 600
+          },
+          {
+            "tag": "th",
+            "cls": "border-b-2 border-sand-300 p-2 text-cent",
+            "right": 26,
+            "w": 94
+          },
+          {
+            "tag": "th",
+            "cls": "border-b-2 border-sand-300 p-2 text-cent",
+            "right": -67,
+            "w": 91
+          },
+          {
+            "tag": "th",
+            "cls": "border-b-2 border-sand-300 p-2 text-cent",
+            "right": -159,
+            "w": 80
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 101,
+        "gradSkipped": 2,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "11",
+      "path": "/schedule",
+      "name": "جدول اليوم",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4973,
+      "finalUrl": "/schedule",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "التوزيع السنوي الرسمي",
+        "التوزيع السنوي لمادة التاريخ — السنة الأولى متوسط"
+      ],
+      "h": {
+        "h1": 2,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 425,
+      "winW": 425,
+      "textLen": 1726,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 7,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "السنة الأولى متوسط السنة الثانية م",
+            "w": 198,
+            "h": 40
+          },
+          {
+            "t": "التاريخ الجغرافيا التربية المدنية",
+            "w": 176,
+            "h": 40
+          },
+          {
+            "t": "طباعة / PDF",
+            "w": 132,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 3,
+        "sample": [
+          {
+            "tag": "div",
+            "cls": "mx-auto grid max-w-md grid-cols-6 items-",
+            "right": 390,
+            "w": 425
+          },
+          {
+            "tag": "button",
+            "cls": "relative flex flex-col items-center gap-",
+            "right": 40,
+            "w": 69
+          },
+          {
+            "tag": "span",
+            "cls": "text-xs font-bold",
+            "right": 21,
+            "w": 31
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 51,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "12",
+      "path": "/weekly",
+      "name": "الأسبوع",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4943,
+      "finalUrl": "/weekly",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "نشرة الأسبوع | منصة نبراس",
+      "h1": [
+        "نشرة الأسبوع"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 868,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 7,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "حضّر ما ينقص ←",
+            "w": 138,
+            "h": 42
+          },
+          {
+            "t": "سلسلة مقطع كامل",
+            "w": 164,
+            "h": 42
+          },
+          {
+            "t": "⚡ حصة احتياطية الآن",
+            "w": 166,
+            "h": 42
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 53,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "13",
+      "path": "/pace",
+      "name": "التوزيع السنوي",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4635,
+      "finalUrl": "/pace",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "ميزان التقدم السنوي | منصة نبراس",
+      "h1": [
+        "ميزان التقدم السنوي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 1070,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 22,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "○ الخصائص الطبيعية ل",
+            "w": 117,
+            "h": 24
+          },
+          {
+            "t": "○ التنوع والتباين ال",
+            "w": 95,
+            "h": 24
+          },
+          {
+            "t": "○ نظام المطر في آسيا",
+            "w": 107,
+            "h": 24
+          },
+          {
+            "t": "○ الواقع الديمغرافي",
+            "w": 99,
+            "h": 24
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 45,
+        "gradSkipped": 1,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "14",
+      "path": "/library",
+      "name": "المكتبة",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4914,
+      "finalUrl": "/library",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مكتبتي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 379,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 21,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "مورد جديد",
+            "w": 93,
+            "h": 40
+          },
+          {
+            "t": "مورد جديد",
+            "w": 93,
+            "h": 40
+          },
+          {
+            "t": "مواردي",
+            "w": 115,
+            "h": 34
+          },
+          {
+            "t": "مكتبة المشاركة",
+            "w": 113,
+            "h": 34
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 22,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "15",
+      "path": "/analytics",
+      "name": "التحليلات",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5162,
+      "finalUrl": "/analytics",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [],
+      "h": {
+        "h1": 0,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 221,
+      "fontFamilies": [
+        "Tajawal"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 4,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 9,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "16",
+      "path": "/gradebook",
+      "name": "دفتر التنقيط",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4811,
+      "finalUrl": "/gradebook",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "دفتر التنقيط"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 812,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 8,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 316,
+            "h": 40
+          },
+          {
+            "t": "السنة الأولى متوسط السنة الثانية م",
+            "w": 316,
+            "h": 40
+          },
+          {
+            "t": "الفصل الأول الفصل الثاني الفصل الث",
+            "w": 316,
+            "h": 40
+          },
+          {
+            "t": "إنشاء الدفتر",
+            "w": 316,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 12,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "17",
+      "path": "/inspection",
+      "name": "التفتيش",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5042,
+      "finalUrl": "/inspection",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "ملف التفتيش"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 963,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 13,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "1AM",
+            "w": 59,
+            "h": 38
+          },
+          {
+            "t": "2AM",
+            "w": 61,
+            "h": 38
+          },
+          {
+            "t": "3AM",
+            "w": 61,
+            "h": 38
+          },
+          {
+            "t": "4AM",
+            "w": 63,
+            "h": 38
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 25,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "18",
+      "path": "/bank",
+      "name": "بنك النصوص",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4829,
+      "finalUrl": "/bank",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "بنك سندات الاجتماعيات"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 12,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 9271,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 26,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 316,
+            "h": 40
+          },
+          {
+            "t": "السنة الأولى متوسط السنة الثانية م",
+            "w": 316,
+            "h": 40
+          },
+          {
+            "t": "التاريخ الجغرافيا التربية المدنية",
+            "w": 316,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 162,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 59,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "19",
+      "path": "/community",
+      "name": "الجماعة",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5161,
+      "finalUrl": "/community",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مكتبة المشاركة"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 527,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 10,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "نشر",
+            "w": 79,
+            "h": 40
+          },
+          {
+            "t": "نشر",
+            "w": 79,
+            "h": 40
+          },
+          {
+            "t": "الكل",
+            "w": 49,
+            "h": 30
+          },
+          {
+            "t": "التاريخ",
+            "w": 60,
+            "h": 30
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 18,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "20",
+      "path": "/tools",
+      "name": "الأدوات",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4735,
+      "finalUrl": "/tools",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "أدوات الأستاذ"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 3,
+        "h3": 1
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 2151,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 45,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 308,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 308,
+            "h": 40
+          },
+          {
+            "t": "INPUT",
+            "w": 308,
+            "h": 40
+          },
+          {
+            "t": "إضافة معيار",
+            "w": 121,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 6,
+        "sample": [
+          {
+            "tag": "div",
+            "cls": "relative min-w-[640px]",
+            "right": 332,
+            "w": 640
+          },
+          {
+            "tag": "div",
+            "cls": "absolute top-1/2 h-1 w-full -translate-y",
+            "right": 332,
+            "w": 640
+          },
+          {
+            "tag": "div",
+            "cls": "relative flex justify-between",
+            "right": 332,
+            "w": 640
+          },
+          {
+            "tag": "div",
+            "cls": "relative flex flex-col items-center",
+            "right": 67,
+            "w": 110
+          },
+          {
+            "tag": "div",
+            "cls": "absolute top-1/2 -translate-y-1/2 transf",
+            "right": 57,
+            "w": 90
+          },
+          {
+            "tag": "div",
+            "cls": "flex min-h-[36px] min-w-[90px] items-cen",
+            "right": 57,
+            "w": 90
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 55,
+        "gradSkipped": 10,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "21",
+      "path": "/workspace/lesson/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "name": "فضاء الدرس",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 4923,
+      "finalUrl": "/workspace/lesson/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مراحل الثورة التحريرية"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 3,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 2002,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 22,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "الرئيسية",
+            "w": 41,
+            "h": 16
+          },
+          {
+            "t": "دروسي",
+            "w": 37,
+            "h": 16
+          },
+          {
+            "t": "فتح صفحة الدرس التفصيلية",
+            "w": 210,
+            "h": 40
+          },
+          {
+            "t": "فتح صفحة الدرس التفصيلية",
+            "w": 210,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 1,
+        "sample": [
+          {
+            "t": "مساعد أساتذة الاجتماعيات — التعليم",
+            "over": 144
+          }
+        ]
+      },
+      "offscreen": {
+        "count": 6,
+        "sample": [
+          {
+            "tag": "table",
+            "cls": "w-full min-w-[600px] text-sm",
+            "right": 353,
+            "w": 600
+          },
+          {
+            "tag": "thead",
+            "cls": "",
+            "right": 353,
+            "w": 600
+          },
+          {
+            "tag": "tr",
+            "cls": "border-b border-sand-200 text-right text",
+            "right": 353,
+            "w": 600
+          },
+          {
+            "tag": "th",
+            "cls": "pb-2 font-bold",
+            "right": 82,
+            "w": 106
+          },
+          {
+            "tag": "th",
+            "cls": "pb-2 font-bold",
+            "right": -24,
+            "w": 61
+          },
+          {
+            "tag": "th",
+            "cls": "pb-2 font-bold",
+            "right": -85,
+            "w": 162
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 80,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "هاتف",
+      "id": "22",
+      "path": "/settings",
+      "name": "الإعدادات",
+      "kind": "app",
+      "status": 200,
+      "loadMs": 5704,
+      "finalUrl": "/settings",
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "الإعدادات"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 8,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 1,
+      "linksEmpty": 0,
+      "docScrollW": 390,
+      "winW": 390,
+      "textLen": 3696,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 18,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "اختبر الاتصال",
+            "w": 102,
+            "h": 40
+          },
+          {
+            "t": "هنا (مجاني)",
+            "w": 58,
+            "h": 37
+          },
+          {
+            "t": "هنا (مجاني)",
+            "w": 58,
+            "h": 37
+          },
+          {
+            "t": "INPUT",
+            "w": 308,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 55,
+        "gradSkipped": 0,
+        "fails": 0,
+        "worst": []
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": [],
+      "notFound": []
+    },
+    {
+      "viewport": "داكن",
+      "id": "05",
+      "path": "/dashboard",
+      "name": "لوحة البداية",
+      "kind": "dark",
+      "status": 200,
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "أستاذ حساب"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 1,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1120,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo",
+        "Amiri"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 14,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تخطي الجولة",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تخطٍّ",
+            "w": 61,
+            "h": 40
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 40,
+        "gradSkipped": 3,
+        "fails": 1,
+        "worst": [
+          {
+            "t": "يوم راحة — وقت مثالي للتحضير",
+            "ratio": 1.18,
+            "size": 14,
+            "fg": "rgb(223, 240, 235)",
+            "bg": "rgb(255,255,255)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "viewport": "داكن",
+      "id": "08",
+      "path": "/lessons/38961ddd-f091-420f-b3f1-3ee3c4582a07",
+      "name": "صفحة الدرس",
+      "kind": "dark",
+      "status": 200,
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "منصة نبراس | Nibras Edu",
+      "h1": [
+        "مراحل الثورة التحريرية"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 7,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 11743,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 123,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "▶ شغّل الحصة",
+            "w": 105,
+            "h": 28
+          },
+          {
+            "t": "استمع",
+            "w": 84,
+            "h": 32
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 3,
+        "sample": [
+          {
+            "tag": "button",
+            "cls": "flex shrink-0 items-center gap-1.5 round",
+            "right": 10,
+            "w": 103
+          },
+          {
+            "tag": "svg",
+            "cls": "[object SVGAnimatedString]",
+            "right": -2,
+            "w": 16
+          },
+          {
+            "tag": "path",
+            "cls": "[object SVGAnimatedString]",
+            "right": -4,
+            "w": 12
+          }
+        ]
+      },
+      "contrast": {
+        "sampled": 71,
+        "gradSkipped": 0,
+        "fails": 1,
+        "worst": [
+          {
+            "t": "📚 مستندة إلى: مذكرة رقم 08-",
+            "ratio": 1.13,
+            "size": 11,
+            "fg": "oklch(0.378 0.077 168.94)",
+            "bg": "rgb(21,68,61)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": []
+    },
+    {
+      "viewport": "داكن",
+      "id": "13",
+      "path": "/pace",
+      "name": "التوزيع السنوي",
+      "kind": "dark",
+      "status": 200,
+      "dir": "rtl",
+      "lang": "ar",
+      "title": "ميزان التقدم السنوي | منصة نبراس",
+      "h1": [
+        "ميزان التقدم السنوي"
+      ],
+      "h": {
+        "h1": 1,
+        "h2": 0,
+        "h3": 0
+      },
+      "imgsNoAlt": [],
+      "imgsBroken": [],
+      "glassPane": false,
+      "inputsNoLabel": [],
+      "buttonsNoName": 0,
+      "linksEmpty": 0,
+      "docScrollW": 1440,
+      "winW": 1440,
+      "textLen": 1276,
+      "fontFamilies": [
+        "Tajawal",
+        "Cairo"
+      ],
+      "hOverflow": 0,
+      "smallTargets": {
+        "count": 26,
+        "sample": [
+          {
+            "t": "تخطَّ إلى المحتوى الرئيسي",
+            "w": 195,
+            "h": 36
+          },
+          {
+            "t": "إظهار كل الأقسام ←",
+            "w": 201,
+            "h": 38
+          },
+          {
+            "t": "حزمة تعليمية جديدة",
+            "w": 231,
+            "h": 40
+          },
+          {
+            "t": "البحث الشامل (Ctrl+K)",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "التبديل إلى الوضع الداكن",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "تسجيل الخروج",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "t": "○ الخصائص الطبيعية ل",
+            "w": 117,
+            "h": 24
+          },
+          {
+            "t": "○ التنوع والتباين ال",
+            "w": 95,
+            "h": 24
+          }
+        ]
+      },
+      "tinyTargets": {
+        "count": 0,
+        "sample": []
+      },
+      "clippedText": {
+        "count": 0,
+        "sample": []
+      },
+      "offscreen": {
+        "count": 0,
+        "sample": []
+      },
+      "contrast": {
+        "sampled": 49,
+        "gradSkipped": 1,
+        "fails": 1,
+        "worst": [
+          {
+            "t": "المفروض: 0 وضعيات · أنجزت: 1",
+            "ratio": 4.32,
+            "size": 11,
+            "fg": "rgb(168, 162, 158)",
+            "bg": "rgb(21,68,61)"
+          }
+        ]
+      },
+      "lcp": null,
+      "consoleErrors": [],
+      "failedRequests": []
+    }
+  ]
+}
