@@ -61,6 +61,7 @@ export const DARK_BG_HOVER: Record<string, string> = {
   "violet-50": "rgb(167 139 250 / 0.18)",
   "violet-200": "rgb(167 139 250 / 0.30)",
   "purple-50": "rgb(192 132 252 / 0.18)",
+  "gold-100": "rgb(201 162 39 / 0.24)",
 };
 
 
@@ -118,6 +119,7 @@ export const DARK_TEXT: Record<string, string> = {
   "gray-900": "#e5e7eb",
   "gold-600": "#e9d28a",
   "gold-700": "#f3e4b6",
+  "gold-800": "#faf3dd",
 };
 
 /** حدود عند المرور */
@@ -169,6 +171,7 @@ export const DARK_BORDER: Record<string, string> = {
   "gray-400": "#3a6b64",
   "gray-800": "#0f2b25",
   "gold-300": "#6e5210",
+  "gold-400": "#8a6915",
 };
 
 /** حالات خاصة لا تدخل في نمط العائلات (مولّد/مركّب) */
