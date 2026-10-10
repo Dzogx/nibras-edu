@@ -18,9 +18,8 @@ import { dualDateLine } from "@/lib/dates";
 import { teacherTitle } from "@/lib/gender";
 import { getGreetingTitlePref } from "@/lib/identity";
 import { Button } from "@/components/ui/button";
-import { ClassVoiceTap, lastVoiceFor } from "@/components/today/class-voice";
 import { Badge, Card, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Lightbulb, Share2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, Lightbulb, Share2, Users } from "lucide-react";
 import type { DashboardStats } from "@/lib/data/types";
 
 /* ============================================================
@@ -48,6 +47,7 @@ interface TodayContextResponse {
     memoLessonId: string | null;
     memoResourceId: string | null;
     day: number;
+    pace: { segmentIndex?: number; annualIndex?: number; annualTotal?: number; segmentTitle?: string } | null;
     strugglingCount: number;
     totalStudents: number;
     suggestion: { type: string; title: string; description: string; actionUrl: string };
@@ -94,6 +94,8 @@ const typeIcons: Record<string, string> = {
   assessment: "📋",
   rubric: "📊",
 };
+
+const ORD = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "الثامنة".replace("الثامنة","السادسة")];
 
 export default function TodayPage() {
   const { user } = useAuthStore();
@@ -340,6 +342,10 @@ export default function TodayPage() {
               <Badge tone="default">{context.sessions.length} حصص</Badge>
             </div>
 
+            <p className="mb-3 text-sm font-bold text-ink-700">
+              🏫 اليوم عندك الأقسام:{" "}
+              {[...new Set(context.sessions.map((x) => x.section))].join("، ")}
+            </p>
             <div className="space-y-2.5">
               {context.sessions.map((session, i) => (
                 <div
@@ -361,106 +367,58 @@ export default function TodayPage() {
                           : "bg-brand-300"
                     }`}
                   />
-                  <div className="flex flex-wrap items-start justify-between gap-3 ps-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-['Cairo'] text-base font-extrabold text-ink-900" dir="ltr">
-                          {session.startTime}
+                  <div className="ps-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-lg bg-brand-700 px-2.5 py-1 text-sm font-black text-white">
+                        الحصة {ORD[i] ?? i + 1}
+                      </span>
+                      <span className="font-['Cairo'] text-base font-extrabold text-ink-900" dir="ltr">
+                        {session.startTime}
+                      </span>
+                      <span className="text-base font-bold text-ink-800">قسم {session.section}</span>
+                      <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-bold text-ink-600">
+                        {session.subject}
+                      </span>
+                      {session.strugglingCount >= 3 ? (
+                        <span className="flex items-center gap-1 text-xs font-bold text-red-700">
+                          <AlertTriangle className="size-3.5" aria-hidden />
+                          {session.strugglingCount} متعثرين — صوت القسم يقترح مراجعة
                         </span>
-                        <span className="text-base font-bold text-ink-800">{session.section}</span>
-                        <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-bold text-ink-600">
-                          {session.subject.includes("مدني") ? "مدنية" : "تاريخ وجغرافيا"}
-                        </span>
-                        {session.hasMemo ? (
-                          <span className="flex items-center gap-1 text-xs font-bold text-emerald-700">
-                            <CheckCircle2 className="size-3.5" aria-hidden />
-                            جاهزة
-                          </span>
-                        ) : (
-                          <span className="text-xs font-bold text-ink-500">لم تُحضَّر</span>
-                        )}
-                        {session.strugglingCount >= 3 ? (
-                          <span className="flex items-center gap-1 text-xs font-bold text-red-700">
-                            <AlertTriangle className="size-3.5" aria-hidden />
-                            {session.strugglingCount} متعثرين
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {(() => {
-                        const lv = lastVoiceFor(lessonsData?.lessons ?? [], session.section, session.day, session.startTime);
-                        return lv ? (
-                          <p className="mt-1 text-xs font-bold text-amber-800">
-                            🗣 آخر صوت للقسم ({lv.voice.date}): {lv.voice.mood}
-                            {lv.voice.note ? ` — «${lv.voice.note}»` : ""}
-                          </p>
-                        ) : null;
-                      })()}
-                      {/* الاقتراح — سطر واحد هادئ */}
-                      <p className="mt-1.5 text-sm text-ink-700">
-                        {session.suggestion.type === "ready" ? "✅" : session.suggestion.type === "remediate" ? "🩺" : "💡"}{" "}
-                        <b>{session.suggestion.title}</b>
-                        <span className="text-ink-500"> — {session.suggestion.description}</span>
-                      </p>
-                      {session.nextSituation && !session.hasMemo ? (
-                        <p className="mt-0.5 text-xs text-ink-500">الوضعية التالية: {session.nextSituation.slice(0, 40)}</p>
                       ) : null}
                     </div>
-
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
-                      {session.hasMemo && session.memoResourceId ? (
-                        <a
-                          href={`/print/lesson_plan/${session.memoResourceId}?mode=daily`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="المذكرة اليومية — صفحة القسم"
-                        >
-                          <Button size="sm" variant="outline">🖨 اليومية</Button>
-                        </a>
-                      ) : null}
+                    <p className="mt-2 text-sm text-ink-700">
+                      📍 أنت هنا في التوزيع السنوي:{" "}
+                      {session.pace?.annualIndex != null
+                        ? `المقطع ${Number(session.pace.segmentIndex ?? 0) + 1} — الوضعية ${session.pace.annualIndex}/${session.pace.annualTotal}${session.pace.segmentTitle ? ` (${session.pace.segmentTitle})` : ""}`
+                        : "هذه أول وضعية لهذا القسم"}
+                      {session.nextSituation && !session.hasMemo ? ` · القادمة: «${session.nextSituation.slice(0, 40)}»` : ""}
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
                       {session.hasMemo && session.memoLessonId ? (
                         <a
-                          href={`/board/${session.memoLessonId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="وضع السبورة — عرض القسم"
+                          href={`/kit/${session.memoLessonId}`}
+                          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-base font-black text-white transition-colors hover:bg-brand-800"
                         >
-                          <Button size="sm" variant="outline">📋 السبورة</Button>
+                          🎒 اضغط هنا لتحصل على ما تحتاجه للحصة
                         </a>
-                      ) : null}
-                      {session.hasMemo && session.memoLessonId ? (
+                      ) : (
                         <a
-                          href={`/present/${session.memoLessonId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="رفيق الحصة: عرض حي بمؤقتات المراحل"
+                          href={session.suggestion.actionUrl}
+                          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-base font-black text-white transition-colors hover:bg-brand-800"
                         >
-                          <Button size="sm" variant="outline">▶ شغّل</Button>
+                          🎒 جهّز عدّة هذه الحصة معي الآن
+                        </a>
+                      )}
+                      {session.suggestion.type === "remediate" ? (
+                        <a
+                          href={session.suggestion.actionUrl}
+                          className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-red-300 bg-white px-4 py-2.5 text-sm font-black text-red-700 hover:bg-red-50"
+                        >
+                          🩺 أنشئ مذكرة معالجة
                         </a>
                       ) : null}
-                      <a href={session.suggestion.actionUrl}>
-                        <Button size="sm" variant={session.suggestion.type === "ready" ? "outline" : "default"}>
-                          {session.suggestion.type === "ready"
-                            ? "افتح"
-                            : session.suggestion.type === "remediate"
-                              ? "أنشئ معالجة"
-                              : "جهّز"}
-                          <ArrowLeft className="size-4" aria-hidden />
-                        </Button>
-                      </a>
                     </div>
                   </div>
-                  {session.memoLessonId ? (
-                    <details className="mt-3">
-                      <summary className="cursor-pointer text-xs font-black text-ink-600">＋ صوت القسم بعد الحصة</summary>
-                      <div className="mt-2">
-                        <ClassVoiceTap
-                          lessonId={session.memoLessonId}
-                          meta={(lessonsData?.lessons ?? []).find((l: { id: string }) => l.id === session.memoLessonId)?.meta ?? {}}
-                        />
-                      </div>
-                    </details>
-                  ) : null}
                 </div>
               ))}
             </div>
