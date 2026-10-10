@@ -53,8 +53,15 @@
     (function () {
       var s = document.getElementById("nb-splash");
       var kill = function () { if (s) { s.classList.add("gone"); setTimeout(function () { s.remove(); }, 400); } };
+      /* 3.47 لا تبث flutter-first-frame دائمًا — استطلاع الـ canvas أدق */
+      var tries = 0;
+      var poll = setInterval(function () {
+        tries++;
+        var pane = document.querySelector("flt-glass-pane");
+        var canvas = pane && pane.querySelector("canvas");
+        if (canvas || tries > 100) { clearInterval(poll); kill(); }
+      }, 200);
       window.addEventListener("flutter-first-frame", kill, { once: true });
-      setTimeout(kill, 20000);
     })();
   </script>
   <!--
