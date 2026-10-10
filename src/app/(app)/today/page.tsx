@@ -35,6 +35,7 @@ interface StatsResponse {
 
 interface TodayContextResponse {
   today: { dayName: string; isWeekend: boolean; date: string };
+  sessionsLabel?: string;
   sessions: {
     startTime: string;
     endTime: string;
@@ -331,7 +332,9 @@ export default function TodayPage() {
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
                 <CalendarClock className="size-6 text-brand-700" aria-hidden />
-                حصص اليوم — {context.today.dayName}
+                {context.sessionsLabel
+                  ? `لا حصص الآن — القادمة: ${context.sessionsLabel}`
+                  : `حصص اليوم — ${context.today.dayName}`}
               </h2>
               <Badge tone="default">{context.sessions.length} حصص</Badge>
             </div>

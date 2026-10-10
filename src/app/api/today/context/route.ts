@@ -61,7 +61,23 @@ export async function GET(request: Request) {
     ]);
 
     /* ═══ 3) لكل حصة: ماذا نعرف؟ ═══ */
-    const sessions = await Promise.all(todaySlots.map(async (slot) => {
+    /* لا حصص الآن (عطلة/فراغ) ← القادمة: أقرب يوم دراسي له حصص */
+    let slotsForSessions = todaySlots;
+    let sessionsLabel = "";
+    if (!slotsForSessions.length) {
+      const days = [0, 1, 2, 3, 4];
+      const after = todayNum === null ? days : days.filter((d) => d > todayNum);
+      const wrapped = todayNum === null ? [] : days.filter((d) => d < todayNum);
+      const nd = [...after, ...wrapped].find((d) => timetable.slots.some((s) => s.day === d));
+      if (nd !== undefined) {
+        slotsForSessions = timetable.slots
+          .filter((s) => s.day === nd)
+          .sort((a, b) => a.startTime.localeCompare(b.startTime));
+        sessionsLabel = DAYS.find((d) => d.id === nd)?.name ?? "";
+      }
+    }
+
+    const sessions = await Promise.all(slotsForSessions.map(async (slot) => {
       /* القسم المطابق من الدفاتر */
       const gb = allGradebooks.find(
         (g) => g.className === slot.section || g.className.startsWith(slot.section),
@@ -230,6 +246,7 @@ export async function GET(request: Request) {
 
     /* ═══ 6) إحصائيات سريعة ═══ */
     return ok({
+      sessionsLabel,
       today: {
         dayName: todayName ?? "عطلة",
         isWeekend: todayNum === null,
