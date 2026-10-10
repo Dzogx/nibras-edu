@@ -18,6 +18,7 @@ import { dualDateLine } from "@/lib/dates";
 import { teacherTitle } from "@/lib/gender";
 import { getGreetingTitlePref } from "@/lib/identity";
 import { Button } from "@/components/ui/button";
+import { ClassVoiceTap, lastVoiceFor } from "@/components/today/class-voice";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Lightbulb, Share2, Users } from "lucide-react";
 import type { DashboardStats } from "@/lib/data/types";
@@ -44,6 +45,7 @@ interface TodayContextResponse {
     nextSituation: string | null;
     hasMemo: boolean;
     memoLessonId: string | null;
+    memoResourceId: string | null;
     strugglingCount: number;
     totalStudents: number;
     suggestion: { type: string; title: string; description: string; actionUrl: string };
@@ -381,6 +383,15 @@ export default function TodayPage() {
                         ) : null}
                       </div>
 
+                      {(() => {
+                        const lv = lastVoiceFor(lessonsData?.lessons ?? [], session.section, session.subject);
+                        return lv ? (
+                          <p className="mt-1 text-xs font-bold text-amber-800">
+                            🗣 آخر صوت للقسم ({lv.voice.date}): {lv.voice.mood}
+                            {lv.voice.note ? ` — «${lv.voice.note}»` : ""}
+                          </p>
+                        ) : null;
+                      })()}
                       {/* الاقتراح — سطر واحد هادئ */}
                       <p className="mt-1.5 text-sm text-ink-700">
                         {session.suggestion.type === "ready" ? "✅" : session.suggestion.type === "remediate" ? "🩺" : "💡"}{" "}
@@ -392,7 +403,27 @@ export default function TodayPage() {
                       ) : null}
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      {session.hasMemo && session.memoResourceId ? (
+                        <a
+                          href={`/print/lesson_plan/${session.memoResourceId}?mode=daily`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="المذكرة اليومية — صفحة القسم"
+                        >
+                          <Button size="sm" variant="outline">🖨 اليومية</Button>
+                        </a>
+                      ) : null}
+                      {session.hasMemo && session.memoLessonId ? (
+                        <a
+                          href={`/board/${session.memoLessonId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          title="وضع السبورة — عرض القسم"
+                        >
+                          <Button size="sm" variant="outline">📋 السبورة</Button>
+                        </a>
+                      ) : null}
                       {session.hasMemo && session.memoLessonId ? (
                         <a
                           href={`/present/${session.memoLessonId}`}
@@ -415,6 +446,17 @@ export default function TodayPage() {
                       </a>
                     </div>
                   </div>
+                  {session.memoLessonId ? (
+                    <details className="mt-3">
+                      <summary className="cursor-pointer text-xs font-black text-ink-600">＋ صوت القسم بعد الحصة</summary>
+                      <div className="mt-2">
+                        <ClassVoiceTap
+                          lessonId={session.memoLessonId}
+                          meta={(lessonsData?.lessons ?? []).find((l: { id: string }) => l.id === session.memoLessonId)?.meta ?? {}}
+                        />
+                      </div>
+                    </details>
+                  ) : null}
                 </div>
               ))}
             </div>

@@ -18,7 +18,7 @@ export default function LoginPage() {
   const user = useAuthStore((s) => s.user);
   const submitting = React.useRef(false);
   React.useEffect(() => {
-    if (user && !submitting.current) router.replace("/dashboard");
+    if (user && !submitting.current) router.replace("/today");
   }, [user, router]);
   const { push } = useToast();
   const [email, setEmail] = React.useState("");

@@ -61,7 +61,7 @@ export async function GET(request: Request) {
     ]);
 
     /* ═══ 3) لكل حصة: ماذا نعرف؟ ═══ */
-    const sessions = todaySlots.map((slot) => {
+    const sessions = await Promise.all(todaySlots.map(async (slot) => {
       /* القسم المطابق من الدفاتر */
       const gb = allGradebooks.find(
         (g) => g.className === slot.section || g.className.startsWith(slot.section),
@@ -146,7 +146,13 @@ export async function GET(request: Request) {
         };
       }
 
+      const memoResource = approvedMemos.length
+        ? await repo
+            .listResources(user.id, { lessonId: lastTaught!.id, types: ["lesson_plan"] })
+            .catch(() => [])
+        : [];
       return {
+        memoResourceId: memoResource[0]?.id ?? null,
         startTime: slot.startTime,
         endTime: slot.endTime,
         section: slot.section,
@@ -160,7 +166,8 @@ export async function GET(request: Request) {
         totalStudents: corrections.length,
         suggestion,
       };
-    });
+    }));
+
 
     /* ═══ 4) اقتراحات عامة (عبر الأقسام) ═══ */
     const suggestions: { type: string; title: string; description: string; actionUrl: string }[] = [];
