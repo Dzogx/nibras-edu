@@ -538,8 +538,6 @@ html.dark .hover\:bg-teal-50:hover { background-color: rgb(45 212 191 / 0.16); }
 html.dark .focus\:bg-teal-50:focus { background-color: rgb(45 212 191 / 0.16); }
 html.dark .hover\:bg-teal-100:hover { background-color: rgb(45 212 191 / 0.22); }
 html.dark .focus\:bg-teal-100:focus { background-color: rgb(45 212 191 / 0.22); }
-html.dark .hover\:bg-gold-100:hover { background-color: rgb(201 162 39 / 0.24); }
-html.dark .focus\:bg-gold-100:focus { background-color: rgb(201 162 39 / 0.24); }
 html.dark .hover\:bg-violet-100:hover { background-color: rgb(167 139 250 / 0.24); }
 html.dark .focus\:bg-violet-100:focus { background-color: rgb(167 139 250 / 0.24); }
 html.dark .hover\:bg-violet-50:hover { background-color: rgb(167 139 250 / 0.18); }

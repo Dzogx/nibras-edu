@@ -56,12 +56,10 @@ export const DARK_BG_HOVER: Record<string, string> = {
   "red-50": "rgb(248 113 113 / 0.18)",
   "teal-50": "rgb(45 212 191 / 0.16)",
   "teal-100": "rgb(45 212 191 / 0.22)",
-  "gold-100": "rgb(201 162 39 / 0.24)",
   "violet-100": "rgb(167 139 250 / 0.24)",
   "violet-50": "rgb(167 139 250 / 0.18)",
   "violet-200": "rgb(167 139 250 / 0.30)",
   "purple-50": "rgb(192 132 252 / 0.18)",
-  "gold-100": "rgb(201 162 39 / 0.24)",
 };
 
 
