@@ -60,7 +60,7 @@
       setTimeout(kill, 20000); /* شبكة بطيئة جدًا: لا تبقى الشاشة أبدًا */
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", function () {
-          navigator.serviceWorker.register("sw-nibras.js").catch(function () { /* العمل دون SW يبقى ممكنًا */ });
+          navigator.serviceWorker.register("/sw-nibras.js", { scope: "/" }).catch(function () { /* العمل دون SW يبقى ممكنًا */ });
         });
       }
     })();
