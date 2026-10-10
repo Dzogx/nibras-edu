@@ -39,7 +39,7 @@ export default function LoginPage() {
     try {
       await login(email, password);
       push({ tone: "success", title: "مرحبًا بعودتك!" });
-      router.push("/dashboard");
+      router.push("/today");
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "تعذّر تسجيل الدخول. حاول مرة أخرى.");
