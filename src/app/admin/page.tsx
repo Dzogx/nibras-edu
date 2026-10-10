@@ -75,7 +75,7 @@ export default async function AdminPage() {
         ) : (
           <>
             {/* البوابات */}
-            <section className="rounded-2xl border border-brand-200 bg-brand-50/60 p-5">
+            <section className="rounded-2xl border border-brand-200 bg-brand-50 p-5">
               <h2 className="text-sm font-black text-brand-900">بوابات خطة التربح</h2>
               <div className="mt-3 space-y-3">
                 {GATES.map((g) => {

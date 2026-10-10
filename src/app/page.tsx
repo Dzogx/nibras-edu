@@ -95,7 +95,7 @@ export default async function LandingPage() {
           <div className="glow glow-teal hidden md:block" style={{ width: 520, height: 520, top: -120, right: -80 }} aria-hidden />
           <div className="glow glow-amber hidden md:block" style={{ width: 460, height: 460, top: 120, left: -120 }} aria-hidden />
           <div
-            className="pointer-events-none absolute -top-32 start-1/2 hidden size-[560px] -translate-x-1/2 rounded-full bg-brand-100/60 blur-3xl md:block"
+            className="pointer-events-none absolute -top-32 start-1/2 hidden size-[560px] -translate-x-1/2 rounded-full bg-brand-100 blur-3xl md:block"
             aria-hidden
           />
           <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:gap-10 sm:py-16 lg:grid-cols-2 lg:items-center lg:py-20 xl:py-24">

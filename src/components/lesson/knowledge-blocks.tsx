@@ -41,7 +41,7 @@ export function KnowledgeBlocks({ text, compact = false }: { text?: string | nul
               <tbody>
                 {b.rows!.map(([term, def], j) => (
                   <tr key={j}>
-                    <td className="border border-emerald-200 bg-emerald-50/60 p-1 font-bold leading-snug">{term}</td>
+                    <td className="border border-emerald-200 bg-emerald-50 p-1 font-bold leading-snug">{term}</td>
                     <td className="border border-emerald-200 p-1 leading-snug">{def}</td>
                   </tr>
                 ))}

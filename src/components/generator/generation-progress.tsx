@@ -62,7 +62,7 @@ export function GenerationProgress({ stages, error, onRetry, onCancel }: Generat
               className={cn(
                 "flex items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all",
                 state === "running" && "border-brand-300 bg-brand-50 text-brand-900",
-                state === "done" && "border-emerald-200 bg-emerald-50/60 text-emerald-900",
+                state === "done" && "border-emerald-200 bg-emerald-50 text-emerald-900",
                 state === "skipped" && "border-sand-200 bg-sand-50 text-ink-500",
                 state === "pending" && "border-transparent text-ink-500",
               )}

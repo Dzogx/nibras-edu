@@ -711,7 +711,7 @@ export default function TryPage() {
                     <b>الكفاءة الشاملة:</b> {body.globalCompetency}
                   </p>
                 )}
-                <div className="mt-2 rounded-xl border-2 border-brand-200 bg-brand-50/60 p-3.5">
+                <div className="mt-2 rounded-xl border-2 border-brand-200 bg-brand-50 p-3.5">
                   <p className="text-xs font-black text-brand-900">🎯 الكفاءة الختامية</p>
                   <p className="mt-1 text-[13px] leading-7 text-ink-800">{finalComp}</p>
                 </div>
@@ -732,7 +732,7 @@ export default function TryPage() {
 
                 {/* مرحلة الانطلاق: الوضعية المشكلة الانطلاقية */}
                 {launch && (
-                  <div className="mt-4 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50/70 p-4">
+                  <div className="mt-4 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 p-4">
                     <p className="text-xs font-black text-amber-900">🚀 مرحلة الانطلاق — الوضعية المشكلة الانطلاقية</p>
                     <p className="mt-1.5 text-[13.5px] leading-8 text-ink-900">{launch}</p>
                   </div>
@@ -797,7 +797,7 @@ export default function TryPage() {
                 )}
 
                 {/* وضعية الإدماج */}
-                <div className="mt-3 rounded-xl border-2 border-emerald-200 bg-emerald-50/70 p-3.5">
+                <div className="mt-3 rounded-xl border-2 border-emerald-200 bg-emerald-50 p-3.5">
                   <p className="text-xs font-black text-emerald-900">🧩 وضعية الإدماج</p>
                   <p className="mt-1 text-[13px] leading-7 text-ink-800">{memo.memo.dailyMemo.integrationSituation}</p>
                 </div>
@@ -817,7 +817,7 @@ export default function TryPage() {
                   <p className="text-xs font-black text-ink-700">🗂 السندات</p>
                   <p className="mt-1 text-[12px] leading-7 text-ink-800">{bem.bem.sources}</p>
                 </div>
-                <div className="mt-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50/70 p-3.5">
+                <div className="mt-3 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-50 p-3.5">
                   <p className="text-xs font-black text-emerald-900">✍️ التعليمة الرسمية</p>
                   <p className="mt-1 text-[13px] leading-7 font-bold text-ink-900">{bem.bem.instruction}</p>
                 </div>

@@ -905,7 +905,7 @@ export default function GradebookPage() {
                     {[...disciplineCols, ...toolsCols, ...participationCols, ...homeworkCols].map((c) => (
                       <td key={`fc-${c.id}`} className="p-2 text-center">{fmt(colAvg(c.id))}</td>
                     ))}
-                    <td className="bg-brand-100/60 p-2 text-center text-brand-900">
+                    <td className="bg-brand-100 p-2 text-center text-brand-900">
                       {fmt(continuousAvg())}
                     </td>
                     {devoirCols.map((c) => (

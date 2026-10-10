@@ -59,7 +59,7 @@ export function ReferenceDocumentUpload() {
 
   if (documentContext) {
     return (
-      <Card className="border-brand-300 bg-brand-50/60">
+      <Card className="border-brand-300 bg-brand-50">
         <CardContent className="flex flex-wrap items-center gap-3 p-4">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 shadow-soft">
             <Paperclip className="size-5" aria-hidden />
@@ -105,7 +105,7 @@ export function ReferenceDocumentUpload() {
         type="button"
         onClick={() => fileRef.current?.click()}
         disabled={extracting}
-        className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-brand-300 bg-brand-50/40 p-4 text-start transition-colors hover:border-brand-500 hover:bg-brand-50 disabled:opacity-60"
+        className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-brand-300 bg-brand-50 p-4 text-start transition-colors hover:border-brand-500 hover:bg-brand-50 disabled:opacity-60"
       >
         {extracting ? (
           <Loader2 className="size-6 shrink-0 animate-spin text-brand-700" aria-hidden />

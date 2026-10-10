@@ -397,7 +397,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
 
       {/* ملف استراتيجية التعلم النشط — دور الأستاذ ودور المتعلم */}
       {content.strategyProfile && content.strategyProfile.name ? (
-        <Card className="border-brand-200 bg-brand-50/40">
+        <Card className="border-brand-200 bg-brand-50">
           <CardContent className="p-5">
             {/* P7 «الدرس أولًا»: سطر الربط — التفاصيل في بطاقة الاستراتيجية المستقلة */}
             <div className="flex flex-wrap items-center gap-2">
@@ -478,7 +478,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
 
       {/* سندات حقيقية مقترحة من بنك الزملاء */}
       {(content.bankResources ?? []).length > 0 ? (
-        <Card className="border-amber-300 bg-amber-50/40">
+        <Card className="border-amber-300 bg-amber-50">
           <CardContent className="p-5">
             <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
               🗂️ سندات حقيقية لهذه الوضعية — من بنك الزملاء
@@ -493,7 +493,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group rounded-xl border border-amber-300 bg-white p-3 transition-colors hover:border-brand-400 hover:bg-brand-50/50"
+                  className="group rounded-xl border border-amber-300 bg-white p-3 transition-colors hover:border-brand-400 hover:bg-brand-50"
                 >
                   <p className="text-xs font-bold text-ink-900 group-hover:text-brand-800">
                     {r.title}
@@ -522,11 +522,11 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
 
             {content.dailyMemo.competencyComponent ? (
               <div className="mb-3 grid gap-2 sm:grid-cols-2">
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
                   <p className="text-[11px] font-bold text-emerald-900">مركب الكفاءة</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.competencyComponent}</p>
                 </div>
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
                   <p className="text-[11px] font-bold text-emerald-900">المنتوج المتوقع (الأثر الكتابي)</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.product || "—"}</p>
                 </div>
@@ -607,7 +607,7 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
             ) : null}
 
             {content.dailyMemo.integrationSituation ? (
-              <div className="mt-3 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/50 p-3">
+              <div className="mt-3 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50 p-3">
                 <p className="text-xs font-black text-emerald-900">🔗 وضعية الإدماج الجزئي</p>
                 <p className="mt-1 text-xs leading-relaxed text-ink-700">{content.dailyMemo.integrationSituation}</p>
               </div>

@@ -322,7 +322,7 @@ await audit("هاتف", { width: 390, height: 844 }, true, PAGES.filter((p) => p
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
   await ctx.addCookies(cookies);
   const page = await ctx.newPage();
-  for (const [id, path, name] of [["05", "/dashboard", "لوحة البداية"], ["08", `/lessons/${LESSON}`, "صفحة الدرس"], ["13", "/pace", "التوزيع السنوي"]]) {
+  for (const [id, path, name] of PAGES.filter((x) => x[3] === "app")) {
     await page.goto(BASE + path, { waitUntil: "domcontentloaded" }).catch(() => {});
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.evaluate(() => document.documentElement.classList.add("dark"));

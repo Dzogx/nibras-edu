@@ -344,7 +344,7 @@ export default function SegmentChainPage() {
                     />
                   </label>
                 </div>
-                <p className="rounded-xl bg-gold-100/60 p-3 text-xs leading-relaxed text-ink-700">
+                <p className="rounded-xl bg-gold-100 p-3 text-xs leading-relaxed text-ink-700">
                   السلسلة تستهلك <b>{(selectedSegment.situations.length)} من حصتك الشهرية</b> (درس لكل وضعية).
                   {user?.wilaya ? ` الوضعيات متجذرة في ولاية ${user.wilaya}.` : ""}
                 </p>

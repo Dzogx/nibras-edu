@@ -202,9 +202,9 @@ export default async function PacePage() {
               key={`${pace.level}|${pace.subject}`}
               className={`rounded-2xl border p-5 shadow-soft ${
                 pace.status === "behind"
-                  ? "border-amber-300 bg-amber-50/40"
+                  ? "border-amber-300 bg-amber-50"
                   : pace.status === "ahead"
-                    ? "border-emerald-300 bg-emerald-50/40"
+                    ? "border-emerald-300 bg-emerald-50"
                     : "border-sand-200 bg-white"
               }`}
             >
@@ -294,7 +294,7 @@ export default async function PacePage() {
 
               {/* الوضعية القادمة */}
               {pace.nextUp !== "أكملت كل الوضعيات!" && (
-                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50/60 px-3.5 py-2.5">
+                <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5">
                   <p className="text-xs font-bold text-brand-800">
                     {pace.status === "behind" && <AlertTriangle className="me-1 inline size-3.5" aria-hidden />}
                     الوضعية القادمة: <span className="font-black">{pace.nextUp}</span>

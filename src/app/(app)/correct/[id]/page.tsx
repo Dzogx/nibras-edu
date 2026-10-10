@@ -368,7 +368,7 @@ export default function CorrectPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-brand-400 bg-brand-50/50 px-4 py-2.5 text-sm font-bold text-brand-800">
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-brand-400 bg-brand-50 px-4 py-2.5 text-sm font-bold text-brand-800">
               <Camera className="size-4" aria-hidden />
               {photoName ? `📎 ${photoName}` : "صوّر ورقة التلميذ (اختياري)"}
               <input type="file" accept="image/*" capture="environment" className="hidden" onChange={onPhoto} />
@@ -484,7 +484,7 @@ export default function CorrectPage() {
             ) : null}
 
             {/* تسجيل النقطة في دفتر التنقيط */}
-            <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50/60 p-3">
+            <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50 p-3">
               <p className="text-xs font-black text-brand-900">📊 سجّل النقطة في دفتر التنقيط</p>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 {gradebooks.length > 0 ? (

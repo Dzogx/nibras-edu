@@ -207,7 +207,7 @@ export default function DashboardPage() {
       {/* ═══ إعداد المؤسسة — لم يكمل الأستاذ بطاقته؟ بطاقة لطيفة تقوده ═══ */}
       {(!user?.levels || user.levels.length === 0) && (
         <Link href="/onboarding" className="block">
-          <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/70 p-4 transition-colors hover:bg-brand-50">
+          <div className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50 p-4 transition-colors hover:bg-brand-50">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white text-xl shadow-soft">🏫</span>
             <div className="flex-1">
               <p className="text-sm font-bold text-brand-900">أكمل دخول المؤسسة (دقيقتان)</p>
@@ -319,7 +319,7 @@ export default function DashboardPage() {
         const smart = todayData?.suggestions?.[0] ?? statsData?.suggestions?.[0];
         if (!smart || !smart.message) return null;
         return (
-          <Card className="border-amber-200 bg-amber-50/60">
+          <Card className="border-amber-200 bg-amber-50">
             <CardContent className="flex items-start gap-3 p-4">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                 <AlertCircle className="size-5" aria-hidden />

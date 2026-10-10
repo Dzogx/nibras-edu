@@ -43,5 +43,7 @@ if [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
   if npx tsx --env-file=.env.local scripts/chain-health.ts; then :; else echo "❌ إنذار سلسلة"; FAIL=1; fi
 fi
 echo ""
-if [ "$FAIL" -eq 0 ]; then echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
+if [ "$FAIL" -eq 0 ]; then step "10) حارس الثيم الداكن (لا كسر صامت)" npx vite-node scripts/theme-guard.ts
+
+echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
 exit "$FAIL"

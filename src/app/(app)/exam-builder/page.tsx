@@ -254,7 +254,7 @@ export default function ExamBuilderPage() {
                   return (
                     <div
                       key={i}
-                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 ${isCustom ? "border-violet-300 bg-violet-50/40" : isTaught ? "border-emerald-200" : "border-amber-200 bg-amber-50/40"}`}
+                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 ${isCustom ? "border-violet-300 bg-violet-50/40" : isTaught ? "border-emerald-200" : "border-amber-200 bg-amber-50"}`}
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-ink-900">{s.title}</p>

@@ -359,7 +359,7 @@ export default function BankPage() {
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-start gap-3 rounded-xl border border-sand-300 bg-white p-3 transition-colors hover:border-brand-400 hover:bg-brand-50/50"
+                  className="group flex items-start gap-3 rounded-xl border border-sand-300 bg-white p-3 transition-colors hover:border-brand-400 hover:bg-brand-50"
                 >
                   <span className="text-2xl leading-none" aria-hidden>
                     {bankCategoryLabels[r.category].icon}
@@ -444,7 +444,7 @@ export default function BankPage() {
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group flex items-start gap-3 rounded-xl border border-sand-300 bg-white p-3.5 transition-colors hover:border-brand-400 hover:bg-brand-50/50"
+                  className="group flex items-start gap-3 rounded-xl border border-sand-300 bg-white p-3.5 transition-colors hover:border-brand-400 hover:bg-brand-50"
                 >
                   <span className="text-2xl leading-none" aria-hidden>
                     {bankCategoryLabels[r.category].icon}

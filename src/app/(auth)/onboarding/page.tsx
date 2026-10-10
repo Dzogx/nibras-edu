@@ -181,7 +181,7 @@ export default function OnboardingPage() {
             </div>
 
             {/* المواد — قاعدة ثابتة لا سؤال */}
-            <div className="rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50/60 p-5 text-center">
+            <div className="rounded-3xl border-2 border-dashed border-brand-300 bg-brand-50 p-5 text-center">
               <p className="text-sm font-black text-brand-900">موادك — الاجتماعيات الثلاث</p>
               <div className="mt-3 flex justify-center gap-2">
                 {TIMETABLE_SUBJECTS.map((s) => (

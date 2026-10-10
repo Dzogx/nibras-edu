@@ -322,7 +322,7 @@ export function CurriculumExtractCard() {
                   <div
                     key={candidate.id}
                     className={`flex items-center gap-2 rounded-xl border p-2 transition-colors ${
-                      candidate.checked ? "border-brand-300 bg-brand-50/50" : "border-sand-200 bg-white"
+                      candidate.checked ? "border-brand-300 bg-brand-50" : "border-sand-200 bg-white"
                     }`}
                   >
                     <Checkbox

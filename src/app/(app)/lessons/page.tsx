@@ -58,7 +58,7 @@ export default async function LessonsPage() {
       </div>
 
       {displayLessons.length === 0 && (
-        <div className="rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50/40 p-6 text-center">
+        <div className="rounded-2xl border-2 border-dashed border-brand-300 bg-brand-50 p-6 text-center">
           <p className="text-sm font-black text-brand-900">لا دروس بعد — لنبدأ بأول مذكرة</p>
           <p className="mt-1 text-xs leading-relaxed text-ink-600">
             ولّد مذكرة بمعيار المفتش في دقيقة، أو الصق جدولك الأسبوعي أولًا لتُربط حصصك وتوزيعك السنوي تلقائيًا.

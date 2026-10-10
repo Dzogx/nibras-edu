@@ -340,7 +340,7 @@ export default function TodayPage() {
                   key={i}
                   className={`relative overflow-hidden rounded-xl border p-3.5 transition-shadow hover:shadow-soft ${
                     session.suggestion.type === "remediate"
-                      ? "border-red-200 bg-red-50/40"
+                      ? "border-red-200 bg-red-50"
                       : "border-sand-200 bg-white"
                   }`}
                 >
@@ -507,7 +507,7 @@ export default function TodayPage() {
       ) : null}
 
       {/* زر المشاركة مع الزملاء */}
-      <Card className="border-emerald-200 bg-emerald-50/50">
+      <Card className="border-emerald-200 bg-emerald-50">
         <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="min-w-0">
             <p className="flex items-center gap-1 text-sm font-bold text-emerald-900">
@@ -695,7 +695,7 @@ export default function TodayPage() {
                 <Link
                   key={r.id}
                   href={`/lessons/${(r as { lessonId?: string }).lessonId ?? ""}`}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3 transition-colors hover:border-brand-400"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 transition-colors hover:border-brand-400"
                 >
                   <p className="truncate text-sm font-bold text-ink-900">
                     {typeIcons[r.type] ?? "📄"} {r.title}

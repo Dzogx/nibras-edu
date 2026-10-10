@@ -98,7 +98,7 @@ export function LearningSituationEditor({ resource }: { resource: ResourceInfo }
               />
             </Field>
             {(content.timetableContext?.section ?? "") !== "" ? (
-              <div className="rounded-xl border border-teal-200 bg-teal-50/60 px-3 py-2 text-xs font-bold text-teal-800">
+              <div className="rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-bold text-teal-800">
                 📅 من الجدول الأسبوعي: {content.timetableContext?.section} — {content.timetableContext?.day} ({content.timetableContext?.timeSlot})
               </div>
             ) : null}

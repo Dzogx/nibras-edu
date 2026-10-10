@@ -137,7 +137,7 @@ export function TryNowSection() {
         {result && (
           <div className="polish-card glass mt-8 rounded-2xl p-6 shadow-sm">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <span className="rounded-full border border-amber-200/70 bg-amber-50/80 px-2.5 py-0.5 text-xs font-semibold text-amber-800 backdrop-blur-sm">
+              <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 backdrop-blur-sm">
                 ✨ مذكرة مولّدة الآن — نسخة تجريبية
               </span>
               <span className="text-xs font-bold text-ink-500">
@@ -161,7 +161,7 @@ export function TryNowSection() {
                   <p className="mt-1 text-[11px] font-semibold text-ink-500">السندات: {ins.sources}</p>
                 </div>
               ))}
-              <div className="rounded-xl border border-amber-200/70 bg-amber-50/70 p-3">
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
                 <p className="text-[11px] font-black text-amber-600">الإدماج الجزئي (مضمّن في المذكرة)</p>
                 <p className="mt-1 text-[13px] leading-relaxed text-amber-900">
                   {result.dailyMemo.integrationSituation}

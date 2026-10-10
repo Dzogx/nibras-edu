@@ -232,7 +232,7 @@ export default function BemLabPage() {
       </Card>
 
       {/* الصيغ الافتتاحية */}
-      <Card className="border-amber-300 bg-amber-50/40">
+      <Card className="border-amber-300 bg-amber-50">
         <CardContent className="p-5">
           <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
             <MessageSquareQuote className="size-5 text-amber-700" aria-hidden />
@@ -306,11 +306,11 @@ export default function BemLabPage() {
                   ))}
                 </div>
                 <p className="text-sm font-semibold leading-relaxed text-ink-800">{s.context}</p>
-                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <p className="text-[11px] font-black text-amber-900">📜 السندات:</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{s.sources}</p>
                 </div>
-                <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3">
+                <div className="mt-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
                   <p className="text-[11px] font-black text-emerald-900">✍️ التعليمة:</p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-700">{s.instruction}</p>
                 </div>

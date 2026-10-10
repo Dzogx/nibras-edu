@@ -757,8 +757,8 @@ function SeatingChart({
                                   onClick={() => onSeatClick(key)}
                                   className={`flex w-[104px] flex-col items-center gap-1.5 rounded-lg px-1 py-2 transition-all duration-300 ${
                                     side === 1 ? "me-0.5" : "ms-0.5"
-                                  } ${isSel ? "bg-amber-100/90" : "hover:-translate-y-0.5 hover:bg-amber-50/60"} ${
-                                    isFlash ? "seat-land bg-amber-100/90" : ""
+                                  } ${isSel ? "bg-amber-100" : "hover:-translate-y-0.5 hover:bg-amber-50"} ${
+                                    isFlash ? "seat-land bg-amber-100" : ""
                                   }`}
                                   title={occupant ? name : "مقعد فارغ"}
                                 >
@@ -932,7 +932,7 @@ function ClassSnapshot({
 
       <div className="grid gap-3 sm:grid-cols-2">
         {/* لوحة الشرف */}
-        <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
           <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-amber-800">
             <Trophy className="size-4" aria-hidden />
             لوحة الشرف
@@ -947,7 +947,7 @@ function ClassSnapshot({
         </div>
 
         {/* قائمة الدعم */}
-        <div className="rounded-xl border border-red-200 bg-red-50/60 p-3">
+        <div className="rounded-xl border border-red-200 bg-red-50 p-3">
           <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-red-700">
             <LifeBuoy className="size-4" aria-hidden />
             يحتاجون دعمًا ({support.length})

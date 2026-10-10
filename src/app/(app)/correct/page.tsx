@@ -36,7 +36,7 @@ export default async function CorrectIndexPage() {
         </div>
         <Link
           href="/generate"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sand-300 bg-white px-4 py-2 text-sm font-bold text-ink-800 transition-colors hover:border-brand-400 hover:bg-brand-50/40"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sand-300 bg-white px-4 py-2 text-sm font-bold text-ink-800 transition-colors hover:border-brand-400 hover:bg-brand-50"
         >
           <Plus className="size-4" aria-hidden /> حضّر درسًا جديدًا
         </Link>
@@ -64,7 +64,7 @@ export default async function CorrectIndexPage() {
             <li key={l.id}>
               <Link
                 href={`/correct/${l.id}`}
-                className="block rounded-2xl border border-sand-300 bg-white p-4 transition-colors hover:border-brand-400 hover:bg-brand-50/40"
+                className="block rounded-2xl border border-sand-300 bg-white p-4 transition-colors hover:border-brand-400 hover:bg-brand-50"
               >
                 <p className="font-bold text-ink-900">{l.title}</p>
                 <p className="mt-1 text-xs text-ink-600">

@@ -890,7 +890,7 @@ function ImpactCard({ entry }: { entry: ImpactEntry }) {
           </p>
         </>
       ) : (
-        <div className="mt-3 rounded-xl border border-dashed border-teal-300 bg-teal-50/40 p-3 text-xs leading-relaxed text-ink-600">
+        <div className="mt-3 rounded-xl border border-dashed border-teal-300 bg-teal-50 p-3 text-xs leading-relaxed text-ink-600">
           {cmp === null && !entry.beforeAssessmentId && (
             <p>
               لا لقطة مصدر محفوظة لهذه المذكرة (أقدم من P4.3) — لا يمكن إجراء مقارنة موثوقة.

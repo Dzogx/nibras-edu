@@ -547,7 +547,7 @@ export function StudioClient({
               {scene.kind === "clip" && (
                 <div className="mt-3">
                   {state.clip ? (
-                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+                    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
                       <Film className="size-5 shrink-0 text-emerald-700" aria-hidden />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-bold text-emerald-900">{state.clip.name}</p>

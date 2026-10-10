@@ -155,7 +155,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         </Button>
       </div>
         {/* شارات المصدر والسياق */}
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50/60 px-4 py-2.5 text-[11px]">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-brand-200 bg-brand-50 px-4 py-2.5 text-[11px]">
           <span className="font-black text-brand-800">📚 المصدر:</span>
           <span className="text-brand-700">المخطط السنوي الرسمي 2022</span>
           <span className="mx-1 text-brand-400">|</span>

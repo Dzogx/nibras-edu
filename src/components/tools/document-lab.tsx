@@ -94,7 +94,7 @@ export function DocumentLab() {
         </div>
 
         {/* عنوان المجموعة */}
-        <div className="rounded-xl border border-brand-200 bg-brand-50/60 px-4 py-3">
+        <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
           <p className="text-sm font-black text-brand-900">{set.title}</p>
           <p className="mt-0.5 text-[11px] font-bold text-brand-700">{set.segment}</p>
         </div>

@@ -104,7 +104,7 @@ export default async function WeeklyPage() {
                       return (
                         <div
                           key={i}
-                          className={`rounded-xl border p-2.5 ${ready ? "border-emerald-200 bg-emerald-50/60" : "border-amber-200 bg-amber-50/60"}`}
+                          className={`rounded-xl border p-2.5 ${ready ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}
                         >
                           <div className="flex items-center justify-between gap-1">
                             <span className="text-xs font-black text-ink-800">{slot.subject}</span>
@@ -143,7 +143,7 @@ export default async function WeeklyPage() {
         <Link href="/generate/segment" className="rounded-xl border border-sand-300 bg-white px-4 py-2.5 text-sm font-bold text-ink-700 transition-colors hover:bg-sand-50">
           سلسلة مقطع كامل
         </Link>
-        <Link href="/backup" className="rounded-xl border border-gold-300 bg-gold-100/60 px-4 py-2.5 text-sm font-bold text-gold-700 transition-colors hover:bg-gold-100">
+        <Link href="/backup" className="rounded-xl border border-gold-300 bg-gold-100 px-4 py-2.5 text-sm font-bold text-gold-700 transition-colors hover:bg-gold-100">
           ⚡ حصة احتياطية الآن
         </Link>
       </div>

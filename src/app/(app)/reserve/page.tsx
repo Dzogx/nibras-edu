@@ -488,7 +488,7 @@ export default function ReservePage() {
                           key={situation.title}
                           className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-sm ${
                             isCovered
-                              ? "border-teal-200 bg-teal-50/60 text-ink-800"
+                              ? "border-teal-200 bg-teal-50 text-ink-800"
                               : "border-sand-200 bg-white text-stone-600"
                           }`}
                         >

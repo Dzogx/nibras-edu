@@ -79,7 +79,7 @@ export function PreviewBar({ isPreview, isAdmin }: { isPreview: boolean; isAdmin
   /* داخل المعاينة: الشريط البارز */
   if (isPreview) {
     return (
-      <div className="sticky top-0 z-40 border-b-2 border-amber-400 bg-amber-100/95 px-3 py-2 shadow-sm backdrop-blur dark:bg-amber-900/90">
+      <div className="sticky top-0 z-40 border-b-2 border-amber-400 bg-amber-100 px-3 py-2 shadow-sm backdrop-blur dark:bg-amber-900/90">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
           <p className="flex items-center gap-2 text-xs font-black text-amber-900 dark:text-amber-100">
             <Eye className="size-4 shrink-0" aria-hidden />

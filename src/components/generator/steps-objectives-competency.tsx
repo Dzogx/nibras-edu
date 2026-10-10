@@ -50,7 +50,7 @@ export function ObjectivesStep() {
       </div>
 
       {mode === "auto" ? (
-        <div className="rounded-2xl border border-dashed border-brand-300 bg-brand-50/60 p-4 text-sm text-brand-900">
+        <div className="rounded-2xl border border-dashed border-brand-300 bg-brand-50 p-4 text-sm text-brand-900">
           سيولّد المحرك الأهداف تلقائيًا مرتبطة بمستويات بلوم (تذكّر، فهم، تطبيق، تحليل، تركيب، تقويم)،
           وستتمكن من تعديلها بالكامل بعد التوليد.
           {objectives.cognitive.length + objectives.skill.length + objectives.affective.length > 0 ? (

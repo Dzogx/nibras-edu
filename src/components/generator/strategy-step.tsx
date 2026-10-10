@@ -146,7 +146,7 @@ function RecommendationCard({
               ))}
             </ol>
           </div>
-          <div className="rounded-lg border border-brand-200 bg-brand-50/70 p-2.5 sm:col-span-2">
+          <div className="rounded-lg border border-brand-200 bg-brand-50 p-2.5 sm:col-span-2">
             <p className="text-xs font-bold text-brand-900">🇩🇿 التكييف في الاجتماعيات الجزائرية</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-700">{entry.socialAdaptation}</p>
           </div>
@@ -348,7 +348,7 @@ export function StrategyStep() {
                 href={r.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50/70 p-3 transition-colors hover:border-brand-400 hover:bg-brand-50/60"
+                className="group flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 transition-colors hover:border-brand-400 hover:bg-brand-50"
               >
                 <span className="text-xl leading-none" aria-hidden>
                   {bankCategoryLabels[r.category].icon}
@@ -378,7 +378,7 @@ export function StrategyStep() {
                 key={option.key}
                 className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-3 transition-colors ${
                   resources[option.key]
-                    ? "border-brand-400 bg-brand-50/60"
+                    ? "border-brand-400 bg-brand-50"
                     : "border-sand-300 bg-white hover:bg-sand-50"
                 }`}
               >

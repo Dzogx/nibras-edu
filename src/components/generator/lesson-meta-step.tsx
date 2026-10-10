@@ -495,7 +495,7 @@ export function LessonMetaStep() {
 
       {/* زر التوليد السريع */}
       {mode === "quick" ? (
-        <div className="rounded-2xl border border-dashed border-brand-300 bg-brand-50/60 p-4">
+        <div className="rounded-2xl border border-dashed border-brand-300 bg-brand-50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm font-bold text-brand-900">

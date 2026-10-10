@@ -149,7 +149,7 @@ export function SituationCorrector({ lessonId }: { lessonId: string }) {
             {/* المفاهيم */}
             <div className="grid gap-3 sm:grid-cols-2">
               {result.correction.conceptsUsed.length > 0 && (
-                <div className="rounded-xl border border-brand-200 bg-brand-50/70 p-3">
+                <div className="rounded-xl border border-brand-200 bg-brand-50 p-3">
                   <p className="mb-1.5 flex items-center gap-1 text-xs font-black text-brand-800">
                     <CheckCircle2 className="size-4" aria-hidden />
                     مفاهيم وظّفها صحيحًا
@@ -164,7 +164,7 @@ export function SituationCorrector({ lessonId }: { lessonId: string }) {
                 </div>
               )}
               {result.correction.conceptsMissing.length > 0 && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3">
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
                   <p className="mb-1.5 flex items-center gap-1 text-xs font-black text-amber-800">
                     <XCircle className="size-4" aria-hidden />
                     مفاهيم غائبة (كان يجب توظيفها)
@@ -182,7 +182,7 @@ export function SituationCorrector({ lessonId }: { lessonId: string }) {
 
             {/* أخطاء تصورية */}
             {result.correction.misconceptions.length > 0 && (
-              <div className="rounded-xl border border-red-200 bg-red-50/60 p-3">
+              <div className="rounded-xl border border-red-200 bg-red-50 p-3">
                 <p className="mb-1.5 text-xs font-black text-red-700">⚠️ أخطاء تصورية مكتشفة</p>
                 <ul className="list-inside list-disc space-y-1 text-xs text-red-800">
                   {result.correction.misconceptions.map((m, i) => (
@@ -193,7 +193,7 @@ export function SituationCorrector({ lessonId }: { lessonId: string }) {
             )}
 
             {/* ملاحظة الولي */}
-            <div className="rounded-xl border-2 border-teal-300 bg-teal-50/70 p-3.5">
+            <div className="rounded-xl border-2 border-teal-300 bg-teal-50 p-3.5">
               <p className="mb-1 flex items-center gap-1.5 text-xs font-black text-teal-800">
                 <ClipboardPaste className="size-4" aria-hidden />
                 ملاحظة جاهزة للولي (انسخها أو شاركها)

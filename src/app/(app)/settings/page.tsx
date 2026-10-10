@@ -302,7 +302,7 @@ function AIProvidersCard() {
                 <div
                   key={p.id}
                   className={`rounded-xl border p-3 ${
-                    p.configured ? "border-brand-200 bg-brand-50/60" : "border-sand-200 bg-white"
+                    p.configured ? "border-brand-200 bg-brand-50" : "border-sand-200 bg-white"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">

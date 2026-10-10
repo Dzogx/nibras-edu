@@ -85,7 +85,7 @@ export function LiveSupports() {
   }
 
   return (
-    <div className="rounded-xl border border-brand-200 bg-brand-50/60">
+    <div className="rounded-xl border border-brand-200 bg-brand-50">
       <button
         type="button"
         onClick={() => {
