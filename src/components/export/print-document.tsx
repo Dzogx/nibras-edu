@@ -23,7 +23,6 @@ import {
   DocumentSection,
   DocumentTable,
   DocumentCallout,
-  DocumentTimeline,
   DocumentSource,
   DocumentFooter,
   DocumentSignature,
