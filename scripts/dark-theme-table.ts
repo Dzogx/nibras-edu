@@ -29,6 +29,20 @@ export const DARK_BG: Record<string, string> = {
   "teal-100": "rgb(45 212 191 / 0.16)",
   "gold-50": "rgb(201 162 39 / 0.12)",
   "gold-100": "rgb(201 162 39 / 0.18)",
+  "violet-50": "rgb(167 139 250 / 0.12)",
+  "violet-100": "rgb(167 139 250 / 0.18)",
+  "violet-200": "rgb(167 139 250 / 0.24)",
+  "purple-50": "rgb(192 132 252 / 0.12)",
+  "purple-100": "rgb(192 132 252 / 0.18)",
+  "sky-50": "rgb(56 189 248 / 0.10)",
+  "blue-50": "rgb(96 165 250 / 0.12)",
+  "rose-50": "rgb(251 113 133 / 0.12)",
+  "lime-100": "rgb(163 230 53 / 0.16)",
+  "gray-50": "#14332c",
+  "gray-100": "#17382f",
+  "gray-200": "#1b3d36",
+  "gray-300": "#234a42",
+  "orange-50": "rgb(249 115 22 / 0.12)",
 };
 
 /** أسطح عند المرور (hover/focus) — إشباع أعلى قليلًا */
@@ -43,7 +57,12 @@ export const DARK_BG_HOVER: Record<string, string> = {
   "teal-50": "rgb(45 212 191 / 0.16)",
   "teal-100": "rgb(45 212 191 / 0.22)",
   "gold-100": "rgb(201 162 39 / 0.24)",
+  "violet-100": "rgb(167 139 250 / 0.24)",
+  "violet-50": "rgb(167 139 250 / 0.18)",
+  "violet-200": "rgb(167 139 250 / 0.30)",
+  "purple-50": "rgb(192 132 252 / 0.18)",
 };
+
 
 /** نصوص: درجات مُضاءة مقروءة على الأسطح الداكنة */
 export const DARK_TEXT: Record<string, string> = {
@@ -75,6 +94,28 @@ export const DARK_TEXT: Record<string, string> = {
   "stone-400": "#d6d3d1",
   "stone-500": "#b8b3ad",
   "stone-600": "#c8c4bd",
+  "violet-500": "#a78bfa",
+  "violet-600": "#c4b5fd",
+  "violet-700": "#c4b5fd",
+  "violet-800": "#ddd6fe",
+  "violet-900": "#ede9fe",
+  "purple-700": "#d8b4fe",
+  "purple-800": "#e9d5ff",
+  "sky-700": "#7dd3fc",
+  "sky-800": "#7dd3fc",
+  "sky-900": "#bae6fd",
+  "blue-700": "#93c5fd",
+  "blue-800": "#bfdbfe",
+  "rose-800": "#fda4af",
+  "rose-900": "#fecdd3",
+  "lime-800": "#bef264",
+  "gray-50": "#1f2937",
+  "gray-300": "#d1d5db",
+  "gray-400": "#9ca3af",
+  "gray-500": "#b1b6bb",
+  "gray-600": "#c8cdd2",
+  "gray-700": "#d1d5db",
+  "gray-900": "#e5e7eb",
   "gold-600": "#e9d28a",
   "gold-700": "#f3e4b6",
 };
@@ -86,6 +127,7 @@ export const DARK_BORDER_HOVER: Record<string, string> = {
   "brand-400": "#2a6e64",
   "brand-600": "#2a6e64",
   "brand-300": "#2a6e64",
+  "violet-400": "#6d5ab8",
   "amber-50": "#92661a",
 };
 
@@ -113,6 +155,19 @@ export const DARK_BORDER: Record<string, string> = {
   "teal-300": "#2a6e64",
   "teal-700": "#2a6e64",
   "teal-800": "#2a6e64",
+  "violet-200": "#4a3d7a",
+  "violet-300": "#5b4a99",
+  "violet-400": "#6d5ab8",
+  "purple-200": "#5b4a99",
+  "sky-200": "#164e63",
+  "sky-300": "#0e7490",
+  "blue-200": "#35507a",
+  "blue-300": "#3b6296",
+  "rose-200": "#881337",
+  "gray-200": "#2a544c",
+  "gray-300": "#33605a",
+  "gray-400": "#3a6b64",
+  "gray-800": "#0f2b25",
   "gold-300": "#6e5210",
 };
 
@@ -135,7 +190,7 @@ export const DARK_SPECIAL: [selector: string, decl: string][] = [
  */
 export const DARK_ALLOWLIST_PATTERNS: RegExp[] = [
   /* نصوص فاتحة فوق أسطح داكنة أصلًا (هيرو/بطاقات ملونة) — تبقى فاتحة في الوضعين */
-  /^text-(brand|amber|emerald|red|teal|gold|stone)-(50|100|200|300)(\/\d+)?$/,
+  /^text-(brand|amber|emerald|red|teal|gold|stone|violet|purple|sky|blue|rose)-(50|100|200|300)(\/\d+)?$/,
   /^hover:text-(brand|amber|emerald|red|teal|gold)-(50|100|200|300|400|500)(\/\d+)?$/,
   /* نص داكن مخفّف في الفاتح = نص فاتح مخفّف في الداكن بعد القلب — مقروء في الوضعين */
   /^text-(brand|amber|emerald|red|teal|gold|stone)-(600|700|800|900)\/\d+$/,
@@ -158,6 +213,11 @@ export const DARK_ALLOWLIST_PATTERNS: RegExp[] = [
   /^hover:bg-red-(700|800)$/,
   /^bg-amber-(600|700|800)$/,
   /^hover:bg-amber-(700|800|900)$/,
+  /* تعبئات عميقة مشبّعة بنص فاتح — مقروءة في الوضعين */
+  /^bg-(violet|purple|rose|blue|orange|lime|sky)-(400|500|600|700|800)(\/\d+)?$/,
+  /^hover:bg-(violet|purple|rose|blue|orange|lime|sky)-(500|600|700|800|900)$/,
+  /^text-(violet|purple|rose|blue)-(100|200|300)$/,
+  /^border-gray-(700|800|900)$/,
 
 
   /^bg-white\/\d+$/,

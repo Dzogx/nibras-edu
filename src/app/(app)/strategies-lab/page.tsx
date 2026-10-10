@@ -278,7 +278,7 @@ export default function StrategiesLabPage() {
                   className={cn(
                     "cursor-pointer shadow-soft transition-all",
                     isSel ? "ring-2 ring-brand-600" : "hover:shadow-warm-lg",
-                    sit.integration && "border-purple-200 bg-purple-50/30",
+                    sit.integration && "border-purple-200 bg-purple-50",
                   )}
                 >
                   <CardContent
@@ -434,7 +434,7 @@ export default function StrategiesLabPage() {
                         </div>
                       )}
                       {s.tips && (
-                        <div className="rounded-xl border border-purple-200 bg-purple-50/50 p-2.5">
+                        <div className="rounded-xl border border-purple-200 bg-purple-50 p-2.5">
                           <p className="text-[10px] font-black text-purple-800">💡 تلميحات</p>
                           {s.tips.map((t, i) => <p key={i} className="mt-0.5 text-[10px] text-ink-700">• {t}</p>)}
                         </div>

@@ -202,7 +202,7 @@ export function SituationCorrector({ lessonId }: { lessonId: string }) {
             </div>
 
             {/* نصيحة الأستاذ */}
-            <div className="rounded-xl border border-violet-200 bg-violet-50/60 p-3">
+            <div className="rounded-xl border border-violet-200 bg-violet-50 p-3">
               <p className="mb-1 flex items-center gap-1.5 text-xs font-black text-violet-800">
                 <Lightbulb className="size-4" aria-hidden />
                 نصيحة للمعالجة في الحصة القادمة

@@ -118,7 +118,7 @@ function MarkCell({
                 : value >= max / 2
                   ? "border-amber-300 bg-amber-50 text-amber-800"
                   : "border-red-300 bg-red-50 text-red-700"
-              : "border-violet-200 bg-violet-50/60 text-ink-900"
+              : "border-violet-200 bg-violet-50 text-ink-900"
       }`}
     />
   );

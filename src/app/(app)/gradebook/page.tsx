@@ -278,7 +278,7 @@ export default function GradebookListPage() {
               </Button>
             </div>
             <div className="sm:col-span-4">
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3">
+              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 p-3">
                 <label className="cursor-pointer">
                   <input
                     type="file"

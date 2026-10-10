@@ -451,7 +451,7 @@ export default function TodayPage() {
                 <a
                   key={i}
                   href={sug.actionUrl}
-                  className="rounded-xl border border-violet-200 bg-violet-50/50 p-3 transition-shadow hover:shadow-soft"
+                  className="rounded-xl border border-violet-200 bg-violet-50 p-3 transition-shadow hover:shadow-soft"
                 >
                   <p className="flex items-center gap-1 text-sm font-bold text-violet-900">
                     {sug.type === "approve" ? "✅" : sug.type === "remediate" ? "🩺" : sug.type === "exam" ? "📋" : "💡"}

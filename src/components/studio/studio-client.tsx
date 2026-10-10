@@ -447,7 +447,7 @@ export function StudioClient({
 
               {/* برومبت الفيديو */}
               {scene.kind === "clip" && prompt && (
-                <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50/50 p-3">
+                <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50 p-3">
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <span className="flex items-center gap-1.5 text-xs font-bold text-violet-800">
                       <Wand2 className="size-3.5" aria-hidden />

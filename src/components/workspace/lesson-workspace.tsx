@@ -671,7 +671,7 @@ export function LessonWorkspaceView({
               {linkedExams.map((exam) => (
                 <div
                   key={exam.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-200 bg-violet-50/60 p-3"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-200 bg-violet-50 p-3"
                 >
                   <span className="text-sm font-bold text-ink-800">{exam.title}</span>
                   <Link

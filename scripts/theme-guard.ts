@@ -34,7 +34,7 @@ function walk(dir: string): string[] {
 
 const TOKEN_FAMILIES = new Set(["sand", "ink"]);
 const RE =
-  /(?:^|[\s"'`])((?:hover|focus|active):)?(bg|text|border)-(brand|amber|emerald|red|teal|gold|stone|sand|ink)-(50|100|200|300|400|500|600|700|800|900)(\/\d+)?/g;
+  /(?:^|[\s"'`])((?:hover|focus|active):)?(bg|text|border)-(brand|amber|emerald|red|teal|gold|stone|sand|ink|violet|purple|sky|blue|rose|lime|orange|gray|slate|indigo|cyan|zinc|neutral|fuchsia)-(50|100|200|300|400|500|600|700|800|900)(\/\d+)?/g;
 
 const missing = new Map<string, { file: string; why: string }>();
 let scanned = 0;

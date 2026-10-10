@@ -254,7 +254,7 @@ export default function ExamBuilderPage() {
                   return (
                     <div
                       key={i}
-                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 ${isCustom ? "border-violet-300 bg-violet-50/40" : isTaught ? "border-emerald-200" : "border-amber-200 bg-amber-50"}`}
+                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 ${isCustom ? "border-violet-300 bg-violet-50" : isTaught ? "border-emerald-200" : "border-amber-200 bg-amber-50"}`}
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-ink-900">{s.title}</p>
@@ -310,7 +310,7 @@ export default function ExamBuilderPage() {
       </Card>
 
       {/* ◈ ملخص Blueprint — Graph يقرر والـ LLM ينفذ */}
-      <Card className="border-violet-200 bg-violet-50/30">
+      <Card className="border-violet-200 bg-violet-50">
         <CardContent className="p-0">
           <button
             type="button"
@@ -337,7 +337,7 @@ export default function ExamBuilderPage() {
                 value={draftText}
                 onChange={(e) => setDraftText(e.target.value)}
                 rows={Math.min(10, Math.max(4, concepts.length + 1))}
-                className="mt-3 w-full rounded-xl border border-violet-200 bg-violet-50/50 p-3 text-sm leading-relaxed text-ink-900 placeholder:text-ink-400 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100"
+                className="mt-3 w-full rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm leading-relaxed text-ink-900 placeholder:text-ink-400 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100"
                 placeholder="كل سطر مفهوم — مثال: دراسة الآثار القديمة"
                 dir="auto"
               />
@@ -407,7 +407,7 @@ export default function ExamBuilderPage() {
       </Card>
 
       {/* ما بعد التوليد — تلميح التعديل */}
-      <Card className="border-violet-200 bg-violet-50/50">
+      <Card className="border-violet-200 bg-violet-50">
         <CardContent className="flex items-start gap-3 p-4">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
             <Pencil className="size-5" aria-hidden />
