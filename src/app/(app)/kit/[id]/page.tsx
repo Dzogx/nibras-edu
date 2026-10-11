@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Printer, ClipboardList, Puzzle, FileQuestion, UserSquare, Columns3, Ticket, Sparkles } from "lucide-react";
+import { Printer, ClipboardList, Puzzle, FileQuestion, UserSquare, Columns3, Ticket, Sparkles, Gamepad2 } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { ClassVoiceTap } from "@/components/today/class-voice";
@@ -50,6 +50,16 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
       desc: "يمين/وسط/يسار — كيف تُقسّم سبورتك قبل الجرس",
       href: `/print/lesson_doc/${lesson.id}?doc=board`,
     },
+    ...(card
+      ? [
+          {
+            icon: Gamepad2,
+            title: "العبها في القسم",
+            desc: "كومة بطاقات مقلوبة، سحب، قلب، مؤقت، وختام بسؤال",
+            href: `/play/${card.id}`,
+          },
+        ]
+      : []),
     {
       icon: Ticket,
       title: "بطاقة الخروج",
