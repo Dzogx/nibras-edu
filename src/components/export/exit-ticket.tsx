@@ -24,7 +24,7 @@ export function ExitTicket({ meta }: { meta: LessonMeta }) {
       }}
     >
       <p style={{ margin: 0, fontWeight: 900, fontSize: "11pt" }}>
-        🎟 بطاقة الخروج ({n}) — درس: {String(meta.title ?? "")} · قسم{" "}
+        بطاقة الخروج ({n}) — درس: {String(meta.title ?? "")} · قسم{" "}
         {String((meta.placement as Record<string, unknown> | undefined)?.section ?? "……")}
       </p>
       <p style={{ margin: "1mm 0 0", fontSize: "9pt", color: "#6b7280" }}>الاسم: ……………………………… · قبل الجرس بثلاث دقائق</p>
@@ -38,7 +38,7 @@ export function ExitTicket({ meta }: { meta: LessonMeta }) {
         3) سؤال أطرحه على زميلي: <span style={{ borderBottom: `0.3mm dotted ${MONO}`, display: "inline-block", width: "85mm" }}> </span>
       </p>
       <p style={{ margin: "2mm 0 0", fontSize: "8.5pt", color: "#6b7280" }}>
-        ✂️ تُقص وتُسلّم عند الباب — إجابات «لبس عليّ» هي بذرة حصة الغد وصوت القسم.
+        تُقص وتُسلّم عند الباب — إجابات «لبس عليّ» هي بذرة حصة الغد وصوت القسم.
       </p>
     </div>
   );

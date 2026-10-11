@@ -67,14 +67,14 @@ export function LearnerSheet({
 
       {/* الوضعية */}
       <div style={{ ...box, marginTop: "3mm", background: "#f9fafb" }}>
-        <p style={{ ...label, margin: "0 0 1mm" }}>🧩 وضعية اليوم</p>
+        <p style={{ ...label, margin: "0 0 1mm" }}>وضعية اليوم</p>
         <p style={{ margin: 0, fontSize: "10.5pt" }}>{situation}</p>
       </div>
 
       {/* التعليمات */}
       {instructions.length > 0 && (
         <div style={{ ...box, marginTop: "3mm" }}>
-          <p style={{ ...label, margin: "0 0 1mm" }}>🎯 مهامك — أنجزها بالترتيب</p>
+          <p style={{ ...label, margin: "0 0 1mm" }}>مهامك — أنجزها بالترتيب</p>
           <ol style={{ margin: 0, paddingInlineStart: "5mm", fontSize: "10pt" }}>
             {instructions.slice(0, 4).map((ins, i) => (
               <li key={i} style={{ marginBottom: "1mm" }}>
@@ -88,7 +88,7 @@ export function LearnerSheet({
 
       {/* مساحة الإنجاز المسطرة */}
       <div style={{ ...box, marginTop: "3mm" }}>
-        <p style={{ ...label, margin: "0 0 2mm" }}>✍️ مساحة إنجازك</p>
+        <p style={{ ...label, margin: "0 0 2mm" }}>مساحة إنجازك</p>
         <div
           style={{
             height: "78mm",
@@ -100,7 +100,7 @@ export function LearnerSheet({
       {/* أقيّم نفسي */}
       {objectives.length > 0 && (
         <div style={{ ...box, marginTop: "3mm" }}>
-          <p style={{ ...label, margin: "0 0 1mm" }}>🪞 أقيّم نفسي بعد الحصة</p>
+          <p style={{ ...label, margin: "0 0 1mm" }}>أقيّم نفسي بعد الحصة</p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1mm 4mm", fontSize: "9.5pt" }}>
             {objectives.map((o, i) => (
               <p key={i} style={{ margin: 0 }}>
@@ -124,7 +124,7 @@ export function LearnerSheet({
         }}
       >
         <div style={{ flex: 1 }}>
-          <p style={{ ...label, margin: 0 }}>✂️ الواجب المنزلي</p>
+          <p style={{ ...label, margin: 0 }}>الواجب المنزلي</p>
           <p style={{ margin: 0 }}>{homework || "أكمل ما بدأته في مساحة الإنجاز، وجهّز سؤالًا واحدًا للحصة القادمة."}</p>
         </div>
         <div style={{ textAlign: "left", color: SOFT }}>
