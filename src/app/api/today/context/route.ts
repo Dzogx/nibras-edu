@@ -185,6 +185,23 @@ export async function GET(request: Request) {
     }));
 
 
+    /* ═══ 3.5) حصاد الأسبوع من أصوات الأقسام ═══ */
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    const weeklyVoices: { date: string; mood: string; note?: string; section?: string }[] = [];
+    let lessonsUpdatedWeek = 0;
+    const weekStart = new Date();
+    weekStart.setDate(weekStart.getDate() - weekStart.getDay()); /* الأحد */
+    for (const l of allLessons) {
+      if (new Date(l.updatedAt) >= weekStart) lessonsUpdatedWeek++;
+      const vs = ((l.meta as { classVoice?: unknown })?.classVoice ?? []) as { date: string; mood: string; note?: string }[];
+      for (const v of vs) {
+        if (v?.date >= weekAgo) {
+          weeklyVoices.push({ ...v, section: String((l.meta as { placement?: { section?: string } })?.placement?.section ?? "") });
+        }
+      }
+    }
+    weeklyVoices.sort((a, b) => (a.date < b.date ? 1 : -1));
+
     /* ═══ 4) اقتراحات عامة (عبر الأقسام) ═══ */
     const suggestions: { type: string; title: string; description: string; actionUrl: string }[] = [];
 
@@ -247,6 +264,15 @@ export async function GET(request: Request) {
     /* ═══ 6) إحصائيات سريعة ═══ */
     return ok({
       sessionsLabel,
+      weekly: {
+        voices: weeklyVoices.slice(0, 6),
+        lessonsUpdatedWeek,
+        counts: {
+          سرائر: weeklyVoices.filter((v) => v.mood === "سرائر").length,
+          تمام: weeklyVoices.filter((v) => v.mood === "تمام").length,
+          متعثر: weeklyVoices.filter((v) => v.mood === "متعثر").length,
+        },
+      },
       today: {
         dayName: todayName ?? "عطلة",
         isWeekend: todayNum === null,

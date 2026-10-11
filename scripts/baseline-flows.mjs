@@ -333,6 +333,42 @@ await flow("10", "الطباعة — المذكرة اليومية (?mode=daily)
   };
 });
 
+/* ── 11) عدّة الحصة ─────────────────────────────────────── */
+await flow("11", "عدّة الحصة /kit", P, async (page) => {
+  const r = await page.goto(`${BASE}/kit/${LESSON}`, { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(3000);
+  const t = await page.evaluate(() => document.body.innerText);
+  const tiles = ["ورقة المتعلم", "مخطط السبورة", "بطاقة الخروج"].filter((x) => t.includes(x)).length;
+  return { ok: r.status() === 200 && tiles === 3, detail: `بلاطات ${tiles}/3 · خطاف=${t.includes("خطّاف الافتتاح")}`, facts: { tiles, hook: t.includes("خطّاف الافتتاح") } };
+});
+
+/* ── 12..14) وثائق القسم الثلاث ─────────────────────────── */
+for (const [doc, id, must] of [
+  ["learner", "12", ["ورقة المتعلم", "أقيّم نفسي", "الواجب المنزلي"]],
+  ["board", "13", ["مخطط السبورة", "يمين السبورة", "وسط السبورة"]],
+  ["exit", "14", ["بطاقة الخروج", "تُقص وتُسلّم"]],
+]) {
+  await flow(id, `وثيقة القسم: ${doc}`, P, async (page) => {
+    const r = await page.goto(`${BASE}/print/lesson_doc/${LESSON}?doc=${doc}`, { waitUntil: "domcontentloaded" });
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(2500);
+    const t = await page.evaluate(() => document.body.innerText);
+    const miss = must.filter((m) => !t.includes(m));
+    return { ok: r.status() === 200 && miss.length === 0, detail: miss.length ? `ينقص: ${miss.join("،")}` : "كل العلامات حاضرة", facts: { miss } };
+  });
+}
+
+/* ── 15) وضع السبورة ───────────────────────────────────── */
+await flow("15", "وضع السبورة /board", P, async (page) => {
+  const r = await page.goto(`${BASE}/board/${LESSON}`, { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle").catch(() => {});
+  await page.waitForTimeout(2500);
+  const t = await page.evaluate(() => document.body.innerText);
+  const svg = await page.locator("svg[aria-label*='شريط زمن الحصة']").count();
+  return { ok: r.status() === 200 && t.includes("وضعية اليوم"), detail: `ساعة الحصة svg=${svg}`, facts: { svg } };
+});
+
 await ctx.close();
 await browser.close();
 

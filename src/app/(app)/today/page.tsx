@@ -35,6 +35,11 @@ interface StatsResponse {
 interface TodayContextResponse {
   today: { dayName: string; isWeekend: boolean; date: string };
   sessionsLabel?: string;
+  weekly?: {
+    voices: { date: string; mood: string; note?: string; section?: string }[];
+    lessonsUpdatedWeek: number;
+    counts: Record<string, number>;
+  };
   sessions: {
     startTime: string;
     endTime: string;
@@ -424,7 +429,36 @@ export default function TodayPage() {
             </div>
           </CardContent>
         </Card>
-      ) : context && !context.today.isWeekend && context.sessions.length === 0 ? (
+      ) : null}
+
+      {context?.weekly && context.weekly.voices.length > 0 ? (
+        <Card className="border-gold-300 bg-gold-50">
+          <CardContent className="p-5">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
+              🌾 حصاد أسبوعك من أصوات الأقسام
+            </h2>
+            <p className="mt-1 text-sm text-ink-700">
+              {context.weekly.voices.length} صوتًا هذا الأسبوع · {context.weekly.counts["سرائر"] ?? 0} سائر ·{" "}
+              {context.weekly.counts["تمام"] ?? 0} تمام · {context.weekly.counts["متعثر"] ?? 0} متعثر ·{" "}
+              {context.weekly.lessonsUpdatedWeek} درسًا حُدّث
+            </p>
+            <ul className="mt-2 space-y-1">
+              {context.weekly.voices.map((v, i) => (
+                <li key={i} className="text-sm text-ink-700">
+                  <b>{v.mood}</b>
+                  {v.section ? ` · قسم ${v.section}` : ""} · {v.date}
+                  {v.note ? ` — «${v.note}»` : ""}
+                </li>
+              ))}
+            </ul>
+            {(context.weekly.counts["متعثر"] ?? 0) > 0 ? (
+              <p className="mt-2 text-sm font-bold text-red-700">
+                اقتراح نبراس: افتح حصة الغد بخمس دقائق مراجعة لما تعثّر أعلاه.
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+            ) : context && !context.today.isWeekend && context.sessions.length === 0 ? (
         <Card>
           <CardContent className="p-5 text-center">
             <CalendarClock className="mx-auto size-8 text-ink-300" aria-hidden />
