@@ -54,7 +54,10 @@ export async function POST(request: Request) {
     const backup = parsed.data;
     const repo = await getRepository();
 
-    const stats = { lessons: 0, resources: 0, gradebooks: 0, documents: 0, skipped: 0, failed: 0 };
+    const stats = { lessons: 0, resources: 0, gradebooks: 0, documents: 0, skipped: 0, failed: 0, remapped: 0 };
+    const lessonIdMap = new Map<string, string>();
+    const resourceIdMap = new Map<string, string>();
+    const isDup = (e: unknown) => String(e instanceof Error ? e.message : e).includes("duplicate key");
     const firstErrors: string[] = [];
     const guard = async (label: string, fn: () => Promise<unknown>): Promise<boolean> => {
       try {
@@ -79,16 +82,31 @@ export async function POST(request: Request) {
         stats.skipped++;
         continue;
       }
-      const okL = await guard(`درس ${lesson.id.slice(0, 8)}`, () =>
+      let lessonTargetId = lesson.id;
+      let okL = false;
+      const mkLesson = (id: string) =>
         repo.createLesson(user.id, {
-          id: lesson.id,
+          id,
           title: lesson.title || "درس مستعاد",
           meta: metaCheck.data as LessonMeta,
           objectives: (lesson.objectives as ObjectivesSet | null) ?? null,
           strategy: lesson.strategy ?? null,
           status: lesson.status === "complete" ? "complete" : "draft",
-        }),
-      );
+        });
+      try {
+        await mkLesson(lesson.id);
+        okL = true;
+      } catch (e) {
+        if (isDup(e)) {
+          lessonTargetId = crypto.randomUUID();
+          lessonIdMap.set(lesson.id, lessonTargetId);
+          stats.remapped++;
+          okL = await guard(`درس ${lesson.id.slice(0, 8)} (معاد الربط)`, () => mkLesson(lessonTargetId));
+        } else {
+          stats.failed++;
+          if (firstErrors.length < 3) firstErrors.push(`درس ${lesson.id.slice(0, 8)}: ${String(e instanceof Error ? e.message : e).slice(0, 140)}`);
+        }
+      }
       if (okL) stats.lessons++;
     }
 
@@ -104,19 +122,33 @@ export async function POST(request: Request) {
         stats.skipped++;
         continue;
       }
-      const okR = await guard(`مورد ${res.id.slice(0, 8)}`, () =>
+      const resTargetId = crypto.randomUUID();
+      let okR = false;
+      const mkRes = (id: string) =>
         repo.createResource(user.id, {
-          id: res.id,
+          id,
           userId: user.id,
-          lessonId: res.lessonId ?? null,
+          lessonId: res.lessonId ? (lessonIdMap.get(res.lessonId) ?? res.lessonId) : null,
           type: typeCheck.data,
           kind: res.kind ?? null,
           title: res.title || "مورد مستعاد",
           content: res.content,
           isFavorite: Boolean(res.isFavorite),
           tags: res.tags ?? [],
-        }),
-      );
+        });
+      try {
+        await mkRes(res.id);
+        okR = true;
+      } catch (e) {
+        if (isDup(e)) {
+          resourceIdMap.set(res.id, resTargetId);
+          stats.remapped++;
+          okR = await guard(`مورد ${res.id.slice(0, 8)} (معاد الربط)`, () => mkRes(resTargetId));
+        } else {
+          stats.failed++;
+          if (firstErrors.length < 3) firstErrors.push(`مورد ${res.id.slice(0, 8)}: ${String(e instanceof Error ? e.message : e).slice(0, 140)}`);
+        }
+      }
       if (okR) stats.resources++;
     }
 
@@ -142,16 +174,17 @@ export async function POST(request: Request) {
     /* 4) الوثائق المرجعية — لدرسها إن وُجد، وبلا تكرار (نفس الاسم لنفس الدرس) */
     const docsByLesson = new Map<string, Set<string>>();
     for (const doc of backup.data.documents) {
-      const lesson = await repo.getLesson(user.id, doc.lessonId).catch(() => null);
+      const docLessonId = lessonIdMap.get(doc.lessonId) ?? doc.lessonId;
+      const lesson = await repo.getLesson(user.id, docLessonId).catch(() => null);
       if (!lesson) {
         stats.skipped++;
         continue;
       }
-      let existing = docsByLesson.get(doc.lessonId);
+      let existing = docsByLesson.get(docLessonId);
       if (!existing) {
-        const current = await repo.listLessonDocuments(user.id, doc.lessonId).catch(() => []);
+        const current = await repo.listLessonDocuments(user.id, docLessonId).catch(() => []);
         existing = new Set(current.map((d) => d.fileName));
-        docsByLesson.set(doc.lessonId, existing);
+        docsByLesson.set(docLessonId, existing);
       }
       if (existing.has(doc.fileName)) {
         stats.skipped++;
@@ -159,7 +192,7 @@ export async function POST(request: Request) {
       }
       existing.add(doc.fileName);
       const okD = await guard(`وثيقة ${doc.fileName.slice(0, 20)}`, () =>
-        repo.addLessonDocument(user.id, doc.lessonId, {
+        repo.addLessonDocument(user.id, docLessonId, {
           fileName: doc.fileName,
           text: doc.text,
           pages: doc.pages ?? null,
