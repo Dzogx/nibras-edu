@@ -6,6 +6,7 @@ import { LearnerSheet } from "@/components/export/learner-sheet";
 import { BoardPlan } from "@/components/export/board-plan";
 import { ExitTicket } from "@/components/export/exit-ticket";
 import { openingHook } from "@/lib/hook-line";
+import { PrintButton } from "@/components/export/print-button";
 
 /* ============================================================
  * وثائق القسم الثلاث المولّدة حتميًا من المذكرة (بلا ذكاء):
@@ -48,9 +49,7 @@ export default async function LessonDocPage({
     <div dir="rtl" className="min-h-screen bg-sand-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 9mm; } @media print { .no-print { display: none !important; } }`}</style>
       <div className="no-print mx-auto mb-4 max-w-[820px] px-4 text-center">
-        <button onClick={() => window.print()} className="min-h-11 rounded-xl bg-brand-700 px-6 py-2.5 text-sm font-black text-white hover:bg-brand-800">
-          🖨 اطبع {title}
-        </button>
+        <PrintButton label={title} />
         <p className="mt-1 text-[11px] text-ink-500">تُولَّد حتميًا من مذكرتك المعتمدة — بلا ذكاء اصطناعي وبلا اختلاق.</p>
       </div>
       <div className="mx-auto max-w-[820px] bg-white px-6 py-5 print:max-w-none print:px-0 print:py-0" style={{ boxShadow: "0 1px 6px rgb(0 0 0 / .08)" }}>
