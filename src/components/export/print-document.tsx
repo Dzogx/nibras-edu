@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
-import { ActiveCardDesigned } from "@/components/lesson/active-card-design";
-import { activeCardContentSchema, type ActiveCardContent } from "@/schemas/active-learning";
+import { StrategyCardSheet } from "@/components/export/strategy-card-sheet";
+import type { LessonMeta } from "@/schemas/lesson";
+import { activeCardContentSchema } from "@/schemas/active-learning";
 import { mindMapContentSchema, type MindMapContent } from "@/schemas/mind-map";
 import { activitiesContentSchema, type ActivitiesContent } from "@/schemas/activities";
 import { assessmentContentSchema, type AssessmentContent } from "@/schemas/assessment";
@@ -99,11 +100,10 @@ export function PrintDocument({
       );
     case "active_card":
       return shell(
-        <ActiveCardDoc
+        <StrategyCardSheet
           content={activeCardContentSchema.parse(content)}
-          teacher={teacher}
-          lessonMeta={lessonMeta}
-          theme={theme}
+          meta={(lessonMeta ?? {}) as LessonMeta}
+          school={teacher?.school}
         />,
       );
     case "mind_map":
@@ -443,29 +443,6 @@ function LessonPlanDoc({
  * 2) بطاقة الاستراتيجية — LEARNING theme
  * ═══════════════════════════════════════════════ */
 
-function ActiveCardDoc({
-  content,
-  teacher,
-  lessonMeta,
-  theme,
-}: {
-  content: ActiveCardContent;
-  teacher?: PrintTeacher;
-  lessonMeta?: LessonMetaInfo;
-  theme: DocTheme;
-}) {
-  /* تصميم 2026-10-10 المميز: ورقة نشاط بعصبة الوضعية ومسار المهام —
-     الترويسة الرسمية تبقى للتعريف (المؤسسة/الأستاذ) */
-  return (
-    <>
-      <DocumentHeader
-        info={{ docType: "بطاقة استراتيجية تعلم نشط", title: content.strategy || "استراتيجية", teacher }}
-        theme={theme}
-      />
-      <ActiveCardDesigned content={content} lessonMeta={lessonMeta} />
-    </>
-  );
-}
 const MIND_COLORS = ["#7c3aed", "#0891b2", "#d97706", "#059669", "#dc2626", "#4f46e5"];
 
 function MindMapDoc({
