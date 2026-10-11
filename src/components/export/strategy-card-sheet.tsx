@@ -98,7 +98,7 @@ export function StrategyCardSheet({
                 <path d="M15 4 L7 12 L15 20" fill="none" stroke={AMBER} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             ) : null}
-            <div style={{ background: SAND, border: `0.4mm solid ${SAND_LINE}`, borderRadius: "4mm", padding: "3mm 5mm", textAlign: "center", width: "34mm" }}>
+            <div style={{ background: SAND, border: `0.4mm solid ${SAND_LINE}`, borderRadius: "4mm", padding: "3mm 5mm", textAlign: "center", width: "40mm" }}>
               <span
                 style={{
                   display: "inline-flex",
@@ -117,7 +117,7 @@ export function StrategyCardSheet({
                 {s.n}
               </span>
               <div style={{ display: "flex", justifyContent: "center" }}>{s.icon}</div>
-              <p style={{ margin: "1mm 0 0", fontWeight: 900, fontSize: "11.5pt" }}>{s.t}</p>
+              <p style={{ margin: "1mm 0 0", fontWeight: 900, fontSize: "11.5pt", whiteSpace: "nowrap" }}>{s.t}</p>
             </div>
           </React.Fragment>
         ))}
