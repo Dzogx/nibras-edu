@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Printer, ClipboardList, Puzzle, FileQuestion } from "lucide-react";
+import { Printer, ClipboardList, Puzzle, FileQuestion, UserSquare, Columns3, Ticket, Sparkles } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { ClassVoiceTap } from "@/components/today/class-voice";
+import { lessonPlanContentSchema } from "@/schemas/lesson";
+import { openingHook } from "@/lib/hook-line";
 
 /* ============================================================
  * عدّة الحصة — «اضغط هنا لتحصل على ما تحتاجه للحصة»
@@ -32,7 +34,28 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
   const card = res("active_card");
   const assessment = res("assessment");
 
+  const planParsed = plan ? lessonPlanContentSchema.safeParse(plan.content) : null;
+  const hook = planParsed?.success ? openingHook(planParsed.data) : "";
+
   const tiles = [
+    {
+      icon: UserSquare,
+      title: "ورقة المتعلم",
+      desc: "وضعية مخاطبة، مهام مرقمة، مساحة مسطرة، وتقييم ذاتي",
+      href: `/print/lesson_doc/${lesson.id}?doc=learner`,
+    },
+    {
+      icon: Columns3,
+      title: "مخطط السبورة",
+      desc: "يمين/وسط/يسار — كيف تُقسّم سبورتك قبل الجرس",
+      href: `/print/lesson_doc/${lesson.id}?doc=board`,
+    },
+    {
+      icon: Ticket,
+      title: "بطاقة الخروج",
+      desc: "ثلاث دقائق قبل الجرس: تعلمت/لبس عليّ/سؤال لزميلي",
+      href: `/print/lesson_doc/${lesson.id}?doc=exit`,
+    },
     plan
       ? {
           icon: Printer,
@@ -97,6 +120,17 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
           </Link>
         ))}
       </div>
+
+      {hook ? (
+        <div className="rounded-2xl border-2 border-gold-300 bg-gold-50 p-4">
+          <p className="flex items-center gap-2 text-sm font-black text-gold-800">
+            <Sparkles className="size-4" aria-hidden />
+            خطّاف الافتتاح — افتح حصتك بهذا السؤال
+          </p>
+          <p className="mt-1 text-base font-bold text-ink-800">«{hook}»</p>
+          <p className="mt-1 text-[11px] text-ink-500">مقترح من نبراس من تقويم درسك أو مفاهيمه — ليس نصًّا رسميًّا.</p>
+        </div>
+      ) : null}
 
       <ClassVoiceTap lessonId={lesson.id} meta={meta} />
 

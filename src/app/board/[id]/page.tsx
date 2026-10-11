@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
+import { PhaseTimeline } from "@/components/lesson/phase-timeline";
+import { openingHook } from "@/lib/hook-line";
 import { getRepository } from "@/lib/data";
 import { lessonPlanContentSchema } from "@/schemas/lesson";
 import { activeCardContentSchema } from "@/schemas/active-learning";
@@ -32,6 +34,7 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
   const meta = (lesson.meta ?? {}) as Record<string, unknown>;
 
   const planData = plan?.success ? plan.data : null;
+  const hook = planData ? openingHook(planData) : "";
   const situation =
     String(planData?.segmentLaunchSituation ?? "") ||
     String((planData as { dailyMemo?: { entrySituation?: string } } | null)?.dailyMemo?.entrySituation ?? "") ||
@@ -65,6 +68,12 @@ export default async function BoardPage({ params }: { params: Promise<{ id: stri
           <h1 className="mt-3 text-3xl font-black leading-snug sm:text-4xl sm:leading-snug">
             {situation || String(meta.title ?? "")}
           </h1>
+          {hook ? <p className="mt-3 rounded-2xl border-4 border-gold-400 bg-gold-50 px-5 py-3 text-2xl font-black text-gold-900">«{hook}»</p> : null}
+          {planData ? (
+            <div className="mt-4">
+              <PhaseTimeline phases={(planData.phases ?? []).map((ph) => ({ title: String(ph.title ?? ""), durationMin: Number(ph.durationMin ?? 0) }))} height={40} />
+            </div>
+          ) : null}
           <p className="mt-4 text-2xl font-bold text-ink-700">درسنا: {String(meta.title ?? "")}</p>
         </section>
 

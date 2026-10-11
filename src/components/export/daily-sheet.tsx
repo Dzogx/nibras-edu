@@ -16,6 +16,8 @@ const cell: React.CSSProperties = {
 };
 const head: React.CSSProperties = { ...cell, fontWeight: 800, background: "#00000010" };
 
+import { PhaseTimeline } from "@/components/lesson/phase-timeline";
+
 export function DailySheet({ content, school }: { content: LessonPlanContent; school?: string }) {
   const m = content.meta;
   const p = content.placement;
@@ -41,6 +43,11 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
             <td style={head}>
               المدة: {m.durationMin} د
               {p?.section ? ` · ${DAYS[p.day ?? 0]} ${p.startTime}-${p.endTime} · ${p.section}${p.room ? ` · ${p.room}` : ""}` : ""}
+            </td>
+          </tr>
+          <tr>
+            <td style={cell} colSpan={4}>
+              <PhaseTimeline phases={(content.phases ?? []).map((ph) => ({ title: String(ph.title ?? ""), durationMin: Number(ph.durationMin ?? 0) }))} height={26} />
             </td>
           </tr>
           <tr>
