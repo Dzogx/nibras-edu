@@ -45,5 +45,19 @@ fi
 echo ""
 if [ "$FAIL" -eq 0 ]; then step "10) حارس الثيم الداكن (لا كسر صامت)" npx vite-node scripts/theme-guard.ts
 
+echo ""
+echo "══ 11) خط الأساس الوظيفي (اختياري: يحتاج اعتمادات + playwright) ══"
+if [ -n "${NIBRAS_EMAIL:-}${NIBRAS_PASS:-}" ] && node -e "require.resolve('playwright-core')" >/dev/null 2>&1; then
+  if NIBRAS_BASE="${NIBRAS_BASE:-https://nibras-edu.vercel.app}" node scripts/baseline-flows.mjs >/tmp/rc-base.txt 2>&1; then
+    tail -2 /tmp/rc-base.txt
+  else
+    tail -6 /tmp/rc-base.txt
+    echo "❌ طبقة حمراء: 11) خط الأساس"
+    FAIL=1
+  fi
+else
+  echo "· تُخطي: صدّر NIBRAS_EMAIL/NIBRAS_PASS وثبّت playwright-core لتشغيلها"
+fi
+
 echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
 exit "$FAIL"
