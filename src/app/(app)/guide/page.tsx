@@ -8,7 +8,7 @@ import { BookOpen, CalendarDays, ClipboardList, FileDown, GraduationCap, HelpCir
 const SECTIONS: { icon: typeof BookOpen; title: string; body: string; href?: string; hrefLabel?: string }[] = [
   {
     icon: Sunrise,
-    title: "1) يومك مع نبراس",
+    title: "1) يومك مع نبراس — ليلةَ وصباحًا",
     body: "ادخل فتستقبلك شاشة الصباح: «أنت هنا في التوزيع السنوي»، «اليوم عندك الأقسام»، ولكل حصة زر واحد: «اضغط هنا لتحصل على ما تحتاجه» — عدّة الحصة (المذكرة اليومية، السبورة، البطاقة، التقويم). بعد الحصة اضغط صوت القسم (مزاج + سطر) ليستقبل نبراس غدك به.",
     href: "/today",
     hrefLabel: "شاشة الصباح",

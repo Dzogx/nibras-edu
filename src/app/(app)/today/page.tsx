@@ -33,7 +33,7 @@ interface StatsResponse {
 }
 
 interface TodayContextResponse {
-  today: { dayName: string; isWeekend: boolean; date: string };
+  today: { dayName: string; isWeekend: boolean; evening?: boolean; date: string };
   sessionsLabel?: string;
   weekly?: {
     voices: { date: string; mood: string; note?: string; section?: string }[];
@@ -336,6 +336,13 @@ export default function TodayPage() {
       {/* ═══ حصص اليوم — محرك السياق الذكي ═══ */}
       {context?.sessions && context.sessions.length > 0 ? (
         <Card className="border-brand-300">
+          <CardContent className="pb-0 pt-4">
+            <p className="text-sm font-black text-brand-800">
+              {context.today.evening
+                ? `🌙 مساء الخير أستاذ — ليلةَ نجهّز ليوم ${context.today.dayName}`
+                : `☀ يومك: ${context.today.dayName}`}
+            </p>
+          </CardContent>
           <CardContent className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">

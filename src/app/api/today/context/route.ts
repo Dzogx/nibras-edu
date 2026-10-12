@@ -45,14 +45,25 @@ export async function GET(request: Request) {
     const timetable = ttParsed.success ? ttParsed.data : { slots: [], schoolName: "" };
 
     const jsDay = new Date().getDay(); // 0=الأحد … 6=السبت
-    const todayNum = jsDay === 5 || jsDay === 6 ? null : jsDay; // الجمعة/السبت = لا حصص
-    const todayName = todayNum !== null ? DAYS.find((d) => d.id === todayNum)?.name : null;
+    const hour = new Date().getHours();
+    /* يوم الأستاذ يبدأ ليلًا (قرار الأستاذ 2026-10-11): من 17:00 فصاعدًا
+       الشاشة تعرض يوم التدريس القادم بعنوان «ليلةَ نجهّز ليوم…» */
+    const evening = hour >= 17;
+    const nextSchoolDay = (from: number) => {
+      let d = from;
+      for (let i = 0; i < 7; i++) {
+        d = (d + 1) % 7;
+        if (d <= 4) return d;
+      }
+      return 0;
+    };
+    const todayNum = jsDay === 5 || jsDay === 6 ? null : jsDay;
+    const targetDay = evening || todayNum === null ? nextSchoolDay(jsDay) : todayNum;
+    const todayName = DAYS.find((d) => d.id === targetDay)?.name ?? null;
 
-    const todaySlots = todayNum !== null
-      ? timetable.slots
-          .filter((s) => s.day === todayNum)
-          .sort((a, b) => a.startTime.localeCompare(b.startTime))
-      : [];
+    const todaySlots = timetable.slots
+      .filter((s) => s.day === targetDay)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
 
     /* ═══ 2) كل الدروس والدفاتر (مرة واحدة) ═══ */
     const [allLessons, allGradebooks] = await Promise.all([
@@ -276,6 +287,7 @@ export async function GET(request: Request) {
       today: {
         dayName: todayName ?? "عطلة",
         isWeekend: todayNum === null,
+        evening,
         date: new Date().toISOString(),
       },
       sessions,
