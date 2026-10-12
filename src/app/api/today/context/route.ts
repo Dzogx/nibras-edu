@@ -4,6 +4,8 @@ import { getRepository } from "@/lib/data";
 import { timetableSchema, DAYS } from "@/schemas/timetable";
 import { SITUATIONS } from "@/data/situations";
 import type { GradebookRecord } from "@/lib/data/types";
+import { decideSchoolClock, sessionStates, type SessionState } from "@/lib/school-clock";
+import { annualPosition, sectionLevelCode } from "@/services/placement";
 
 /* ============================================================
  * محرك السياق التربوي — يجمع كل ما يعرفه نبراس عن يوم الأستاذ:
@@ -44,26 +46,28 @@ export async function GET(request: Request) {
     const ttParsed = timetableSchema.safeParse(settings.timetable);
     const timetable = ttParsed.success ? ttParsed.data : { slots: [], schoolName: "" };
 
-    const jsDay = new Date().getDay(); // 0=الأحد … 6=السبت
-    const hour = new Date().getHours();
-    /* يوم الأستاذ يبدأ ليلًا (قرار الأستاذ 2026-10-11): من 17:00 فصاعدًا
-       الشاشة تعرض يوم التدريس القادم بعنوان «ليلةَ نجهّز ليوم…» */
-    const evening = hour >= 17;
-    const nextSchoolDay = (from: number) => {
-      let d = from;
-      for (let i = 0; i < 7; i++) {
-        d = (d + 1) % 7;
-        if (d <= 4) return d;
-      }
-      return 0;
-    };
-    const todayNum = jsDay === 5 || jsDay === 6 ? null : jsDay;
-    const targetDay = evening || todayNum === null ? nextSchoolDay(jsDay) : todayNum;
+    const now = new Date();
+    const jsDay = now.getDay(); // 0=الأحد … 6=السبت
+    const hour = now.getHours();
+    const minute = now.getMinutes();
+    /* ═══ ساعة الأستاذ (قرار الأستاذ 2026-10-11 + تتمة 2026-10-12) ═══
+       يوم الأستاذ يبدأ ليلًا. ولا تُنتظر 17:00 إن كان يومه قد انتهى فعلًا:
+       من أنهى آخر حصة وفتح المنصة يرى غدًا لا حصصًا صارت ماضية.
+       القاعدة كلها في src/lib/school-clock.ts (دوال نقية مُختبَرة 16/16). */
+    const slotsOfToday = timetable.slots
+      .filter((s) => s.day === jsDay)
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    const clock = decideSchoolClock({ jsDay, hour, minute, todaySlots: slotsOfToday });
+    const todayNum = clock.isWeekend ? null : jsDay;
+    const targetDay = clock.targetDay;
+    const evening = clock.isPrepMode;
     const todayName = DAYS.find((d) => d.id === targetDay)?.name ?? null;
 
     const todaySlots = timetable.slots
       .filter((s) => s.day === targetDay)
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    /* حالة كل حصة من اليوم الجاري (مضت/الآن/قادمة) — بلا معنى في وضع التحضير */
+    const states: SessionState[] = clock.isPrepMode ? [] : sessionStates(todaySlots, hour, minute);
 
     /* ═══ 2) كل الدروس والدفاتر (مرة واحدة) ═══ */
     const [allLessons, allGradebooks] = await Promise.all([
@@ -77,8 +81,10 @@ export async function GET(request: Request) {
     let sessionsLabel = "";
     if (!slotsForSessions.length) {
       const days = [0, 1, 2, 3, 4];
-      const after = todayNum === null ? days : days.filter((d) => d > todayNum);
-      const wrapped = todayNum === null ? [] : days.filter((d) => d < todayNum);
+      /* نقطة الانطلاق: اليوم الفعلي إن كان يوم تدريس، وإلا اليوم المعروض */
+      const anchor = todayNum ?? targetDay;
+      const after = days.filter((d) => d > anchor);
+      const wrapped = days.filter((d) => d < anchor);
       const nd = [...after, ...wrapped].find((d) => timetable.slots.some((s) => s.day === d));
       if (nd !== undefined) {
         slotsForSessions = timetable.slots
@@ -88,13 +94,16 @@ export async function GET(request: Request) {
       }
     }
 
-    const sessions = await Promise.all(slotsForSessions.map(async (slot) => {
+    const sessions = await Promise.all(slotsForSessions.map(async (slot, i) => {
       /* القسم المطابق من الدفاتر */
       const gb = allGradebooks.find(
         (g) => g.className === slot.section || g.className.startsWith(slot.section),
       );
-      const level = gb?.level ?? "";
-      const levelShortId = levelShort(level);
+      /* المستوى: من الدفتر إن وُجد، وإلا من رمز القسم («4م1» → 4AM) —
+         بدونه كان «أنت هنا في التوزيع السنوي» يسقط دائمًا إلى «أول وضعية»
+         والوضعية القادمة لا تُحسب لمن لم ينشئ دفترًا بعد (قياس 2026-10-12). */
+      const level = gb?.level || (sectionLevelCode(slot.section) ? `السنة ${sectionLevelCode(slot.section)[0]} متوسط` : "");
+      const levelShortId = levelShort(level) || sectionLevelCode(slot.section);
 
       /* المذكرات في هذا المستوى والمادة — كل مادة بحصتها المستقلة */
       const relevantLessons = allLessons.filter((l) => {
@@ -138,6 +147,36 @@ export async function GET(request: Request) {
 
       /* الوضعية التالية من المنهاج */
       const nextSituation = getNextSituation(levelShortId, slot.subject, lastSituation, lastTaught?.meta?.unit ?? "");
+      const hasTaughtMemo = approvedMemos.length > 0;
+
+      /* رتبة الحصة في التوزيع السنوي (حتمي من المنهاج الرسمي) — ما كانت
+         الشاشة تعرضه دائمًا كنص «أول وضعية» لأن المحرك لم يكن يرجعه أصلًا */
+      const subjKey = slot.subject.includes("مدني")
+        ? "التربية المدنية"
+        : slot.subject.includes("جغراف")
+          ? "الجغرافيا"
+          : slot.subject.includes("تاريخ")
+            ? "التاريخ"
+            : slot.subject;
+      /* الترتيب: وسم المذكرة نفسها (placement.annualIndex) ← عنوان المذكرة في
+         المنهاج الرسمي ← الوضعية التالية المقترحة. وإن لم يتطابق شيء يبقى null
+         فتقول الشاشة «غير مربوط بوضعية رسمية» — لا رقمًا مختلَقًا. */
+      const taughtPlacement = (lastTaught?.meta as { placement?: Record<string, unknown> } | undefined)?.placement;
+      const placementPace =
+        taughtPlacement?.annualIndex != null
+          ? {
+              annualIndex: Number(taughtPlacement.annualIndex),
+              annualTotal: taughtPlacement.annualTotal != null ? Number(taughtPlacement.annualTotal) : undefined,
+              segmentIndex: taughtPlacement.segmentIndex != null ? Number(taughtPlacement.segmentIndex) : undefined,
+              segmentTitle: taughtPlacement.segmentTitle != null ? String(taughtPlacement.segmentTitle) : undefined,
+            }
+          : null;
+      const pace =
+        placementPace ??
+        (levelShortId
+          ? annualPosition(levelShortId, subjKey, lastTaught?.meta?.unit ?? "", hasTaughtMemo ? String(lastTaught?.title ?? "") : "") ??
+            (nextSituation ? annualPosition(levelShortId, subjKey, "", nextSituation) : null)
+          : null);
 
       /* الاقتراح الذكي */
       let suggestion: { type: string; title: string; description: string; actionUrl: string };
@@ -179,6 +218,15 @@ export async function GET(request: Request) {
             .catch(() => [])
         : [];
       return {
+        state: (states[i] ?? "next") as SessionState,
+        pace: pace
+          ? {
+              annualIndex: pace.annualIndex,
+              annualTotal: pace.annualTotal,
+              segmentIndex: pace.segmentIndex,
+              segmentTitle: pace.segmentTitle,
+            }
+          : null,
         memoResourceId: memoResource[0]?.id ?? null,
         startTime: slot.startTime,
         endTime: slot.endTime,
@@ -196,6 +244,16 @@ export async function GET(request: Request) {
     }));
 
 
+    /* آخر مذكرة معتمدة لكل قسم (لروابط «صوت القسم» بعد انتهاء الحصة) */
+    const lastMemoIdBySection = new Map<string, string>();
+    for (const l of allLessons) {
+      if (l.status !== "complete") continue;
+      const sec = String((l.meta as { placement?: { section?: string } } | null)?.placement?.section ?? "");
+      if (!sec) continue;
+      const prev = lastMemoIdBySection.get(sec);
+      if (!prev) lastMemoIdBySection.set(sec, l.id);
+    }
+
     /* ═══ 3.5) حصاد الأسبوع من أصوات الأقسام ═══ */
     const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
     const weeklyVoices: { date: string; mood: string; note?: string; section?: string }[] = [];
@@ -212,6 +270,26 @@ export async function GET(request: Request) {
       }
     }
     weeklyVoices.sort((a, b) => (a.date < b.date ? 1 : -1));
+
+    /* ═══ 3.7) حصص اليوم التي انتهت — تُعرض في وضع التحضير فقط ═══
+       الشاشة التي انتقلت إلى الغد لا يجوز أن تُنسي الأستاذ أن يسجّل
+       «صوت القسم» عن حصص اليوم: ذاكرة الغد تُبنى منها. */
+    const finishedSessions = clock.isPrepMode
+      ? await Promise.all(
+          slotsOfToday
+            .filter((slot) => sessionStates([slot], hour, minute)[0] === "done")
+            .map(async (slot) => {
+              const memoLessonId = lastMemoIdBySection.get(slot.section) ?? null;
+              return {
+                startTime: slot.startTime,
+                endTime: slot.endTime,
+                section: slot.section,
+                subject: slot.subject,
+                memoLessonId,
+              };
+            }),
+        )
+      : [];
 
     /* ═══ 4) اقتراحات عامة (عبر الأقسام) ═══ */
     const suggestions: { type: string; title: string; description: string; actionUrl: string }[] = [];
@@ -288,8 +366,11 @@ export async function GET(request: Request) {
         dayName: todayName ?? "عطلة",
         isWeekend: todayNum === null,
         evening,
+        prepMode: clock.isPrepMode,
+        prepReason: clock.reason,
         date: new Date().toISOString(),
       },
+      finishedSessions,
       sessions,
       dueReminders,
       suggestions: suggestions.slice(0, 5),

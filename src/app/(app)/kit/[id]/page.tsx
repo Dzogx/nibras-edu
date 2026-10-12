@@ -144,9 +144,12 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
 
       <ClassVoiceTap lessonId={lesson.id} meta={meta} />
 
-      <p className="text-center text-xs text-ink-500">
-        <Link href="/today" className="font-bold text-brand-700 hover:underline">
-          → العودة إلى شاشة الصباح
+      <p className="text-center">
+        <Link
+          href="/today"
+          className="inline-flex min-h-11 items-center rounded-xl border-2 border-sand-300 bg-white px-5 py-2.5 text-sm font-black text-brand-800 transition-colors hover:bg-sand-50"
+        >
+          → العودة إلى شاشة اليوم
         </Link>
       </p>
     </div>

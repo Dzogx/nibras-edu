@@ -33,7 +33,9 @@ interface StatsResponse {
 }
 
 interface TodayContextResponse {
-  today: { dayName: string; isWeekend: boolean; evening?: boolean; date: string };
+  today: { dayName: string; isWeekend: boolean; evening?: boolean; prepMode?: boolean; date: string };
+  /** حصص اليوم التي انتهت (تُرجع في وضع التحضير) — لتسجيل صوت القسم */
+  finishedSessions?: { startTime: string; endTime: string; section: string; subject: string; memoLessonId: string | null }[];
   sessionsLabel?: string;
   weekly?: {
     voices: { date: string; mood: string; note?: string; section?: string }[];
@@ -51,6 +53,8 @@ interface TodayContextResponse {
     hasMemo: boolean;
     memoLessonId: string | null;
     memoResourceId: string | null;
+    /** حالة الحصة الآن: مضت / جارية / قادمة */
+    state?: "done" | "now" | "next";
     day: number;
     pace: { segmentIndex?: number; annualIndex?: number; annualTotal?: number; segmentTitle?: string } | null;
     strugglingCount: number;
@@ -214,6 +218,8 @@ export default function TodayPage() {
             <p className="mt-2 max-w-md text-sm leading-relaxed text-brand-50/90">
               {context?.today?.isWeekend
                 ? "يوم راحة — وقت مثالي للتحضير المسبق أو أخذ نسخة احتياطية"
+                : context?.today?.prepMode
+                ? `انتهى يومك — نجهّز يوم ${context?.today?.dayName ?? "الغد"}`
                 : context?.sessions && context.sessions.length > 0
                   ? `${context.sessions.length} حصص اليوم — ${context.sessions.filter(s => s.hasMemo).length} منها جاهزة بمذكرة`
                   : "لا حصص مجدولة اليوم — وقت مناسب للتحضير"}
@@ -339,7 +345,7 @@ export default function TodayPage() {
           <CardContent className="pb-0 pt-4">
             <p className="text-sm font-black text-brand-800">
               {context.today.evening
-                ? `🌙 مساء الخير أستاذ — ليلةَ نجهّز ليوم ${context.today.dayName}`
+                ? `🌙 مساء الخير أستاذ — نجهّز ليوم ${context.today.dayName}`
                 : `☀ يومك: ${context.today.dayName}`}
             </p>
           </CardContent>
@@ -391,6 +397,16 @@ export default function TodayPage() {
                       <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-bold text-ink-600">
                         {session.subject}
                       </span>
+                      {/* حالة الحصة: لا يُعقل أن تُعرض حصة الثامنة «قادمة» في الثالثة عصرًا */}
+                      {session.state === "done" ? (
+                        <span className="rounded-md bg-sand-200 px-2 py-0.5 text-xs font-black text-ink-600">
+                          ✓ انتهت
+                        </span>
+                      ) : session.state === "now" ? (
+                        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-900">
+                          ● الآن في القسم
+                        </span>
+                      ) : null}
                       {session.strugglingCount >= 3 ? (
                         <span className="flex items-center gap-1 text-xs font-bold text-red-700">
                           <AlertTriangle className="size-3.5" aria-hidden />
@@ -401,8 +417,10 @@ export default function TodayPage() {
                     <p className="mt-2 text-sm text-ink-700">
                       📍 أنت هنا في التوزيع السنوي:{" "}
                       {session.pace?.annualIndex != null
-                        ? `المقطع ${Number(session.pace.segmentIndex ?? 0) + 1} — الوضعية ${session.pace.annualIndex}/${session.pace.annualTotal}${session.pace.segmentTitle ? ` (${session.pace.segmentTitle})` : ""}`
-                        : "هذه أول وضعية لهذا القسم"}
+                        ? `الوضعية ${session.pace.annualIndex}${session.pace.annualTotal ? `/${session.pace.annualTotal}` : ""}${session.pace.segmentIndex != null ? ` — المقطع ${Number(session.pace.segmentIndex) + 1}` : ""}${session.pace.segmentTitle ? ` (${session.pace.segmentTitle})` : ""}`
+                        : session.hasMemo
+                          ? "غير مربوط بوضعية رسمية في التوزيع السنوي — اخترها من «ميزان التقدم» ليُحسب موضعك"
+                          : "لم تُدرَّس وضعية لهذا القسم بعد"}
                       {session.nextSituation && !session.hasMemo ? ` · القادمة: «${session.nextSituation.slice(0, 40)}»` : ""}
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -432,6 +450,37 @@ export default function TodayPage() {
                     </div>
                   </div>
                 </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {/* ═══ بعد الحصة — صوت أقسامك (يظهر حين انتقلت الشاشة إلى الغد) ═══ */}
+      {context?.finishedSessions && context.finishedSessions.length > 0 ? (
+        <Card className="border-emerald-300">
+          <CardContent className="p-5">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
+              🗣 بعد الحصة — ثلاثون ثانية تُسجَّل لصباح الغد
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-700">
+              أنهيت اليوم {context.finishedSessions.length}{" "}
+              {context.finishedSessions.length === 1 ? "حصة" : "حصص"}. سجّل صوت كل قسم (مزاج + سطر):
+              غدًا تفتح الشاشة وتجد «آخر مرة تعثرنا في كذا — ابدأ بمراجعة خمس دقائق».
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {context.finishedSessions.map((f, i) => (
+                <a
+                  key={`${f.section}-${f.startTime}-${i}`}
+                  href={f.memoLessonId ? `/kit/${f.memoLessonId}` : "/lessons"}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-emerald-300 bg-white px-4 py-2 text-sm font-black text-emerald-900 transition-colors hover:bg-emerald-50"
+                >
+                  <span dir="ltr" className="font-['Cairo'] text-xs font-bold text-ink-500">
+                    {f.startTime}
+                  </span>
+                  قسم {f.section} — {f.subject}
+                  {f.memoLessonId ? " · 🗣 سجّل صوت القسم" : " · لا مذكرة مرتبطة"}
+                </a>
               ))}
             </div>
           </CardContent>
