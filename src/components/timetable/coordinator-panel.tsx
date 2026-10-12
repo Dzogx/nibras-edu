@@ -22,6 +22,13 @@ interface DraftSlot {
   subject: string;
   linkedUserId: string | null;
 }
+interface PublishedState {
+  school: string;
+  publishedAt: string | null;
+  slots: { teacher: string; day: number; startTime: string; endTime: string; section: string; subject: string; room?: string; linked: boolean }[];
+  teachers: string[];
+  conflicts: { day: number; startTime: string; kind: string; key: string; teachers: string[] }[];
+}
 interface DraftState {
   id: string;
   status: string;
@@ -37,6 +44,7 @@ export function CoordinatorPanel({ school }: { school: string }) {
   const { push } = useToast();
   const [raw, setRaw] = React.useState("");
   const [draft, setDraft] = React.useState<DraftState | null>(null);
+  const [pub, setPub] = React.useState<PublishedState | null>(null);
   const [busy, setBusy] = React.useState<"" | "save" | "publish">("");
 
   const load = React.useCallback(async () => {
@@ -44,6 +52,12 @@ export function CoordinatorPanel({ school }: { school: string }) {
       const d = await api<{ draft: DraftState | null }>("/api/timetable/institution/draft");
       setDraft(d.draft);
       if (d.draft) setRaw(d.draft.rawText);
+    } catch {
+      /* الميزة غير مهيأة (الهجرة غير مطبقة) — تُعلن عند أول حفظ */
+    }
+    try {
+      const pv = await api<{ published: PublishedState | null }>("/api/timetable/institution/published");
+      setPub(pv.published);
     } catch {
       /* الميزة غير مهيأة (الهجرة غير مطبقة) — تُعلن عند أول حفظ */
     }
@@ -140,6 +154,41 @@ export function CoordinatorPanel({ school }: { school: string }) {
             ))}
             {draft.slots.length > 6 ? <li className="text-ink-500">… و{draft.slots.length - 6} سطرًا آخر</li> : null}
           </ul>
+        ) : null}
+        {pub && pub.slots.length > 0 ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+            <p className="text-xs font-black text-emerald-900">
+              🏫 الجدول الرسمي المنشور لمؤسستك — {pub.teachers.length} أساتذة · {pub.slots.length} حصة
+              {pub.publishedAt ? ` · نُشر ${new Date(pub.publishedAt).toLocaleDateString("ar-DZ")}` : ""}
+            </p>
+            <div className="mt-2 space-y-2">
+              {[0, 1, 2, 3, 4].map((day) => {
+                const rows = pub.slots.filter((x) => x.day === day);
+                if (!rows.length) return null;
+                return (
+                  <div key={day}>
+                    <p className="text-[11px] font-black text-ink-700">{DAY[day]}</p>
+                    <ul className="mt-0.5 space-y-0.5">
+                      {rows.map((r, i) => (
+                        <li key={i} className="flex flex-wrap items-center gap-x-2 text-[11px] font-bold text-ink-700">
+                          <span dir="ltr" className="font-['Cairo'] text-ink-500">{r.startTime}</span>
+                          <span>{r.section}</span>
+                          <span className="text-ink-500">{r.subject}</span>
+                          <span className={r.linked ? "text-emerald-800" : "text-amber-700"}>{r.teacher}</span>
+                          {r.room ? <span className="text-ink-400">{r.room}</span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+            {pub.conflicts.length > 0 ? (
+              <p className="mt-2 rounded-lg border-2 border-red-200 bg-red-50 p-2 text-[11px] font-black text-red-800">
+                ⚠ {pub.conflicts.length} تعارضًا في الجدول المنشور — بلّغ منسّقك
+              </p>
+            ) : null}
+          </div>
         ) : null}
         {draft && draft.conflicts.length > 0 ? (
           <p className="rounded-xl border-2 border-red-200 bg-red-50 p-2 text-xs font-black text-red-800">
