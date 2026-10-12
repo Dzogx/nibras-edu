@@ -119,6 +119,7 @@ export const DARK_TEXT: Record<string, string> = {
   "gold-600": "#e9d28a",
   "gold-700": "#f3e4b6",
   "gold-800": "#faf3dd",
+  "gold-900": "#fdf6e3",
 };
 
 /** حدود عند المرور */
@@ -145,6 +146,7 @@ export const DARK_BORDER: Record<string, string> = {
   "amber-200": "#6b4a12",
   "amber-300": "#92661a",
   "amber-400": "#92661a",
+  "amber-800": "#92661a",
   "emerald-200": "#1d5e56",
   "emerald-300": "#2a6e64",
   "emerald-400": "#2a6e64",

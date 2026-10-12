@@ -516,6 +516,10 @@ export function createSupabaseRepository(client: SupabaseClient): DataRepository
         .maybeSingle();
       if (error) throw new Error(error.message);
       if (!data) return null;
+      /* كيان التشخيص الداخلي (kind=diagnosis) ليس موردًا يُعرض ولا يُطبع —
+         نفس قاعدة listResources. بدونه كانت صفحة الطباعة تُحلّل محتوى التشخيص
+         بمخطط المذكرة فتنهار (500). */
+      if ((data as ResourceRow).kind === "diagnosis") return null;
       return rowToResource(data as ResourceRow, type);
     },
 

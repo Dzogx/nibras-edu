@@ -7,6 +7,7 @@ import { BoardPlan } from "@/components/export/board-plan";
 import { ExitTicket } from "@/components/export/exit-ticket";
 import { openingHook } from "@/lib/hook-line";
 import { PrintButton } from "@/components/export/print-button";
+import { BrokenDocSheet } from "@/components/export/broken-doc-sheet";
 
 /* ============================================================
  * وثائق القسم الثلاث المولّدة حتميًا من المذكرة (بلا ذكاء):
@@ -36,14 +37,31 @@ export default async function LessonDocPage({
   const resources = await repo.listResources(user.id, { lessonId }).catch(() => []);
   const planRes = resources.find((r) => r.type === "lesson_plan");
   const parsed = planRes ? lessonPlanContentSchema.safeParse(planRes.content) : null;
-  if (!parsed || !parsed.success) redirect(`/lessons/${lessonId}`);
+  const landscape = doc === "board";
+  const title = doc === "learner" ? "ورقة المتعلم" : doc === "board" ? "مخطط السبورة" : "بطاقة الخروج";
+
+  /* لا مذكرة لهذا الدرس ← صفحة الدرس (لا وثيقة تُبنى من فراغ).
+     أما إن كانت المذكرة المخزونة منحرفة عن المخطط فلا نُحوّله إلى صفحة
+     تنهار أمامه (ZodError في العميل) بل نعرض ورقة مراجعة صريحة —
+     القاعدة: الأستاذ يضغط «اطبع» ومعه قسم ينتظر، لا يرى صفحة خطأ. */
+  if (!planRes) redirect(`/lessons/${lessonId}`);
+  if (!parsed || !parsed.success) {
+    return (
+      <BrokenDocSheet
+        title={title}
+        lessonId={lessonId}
+        issues={
+          parsed && parsed.success === false
+            ? parsed.error.issues.slice(0, 4).map((i) => `${i.path.join(" ← ") || "المحتوى"}: ${i.message.slice(0, 60)}`)
+            : undefined
+        }
+      />
+    );
+  }
   const content = parsed.data;
   const meta = lesson.meta as LessonMeta;
   const profile = await repo.getProfile(user.id).catch(() => null);
   const school = ((profile as { settings?: Record<string, unknown> } | null)?.settings as { timetable?: { schoolName?: string } } | undefined)?.timetable?.schoolName;
-
-  const landscape = doc === "board";
-  const title = doc === "learner" ? "ورقة المتعلم" : doc === "board" ? "مخطط السبورة" : "بطاقة الخروج";
 
   return (
     <div dir="rtl" className="min-h-screen bg-sand-100 py-6 print:bg-white print:py-0">

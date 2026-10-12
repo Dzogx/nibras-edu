@@ -602,6 +602,7 @@ html.dark .text-gray-900 { color: #e5e7eb; }
 html.dark .text-gold-600 { color: #e9d28a; }
 html.dark .text-gold-700 { color: #f3e4b6; }
 html.dark .text-gold-800 { color: #faf3dd; }
+html.dark .text-gold-900 { color: #fdf6e3; }
 /* حدود مُعتمة */
 html.dark .border-brand-50 { border-color: #1d5e56; }
 html.dark .border-brand-100 { border-color: #1d5e56; }
@@ -614,6 +615,7 @@ html.dark .border-amber-50 { border-color: #6b4a12; }
 html.dark .border-amber-200 { border-color: #6b4a12; }
 html.dark .border-amber-300 { border-color: #92661a; }
 html.dark .border-amber-400 { border-color: #92661a; }
+html.dark .border-amber-800 { border-color: #92661a; }
 html.dark .border-emerald-200 { border-color: #1d5e56; }
 html.dark .border-emerald-300 { border-color: #2a6e64; }
 html.dark .border-emerald-400 { border-color: #2a6e64; }

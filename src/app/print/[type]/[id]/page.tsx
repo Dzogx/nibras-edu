@@ -4,6 +4,7 @@ import { getRepository } from "@/lib/data";
 import { PrintDocument } from "@/components/export/print-document";
 import { DailySheet } from "@/components/export/daily-sheet";
 import { PrepCards } from "@/components/export/prep-cards";
+import { BrokenDocSheet } from "@/components/export/broken-doc-sheet";
 import { SheetIcon, BookIcon } from "@/components/lesson/mini-icons";
 import { PrintTrigger } from "@/components/export/print-trigger";
 import { resourceTypeSchema, resourceTypeLabels } from "@/schemas/common";
@@ -102,6 +103,26 @@ export default async function PrintPage({
   const status = deriveDocumentStatus(resource.content);
   const needsBanner = status.status === "needs_review";
 
+  /* المذكرات تُحلَّل بمخططها قبل العرض. القاعدة الميدانية: لا «Application
+     error» ولا 500 بين يدي أستاذ معه قسم — إن كان المحتوى المخزون منحرفًا
+     (صيغة أقدم/انحراف مخطط) نُظهر ورقة مراجعة واضحة بدل الانهيار.
+     كان هنا `.parse()` مباشرة → 500 في الإنتاج (قياس جولة الأستاذ 2026-10-12). */
+  const planParsed =
+    parsedType.data === "lesson_plan" ? lessonPlanContentSchema.safeParse(resource.content) : null;
+  if (parsedType.data === "lesson_plan" && planParsed && !planParsed.success) {
+    return (
+      <BrokenDocSheet
+        title={resource.title || resourceTypeLabels[parsedType.data]}
+        lessonId={resource.lessonId}
+        issues={planParsed.error.issues.slice(0, 4).map((i) => {
+          const where = i.path.length ? i.path.join(" ← ") : "المحتوى";
+          return `${where}: ${i.code === "invalid_enum_value" ? "قيمة غير معروفة" : i.code === "invalid_type" ? "بنية غير متوقعة" : i.message}`;
+        })}
+      />
+    );
+  }
+  const planContent = planParsed?.success ? planParsed.data : null;
+
   return (
     <div className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
@@ -130,9 +151,9 @@ export default async function PrintPage({
             <a href="?" style={{ fontWeight: 800, color: mode === "daily" ? "#0f766e" : "#111", textDecoration: mode === "daily" ? "none" : "underline" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
           </div>
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
-            <DailySheet content={lessonPlanContentSchema.parse(resource.content)} school={schoolName} />
+            <DailySheet content={planContent!} school={schoolName} />
           ) : parsedType.data === "lesson_plan" ? (
-            <PrepCards content={lessonPlanContentSchema.parse(resource.content)} school={schoolName} />
+            <PrepCards content={planContent!} school={schoolName} />
           ) : (
           <PrintDocument
             type={parsedType.data}
