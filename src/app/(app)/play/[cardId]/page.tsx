@@ -24,7 +24,7 @@ export default function PlayPage() {
   const { cardId } = useParams<{ cardId: string }>();
   const { data } = useQuery({
     queryKey: ["resource", "active_card", cardId],
-    queryFn: () => api<{ resource: { content: unknown; title: string } }>(`/api/resources/active_card/${cardId}`),
+    queryFn: () => api<{ resource: { content: unknown; title: string; lessonId?: string | null } }>(`/api/resources/active_card/${cardId}`),
   });
   const parsed = data?.resource ? activeCardContentSchema.safeParse(data.resource.content) : null;
   const card = parsed?.success ? parsed.data : null;
@@ -112,7 +112,11 @@ export default function PlayPage() {
             <p className="mt-5 text-2xl font-black text-amber-900">نغلق الحصة بسؤال واحد:</p>
             <p className="mt-2 text-2xl font-bold text-ink-800">«ماذا لو غاب زميلك أسبوعًا: كيف تشرح له درس اليوم في دقيقتين؟»</p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <Link href="/today" className="min-h-12 rounded-xl px-6 py-3 text-lg font-black text-white" style={{ background: GREEN }}>
+              <Link
+                href={data?.resource?.lessonId ? `/kit/${data.resource.lessonId}#class-voice` : "/today"}
+                className="min-h-12 rounded-xl px-6 py-3 text-lg font-black text-white"
+                style={{ background: GREEN }}
+              >
                 🗣 سجّل صوت القسم
               </Link>
               <button

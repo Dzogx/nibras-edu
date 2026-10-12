@@ -134,6 +134,11 @@ export function CoordinatorPanel({ school }: { school: string }) {
           <Button onClick={() => void save()} disabled={busy !== ""}>
             {busy === "save" ? "يُحفظ…" : "💾 حفظ مسودة"}
           </Button>
+          {pub ? (
+            <Button variant="outline" onClick={() => window.open("/api/timetable/institution/print", "_blank")}>
+              ⬇ ورقة A4 رسمية للجدول المنشور
+            </Button>
+          ) : null}
           <Button variant="outline" onClick={() => void publish()} disabled={busy !== "" || !draft}>
             {busy === "publish" ? "ينشر…" : "📣 نشر وربط بجداول الأساتذة"}
           </Button>

@@ -142,7 +142,9 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
         </div>
       ) : null}
 
-      <ClassVoiceTap lessonId={lesson.id} meta={meta} />
+      <div id="class-voice" className="scroll-mt-24">
+        <ClassVoiceTap lessonId={lesson.id} meta={meta} />
+      </div>
 
       <p className="text-center">
         <Link
