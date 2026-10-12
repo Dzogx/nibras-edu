@@ -37,7 +37,7 @@ const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-sh
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 await ctx.addCookies(cookies);
 
-const PROBE = `(() => {
+function contrastProbe() {
   const toRGB = (str) => {
     const c = document.createElement("canvas"); c.width = c.height = 1;
     const g = c.getContext("2d"); g.fillStyle = str; g.fillRect(0,0,1,1);
@@ -45,10 +45,11 @@ const PROBE = `(() => {
     return { r: d[0], g: d[1], b: d[2] };
   };
   const parseAlpha = (str) => {
-    const m = str.match(/rgba?\\(([^)]+)\\)/);
-    if (m) { const p = m[1].split(/[\\s,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; }
-    const m2 = str.match(/([\\d.]+)\\s*\\)$/);
-    if (m2) return parseFloat(m2[1]);
+    const m = str.match(/rgba?\(([^)]+)\)/);
+    if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean); return p.length > 3 ? Math.min(1, Math.max(0, parseFloat(p[3]))) : 1; }
+    /* صيغة الشرطة المائلة: oklch(0.5 0.1 165 / 0.9) أو rgb(1 2 3 / 50%) */
+    const slash = str.match(/\/\s*([\d.]+)(%)?\s*\)$/);
+    if (slash) return Math.min(1, Math.max(0, slash[2] ? parseFloat(slash[1]) / 100 : parseFloat(slash[1])));
     return str === "transparent" ? 0 : 1;
   };
   const lum = ({r,g,b}) => { const f=(v)=>{v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)}; return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b); };
@@ -79,7 +80,7 @@ const PROBE = `(() => {
   for (const el of Array.from(els).slice(0, 1200)) {
     const own = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent||"").trim().length > 1);
     if (!own) continue;
-    const txt = (el.innerText || "").trim().replace(/\\s+/g," ");
+    const txt = (el.innerText || "").trim().replace(/\s+/g," ");
     if (txt.length < 2 || txt.length > 160) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) continue;
@@ -97,7 +98,8 @@ const PROBE = `(() => {
     out.push({ txt: txt.slice(0, 40), tag: el.tagName.toLowerCase(), cls: (typeof el.className === "string" ? el.className : "").slice(0, 110), fontSize: fs, fontWeight: fw, contrast: +c.toFixed(2), need, pass: c >= need, fg: cs.color, bgTop: layers.length ? layers[layers.length-1].cls.slice(0,70) : "" });
   }
   return out;
-})()`;
+
+}
 
 const report = { theme: THEME, base: BASE, at: new Date().toISOString(), pages: [] };
 for (const u of URLS) {
@@ -106,7 +108,7 @@ for (const u of URLS) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.evaluate((t) => { localStorage.setItem("nibras-theme", t); document.documentElement.classList.toggle("dark", t === "dark"); }, THEME);
   await page.waitForTimeout(700);
-  const items = await page.evaluate(PROBE);
+  const items = await page.evaluate(contrastProbe);
   const bad = items.filter((i) => !i.pass).sort((a, b) => a.contrast - b.contrast);
   report.pages.push({ url: u, sampled: items.length, failing: bad.length, worst: bad.slice(0, 12) });
   console.log(`\n── ${u} (${THEME}) ── مفحوص=${items.length} · دون AA=${bad.length}`);
