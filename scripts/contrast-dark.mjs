@@ -137,3 +137,4 @@ await browser.close();
 fs.writeFileSync(OUT, JSON.stringify(report, null, 2));
 const totalBad = report.pages.reduce((a, p) => a + p.failing, 0);
 console.log(`\n══ المجموع: ${totalBad} عنصرًا دون AA في ${THEME} ══ → ${OUT}`);
+process.exit(totalBad > 0 ? 1 : 0);

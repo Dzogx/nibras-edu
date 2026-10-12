@@ -180,6 +180,8 @@ export const DARK_BORDER: Record<string, string> = {
 /** حالات خاصة لا تدخل في نمط العائلات (مولّد/مركّب) */
 export const DARK_SPECIAL: [selector: string, decl: string][] = [
   ["html.dark .bg-white", "background-color: #12302b;"],
+  /* بطاقة أجراس المدرسة: شفافية الأبيض تبقى فاتحة في الداكن فتحرق التباين */
+  ["html.dark .bg-white\\/70", "background-color: rgb(18 48 43 / 0.72);"],
   ["html.dark .hover\\:bg-white:hover", "background-color: #17382f;"],
   ["html.dark .focus\\:bg-white:focus", "background-color: #17382f;"],
   [

@@ -660,6 +660,7 @@ html.dark .hover\:border-amber-50:hover { border-color: #92661a; }
 html.dark .focus\:border-amber-50:focus { border-color: #92661a; }
 /* حالات خاصة */
 html.dark .bg-white { background-color: #12302b; }
+html.dark .bg-white\/70 { background-color: rgb(18 48 43 / 0.72); }
 html.dark .hover\:bg-white:hover { background-color: #17382f; }
 html.dark .focus\:bg-white:focus { background-color: #17382f; }
 html.dark .from-brand-50.to-sand-50,
