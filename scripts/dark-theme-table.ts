@@ -150,6 +150,8 @@ export const DARK_BORDER: Record<string, string> = {
   "emerald-200": "#1d5e56",
   "emerald-300": "#2a6e64",
   "emerald-400": "#2a6e64",
+  /* وهج منطقة الإفلات في وضع اللعب (سحب البطاقة) — زمردي مقروء على الداكن بلا صراخ */
+  "emerald-600": "#3aa586",
   "red-50": "#7f1d1d",
   "red-200": "#7f1d1d",
   "red-300": "#991b1b",
