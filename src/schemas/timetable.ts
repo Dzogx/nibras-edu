@@ -33,6 +33,22 @@ export const slotSchema = z.object({
 });
 export type Slot = z.infer<typeof slotSchema>;
 
+/** أجراس الاستراحتين — تُشتق منها صفوف الجرس 55د وتصريحات اللصق */
+export const breaksSchema = z.object({
+  morningStart: z.string().regex(/^\d{2}:\d{2}$/).default("09:55"),
+  morningEnd: z.string().regex(/^\d{2}:\d{2}$/).default("10:05"),
+  eveningStart: z.string().regex(/^\d{2}:\d{2}$/).default("15:55"),
+  eveningEnd: z.string().regex(/^\d{2}:\d{2}$/).default("16:05"),
+});
+export type BreakTimes = z.infer<typeof breaksSchema>;
+
+export const DEFAULT_BREAKS: BreakTimes = {
+  morningStart: "09:55",
+  morningEnd: "10:05",
+  eveningStart: "15:55",
+  eveningEnd: "16:05",
+};
+
 export const timetableSchema = z.object({
   slots: z.array(slotSchema).default([]),
   schoolName: z.string().max(120).default(""),
@@ -40,12 +56,22 @@ export const timetableSchema = z.object({
   share: z.boolean().default(false),
   /** الأقسام المسندة للأستاذ — تُعلن مرة واحدة وتُستعمل في المحرر واللصق الجماعي */
   assignedSections: z.array(z.string().min(1).max(20)).max(60).default([]),
+  /** أجراس استراحة مدرستك (قرار الأستاذ 2026-10-12: الافتراضي ورقلة 9:55/10:05 و15:55/16:05
+   *  فرضٌ لا يُفرض — كل مؤسسة تضبط أجراسها فيظهر التطبيع والتصريح بها) */
+  breaks: breaksSchema.optional(),
+  /** من أي ساعة تعتبر يومك منتهيًا فتنتقل الشاشة لتحضير الغد؟ (غائب = تلقائي: نهاية آخر حصة، واحتياط 17:00) */
+  dayEndHour: z.number().int().min(12).max(23).optional(),
 });
 
-/** محلل اللصق الجماعي: سطر لكل حصة — «الأحد 08:00-09:00 4/1 تاريخ» */
-export function parsePastedSlots(text: string): { slots: Omit<Slot, "id">[]; skipped: number } {
+/** محلل اللصق الجماعي: سطر لكل حصة — «الأحد 08:00-09:00 4/1 تاريخ»
+ *  يُصرّح بكل سطر طبّعناه على صف الورقة (normalized) لي يرى الأستاذ الافتراض بدل أن يُفرض عليه. */
+export function parsePastedSlots(
+  text: string,
+  breaks: BreakTimes = DEFAULT_BREAKS,
+): { slots: Omit<Slot, "id">[]; skipped: number; normalized: string[] } {
   const dayByName = new Map<string, number>(DAYS.map((d) => [d.name, d.id]));
   const slots: Omit<Slot, "id">[] = [];
+  const normalized: string[] = [];
   let skipped = 0;
   for (const raw of text.split("\n")) {
     const line = raw.trim();
@@ -61,10 +87,13 @@ export function parsePastedSlots(text: string): { slots: Omit<Slot, "id">[]; ski
     const known = TIMETABLE_SUBJECTS.find((t) => rest.includes(t) || t.includes(rest));
     if (day === undefined || Number.isNaN(day) || day < 0 || day > 4) { skipped++; continue; }
     /* الجرس الفعلي 55 دقيقة فقط للحصص قبل/بعد الاستراحة → تُردّ إلى صف الورقة؛ وما عداها يبقى كما كُتب */
-    const norm = canonicalTimeRange(st, en);
+    const norm = canonicalTimeRange(st, en, breaks);
+    const rawRange = `${st.padStart(5, "0")}-${en.padStart(5, "0")}`;
+    const canonRange = `${norm.start}-${norm.end}`;
+    if (rawRange !== canonRange) normalized.push(`${rawRange} ← ${canonRange} (صف الورقة)`);
     slots.push({ day, startTime: norm.start, endTime: norm.end, section, subject: known ?? rest, room });
   }
-  return { slots, skipped };
+  return { slots, skipped, normalized };
 }
 export type Timetable = z.infer<typeof timetableSchema>;
 
@@ -107,26 +136,38 @@ export const TIME_SLOTS = [
   "16:00-17:00",
 ] as const;
 
+/** صفوف الجرس 55د تُشتق من أجراس استراحة المؤسسة (لا ثوابت مفروضة) */
+export function bellMap(b: BreakTimes = DEFAULT_BREAKS): Record<string, string> {
+  return {
+    [`09:00-${b.morningStart}`]: "09:00-10:00",
+    [`${b.morningEnd}-11:00`]: "10:00-11:00",
+    [`15:00-${b.eveningStart}`]: "15:00-16:00",
+    [`${b.eveningEnd}-17:00`]: "16:00-17:00",
+  };
+}
+
 /** كل جرس فعلي (55 د) mapped إلى صف الورقة المقابل — وما عداه ليس جرسًا رسميًا ويُترك كما كُتب */
-export const BELL_TO_ROW: Record<string, string> = {
-  "09:00-09:55": "09:00-10:00",
-  "10:05-11:00": "10:00-11:00",
-  "15:00-15:55": "15:00-16:00",
-  "16:05-17:00": "16:00-17:00",
-};
+export const BELL_TO_ROW: Record<string, string> = bellMap(DEFAULT_BREAKS);
 
 /** الجرس الفعلي لكل صف مجاور للاستراحة (يُعرض تحت الساعة في الشبكة والطباعة) */
-export const ROW_BELLS: Record<string, string> = {
-  "09:00-10:00": "الجرس 09:00 ← 09:55",
-  "10:00-11:00": "الجرس 10:05 ← 11:00",
-  "15:00-16:00": "الجرس 15:00 ← 15:55",
-  "16:00-17:00": "الجرس 16:05 ← 17:00",
-};
+export function rowBells(b: BreakTimes = DEFAULT_BREAKS): Record<string, string> {
+  return {
+    "09:00-10:00": `الجرس 09:00 ← ${b.morningStart}`,
+    "10:00-11:00": `الجرس ${b.morningEnd} ← 11:00`,
+    "15:00-16:00": `الجرس 15:00 ← ${b.eveningStart}`,
+    "16:00-17:00": `الجرس ${b.eveningEnd} ← 17:00`,
+  };
+}
+export const ROW_BELLS: Record<string, string> = rowBells(DEFAULT_BREAKS);
 
 /** توحيد أي فترة إلى صف ورقتها؛ الفترة التي ليست جرسًا فعليًا تبقى كما كُتبت */
-export function canonicalTimeRange(start: string, end: string): { start: string; end: string } {
+export function canonicalTimeRange(
+  start: string,
+  end: string,
+  breaks: BreakTimes = DEFAULT_BREAKS,
+): { start: string; end: string } {
   const key = `${start.padStart(5, "0")}-${end.padStart(5, "0")}`;
-  const row = BELL_TO_ROW[key];
+  const row = bellMap(breaks)[key];
   if (row) {
     const [s, e] = row.split("-");
     return { start: s ?? "08:00", end: e ?? "09:00" };
@@ -134,12 +175,15 @@ export function canonicalTimeRange(start: string, end: string): { start: string;
   return { start: start.padStart(5, "0"), end: end.padStart(5, "0") };
 }
 
-/** فترات الراحة (تُعرض كصف مميز) — المفاتيح صفوف الورقة */
-export const BREAKS = [
-  { after: "09:00-10:00", label: "استراحة 9:55 ← 10:05" },
-  { after: "11:00-12:00", label: "استراحة الغداء" },
-  { after: "15:00-16:00", label: "استراحة 15:55 ← 16:05" },
-] as const;
+/** فترات الراحة (تُعرض كصف مميز) — المفاتيح صفوف الورقة، والأجراس من إعداد المؤسسة */
+export function breaksRows(b: BreakTimes = DEFAULT_BREAKS): { after: string; label: string }[] {
+  return [
+    { after: "09:00-10:00", label: `استراحة ${b.morningStart} ← ${b.morningEnd}` },
+    { after: "11:00-12:00", label: "استراحة الغداء" },
+    { after: "15:00-16:00", label: `استراحة ${b.eveningStart} ← ${b.eveningEnd}` },
+  ];
+}
+export const BREAKS: { after: string; label: string }[] = breaksRows(DEFAULT_BREAKS);
 
 /** فكّ فترة زمنية إلى بداية ونهاية */
 export function parseTimeRange(range: string): { start: string; end: string } {

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { handleRoute } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
-import { timetableSchema, DAYS, TIME_SLOTS, BREAKS, ROW_BELLS, canonicalTimeRange } from "@/schemas/timetable";
+import { timetableSchema, DAYS, TIME_SLOTS, breaksRows, rowBells, canonicalTimeRange, DEFAULT_BREAKS } from "@/schemas/timetable";
 import { schoolYear } from "@/schemas/gradebook";
 
 /**
@@ -26,7 +26,10 @@ export async function GET(request: Request) {
     const half = url.searchParams.get("size") === "half";
 
     const slots = tt.slots;
-    const canon = slots.map((s) => ({ s, c: canonicalTimeRange(s.startTime, s.endTime) }));
+    const bells = parsed.success ? (parsed.data.breaks ?? DEFAULT_BREAKS) : DEFAULT_BREAKS;
+    const BREAKS = breaksRows(bells);
+    const ROW_BELLS = rowBells(bells);
+    const canon = slots.map((s) => ({ s, c: canonicalTimeRange(s.startTime, s.endTime, bells) }));
     const customTimes = [...new Set(canon.map((x) => `${x.c.start}-${x.c.end}`))]
       .filter((t) => !TIME_SLOTS.includes(t as (typeof TIME_SLOTS)[number]))
       .sort();

@@ -57,7 +57,9 @@ export async function GET(request: Request) {
     const slotsOfToday = timetable.slots
       .filter((s) => s.day === jsDay)
       .sort((a, b) => a.startTime.localeCompare(b.startTime));
-    const clock = decideSchoolClock({ jsDay, hour, minute, todaySlots: slotsOfToday });
+    /* عتبة نهاية اليوم: افتراضيًا تلقائية (نهاية آخر حصة، واحتياط 17:00)،
+       والأستاذ يضبط ساعتها من جدوله (dayEndHour) إن أراد — قراره 2026-10-12 */
+    const clock = decideSchoolClock({ jsDay, hour, minute, todaySlots: slotsOfToday, prepFromHour: (timetable as { dayEndHour?: number }).dayEndHour });
     const todayNum = clock.isWeekend ? null : jsDay;
     const targetDay = clock.targetDay;
     const evening = clock.isPrepMode;

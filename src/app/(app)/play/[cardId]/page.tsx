@@ -3,10 +3,11 @@
 /* ============================================================
  * وضع اللعب — البطاقة الاستراتيجية حيّة في القسم
  * ------------------------------------------------------------
- * كومة بطاقات مقلوبة ← سحب ← قلب ← مهمة مؤقّتة ← «أنجزنا» ←
- * التالية… ثم شاشة ختام بالسؤال الخطّاف. تعمل على حاسوب القسم
- * المسقِط وعلى هاتف الأستاذ؛ النقر كافٍ (السحب اختياري باللمس).
- * بلا ذكاء اصطناعي: كل شيء من محتوى البطاقة المعتمدة.
+ * كومة بطاقات مقلوبة ← سحب حقيقي بالإصبع أو الفأرة إلى «طاولة المجموعة»
+ * ← قلب ← مهمة مؤقّتة ← «أنجزنا» ← التالية… ثم شاشة ختام بالسؤال الخطّاف.
+ * السحب حرفي (pointer events: إصبع/فأرة/قلم) والنقر واللوحة مفاتيح مكافئان
+ * للوصول: من لا يسحب ينقر، ومن ينقر باللوحة يدخل. بلا ذكاء اصطناعي:
+ * كل شيء من محتوى البطاقة المعتمدة.
  * ============================================================ */
 import * as React from "react";
 import Link from "next/link";
@@ -33,6 +34,41 @@ export default function PlayPage() {
   const [done, setDone] = React.useState<number[]>([]);
   const [secs, setSecs] = React.useState(0);
   const [running, setRunning] = React.useState(false);
+
+  /* ═══ السحب الحرفي (2026-10-12): البطاقة تُسحب بالإصبع/الفأرة إلى الطاولة ═══ */
+  const [drag, setDrag] = React.useState<{ i: number; x: number; y: number; over: boolean } | null>(null);
+  const dragMeta = React.useRef<{ i: number; sx: number; sy: number; moved: boolean } | null>(null);
+  const dropRef = React.useRef<HTMLDivElement | null>(null);
+
+  const isOverDrop = (x: number, y: number): boolean => {
+    const r = dropRef.current?.getBoundingClientRect();
+    if (!r) return false;
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+  const onCardPointerDown = (i: number) => (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    (e.currentTarget as HTMLButtonElement).setPointerCapture?.(e.pointerId);
+    dragMeta.current = { i, sx: e.clientX, sy: e.clientY, moved: false };
+    setDrag({ i, x: e.clientX, y: e.clientY, over: false });
+  };
+  const onCardPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const m = dragMeta.current;
+    if (!m) return;
+    if (!m.moved && Math.hypot(e.clientX - m.sx, e.clientY - m.sy) > 6) m.moved = true;
+    if (m.moved) setDrag({ i: m.i, x: e.clientX, y: e.clientY, over: isOverDrop(e.clientX, e.clientY) });
+  };
+  const onCardPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const m = dragMeta.current;
+    dragMeta.current = null;
+    setDrag(null);
+    if (!m) return;
+    /* أفلِت فوق الطاولة ← سحب؛ نقرة بلا حركة ← مكافئ السحب (وصول) */
+    if ((m.moved && isOverDrop(e.clientX, e.clientY)) || !m.moved) draw(m.i);
+  };
+  const onCardPointerCancel = () => {
+    dragMeta.current = null;
+    setDrag(null);
+  };
 
   const missions = card?.learnerInstructions ?? [];
   const perMission = card ? Math.max(30, Math.round(((card.durationMin || 20) * 60) / Math.max(1, missions.length))) : 60;
@@ -102,16 +138,51 @@ export default function PlayPage() {
                 ) : (
                   <button
                     key={i}
-                    onClick={() => draw(i)}
-                    className="h-24 w-16 rounded-xl border-2 border-ink-900 bg-ink-900 text-3xl font-black text-white transition-transform hover:-translate-y-1"
-                    aria-label={`اسحب البطاقة ${i + 1}`}
+                    onPointerDown={onCardPointerDown(i)}
+                    onPointerMove={onCardPointerMove}
+                    onPointerUp={onCardPointerUp}
+                    onPointerCancel={onCardPointerCancel}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        draw(i);
+                      }
+                    }}
+                    className={`h-24 w-16 cursor-grab rounded-xl border-2 border-ink-900 bg-ink-900 text-3xl font-black text-white transition-transform hover:-translate-y-1 active:cursor-grabbing ${drag?.i === i ? "opacity-40" : ""}`}
+                    style={{ touchAction: "none" }}
+                    aria-label={`اسحب البطاقة ${i + 1} إلى طاولة المجموعة (أو انقرها)`}
                   >
                     ؟
                   </button>
                 ),
               )}
             </div>
-            <p className="mt-5 text-lg font-bold text-ink-700">ممثل كل مجموعة يسحب بطاقة واحدة… ثم اقرأوا المطلوب معًا.</p>
+            <p className="mt-5 text-lg font-bold text-ink-700">
+              ممثل كل مجموعة <b>يسحب</b> بطاقة بالإصبع أو الفأرة ويفلتها على طاولة المجموعة… أو ينقرها. ثم اقرأوا المطلوب معًا.
+            </p>
+            {/* منطقة الإفلات — تظهر دائمًا وتتوهج أثناء السحب */}
+            <div
+              ref={dropRef}
+              data-dropzone="group-table"
+              className={`mt-5 rounded-3xl border-4 border-dashed p-6 text-center transition-colors ${
+                drag?.over ? "border-emerald-600 bg-emerald-50" : "border-ink-400 bg-white/60"
+              }`}
+            >
+              <p className="text-xl font-black text-ink-800">🪑 طاولة المجموعة</p>
+              <p className="mt-1 text-sm font-bold text-ink-600">
+                {drag ? (drag.over ? "أفلِتوها الآن — البطاقة ستُنقلب" : "قرّبوا البطاقة إلى هنا") : "أفلِتوا البطاقة المسحوبة هنا"}
+              </p>
+            </div>
+            {/* البطاقة الطائرة وراء الإصبع/المؤشر */}
+            {drag ? (
+              <div
+                aria-hidden
+                className="pointer-events-none fixed z-50 flex h-24 w-16 items-center justify-center rounded-xl border-2 border-ink-900 bg-ink-900 text-3xl font-black text-white shadow-xl"
+                style={{ left: drag.x, top: drag.y, transform: "translate(-50%, -50%) rotate(5deg)" }}
+              >
+                ؟
+              </div>
+            ) : null}
           </div>
         ) : (
           <div className="rounded-3xl border-4 border-ink-900 bg-white p-7" style={{ perspective: "1000px" }}>
