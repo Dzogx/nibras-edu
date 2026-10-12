@@ -29,7 +29,7 @@ create table if not exists public.institution_slots (
   subject        text not null,
   room           text,
   linked_user_id uuid references auth.users (id) on delete set null,
-  linked_slot_id uuid,
+  linked_slot_id text,  -- معرف خانة داخل JSON جدول الأستاذ (ليس uuid قاعدة)
   constraint institution_slots_one_per_cell
     unique (timetable_id, teacher_name, day, start_time, section)
 );

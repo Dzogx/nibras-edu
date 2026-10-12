@@ -1,7 +1,7 @@
 import fs from "node:fs";
 const BASE = "https://nibras-edu.vercel.app";
 const SB = "https://csyxxkwtyfmlvufonqaj.supabase.co";
-const SVC = "sbp_fcd5e9d661a11dea84d5492ab2879373a85793e2"; // management فقط للإعداد؛ خدمة المنصة تستخدم service role من بيئتها
+const SVC = process.env.SUPABASE_MANAGEMENT_TOKEN ?? ""; // management للإعداد فقط — يُقرأ من أسرار البيئة لا من المستودع (دُرّج 2026-10-12)
 const SR = fs.readFileSync("/home/user/nibras-edu/.env.local", "utf-8").match(/SUPABASE_SERVICE_ROLE_KEY=(\S+)/)?.[1];
 const email = `vp001-${Date.now()}@nibras-edu.dz`;
 const log = { teacher: { email }, steps: [] };
