@@ -156,7 +156,7 @@ export function CoordinatorPanel({ school }: { school: string }) {
           </ul>
         ) : null}
         {pub && pub.slots.length > 0 ? (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
             <p className="text-xs font-black text-emerald-900">
               🏫 الجدول الرسمي المنشور لمؤسستك — {pub.teachers.length} أساتذة · {pub.slots.length} حصة
               {pub.publishedAt ? ` · نُشر ${new Date(pub.publishedAt).toLocaleDateString("ar-DZ")}` : ""}
