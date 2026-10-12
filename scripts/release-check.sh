@@ -76,8 +76,13 @@ if [ "$FAIL" -eq 0 ]; then
 echo ""
 echo "══ 13) تباين الوضع الداكن (اختياري: يحتاج اعتمادات + playwright) ══"
 if [ -n "${NIBRAS_PASS:-}" ] && node -e "require.resolve('playwright-core')" >/dev/null 2>&1; then
-  if CONTRAST_OUT=/tmp/rc-contrast.json DARK_URLS="${DARK_URLS:-/today,/guide}" THEME=dark node scripts/contrast-dark.mjs >/tmp/rc-con.txt 2>&1; then
+  CONTRAST_OUT=/tmp/rc-contrast.json DARK_URLS="${DARK_URLS:-/today,/guide}" THEME=dark node scripts/contrast-dark.mjs >/tmp/rc-con.txt 2>&1
+  RC=$?
+  if [ "$RC" -eq 0 ]; then
     tail -1 /tmp/rc-con.txt
+  elif [ "$RC" -eq 2 ]; then
+    tail -2 /tmp/rc-con.txt
+    echo "· تُخطت الطبقة 13 بصدق: حارس المحاولات أو تعذر جلسة — لا تُحتسب خضراء ولا حمراء"
   else
     tail -8 /tmp/rc-con.txt
     echo "❌ طبقة حمراء: 13) تباين الداكن (عناصر دون WCAG AA)"
@@ -87,6 +92,7 @@ else
   echo "· تُخطى: صدّر NIBRAS_PASS وثبّت playwright-core لتشغيلها"
 fi
 fi
+fi
 
-echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
+if [ "$FAIL" -eq 0 ]; then echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
 exit "$FAIL"

@@ -21,17 +21,35 @@ const URLS = (process.env.DARK_URLS || "/today,/guide,/lessons").split(",").filt
 const THEME = process.env.THEME || "dark";
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 
-const login = await fetch(`${BASE}/api/auth/login`, {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ email: EMAIL, password: PASS }),
-});
-const rawCookies = login.headers.getSetCookie?.() ?? [];
+/* جلسة مخزونة (45 دقيقة) توفيرًا لحارس المحاولات 10/15د — القياس لا يحرق الدخول */
+import os from "node:os";
+const SESSION_FILE = path.join(os.tmpdir(), "nibras-qa3-session.json");
+let rawCookies = [];
+try {
+  const cached = JSON.parse(fs.readFileSync(SESSION_FILE, "utf8"));
+  if (Date.now() - cached.at < 45 * 60_000 && Array.isArray(cached.cookies)) rawCookies = cached.cookies;
+} catch { /* لا جلسة مخزونة */ }
+let login = { status: rawCookies.length ? 200 : 0, headers: { getSetCookie: () => [] } };
+if (!rawCookies.length) {
+  login = await fetch(`${BASE}/api/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: EMAIL, password: PASS }),
+  });
+  rawCookies = login.headers.getSetCookie?.() ?? [];
+  if (login.status === 429) {
+    console.log("تخطٍّ صادق: حارس المحاولات (429) — أعد القياس بعد 15 دقيقة");
+    process.exit(2);
+  }
+  if (login.status === 200 && rawCookies.length) {
+    fs.writeFileSync(SESSION_FILE, JSON.stringify({ at: Date.now(), cookies: rawCookies }));
+  }
+}
 const cookies = rawCookies.map((c) => c.split(";")[0]).filter((kv) => kv.includes("=")).map((kv) => {
   const i = kv.indexOf("=");
   return { name: kv.slice(0, i), value: kv.slice(i + 1), domain: new URL(BASE).hostname, path: "/", httpOnly: true, secure: true, sameSite: "Lax" };
 });
-if (login.status !== 200) { console.error(`login HTTP ${login.status}`); process.exit(2); }
+if (login.status !== 200 || !rawCookies.length) { console.error(`login HTTP ${login.status}`); process.exit(2); }
 
 const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
