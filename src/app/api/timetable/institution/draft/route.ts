@@ -36,7 +36,11 @@ async function loadDraft(userId: string, school: string) {
     .eq("school", school)
     .order("updated_at", { ascending: false })
     .limit(1);
-  if (error) return { error: error.message };
+  if (error) {
+    /* الهجرة 0012 غير مطبقة بعد ← رسالة واضحة للمنسق لا نص قاعدة خام */
+    if (/PGRST205|schema cache/i.test(error.message)) return { error: "MIGRATION_MISSING" as const };
+    return { error: error.message };
+  }
   const head = (data ?? [])[0] as { id: string; status: string; raw_text: string; published_at: string | null } | undefined;
   if (!head) return { head: null as never, slots: [] as SlotRow[] };
   const { data: slots } = await sb
@@ -58,6 +62,8 @@ export async function GET(request: Request) {
     if (!school) return fail("لا اسم مدرسة في جدولك بعد.", "NO_SCHOOL", 400);
     const loaded = await loadDraft(user.id, school);
     if (loaded.error === "NO_DB") return fail("قاعدة البيانات غير مهيأة لهذه الميزة.", "NO_DB", 503);
+    if (loaded.error === "MIGRATION_MISSING")
+      return fail("جدولا المؤسسة غير موجودين بعد — طبّق الهجرة 0012 من دليل التشغيل R4-PHASE2-RUNBOOK.", "MIGRATION_MISSING", 503);
     if (loaded.error) return fail(loaded.error, "DB", 500);
     if (!loaded.head) return ok({ draft: null });
     const slots = loaded.slots.map((s) => ({
@@ -103,7 +109,8 @@ export async function PUT(request: Request) {
     const sb = await createServerClient();
     if (!sb) return fail("قاعدة البيانات غير مهيأة.", "NO_DB", 503);
     const loaded = await loadDraft(user.id, school);
-    if (loaded.error === "NO_DB") return fail("جدولا المؤسسة غير موجودين بعد — طبّق الهجرة 0012 (دليل التشغيل).", "MIGRATION_MISSING", 503);
+    if (loaded.error === "NO_DB" || loaded.error === "MIGRATION_MISSING")
+      return fail("جدولا المؤسسة غير موجودين بعد — طبّق الهجرة 0012 من دليل التشغيل R4-PHASE2-RUNBOOK.", "MIGRATION_MISSING", 503);
     if (loaded.error) return fail(loaded.error, "DB", 500);
 
     let headId = loaded.head?.id as string | undefined;
