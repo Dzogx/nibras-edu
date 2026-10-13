@@ -127,7 +127,25 @@ export const seatingSchema = z.object({
 });
 export type Seating = z.infer<typeof seatingSchema>;
 
+/** جلسة قراءة الأوراق بالضوء (OMR): مفتاح الأستاذ + إعدادات الورقة */
+export const omrSessionSchema = z.object({
+  title: z.string().min(1).max(80),
+  questions: z.number().int().min(1).max(12),
+  key: z.array(z.enum(["أ", "ب", "ج", "د"])).min(1).max(12),
+  createdAt: z.string(),
+  /** عمود الدفتر الذي كُتبت فيه العلامة بعد التأكيد */
+  columnId: z.string().optional(),
+});
+export type OmrSession = z.infer<typeof omrSessionSchema>;
+
 export const gradebookContentSchema = z.object({
+  /** قارئ الأوراق: مسودة قيد الاستعمال + سجل الجلسات المؤكدة */
+  omr: z
+    .object({
+      draft: omrSessionSchema.optional(),
+      history: z.array(omrSessionSchema).default([]),
+    })
+    .optional(),
   columns: z.array(markColumnSchema).default([]),
   students: z.array(studentRowSchema).default([]),
   /** الاستيفائي الشهري: monthKey («2026-10») ← سجل الشهر */
