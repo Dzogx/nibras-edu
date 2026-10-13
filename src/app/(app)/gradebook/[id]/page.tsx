@@ -618,6 +618,14 @@ export default function GradebookPage() {
             </Button>
             <Button
               variant="outline"
+              title="بطاقات ذاكرة القسم لأستاذ السنة التالية"
+              onClick={() => window.open(`/print/class_handover/${params.id}`, "_blank")}
+            >
+              <NotebookPen className="size-3.5" aria-hidden />
+              بطاقة التسليم
+            </Button>
+            <Button
+              variant="outline"
               
               onClick={() => window.open(`/api/gradebooks/${params.id}/export`, "_blank")}
             >
