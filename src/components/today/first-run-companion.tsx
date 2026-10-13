@@ -69,7 +69,7 @@ export function FirstRunCompanion({ s }: { s: CompanionState }) {
               <Link
                 href={st.href}
                 className={`flex items-start gap-3 rounded-xl border p-3 transition-colors ${
-                  st.done ? "border-emerald-200 bg-emerald-50/60" : "border-sand-200 bg-white hover:border-brand-400"
+                  st.done ? "border-emerald-200 bg-emerald-50" : "border-sand-200 bg-white hover:border-brand-400"
                 }`}
               >
                 {st.done ? (
