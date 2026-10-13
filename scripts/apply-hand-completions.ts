@@ -95,19 +95,26 @@ const FIXES: Fix[] = [
   ]},
 ];
 
+interface MapNode {
+  [k: string]: MapNode | MapNode[] | string | boolean | number | null | undefined;
+}
+
 function applyToMap(mapPath: string, log: Record<string, { before: string; after: string }>) {
-  const map = JSON.parse(readFileSync(mapPath, "utf8")) as Record<string, any>;
+  const map = JSON.parse(readFileSync(mapPath, "utf8")) as MapNode;
   for (const f of FIXES) {
-    const [lv, sb, unit, sit] = f.quad.split("|");
+    const [lv = "", sb = "", unit = "1", sit = "1"] = f.quad.split("|");
     const subjName = sb === "sub-hist" ? "التاريخ" : sb === "sub-geo" ? "الجغرافيا" : "التربية المدنية";
-    const u = map[LEVEL[lv]!]?.[subjName]?.units?.[Number(unit) - 1];
-    const s = u?.situations?.[Number(sit) - 1];
+    const levelName = LEVEL[lv] ?? "";
+    const u = (map[levelName] as MapNode | undefined)?.[subjName] as MapNode | undefined;
+    const units = u?.units as MapNode[] | undefined;
+    const s = (units?.[Number(unit) - 1]?.situations as MapNode[] | undefined)?.[Number(sit) - 1];
     if (!s) throw new Error(`لا وضعية للمسار ${f.quad}`);
     const parts = f.field.split(".");
-    let holder: any = s;
-    for (const p of parts.slice(0, -1)) holder = holder?.[p];
-    const key = parts[parts.length - 1]!;
-    const before = typeof holder?.[key] === "string" ? (holder[key] as string) : "";
+    let holder: MapNode | undefined = s;
+    for (const p of parts.slice(0, -1)) holder = holder?.[p] as MapNode | undefined;
+    if (!holder) throw new Error(`مسار حقل ناقص ${f.quad} ${f.field}`);
+    const key = parts[parts.length - 1] ?? "";
+    const before = typeof holder[key] === "string" ? (holder[key] as string) : "";
     if (!before) throw new Error(`حقل فارغ ${f.quad} ${f.field}`);
     let after = before;
     for (const [oldS, newS] of f.subs) {

@@ -17,6 +17,7 @@ import { api } from "@/lib/api-client";
 import { dualDateLine } from "@/lib/dates";
 import { teacherTitle } from "@/lib/gender";
 import { getGreetingTitlePref } from "@/lib/identity";
+import { FirstRunCompanion } from "@/components/today/first-run-companion";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, Lightbulb, Share2, Users } from "lucide-react";
@@ -300,6 +301,19 @@ export default function TodayPage() {
           </div>
         </div>
       ) : null}
+      {/* ═══ رفيق البداية — للأستاذ الجديد: أربع خطوات بلا تخمين ═══ */}
+      <FirstRunCompanion
+        s={{
+          lessons: stats?.lessons ?? 0,
+          approved: approved.length,
+          firstApprovedLessonId: (approved[0] as { lessonId?: string } | undefined)?.lessonId ?? null,
+          hasTimetable:
+            (context?.sessions?.length ?? 0) > 0 ||
+            Boolean(context?.sessionsLabel) ||
+            (context?.finishedSessions?.length ?? 0) > 0,
+        }}
+      />
+
       {/* ═══ تذكيرات مستحقة — «ذكّرني» ═══ */}
       {context?.dueReminders && context.dueReminders.length > 0 ? (
         <Card className="border-amber-300">
@@ -720,19 +734,32 @@ export default function TodayPage() {
             ) : (
               <div className="space-y-2">
                 {recentLessons.map((l) => (
-                  <Link
+                  <div
                     key={l.id}
-                    href={`/lessons/${l.id}`}
                     className="flex items-center justify-between gap-2 rounded-xl border border-sand-200 bg-white p-3 transition-colors hover:border-brand-400"
                   >
-                    <div className="min-w-0">
+                    <Link href={`/lessons/${l.id}`} className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-ink-900">{l.title}</p>
                       <p className="text-xs text-ink-500">
                         {l.meta?.subject} • {l.meta?.level}
                       </p>
-                    </div>
-                    <PlayCircle className="size-5 shrink-0 text-brand-600" aria-hidden />
-                  </Link>
+                    </Link>
+                    <span className="flex shrink-0 items-center gap-1">
+                      <Link
+                        href={`/kit/${l.id}`}
+                        className="inline-flex min-h-9 items-center rounded-lg border border-brand-200 bg-brand-50 px-2 text-[11px] font-black text-brand-800 hover:bg-brand-100"
+                      >
+                        🎒 العدّة
+                      </Link>
+                      <Link
+                        href={`/lessons/${l.id}`}
+                        className="inline-flex min-h-9 items-center rounded-lg border border-sand-300 bg-white px-2 text-[11px] font-black text-ink-700 hover:bg-sand-50"
+                      >
+                        ⬇ طباعة
+                      </Link>
+                      <PlayCircle className="size-5 shrink-0 text-brand-600" aria-hidden />
+                    </span>
+                  </div>
                 ))}
               </div>
             )}
