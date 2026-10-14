@@ -516,7 +516,7 @@ function MindMapRadial({ content, theme }: { content: MindMapContent; theme: Doc
   });
 
   return (
-    <div style={{ height: "140mm" }}>
+    <div style={{ height: "118mm" }}>
     <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", display: "block" }} role="img" aria-label={`خريطة ذهنية: ${content.root}`}>
       {/* الوصلات: مركز ← غصن */}
       {placed.map((p, i) => {
@@ -564,7 +564,7 @@ function MindMapRadial({ content, theme }: { content: MindMapContent; theme: Doc
             <g key={`n${i}-${t}`}>
               <rect x={lx - 88} y={ly - hBox / 2} width={176} height={hBox} rx={9} fill={`${p.color}14`} stroke={p.color} strokeWidth={1.2} />
               {lines.map((ln, li) => (
-                <text key={li} x={lx} y={ly - ((lines.length - 1) * 11) / 2 + li * 11 + 3} textAnchor="middle" fontSize={9} fontWeight={600} fill={theme.ink}>
+                <text key={li} x={lx} y={ly - ((lines.length - 1) * 11) / 2 + li * 11 + 3} textAnchor="middle" fontSize={10} fontWeight={600} fill={theme.ink}>
                   {ln}
                 </text>
               ))}
@@ -579,7 +579,7 @@ function MindMapRadial({ content, theme }: { content: MindMapContent; theme: Doc
           <g key={`b${i}`}>
             <rect x={p.x - 78} y={p.y - 17} width={156} height={34} rx={17} fill={p.color} />
             {lines.slice(0, 2).map((ln, li) => (
-              <text key={li} x={p.x} y={p.y + (li - (Math.min(lines.length, 2) - 1) / 2) * 12 + 4} textAnchor="middle" fontSize={11} fontWeight={800} fill="#fff">
+              <text key={li} x={p.x} y={p.y + (li - (Math.min(lines.length, 2) - 1) / 2) * 12 + 4} textAnchor="middle" fontSize={12} fontWeight={800} fill="#fff">
                 {ln}
               </text>
             ))}
