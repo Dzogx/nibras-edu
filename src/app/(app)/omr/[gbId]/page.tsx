@@ -90,7 +90,7 @@ export default function OmrPage() {
   const [matrix, setMatrix] = React.useState<(number | null)[][] | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const dragRef = React.useRef<number | null>(null);
-  const calRef = React.useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
+  const calRef = React.useRef<{ dx: number; dy: number; affine?: boolean; affineFn?: (u: number, v: number) => Pt }>({ dx: 0, dy: 0 });
 
   const spec: OmrSheetSpec | null = draft ? { questions: draft.questions, students: students.length, ...DEFAULT_SHEET } : null;
 
@@ -127,45 +127,64 @@ export default function OmrPage() {
       { x: 1 + ex, y: 1 + ey },
     ];
     const h = homographyFromQuad(unit, cs.map((p) => ({ x: p.x / W, y: p.y / H })));
-    /* معايرة الانزياح المتبقي: قرص أسود مطبوع عند (0.02, 0.5) — قِس أين
-       ظهر فعلًا مقابل أين تقول الهولوغرافي، وأزح كل العينات بالفرق */
-    const fid = applyHomography(h, { x: 0.02, y: 0.5 });
-    let dx = 0;
-    let dy = 0;
-    {
-      const R = 0.05;
-      let best = { v: -1, x: fid.x, y: fid.y };
-      for (let y = fid.y - R; y <= fid.y + R; y += 0.004)
-        for (let x = fid.x - R; x <= fid.x + R; x += 0.004) {
-          let ssum = 0;
-          let n = 0;
-          for (let ddy = -2; ddy <= 2; ddy++)
-            for (let ddx = -2; ddx <= 2; ddx++) {
-              const pp = applyHomography(h, { x: x + (ddx * 0.004), y: y + (ddy * 0.004) });
-              ssum += 1 - atPx(pp.x * W, pp.y * H);
-              n++;
+    /* المعايرة الأفينية: ثلاثة أقراص مطبوعة بمواضع ورقة معروفة؛ نُوجد مركز
+       كل قرص بثقل الظلام حول تخمين الهولوغرافي، ثم نبني تحويلًا أفينيًا
+       دقيقًا (دوران+مقياس+إزاحة) — لا تعتمد العين على المربعات وحدها. */
+    const FID: Pt[] = [
+      { x: 0.02, y: 0.5 },
+      { x: 0.5, y: 0.015 },
+      { x: 0.5, y: 0.985 },
+    ];
+    const fidPx: Pt[] = FID.map((f) => {
+      const g = applyHomography(h, f);
+      let gx = g.x * W;
+      let gy = g.y * H;
+      for (let iter = 0; iter < 3; iter++) {
+        let sw = 0;
+        let sx = 0;
+        let sy = 0;
+        const R = 14;
+        for (let y = Math.round(gy - R); y <= gy + R; y++)
+          for (let x = Math.round(gx - R); x <= gx + R; x++) {
+            const wv = 1 - atPx(x, y);
+            if (wv > 0.5) {
+              sw += wv;
+              sx += x * wv;
+              sy += y * wv;
             }
-          const v = ssum / n;
-          if (v > best.v) best = { v, x, y };
+          }
+        if (sw > 0) {
+          gx = sx / sw;
+          gy = sy / sw;
         }
-      if (best.v > 0.5) {
-        dx = (best.x - fid.x) * W;
-        dy = (best.y - fid.y) * H;
       }
-      calRef.current = { dx, dy };
-    }
+      return { x: gx, y: gy };
+    });
+    /* أفيني: [x,y] = M·[u,v] + t من ثلاث مراسلات */
+    const [f1, f2, f3] = fidPx;
+    const [s1, s2, s3] = FID;
+    const det = (s2!.x - s1!.x) * (s3!.y - s1!.y) - (s3!.x - s1!.x) * (s2!.y - s1!.y);
+    const a11 = ((f2!.x - f1!.x) * (s3!.y - s1!.y) - (f3!.x - f1!.x) * (s2!.y - s1!.y)) / det;
+    const a12 = ((f3!.x - f1!.x) * (s2!.x - s1!.x) - (f2!.x - f1!.x) * (s3!.x - s1!.x)) / det;
+    const a21 = ((f2!.y - f1!.y) * (s3!.y - s1!.y) - (f3!.y - f1!.y) * (s2!.y - s1!.y)) / det;
+    const a22 = ((f3!.y - f1!.y) * (s2!.x - s1!.x) - (f2!.y - f1!.y) * (s3!.x - s1!.x)) / det;
+    const tx = f1!.x - a11 * s1!.x - a12 * s1!.y;
+    const ty = f1!.y - a21 * s1!.x - a22 * s1!.y;
+    const affine = (u: number, v: number): Pt => ({ x: a11 * u + a12 * v + tx, y: a21 * u + a22 * v + ty });
+    calRef.current = { dx: 0, dy: 0, affine: true, affineFn: affine };
     const grayCal = (u: number, v: number, radius: number) => {
       let ssum = 0;
       let n = 0;
+      const rpx = radius * W;
+      const c = affine(u, v);
       for (let ddy = -2; ddy <= 2; ddy++)
         for (let ddx = -2; ddx <= 2; ddx++) {
-          const pp = applyHomography(h, { x: u + (ddx * radius) / 2.2, y: v + (ddy * radius) / 2.2 });
-          ssum += 1 - atPx(pp.x * W + dx, pp.y * H + dy);
+          ssum += 1 - atPx(c.x + (ddx * rpx) / 2.2, c.y + (ddy * rpx) / 2.2);
           n++;
         }
       return ssum / n;
     };
-    const r = readBubbles(grayCal, spec, 0.008);
+        const r = readBubbles(grayCal, spec, 0.008);
     setMatrix(
       students.map((_, sIdx) =>
         Array.from({ length: draft!.questions }, (_, q) => {
@@ -201,10 +220,9 @@ export default function OmrPage() {
       const pos = bubbleGrid(spec).find((g) => g.student === rd.student && g.question === rd.question);
       const anchor = b ?? pos;
       if (!anchor) continue;
-      const p = applyHomography(h, { x: anchor.x, y: anchor.y });
-      const { dx: cdx, dy: cdy } = calRef.current;
+      const p = calRef.current.affineFn ? calRef.current.affineFn(anchor.x, anchor.y) : applyHomography(h, { x: anchor.x, y: anchor.y });
       ctx.beginPath();
-      ctx.arc(p.x * cv.width + cdx, p.y * cv.height + cdy, 7, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
       ctx.strokeStyle = rd.choice === -1 ? (rd.fills.some((f) => f > 1.2) ? "#f59e0b" : "#9ca3af") : rd.confidence > 0.5 ? "#16a34a" : "#f59e0b";
       ctx.lineWidth = 3;
       ctx.stroke();

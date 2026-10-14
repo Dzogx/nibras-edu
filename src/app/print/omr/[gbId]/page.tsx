@@ -139,19 +139,27 @@ export default async function OmrSheetPage({
             );
           })}
 
-          {/* قرص المعايرة: موضع معروف تمامًا يقيس به القارئ الانزياح المتبقي */}
-          <div
-            data-omr-fiducial
-            style={{
-              position: "absolute",
-              top: mm(0.5 * FRAME_H - 2.5),
-              right: mm((1 - 0.02) * FRAME_W - 2.5),
-              width: mm(5),
-              height: mm(5),
-              background: "#000",
-              borderRadius: "50%",
-            }}
-          />
+          {/* أقراص المعايرة الثلاثة: مواضع معروفة تمامًا تبني بها القارئ
+              تحويلًا أفينيًا دقيقًا (دوران+مقياس+إزاحة) بمراكز تحت البكسل */}
+          {[
+            { x: 0.02, y: 0.5 },
+            { x: 0.5, y: 0.015 },
+            { x: 0.5, y: 0.985 },
+          ].map((f, i) => (
+            <div
+              key={i}
+              data-omr-fiducial
+              style={{
+                position: "absolute",
+                top: mm(f.y * FRAME_H - 2.5),
+                right: mm((1 - f.x) * FRAME_W - 2.5),
+                width: mm(5),
+                height: mm(5),
+                background: "#000",
+                borderRadius: "50%",
+              }}
+            />
+          ))}
 
           {/* الفقاعات */}
           {bubbles.map((b, i) => {
