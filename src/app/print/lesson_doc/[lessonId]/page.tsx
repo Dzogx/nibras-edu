@@ -64,7 +64,7 @@ export default async function LessonDocPage({
   const school = ((profile as { settings?: Record<string, unknown> } | null)?.settings as { timetable?: { schoolName?: string } } | undefined)?.timetable?.schoolName;
 
   return (
-    <div dir="rtl" className="min-h-screen bg-sand-100 py-6 print:bg-white print:py-0">
+    <div dir="rtl" data-paper className="min-h-screen bg-sand-100 py-6 print:bg-white print:py-0">
       <style>{`@page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 9mm; } @media print { .no-print { display: none !important; } }`}</style>
       <div className="no-print mx-auto mb-4 max-w-[820px] px-4 text-center">
         <PrintButton label={title} />

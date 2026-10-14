@@ -99,17 +99,16 @@ export function InfoGrid({ rows }: { rows: { label: string; value?: string | num
 /* ═══════════ شريط العنوان (تدرج أخضر → ذهبي) ═══════════ */
 
 export function TitleBand({ children }: { children: React.ReactNode }) {
+  /* رسمية وزارية: عنوان مسطّر بخطّين مزدوجين، بلا تدرج ولا خط زخرفي —
+     الورقة ورقة، والهوية هوية، و«الخربشة الملونة» ذهبت بملاحظة الأستاذ */
   return (
     <div
-      className="doc-title-banner mt-3 rounded-lg px-4 py-2.5 text-center"
-      style={{
-        background: `linear-gradient(135deg, ${C.green} 0%, #0d7a54 60%, ${C.gold} 100%)`,
-        color: "#fff",
-        fontFamily: "var(--font-amiri), serif",
-      }}
+      className="mt-3 px-4 py-2 text-center"
+      style={{ borderTop: "0.7mm double #000", borderBottom: "0.7mm double #000", color: "#000", background: "#fff" }}
     >
-      <style>{`@media print { .doc-title-banner { background: #fff !important; color: #000 !important; border: 0.5mm solid #000; } }`}</style>
-      <p className="text-[15px] font-black tracking-wide">{children}</p>
+      <p className="text-[14px] font-black tracking-wide" style={{ fontFamily: "var(--font-tajawal), 'Segoe UI', sans-serif" }}>
+        {children}
+      </p>
     </div>
   );
 }

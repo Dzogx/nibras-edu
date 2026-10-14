@@ -980,3 +980,7 @@ html:not(.dark)[data-personality="notebook"] aside.border-e {
 
 /* المناطق العائلية الملونة في الوضع الداكن: ورقة معتمة قليلا لا تصطدم بالخلفية */
 html.dark [data-family-zone] { filter: brightness(0.9) saturate(0.85); }
+
+/* الورقة ورقة: صفحات الطباعة تبقى فاتحة حتى في الوضع الداكن (ملاحظة الأستاذ 2026-10-14) */
+html.dark [data-paper] { background-color: #f6f3ec !important; }
+html.dark [data-paper] .bg-white { background-color: #ffffff !important; }

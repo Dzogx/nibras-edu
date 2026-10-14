@@ -593,7 +593,7 @@ export default async function StrategyKitPage({
   const pocketReady = kit.pocket.dates.length + kit.pocket.definitions.length + kit.pocket.warnings.length > 0;
 
   return (
-    <div className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
+    <div data-paper className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
         <PrintTrigger className="mb-4" title={`عدة ${kit.strategyName} — ${kit.lesson.title}`} />
 

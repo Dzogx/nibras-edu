@@ -42,7 +42,7 @@ export default async function ClassHandoverPage({ params }: { params: Promise<{ 
   });
 
   return (
-    <div dir="rtl" className="min-h-screen bg-sand-100 py-6 print:bg-white print:py-0" style={{ fontFamily: "Cairo, 'Noto Naskh Arabic', sans-serif" }}>
+    <div dir="rtl" data-paper className="min-h-screen bg-sand-100 py-6 print:bg-white print:py-0" style={{ fontFamily: "Cairo, 'Noto Naskh Arabic', sans-serif" }}>
       <style>{`@page { size: A4 portrait; margin: 12mm; } @media print { .no-print { display: none !important; } } .card { page-break-inside: avoid; }`}</style>
       <div className="no-print mx-auto mb-4 max-w-[820px] px-4 text-center">
         <PrintButton label="بطاقة تسليم القسم" />

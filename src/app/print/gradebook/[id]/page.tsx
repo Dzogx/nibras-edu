@@ -77,7 +77,7 @@ export default async function PrintGradebookPage({
 
   return (
     <div
-      className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`}
+      data-paper className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`}
       dir="rtl"
     >
       <style>{`@media print { @page { size: A4 ${monthValid ? "portrait" : "landscape"}; margin: ${monthValid ? "18mm 14mm" : "10mm"}; } }`}</style>
