@@ -22,10 +22,12 @@ export function DailySheet({
   content,
   school,
   comfort = false,
+  wilaya,
 }: {
   content: LessonPlanContent;
   school?: string;
   comfort?: boolean;
+  wilaya?: string;
 }) {
   const S = comfort ? 1.22 : 1;
   const cell = mkCell(S);
@@ -43,6 +45,7 @@ export function DailySheet({
           <tr>
             <td style={{ ...head, textAlign: "center" } as React.CSSProperties} colSpan={4}>
               الجمهورية الجزائرية الديمقراطية الشعبية — وزارة التربية الوطنية
+              {wilaya ? ` — مديرية التربية لولاية ${wilaya}` : ""}
               <br />
               {school ?? ""} — مذكرة يومية: {m.title}
             </td>

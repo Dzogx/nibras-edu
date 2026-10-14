@@ -153,7 +153,7 @@ export default async function PrintPage({
             <a href="?" style={{ fontWeight: 800, color: mode === "daily" ? "#0f766e" : "#111", textDecoration: mode === "daily" ? "none" : "underline" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
           </div>
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
-            <DailySheet content={planContent!} school={schoolName} comfort={mode === "daily" && comfortOn} />
+            <DailySheet content={planContent!} school={schoolName} comfort={mode === "daily" && comfortOn} wilaya={user.wilaya} />
           ) : parsedType.data === "lesson_plan" ? (
             <PrepCards content={planContent!} school={schoolName} />
           ) : (

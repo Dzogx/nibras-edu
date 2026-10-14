@@ -162,41 +162,8 @@ export function DocumentHeader({ info, theme }: { info: DocHeaderInfo; theme: Do
       className="avoid-break"
       style={{ borderBottom: `2px solid ${theme.primary}`, paddingBottom: "10px", marginBottom: "14px" }}
     >
-      {/* الترويسة الحكومية */}
-      {info.showGov !== false && (
-        <div className="mb-2 flex items-center justify-between">
-          <div className="text-right">
-            <p
-              className="text-[10pt] font-bold leading-snug"
-              style={{ color: theme.muted, fontFamily: FONT_BODY }}
-            >
-              الجمهورية الجزائرية الديمقراطية الشعبية
-            </p>
-            <p className="text-[9pt]" style={{ color: theme.muted }}>
-              وزارة التربية الوطنية
-            </p>
-            {info.teacher?.wilaya && (
-              <p className="text-[8.5pt]" style={{ color: theme.muted }}>
-                مديرية التربية — {info.teacher.wilaya}
-              </p>
-            )}
-          </div>
-          <div className="text-left">
-            <div
-              className="flex items-center gap-1 rounded px-2 py-0.5"
-              style={{ background: theme.tint, color: theme.primary }}
-            >
-              <svg viewBox="0 0 14 14" className="size-3" aria-hidden>
-                <g fill={theme.accent}>
-                  <rect x="3" y="3" width="8" height="8" />
-                  <rect x="3" y="3" width="8" height="8" transform="rotate(45 7 7)" />
-                </g>
-              </svg>
-              {/* العلامة التجارية للتذييل فقط: الرسمية الورقية أنظف بلا علامة منصة (مراجعة 2026-10-14) */}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* الترويسة الحكومية الموحّدة */}
+      {info.showGov !== false && <OfficialHeader teacher={info.teacher} />}
 
       {/* نوع الوثيقة + العنوان */}
       <div className="text-center">
@@ -577,5 +544,46 @@ export function DocBadge({
     >
       {text}
     </span>
+  );
+}
+
+/* ═══════════ الترويسة الحكومية الموحّدة (قرار مراجعة 2026-10-14) ═══════════
+   مكوّن واحد لكل الوثائق الرسمية: شعار يمينًا، السلسلة الرسمية وسطًا
+   (جمهورية/وزارة/مديرية—المؤسسة)، والسنة الدراسية يسارًا. بلا علامة منصة. */
+export function OfficialHeader({
+  teacher,
+  year,
+}: {
+  teacher?: { wilaya?: string; school?: string };
+  year?: string;
+}) {
+  const T = DOC_THEMES.hybrid;
+  return (
+    <div className="mb-2 flex items-start justify-between gap-3">
+      <div className="flex size-12 shrink-0 items-center justify-center rounded-full" style={{ background: T.tint, border: `1.5px solid ${T.primary}` }}>
+        <svg viewBox="0 0 24 24" className="size-7" aria-hidden="true">
+          <g fill={T.primary}>
+            <path d="M12 2l2.4 4.8L19.5 8l-3.5 3.5.8 5.2L12 14.6l-4.8 2.1.8-5.2L4.5 8l5.1-1.2z" />
+          </g>
+          <circle cx="12" cy="12" r="10" fill="none" stroke={T.accent} strokeWidth="1" opacity="0.4" />
+        </svg>
+      </div>
+      <div className="flex-1 text-center leading-snug">
+        <p className="text-[10pt] font-black tracking-wide" style={{ color: T.muted, fontFamily: FONT_BODY }}>
+          الجمهورية الجزائرية الديمقراطية الشعبية
+        </p>
+        <p className="text-[9pt] font-bold" style={{ color: T.muted }}>
+          وزارة التربية الوطنية
+        </p>
+        <p className="text-[8.5pt]" style={{ color: T.muted }}>
+          {teacher?.wilaya ? `مديرية التربية لولاية ${teacher.wilaya} — ` : ""}
+          {teacher?.school ?? ""}
+        </p>
+      </div>
+      <div className="shrink-0 text-left text-[8.5pt]" style={{ color: T.muted }}>
+        <p>السنة الدراسية</p>
+        <p className="font-bold">{year ?? `${new Date().getFullYear()}/${new Date().getFullYear() + 1}`}</p>
+      </div>
+    </div>
   );
 }

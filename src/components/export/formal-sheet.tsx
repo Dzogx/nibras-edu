@@ -1,4 +1,5 @@
 import type { LessonMeta } from "@/schemas/lesson";
+import { OfficialHeader, } from "@/components/documents/design-system";
 import { siteConfig } from "@/config/site";
 
 /* ============================================================
@@ -54,51 +55,7 @@ function Dotted({ value, minW = "100px" }: { value?: string; minW?: string }) {
 /* ═══════════ الترويسة الحكومية ═══════════ */
 
 export function GovHeader({ teacher }: { teacher?: PrintTeacher }) {
-  return (
-    <header
-      className="mb-3 flex items-start justify-between gap-3"
-      style={{ borderBottom: `2.5px solid ${C.green}`, paddingBottom: "8px" }}
-    >
-      {/* اليمين: الشعار */}
-      <div className="flex size-14 shrink-0 items-center justify-center rounded-full"
-        style={{ background: C.greenLight, border: `2px solid ${C.green}` }}>
-        <svg viewBox="0 0 24 24" className="size-8" aria-hidden="true">
-          <g fill={C.green}>
-            <path d="M12 2l2.4 4.8L19.5 8l-3.5 3.5.8 5.2L12 14.6l-4.8 2.1.8-5.2L4.5 8l5.1-1.2z" />
-          </g>
-          <circle cx="12" cy="12" r="10" fill="none" stroke={C.gold} strokeWidth="1" opacity="0.4" />
-        </svg>
-      </div>
-
-      {/* الوسط: التسمية الرسمية */}
-      <div className="flex-1 text-center leading-snug">
-        <p
-          className="text-[13px] font-black tracking-wide"
-          style={{ color: C.green, fontFamily: "var(--font-amiri), serif" }}
-        >
-          الجمهورية الجزائرية الديمقراطية الشعبية
-        </p>
-        <p className="mt-0.5 text-[11px] font-bold" style={{ color: C.ink }}>
-          وزارة التربية الوطنية
-        </p>
-        <div
-          className="mx-auto mt-1 h-px w-32"
-          style={{ background: `linear-gradient(to right, transparent, ${C.gold}, transparent)` }}
-        />
-        <p className="mt-1 text-[10.5px]" style={{ color: C.gray }}>
-          مديرية التربية لولاية <Dotted value={teacher?.wilaya} minW="70px" /> —{" "}
-          {!String(teacher?.school ?? "").trim().startsWith("متوسطة") ? <>متوسطة{" "}</> : null}
-          <Dotted value={teacher?.school} minW="70px" />
-        </p>
-      </div>
-
-      {/* اليسار: السنة الدراسية */}
-      <div className="shrink-0 text-left text-[10px]" style={{ color: C.gray }}>
-        <p className="font-bold">السنة الدراسية</p>
-        <p className="font-black" style={{ color: C.green }}>2026/2027</p>
-      </div>
-    </header>
-  );
+  return <OfficialHeader teacher={teacher} />;
 }
 
 /* ═══════════ شبكة المعلومات (إطار مزدوج رسمي) ═══════════ */
