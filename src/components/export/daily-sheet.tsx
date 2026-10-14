@@ -16,8 +16,6 @@ const mkCell = (S: number): React.CSSProperties => ({
 });
 const mkHead = (S: number): React.CSSProperties => ({ ...mkCell(S), fontWeight: 800, background: "#00000010" });
 
-import { PhaseTimeline } from "@/components/lesson/phase-timeline";
-
 export function DailySheet({
   content,
   school,
@@ -61,7 +59,24 @@ export function DailySheet({
           </tr>
           <tr>
             <td style={cell} colSpan={4}>
-              <PhaseTimeline phases={(content.phases ?? []).map((ph) => ({ title: String(ph.title ?? ""), durationMin: Number(ph.durationMin ?? 0) }))} height={Math.round(26 * S)} />
+              {/* سير الحصة سطريٌّ أحادي اللون: ساعة الألوان تبقى للسبورة حيث تُقرأ كبيرة؛
+                 على الورقة كانت «خربشة ملونة» بملاحظة الأستاذ 2026-10-14 */}
+              <span style={{ fontWeight: 800 }}>سير الحصة: </span>
+              {(content.phases ?? []).map((ph, i) => (
+                <span
+                  key={i}
+                  style={{
+                    display: "inline-block",
+                    border: "0.3mm solid #000",
+                    padding: "0.4mm 2mm",
+                    marginInlineEnd: "2mm",
+                    marginTop: "1mm",
+                    background: "#fff",
+                  }}
+                >
+                  {String(ph.title ?? "")} — {Number(ph.durationMin ?? 0)} د
+                </span>
+              ))}
             </td>
           </tr>
           <tr>
