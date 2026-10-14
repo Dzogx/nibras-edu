@@ -2,6 +2,7 @@ import Link from "next/link";
 import {
   BookOpen,
   Layers,
+  LogIn,
   ShieldCheck,
   Sparkles,
   Target,
@@ -58,7 +59,7 @@ export default async function LandingPage() {
               </Link>
             ) : (
               <>
-                <Link href="/login" className="hidden sm:block">
+                <Link href="/login">
                   <Button variant="ghost" size="default" className="min-h-11">تسجيل الدخول</Button>
                 </Link>
                 <Link href="/register">
@@ -114,6 +115,14 @@ export default async function LandingPage() {
                     جرب عينة كاملة
                   </Button>
                 </Link>
+                {!user ? (
+                  <Link href="/login" className="w-full sm:w-auto">
+                    <Button size="lg" variant="outline" className="min-h-11 w-full border-brand-300 bg-brand-50 text-brand-800 hover:bg-brand-100 sm:w-auto">
+                      <LogIn className="size-4" aria-hidden />
+                      تسجيل الدخول
+                    </Button>
+                  </Link>
+                ) : null}
               </div>
 
               <dl className="mt-3 flex flex-wrap gap-4 text-sm sm:gap-6">
