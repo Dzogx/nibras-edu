@@ -468,51 +468,134 @@ function MindMapDoc({
         theme={theme}
       />
 
-      {/* المفهوم المركزي */}
-      <div className="avoid-break mt-4 text-center">
-        <div
-          className="mx-auto inline-block rounded-xl px-6 py-3 text-[14pt] font-black text-white"
-          style={{ background: theme.primary, fontFamily: FONT_TITLE_FALLBACK }}
-        >
-          {content.root || "المفهوم المركزي"}
-        </div>
-      </div>
-
-      {/* الفروع */}
-      <div className="mt-4 grid grid-cols-2 gap-3">
-        {(content.branches ?? []).map((branch, i) => {
-          const color = MIND_COLORS[i % MIND_COLORS.length]!;
-          return (
-            <div
-              key={i}
-              className="avoid-break rounded-lg border-2 p-3"
-              style={{ borderColor: color, background: `${color}08` }}
-            >
-              <p
-                className="mb-2 text-center text-[11pt] font-bold"
-                style={{ color, borderBottom: `2px solid ${color}33`, paddingBottom: "4px" }}
-              >
-                {branch.title}
-              </p>
-              <ul className="space-y-1 text-[9.5pt]" style={{ color: theme.ink }}>
-                {(branch.children ?? []).map((child, j) => (
-                  <li key={j} className="flex items-start gap-1.5">
-                    <span className="mt-0.5 inline-block size-1.5 shrink-0 rounded-full" style={{ background: color }} />
-                    {child}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })}
-      </div>
+      {/* خريطة ذهنية حقيقية: إشعاع بوصلات منحنية لا جداول (مراجعة الأستاذ 2026-10-14) */}
+      <style>{`@media print { @page { size: A4 landscape; } }`}</style>
+      <MindMapRadial content={content} theme={theme} />
 
       <DocumentFooter theme={theme} />
     </>
   );
 }
 
-const FONT_TITLE_FALLBACK = "var(--font-amiri), serif";
+/* ═══════════ خريطة ذهنية شعاعية — SVG ═══════════
+   مركز بيضاوي، أغصان ملوّنة يمينًا ويسارًا، أوراق تتفصح عند الحواف،
+   وواصلات بيزييه بثخين متدرج: عين الدماغ لا عين الجدول. */
+function wrapAr(text: string, max: number): string[] {
+  const words = String(text).split(/\s+/);
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    if ((cur + " " + w).trim().length > max && cur) {
+      lines.push(cur.trim());
+      cur = w;
+    } else cur = (cur + " " + w).trim();
+  }
+  if (cur) lines.push(cur);
+  return lines.slice(0, 3);
+}
+
+function MindMapRadial({ content, theme }: { content: MindMapContent; theme: DocTheme }) {
+  const W = 1000;
+  const H = 620;
+  const cx = W / 2;
+  const cy = H / 2;
+  const branches = content.branches ?? [];
+  const rightCount = Math.ceil(branches.length / 2);
+  const leftCount = branches.length - rightCount;
+  const segR = rightCount ? 520 / rightCount : 0;
+  const segL = leftCount ? 520 / leftCount : 0;
+
+  type Placed = { b: { title: string; children: string[] }; color: string; x: number; y: number; side: 1 | -1; seg: number };
+  const placed: Placed[] = branches.map((b, i) => {
+    const side: 1 | -1 = i % 2 === 0 ? 1 : -1;
+    const idx = Math.floor(i / 2);
+    const seg = side === 1 ? segR : segL;
+    const count = side === 1 ? rightCount : leftCount;
+    const y = cy + (idx - (count - 1) / 2) * seg;
+    return { b, color: MIND_COLORS[i % MIND_COLORS.length]!, x: cx + side * 235, y, side, seg };
+  });
+
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label={`خريطة ذهنية: ${content.root}`}>
+      {/* الوصلات: مركز ← غصن */}
+      {placed.map((p, i) => {
+        const sx = cx + p.side * 95;
+        const ex = p.x - p.side * 78;
+        return (
+          <path
+            key={`c${i}`}
+            d={`M ${sx} ${cy} C ${sx + p.side * 60} ${cy}, ${ex - p.side * 60} ${p.y}, ${ex} ${p.y}`}
+            fill="none"
+            stroke={p.color}
+            strokeWidth={3}
+            opacity={0.75}
+          />
+        );
+      })}
+      {/* الوصلات: غصن ← أوراق */}
+      {placed.map((p, i) =>
+        (p.b.children ?? []).map((_, t) => {
+          const k = (p.b.children ?? []).length;
+          const ly = p.y - p.seg / 2 + ((t + 0.5) * p.seg) / k;
+          const sx = p.x + p.side * 78;
+          const ex = cx + p.side * 385 - p.side * 88;
+          return (
+            <path
+              key={`l${i}-${t}`}
+              d={`M ${sx} ${p.y} C ${sx + p.side * 40} ${p.y}, ${ex - p.side * 40} ${ly}, ${ex} ${ly}`}
+              fill="none"
+              stroke={p.color}
+              strokeWidth={1.4}
+              opacity={0.6}
+            />
+          );
+        }),
+      )}
+      {/* الأوراق */}
+      {placed.map((p, i) =>
+        (p.b.children ?? []).map((child, t) => {
+          const k = (p.b.children ?? []).length;
+          const ly = p.y - p.seg / 2 + ((t + 0.5) * p.seg) / k;
+          const lx = cx + p.side * 385;
+          const lines = wrapAr(child, 26);
+          const hBox = 14 + lines.length * 11;
+          return (
+            <g key={`n${i}-${t}`}>
+              <rect x={lx - 88} y={ly - hBox / 2} width={176} height={hBox} rx={9} fill={`${p.color}14`} stroke={p.color} strokeWidth={1.2} />
+              {lines.map((ln, li) => (
+                <text key={li} x={lx} y={ly - ((lines.length - 1) * 11) / 2 + li * 11 + 3} textAnchor="middle" fontSize={9} fontWeight={600} fill={theme.ink}>
+                  {ln}
+                </text>
+              ))}
+            </g>
+          );
+        }),
+      )}
+      {/* العقد المركزية للفروع */}
+      {placed.map((p, i) => {
+        const lines = wrapAr(p.b.title, 20);
+        return (
+          <g key={`b${i}`}>
+            <rect x={p.x - 78} y={p.y - 17} width={156} height={34} rx={17} fill={p.color} />
+            {lines.slice(0, 2).map((ln, li) => (
+              <text key={li} x={p.x} y={p.y + (li - (Math.min(lines.length, 2) - 1) / 2) * 12 + 4} textAnchor="middle" fontSize={11} fontWeight={800} fill="#fff">
+                {ln}
+              </text>
+            ))}
+          </g>
+        );
+      })}
+      {/* المركز */}
+      <ellipse cx={cx} cy={cy} rx={95} ry={48} fill={theme.primary} />
+      <ellipse cx={cx} cy={cy} rx={95} ry={48} fill="none" stroke={theme.accent} strokeWidth={2} opacity={0.5} />
+      {wrapAr(content.root || "المفهوم المركزي", 16).slice(0, 3).map((ln, li, arr) => (
+        <text key={li} x={cx} y={cy + (li - (arr.length - 1) / 2) * 15 + 5} textAnchor="middle" fontSize={14} fontWeight={900} fill="#fff">
+          {ln}
+        </text>
+      ))}
+    </svg>
+  );
+}
 
 /* ═══════════════════════════════════════════════
  * 4) ورقة النشاط — LEARNING theme
