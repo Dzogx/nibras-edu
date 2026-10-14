@@ -144,13 +144,14 @@ export function InfoGrid({ rows }: { rows: { label: string; value?: string | num
 export function TitleBand({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="mt-3 rounded-lg px-4 py-2.5 text-center"
+      className="doc-title-banner mt-3 rounded-lg px-4 py-2.5 text-center"
       style={{
         background: `linear-gradient(135deg, ${C.green} 0%, #0d7a54 60%, ${C.gold} 100%)`,
         color: "#fff",
         fontFamily: "var(--font-amiri), serif",
       }}
     >
+      <style>{`@media print { .doc-title-banner { background: #fff !important; color: #000 !important; border: 0.5mm solid #000; } }`}</style>
       <p className="text-[15px] font-black tracking-wide">{children}</p>
     </div>
   );

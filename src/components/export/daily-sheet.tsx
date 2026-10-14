@@ -8,17 +8,28 @@ import type { LessonPlanContent } from "@/schemas/lesson";
 
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
 
-const cell: React.CSSProperties = {
+const mkCell = (S: number): React.CSSProperties => ({
   border: "0.25mm solid #000",
   padding: "0.8mm 1mm",
-  fontSize: "8pt",
+  fontSize: `${8 * S}pt`,
   verticalAlign: "top",
-};
-const head: React.CSSProperties = { ...cell, fontWeight: 800, background: "#00000010" };
+});
+const mkHead = (S: number): React.CSSProperties => ({ ...mkCell(S), fontWeight: 800, background: "#00000010" });
 
 import { PhaseTimeline } from "@/components/lesson/phase-timeline";
 
-export function DailySheet({ content, school }: { content: LessonPlanContent; school?: string }) {
+export function DailySheet({
+  content,
+  school,
+  comfort = false,
+}: {
+  content: LessonPlanContent;
+  school?: string;
+  comfort?: boolean;
+}) {
+  const S = comfort ? 1.22 : 1;
+  const cell = mkCell(S);
+  const head = mkHead(S);
   const m = content.meta;
   const p = content.placement;
   const dm = content.dailyMemo;
@@ -82,7 +93,7 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
                 {i + 1}. {ins.text}
               </td>
               <td style={{ ...cell, width: "20%" }}>{ins.sources || "—"}</td>
-              <td style={{ ...cell, width: "50%", fontSize: "7.5pt" }}>{ins.knowledge || "—"}</td>
+              <td style={{ ...cell, width: "50%", fontSize: `${7.5 * S}pt` }}>{ins.knowledge || "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -101,9 +112,9 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
             <tr key={i}>
               <td style={{ ...cell, width: "16%" }}>{ph.title}</td>
               <td style={{ ...cell, width: "8%" }}>{ph.durationMin} د</td>
-              <td style={{ ...cell, width: "28%", fontSize: "7.5pt" }}>{ph.teacherRole}</td>
-              <td style={{ ...cell, width: "24%", fontSize: "7.5pt" }}>{ph.learnerRole}</td>
-              <td style={{ ...cell, width: "24%", fontSize: "7.5pt" }}>{ph.expectedOutput}</td>
+              <td style={{ ...cell, width: "28%", fontSize: `${7.5 * S}pt` }}>{ph.teacherRole}</td>
+              <td style={{ ...cell, width: "24%", fontSize: `${7.5 * S}pt` }}>{ph.learnerRole}</td>
+              <td style={{ ...cell, width: "24%", fontSize: `${7.5 * S}pt` }}>{ph.expectedOutput}</td>
             </tr>
           ))}
         </tbody>
@@ -126,7 +137,7 @@ export function DailySheet({ content, school }: { content: LessonPlanContent; sc
           <tr>
             <td style={{ ...cell, height: "8mm" }}>
               توقيع الأستاذ(ة): .................... &nbsp;&nbsp;&nbsp; تأشير المدير(ة): ....................
-              <span style={{ float: "left", fontSize: "7pt", color: "#888" }}>نبراس</span>
+              <span style={{ float: "left", fontSize: `${7 * S}pt`, color: "#888" }}>نبراس</span>
             </td>
           </tr>
         </tbody>

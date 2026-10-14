@@ -64,13 +64,15 @@ export default async function PrintPage({
   searchParams,
 }: {
   params: Promise<{ type: string; id: string }>;
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; comfort?: string }>;
 }) {
   const user = await getSessionUser().catch(() => null);
   if (!user) redirect("/login");
 
   const { type, id } = await params;
-  const mode = (await searchParams).mode ?? "";
+  const sp = await searchParams;
+  const mode = sp.mode ?? "";
+  const comfortOn = sp.comfort === "1";
   const parsedType = resourceTypeSchema.safeParse(type);
   if (!parsedType.success) notFound();
 
@@ -151,7 +153,7 @@ export default async function PrintPage({
             <a href="?" style={{ fontWeight: 800, color: mode === "daily" ? "#0f766e" : "#111", textDecoration: mode === "daily" ? "none" : "underline" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
           </div>
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
-            <DailySheet content={planContent!} school={schoolName} />
+            <DailySheet content={planContent!} school={schoolName} comfort={mode === "daily" && comfortOn} />
           ) : parsedType.data === "lesson_plan" ? (
             <PrepCards content={planContent!} school={schoolName} />
           ) : (

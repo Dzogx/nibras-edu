@@ -192,9 +192,7 @@ export function DocumentHeader({ info, theme }: { info: DocHeaderInfo; theme: Do
                   <rect x="3" y="3" width="8" height="8" transform="rotate(45 7 7)" />
                 </g>
               </svg>
-              <span className="text-[10pt] font-black" style={{ fontFamily: FONT_HEAD }}>
-                NIBRAS | نبراس
-              </span>
+              {/* العلامة التجارية للتذييل فقط: الرسمية الورقية أنظف بلا علامة منصة (مراجعة 2026-10-14) */}
             </div>
           </div>
         </div>
