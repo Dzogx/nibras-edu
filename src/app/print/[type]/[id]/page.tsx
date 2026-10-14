@@ -157,7 +157,7 @@ export default async function PrintPage({
           <script
             dangerouslySetInnerHTML={{
               __html:
-                "document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a.prep-toggle'):null;if(a){a.style.opacity='0.55';var t=document.getElementById('prep-opening');if(!t){t=document.createElement('span');t.id='prep-opening';t.style.cssText='font-weight:800;color:#0f766e;margin-inline-start:8px';a.appendChild(t);}t.textContent=' ⏳ جارٍ فتح الملف… (ثوانٍ)';}},true);",
+"document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a.prep-toggle'):null;if(!a)return;e.preventDefault();var ov=document.getElementById('prep-overlay');if(!ov){ov=document.createElement('div');ov.id='prep-overlay';ov.style.cssText='position:fixed;inset:0;background:rgba(246,243,236,.92);display:flex;align-items:center;justify-content:center;z-index:99;font-family:inherit';ov.innerHTML='<div style=&quot;border:0.6mm solid #000;background:#fff;padding:6mm 10mm;font-weight:800;font-size:14px&quot;>⏳ جارٍ فتح الملف… ثوانٍ</div>';document.body.appendChild(ov);}setTimeout(function(){location.href=a.href;},150);},true);",
             }}
           />
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
