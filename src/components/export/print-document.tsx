@@ -516,7 +516,8 @@ function MindMapRadial({ content, theme }: { content: MindMapContent; theme: Doc
   });
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto", display: "block" }} role="img" aria-label={`خريطة ذهنية: ${content.root}`}>
+    <div style={{ height: "140mm" }}>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" style={{ width: "100%", height: "100%", display: "block" }} role="img" aria-label={`خريطة ذهنية: ${content.root}`}>
       {/* الوصلات: مركز ← غصن */}
       {placed.map((p, i) => {
         const sx = cx + p.side * 95;
@@ -594,6 +595,7 @@ function MindMapRadial({ content, theme }: { content: MindMapContent; theme: Doc
         </text>
       ))}
     </svg>
+    </div>
   );
 }
 
