@@ -5,7 +5,8 @@ import { timetableSchema, DAYS } from "@/schemas/timetable";
 import { SITUATIONS } from "@/data/situations";
 import type { GradebookRecord } from "@/lib/data/types";
 import { decideSchoolClock, sessionStates, type SessionState } from "@/lib/school-clock";
-import { annualPosition, sectionLevelCode } from "@/services/placement";
+import { annualPosition } from "@/services/placement";
+import { levelShortFromSection, normalizeSection } from "@/lib/section";
 
 /* ============================================================
  * محرك السياق التربوي — يجمع كل ما يعرفه نبراس عن يوم الأستاذ:
@@ -104,8 +105,13 @@ export async function GET(request: Request) {
       /* المستوى: من الدفتر إن وُجد، وإلا من رمز القسم («4م1» → 4AM) —
          بدونه كان «أنت هنا في التوزيع السنوي» يسقط دائمًا إلى «أول وضعية»
          والوضعية القادمة لا تُحسب لمن لم ينشئ دفترًا بعد (قياس 2026-10-12). */
-      const level = gb?.level || (sectionLevelCode(slot.section) ? `السنة ${sectionLevelCode(slot.section)[0]} متوسط` : "");
-      const levelShortId = levelShort(level) || sectionLevelCode(slot.section);
+      /* المستوى: من الدفتر إن وُجد، وإلا من رمز القسم بعد توحيده («4/4م1»→«4م1»→4AM).
+         و«المجهول» لم يعد بابًا مفتوحًا: حادثة 2026-10-14 («الصلح والوساطة»
+         لكل المستويات) سببها فلتر كان يقبل كل الدروس عند جهل المستوى. */
+      const secNorm = normalizeSection(slot.section);
+      const levelCode = levelShortFromSection(secNorm);
+      const level = gb?.level || (levelCode ? `السنة ${levelCode[0]} متوسط` : "");
+      const levelShortId = levelShort(level) || levelCode;
 
       /* المذكرات في هذا المستوى والمادة — كل مادة بحصتها المستقلة */
       const relevantLessons = allLessons.filter((l) => {
@@ -120,11 +126,14 @@ export async function GET(request: Request) {
               : slot.subject.includes("تاريخ")
                 ? /تاريخ/.test(lessonSubject) && !/مدني/.test(lessonSubject)
                 : true; /* «التاريخ والجغرافيا» في الجداول القديمة */
+        const lessonSec = normalizeSection(
+          String((l.meta as { placement?: { section?: string } } | null)?.placement?.section ?? ""),
+        );
         return (
           subjectMatch &&
-          (lessonLevel === level ||
-            levelShort(lessonLevel) === levelShortId ||
-            levelShortId === "")
+          (levelShortId !== ""
+            ? levelShort(lessonLevel) === levelShortId
+            : lessonSec !== "" && lessonSec === secNorm)
         );
       });
 
