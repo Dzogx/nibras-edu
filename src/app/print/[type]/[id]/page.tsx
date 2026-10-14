@@ -152,6 +152,14 @@ export default async function PrintPage({
             <a href="?mode=daily" style={{ fontWeight: 800, color: mode === "daily" ? "#111" : "#0f766e", textDecoration: mode === "daily" ? "underline" : "none" }}><SheetIcon className="inline size-4" /> المذكرة اليومية (صفحة A4 واحدة)</a>
             <a href="?" style={{ fontWeight: 800, color: mode === "daily" ? "#0f766e" : "#111", textDecoration: mode === "daily" ? "none" : "underline" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
           </div>
+          {/* ارتجاع فوري عند النقر: فتح الملف الكامل يستغرق ثواني خادمًا —
+              لا يجوز أن يشعر الأستاذ أن الزر «لا يستجيب» (بلاغ 2026-10-14) */}
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+                "document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a.prep-toggle'):null;if(a){a.style.opacity='0.55';var t=document.getElementById('prep-opening');if(!t){t=document.createElement('span');t.id='prep-opening';t.style.cssText='font-weight:800;color:#0f766e;margin-inline-start:8px';a.appendChild(t);}t.textContent=' ⏳ جارٍ فتح الملف… (ثوانٍ)';}},true);",
+            }}
+          />
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
             <DailySheet content={planContent!} school={schoolName} comfort={mode === "daily" && comfortOn} wilaya={user.wilaya} />
           ) : parsedType.data === "lesson_plan" ? (
