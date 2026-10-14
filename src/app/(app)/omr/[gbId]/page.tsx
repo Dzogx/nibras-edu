@@ -114,12 +114,16 @@ export default function OmrPage() {
   function decode(imgEl: HTMLImageElement, cs: Pt[]) {
     if (!spec) return;
     const { atPx, W, H } = grayFrom(imgEl);
-    /* ترتيب كشف الزوايا: [أعلى-يمين، أعلى-يسار، أسفل-يسار، أسفل-يمين] (ورقة RTL) */
+    /* ترتيب كشف الزوايا: [أعلى-يمين، أعلى-يسار، أسفل-يسار، أسفل-يمين] (ورقة RTL).
+       مراكز مربعات التسجيل خارج إطار الفقاعات بنصف مربّع: ex أفقيًا وey عموديًا —
+       مراسلتها بإحداثيات الورقة بدقة، لا باعتبارها زوايا الإطار. */
+    const ex = 3 / 190;
+    const ey = 3 / 240;
     const unit: Pt[] = [
-      { x: 1, y: 0 },
-      { x: 0, y: 0 },
-      { x: 0, y: 1 },
-      { x: 1, y: 1 },
+      { x: 1 + ex, y: -ey },
+      { x: -ex, y: -ey },
+      { x: -ex, y: 1 + ey },
+      { x: 1 + ex, y: 1 + ey },
     ];
     const h = homographyFromQuad(unit, cs.map((p) => ({ x: p.x / W, y: p.y / H })));
     const graySheet = (u: number, v: number, radius: number) => {
@@ -153,12 +157,16 @@ export default function OmrPage() {
     cv.height = imgEl.naturalHeight;
     const ctx = cv.getContext("2d")!;
     ctx.clearRect(0, 0, cv.width, cv.height);
-    /* ترتيب كشف الزوايا: [أعلى-يمين، أعلى-يسار، أسفل-يسار، أسفل-يمين] (ورقة RTL) */
+    /* ترتيب كشف الزوايا: [أعلى-يمين، أعلى-يسار، أسفل-يسار، أسفل-يمين] (ورقة RTL).
+       مراكز مربعات التسجيل خارج إطار الفقاعات بنصف مربّع: ex أفقيًا وey عموديًا —
+       مراسلتها بإحداثيات الورقة بدقة، لا باعتبارها زوايا الإطار. */
+    const ex = 3 / 190;
+    const ey = 3 / 240;
     const unit: Pt[] = [
-      { x: 1, y: 0 },
-      { x: 0, y: 0 },
-      { x: 0, y: 1 },
-      { x: 1, y: 1 },
+      { x: 1 + ex, y: -ey },
+      { x: -ex, y: -ey },
+      { x: -ex, y: 1 + ey },
+      { x: 1 + ex, y: 1 + ey },
     ];
     const h = homographyFromQuad(unit, cs.map((p) => ({ x: p.x / cv.width, y: p.y / cv.height })));
     for (const rd of r) {

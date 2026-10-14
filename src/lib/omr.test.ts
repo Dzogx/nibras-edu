@@ -42,6 +42,32 @@ describe("الهولوغرافي", () => {
   });
 });
 
+describe("مراسلة الزوايا المكتشفة (ترتيب RTL)", () => {
+  it("وحدة RTL ← مستطيل بكسل: كل زاوية مكانها", () => {
+    const W = 800;
+    const H = 1000;
+    const detected = [
+      { x: W - 20, y: 20 }, // أعلى-يمين
+      { x: 20, y: 20 }, // أعلى-يسار
+      { x: 20, y: H - 20 }, // أسفل-يسار
+      { x: W - 20, y: H - 20 }, // أسفل-يمين
+    ];
+    const unitRTL = [
+      { x: 1, y: 0 },
+      { x: 0, y: 0 },
+      { x: 0, y: 1 },
+      { x: 1, y: 1 },
+    ];
+    const h = homographyFromQuad(unitRTL, detected);
+    const tr = applyHomography(h, { x: 1, y: 0 });
+    const bl = applyHomography(h, { x: 0, y: 1 });
+    const mid = applyHomography(h, { x: 0.5, y: 0.5 });
+    expect(tr.x).toBeCloseTo(W - 20, 6);
+    expect(bl.y).toBeCloseTo(H - 20, 6);
+    expect(mid.x).toBeCloseTo(W / 2, 6);
+  });
+});
+
 describe("الشبكة", () => {
   it("عدد الفقاعات = تلاميذ × أسئلة × 4 وضمن الإطار", () => {
     const g = bubbleGrid({ questions: 10, students: 8, ...DEFAULT_SHEET });
