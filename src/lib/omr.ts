@@ -140,7 +140,9 @@ export function readBubbles(
     const cell = byCell.get(key) ?? { fills: [], items: [] };
     const center = gray(g.x, g.y, bubbleRadius);
     const ring = gray(g.x, g.y, bubbleRadius * 2.2);
-    const fill = ring > 0 ? Math.min(2, center / ring) : 2;
+    /* الفرق لا النسبة: حلقة الفقاعة المطبوعة تساهم في العينتين، فلا يميّز
+       إلا فضلُ ما في المركز على ما في الحلقة (فارغة ≈0.1، مسوّدة ≥0.5) */
+    const fill = center - ring;
     cell.fills.push(fill);
     cell.items.push(g);
     byCell.set(key, cell);
@@ -152,10 +154,11 @@ export function readBubbles(
     const sorted = [...fills].map((f, i) => [f, i] as const).sort((a, b) => b[0] - a[0]);
     const top = sorted[0]!;
     const second = sorted[1]!;
-    const FILLED = 1.45; /* نسبة مركز/حلقة: الورق ≈1، التسويد ≥1.45 عادة */
+    void second;
+    const FILLED = 0.35; /* فرق مركز−حلقة: فارغة ≈0.1، مسوّدة ≥0.5 */
     const filledCount = fills.filter((f) => f >= FILLED).length;
-    const margin = top[0] - Math.max(second[0], FILLED * 0.8);
-    const confidence = Math.max(0, Math.min(1, (top[0] - FILLED) / 0.6)) * (filledCount === 1 ? 1 : 0.35);
+    const confidence =
+      Math.max(0, Math.min(1, (top[0] - FILLED) / 0.3)) * (filledCount === 1 ? 1 : 0.35);
     reads.push({
       student: student!,
       question: question!,
@@ -163,7 +166,6 @@ export function readBubbles(
       confidence,
       fills,
     });
-    void margin;
   }
   return reads.sort((a, b) => a.student - b.student || a.question - b.question);
 }
