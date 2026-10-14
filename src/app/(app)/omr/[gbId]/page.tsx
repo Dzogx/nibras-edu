@@ -91,6 +91,7 @@ export default function OmrPage() {
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const dragRef = React.useRef<number | null>(null);
   const calRef = React.useRef<{ dx: number; dy: number; affine?: boolean; affineFn?: (u: number, v: number) => Pt }>({ dx: 0, dy: 0 });
+  const readsRef = React.useRef<BubbleRead[] | null>(null);
 
   const spec: OmrSheetSpec | null = draft ? { questions: draft.questions, students: students.length, ...DEFAULT_SHEET } : null;
 
@@ -236,16 +237,7 @@ export default function OmrPage() {
       return ssum / n;
     };
         const r = readBubbles(grayCal, spec, 0.008);
-    if (typeof window !== "undefined" && window.location.search.includes("debug=1")) {
-      const cell0 = r.filter((x) => x.student === 0 && x.question === 0);
-      console.log("OMR-DEBUG", JSON.stringify({
-        discs: discs.length,
-        discPts: (fidPx ?? []).map((q) => [Math.round(q.x), Math.round(q.y)]),
-        mapped00: (() => { const c = mapUV(0.674, 0.132); return [Math.round(c.x), Math.round(c.y)]; })(),
-        fills00: cell0[0]?.fills,
-        choices0: r.filter((x) => x.student === 0).map((x) => x.choice),
-      }));
-    }
+    readsRef.current = r;
     setMatrix(
       students.map((_, sIdx) =>
         Array.from({ length: draft!.questions }, (_, q) => {
@@ -254,7 +246,6 @@ export default function OmrPage() {
         }),
       ),
     );
-    drawOverlay(imgEl, cs, r);
   }
 
   function drawOverlay(imgEl: HTMLImageElement, cs: Pt[], r: BubbleRead[]) {
@@ -296,6 +287,11 @@ export default function OmrPage() {
       ctx.stroke();
     }
   }
+
+  /* المعاينة تُرسم بعد وجود الـcanvas في DOM (لا داخل onload سابقًا للأوان) */
+  React.useEffect(() => {
+    if (img && corners && readsRef.current) drawOverlay(img, corners, readsRef.current);
+  }, [img, corners]);
 
   function onFile(f: File) {
     const url = URL.createObjectURL(f);
