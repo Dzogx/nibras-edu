@@ -58,7 +58,7 @@ export function DailySheet({
           </tr>
           <tr>
             <td style={cell} colSpan={4}>
-              <PhaseTimeline phases={(content.phases ?? []).map((ph) => ({ title: String(ph.title ?? ""), durationMin: Number(ph.durationMin ?? 0) }))} height={26} />
+              <PhaseTimeline phases={(content.phases ?? []).map((ph) => ({ title: String(ph.title ?? ""), durationMin: Number(ph.durationMin ?? 0) }))} height={Math.round(26 * S)} />
             </td>
           </tr>
           <tr>
