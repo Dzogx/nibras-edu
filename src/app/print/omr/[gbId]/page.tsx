@@ -151,10 +151,10 @@ export default async function OmrSheetPage({
               data-omr-fiducial
               style={{
                 position: "absolute",
-                top: mm(f.y * FRAME_H - 2.5),
-                right: mm((1 - f.x) * FRAME_W - 2.5),
-                width: mm(5),
-                height: mm(5),
+                top: mm(f.y * FRAME_H - 4),
+                right: mm((1 - f.x) * FRAME_W - 4),
+                width: mm(8),
+                height: mm(8),
                 background: "#000",
                 borderRadius: "50%",
               }}

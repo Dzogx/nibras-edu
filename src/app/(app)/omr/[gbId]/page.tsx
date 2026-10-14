@@ -127,56 +127,107 @@ export default function OmrPage() {
       { x: 1 + ex, y: 1 + ey },
     ];
     const h = homographyFromQuad(unit, cs.map((p) => ({ x: p.x / W, y: p.y / H })));
-    /* المعايرة الأفينية: ثلاثة أقراص مطبوعة بمواضع ورقة معروفة؛ نُوجد مركز
-       كل قرص بثقل الظلام حول تخمين الهولوغرافي، ثم نبني تحويلًا أفينيًا
-       دقيقًا (دوران+مقياس+إزاحة) — لا تعتمد العين على المربعات وحدها. */
-    const FID: Pt[] = [
-      { x: 0.02, y: 0.5 },
-      { x: 0.5, y: 0.015 },
-      { x: 0.5, y: 0.985 },
-    ];
-    const fidPx: Pt[] = FID.map((f) => {
-      const g = applyHomography(h, f);
-      let gx = g.x * W;
-      let gy = g.y * H;
-      for (let iter = 0; iter < 3; iter++) {
-        let sw = 0;
-        let sx = 0;
-        let sy = 0;
-        const R = 14;
-        for (let y = Math.round(gy - R); y <= gy + R; y++)
-          for (let x = Math.round(gx - R); x <= gx + R; x++) {
-            const wv = 1 - atPx(x, y);
-            if (wv > 0.5) {
-              sw += wv;
-              sx += x * wv;
-              sy += y * wv;
+    /* المعايرة بال أقراص الثلاثة: كشف كتلي مباشر (لا تخمين زوايا):
+       مكوّنات متصلة داكنة، القرص = مساحة بين حدّين (أكبر من فقاعة مسوّدة
+       وأصغر من مربّع تسجيل يُستبعد قرب الزوايا)، والهوية بالموضع:
+       الأيسر=F1، الأعلى=F2، الأسفل=F3. منها تحويل أفيني بمراكز ثقل تحت-بكسل. */
+    const step = 2;
+    const gw = Math.ceil(W / step);
+    const gh = Math.ceil(H / step);
+    const mask = new Uint8Array(gw * gh);
+    for (let gy = 0; gy < gh; gy++)
+      for (let gx = 0; gx < gw; gx++) mask[gy * gw + gx] = atPx(gx * step, gy * step) < 0.5 ? 1 : 0;
+    const seen = new Uint8Array(gw * gh);
+    const blobs: { xs: number; ys: number; n: number }[] = [];
+    for (let i0 = 0; i0 < mask.length; i0++) {
+      if (!mask[i0] || seen[i0]) continue;
+      const stack = [i0];
+      seen[i0] = 1;
+      let n = 0;
+      let sx = 0;
+      let sy = 0;
+      while (stack.length) {
+        const i = stack.pop()!;
+        const x = i % gw;
+        const y = (i - x) / gw;
+        n++;
+        sx += x * step;
+        sy += y * step;
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+            const j = ny * gw + nx;
+            if (mask[j] && !seen[j]) {
+              seen[j] = 1;
+              stack.push(j);
             }
           }
-        if (sw > 0) {
-          gx = sx / sw;
-          gy = sy / sw;
-        }
       }
-      return { x: gx, y: gy };
-    });
-    /* أفيني: [x,y] = M·[u,v] + t من ثلاث مراسلات */
-    const [f1, f2, f3] = fidPx;
-    const [s1, s2, s3] = FID;
-    const det = (s2!.x - s1!.x) * (s3!.y - s1!.y) - (s3!.x - s1!.x) * (s2!.y - s1!.y);
-    const a11 = ((f2!.x - f1!.x) * (s3!.y - s1!.y) - (f3!.x - f1!.x) * (s2!.y - s1!.y)) / det;
-    const a12 = ((f3!.x - f1!.x) * (s2!.x - s1!.x) - (f2!.x - f1!.x) * (s3!.x - s1!.x)) / det;
-    const a21 = ((f2!.y - f1!.y) * (s3!.y - s1!.y) - (f3!.y - f1!.y) * (s2!.y - s1!.y)) / det;
-    const a22 = ((f3!.y - f1!.y) * (s2!.x - s1!.x) - (f2!.y - f1!.y) * (s3!.x - s1!.x)) / det;
-    const tx = f1!.x - a11 * s1!.x - a12 * s1!.y;
-    const ty = f1!.y - a21 * s1!.x - a22 * s1!.y;
-    const affine = (u: number, v: number): Pt => ({ x: a11 * u + a12 * v + tx, y: a21 * u + a22 * v + ty });
-    calRef.current = { dx: 0, dy: 0, affine: true, affineFn: affine };
+      blobs.push({ xs: sx / n, ys: sy / n, n: n * step * step });
+    }
+    const cornerNear = (x: number, y: number) => {
+      const m = 0.12;
+      return (x < m * W || x > (1 - m) * W) && (y < m * H || y > (1 - m) * H);
+    };
+    const discs = blobs
+      .filter((bl) => bl.n > 450 && bl.n < 1600 && !cornerNear(bl.xs, bl.ys))
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 3);
+    let fidPx: Pt[] | null = null;
+    if (discs.length === 3) {
+      const left = [...discs].sort((a, b) => a.xs - b.xs)[0]!;
+      const top = [...discs].sort((a, b) => a.ys - b.ys)[0]!;
+      const bottom = [...discs].sort((a, b) => b.ys - a.ys)[0]!;
+      fidPx = [
+        { x: left.xs, y: left.ys },
+        { x: top.xs, y: top.ys },
+        { x: bottom.xs, y: bottom.ys },
+      ];
+    }
+    if (!fidPx) {
+      /* احتياط: مربعات الزوايا كما سابقًا */
+      fidPx = null;
+    }
+    let mapUV: (u: number, v: number) => Pt;
+    if (fidPx) {
+      const f1 = fidPx[0]!;
+      const f2 = fidPx[1]!;
+      const f3 = fidPx[2]!;
+      const S: Pt[] = [
+        { x: 0.02, y: 0.5 },
+        { x: 0.5, y: 0.015 },
+        { x: 0.5, y: 0.985 },
+      ];
+      const det = (S[1]!.x - S[0]!.x) * (S[2]!.y - S[0]!.y) - (S[2]!.x - S[0]!.x) * (S[1]!.y - S[0]!.y);
+      const F2x = f2.x - f1.x;
+      const F3x = f3.x - f1.x;
+      const F2y = f2.y - f1.y;
+      const F3y = f3.y - f1.y;
+      const S2x = S[1]!.x - S[0]!.x;
+      const S3x = S[2]!.x - S[0]!.x;
+      const S2y = S[1]!.y - S[0]!.y;
+      const S3y = S[2]!.y - S[0]!.y;
+      const a11 = (F2x * S3y - F3x * S2y) / det;
+      const a12 = (F3x * S2x - F2x * S3x) / det;
+      const a21 = (F2y * S3y - F3y * S2y) / det;
+      const a22 = (F3y * S2x - F2y * S3x) / det;
+      const tx = f1.x - a11 * S[0]!.x - a12 * S[0]!.y;
+      const ty = f1.y - a21 * S[0]!.x - a22 * S[0]!.y;
+      mapUV = (u, v) => ({ x: a11 * u + a12 * v + tx, y: a21 * u + a22 * v + ty });
+    } else {
+      mapUV = (u, v) => {
+        const q = applyHomography(h, { x: u, y: v });
+        return { x: q.x * W, y: q.y * H };
+      };
+    }
+    calRef.current = { dx: 0, dy: 0, affine: true, affineFn: (u, v) => mapUV(u, v) };
     const grayCal = (u: number, v: number, radius: number) => {
       let ssum = 0;
       let n = 0;
       const rpx = radius * W;
-      const c = affine(u, v);
+      const c = mapUV(u, v);
       for (let ddy = -2; ddy <= 2; ddy++)
         for (let ddx = -2; ddx <= 2; ddx++) {
           ssum += 1 - atPx(c.x + (ddx * rpx) / 2.2, c.y + (ddy * rpx) / 2.2);
