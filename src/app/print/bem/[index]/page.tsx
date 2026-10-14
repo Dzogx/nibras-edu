@@ -88,6 +88,11 @@ export default async function BemPracticePage({
                 <li key={j}>{src}</li>
               ))}
             </ol>
+            {[...sources, situation?.context ?? "", situation?.instruction ?? ""].join(" ").match(/\.{3}|…/) ? (
+              <p className="mt-1 text-[10.5px] font-bold text-[#b45309]">
+                ◆ سند/نص مقتطف: ما حُذف بالنقاط يُستكمل من حولية الشهادة الرسمية — المنصة لا تُكمل عنك نصًا رسميًا.
+              </p>
+            ) : null}
           </div>
 
           <div className="mt-4 rounded-lg border-2 border-[#c9a227] bg-[#faf8f1] p-3.5 text-center">

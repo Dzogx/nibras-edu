@@ -86,7 +86,8 @@ export function GovHeader({ teacher }: { teacher?: PrintTeacher }) {
           style={{ background: `linear-gradient(to right, transparent, ${C.gold}, transparent)` }}
         />
         <p className="mt-1 text-[10.5px]" style={{ color: C.gray }}>
-          مديرية التربية لولاية <Dotted value={teacher?.wilaya} minW="70px" /> — متوسطة{" "}
+          مديرية التربية لولاية <Dotted value={teacher?.wilaya} minW="70px" /> —{" "}
+          {!String(teacher?.school ?? "").trim().startsWith("متوسطة") ? <>متوسطة{" "}</> : null}
           <Dotted value={teacher?.school} minW="70px" />
         </p>
       </div>
