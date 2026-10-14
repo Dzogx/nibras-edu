@@ -236,6 +236,16 @@ export default function OmrPage() {
       return ssum / n;
     };
         const r = readBubbles(grayCal, spec, 0.008);
+    if (typeof window !== "undefined" && window.location.search.includes("debug=1")) {
+      const cell0 = r.filter((x) => x.student === 0 && x.question === 0);
+      console.log("OMR-DEBUG", JSON.stringify({
+        discs: discs.length,
+        discPts: (fidPx ?? []).map((q) => [Math.round(q.x), Math.round(q.y)]),
+        mapped00: (() => { const c = mapUV(0.674, 0.132); return [Math.round(c.x), Math.round(c.y)]; })(),
+        fills00: cell0[0]?.fills,
+        choices0: r.filter((x) => x.student === 0).map((x) => x.choice),
+      }));
+    }
     setMatrix(
       students.map((_, sIdx) =>
         Array.from({ length: draft!.questions }, (_, q) => {
