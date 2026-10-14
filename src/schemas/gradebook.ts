@@ -501,6 +501,7 @@ export function normalizeGradebookContent(raw: unknown): GradebookContent {
     reminders?: Reminder[];
     attendance?: GradebookContent["attendance"];
     seating?: Seating;
+    omr?: GradebookContent["omr"];
   };
   return {
     columns,
@@ -509,5 +510,7 @@ export function normalizeGradebookContent(raw: unknown): GradebookContent {
     reminders: Array.isArray(raw2.reminders) ? raw2.reminders : [],
     attendance: raw2.attendance ?? {},
     seating: raw2.seating ?? { rows: 4, cols: 5, seats: {} },
+    /* جلسات قارئ الأوراق تمر كما هي (لا ترقية ولا إسقاط) */
+    omr: raw2.omr,
   };
 }

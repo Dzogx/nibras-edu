@@ -95,6 +95,22 @@ const omrCol = cols.find((c) => c.label === "فرض الضوء");
 const marks2 = (get2.gradebook.content.students ?? []).map((s) => s.marks?.[omrCol?.id]);
 console.log("5) العمود في الدفتر:", omrCol ? "✓ " + omrCol.kind : "✗", "· العلامات:", marks2.join(","));
 
+/* 5.5) بطاقة تسليم القسم تُطبع من ذاكرة الدفتر */
+const p3 = await ctx.newPage();
+const ho = await p3.goto(`${BASE}/print/class_handover/${gb.id}`, { waitUntil: "domcontentloaded", timeout: 60000 });
+await p3.waitForTimeout(2000);
+const hoText = (await p3.locator("body").innerText()).replace(/\s+/g, " ");
+console.log(
+  "5.5) بطاقة التسليم:",
+  ho.status(),
+  "· بطاقات التلاميذ:",
+  NAMES.filter((n) => hoText.includes(n)).length,
+  "/5 · سطر الأمانة:",
+  hoText.includes("ذاكرة التلاميذ أمانة") ? "✓" : "✗",
+);
+await p3.screenshot({ path: "/home/user/تدقيق-ux/لقطات/بطاقة-تسليم-القسم.png", fullPage: true });
+await p3.close();
+
 /* 6) تنظيف */
 const del = await fetch(`${BASE}/api/gradebooks/${gb.id}`, { method: "DELETE", headers: H });
 console.log("6) تنظيف الدفتر التجريبي:", del.status);
