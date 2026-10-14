@@ -47,7 +47,7 @@ export function DailySheet({
               الجمهورية الجزائرية الديمقراطية الشعبية — وزارة التربية الوطنية
               {wilaya ? ` — مديرية التربية لولاية ${wilaya}` : ""}
               <br />
-              {school ?? ""} — مذكرة يومية: {m.title}
+              {school ?? ""} — مذكرة يومية: {m.title} · السنة الدراسية {new Date().getFullYear()}/{new Date().getFullYear() + 1}
             </td>
           </tr>
           <tr>
