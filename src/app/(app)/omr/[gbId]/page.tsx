@@ -90,6 +90,7 @@ export default function OmrPage() {
   const [matrix, setMatrix] = React.useState<(number | null)[][] | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
   const dragRef = React.useRef<number | null>(null);
+  const calRef = React.useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
 
   const spec: OmrSheetSpec | null = draft ? { questions: draft.questions, students: students.length, ...DEFAULT_SHEET } : null;
 
@@ -126,19 +127,45 @@ export default function OmrPage() {
       { x: 1 + ex, y: 1 + ey },
     ];
     const h = homographyFromQuad(unit, cs.map((p) => ({ x: p.x / W, y: p.y / H })));
-    const graySheet = (u: number, v: number, radius: number) => {
-      /* متوسط قرص بوحدات الورقة */
-      let s = 0;
+    /* معايرة الانزياح المتبقي: قرص أسود مطبوع عند (0.02, 0.5) — قِس أين
+       ظهر فعلًا مقابل أين تقول الهولوغرافي، وأزح كل العينات بالفرق */
+    const fid = applyHomography(h, { x: 0.02, y: 0.5 });
+    let dx = 0;
+    let dy = 0;
+    {
+      const R = 0.05;
+      let best = { v: -1, x: fid.x, y: fid.y };
+      for (let y = fid.y - R; y <= fid.y + R; y += 0.004)
+        for (let x = fid.x - R; x <= fid.x + R; x += 0.004) {
+          let ssum = 0;
+          let n = 0;
+          for (let ddy = -2; ddy <= 2; ddy++)
+            for (let ddx = -2; ddx <= 2; ddx++) {
+              const pp = applyHomography(h, { x: x + (ddx * 0.004), y: y + (ddy * 0.004) });
+              ssum += 1 - atPx(pp.x * W, pp.y * H);
+              n++;
+            }
+          const v = ssum / n;
+          if (v > best.v) best = { v, x, y };
+        }
+      if (best.v > 0.5) {
+        dx = (best.x - fid.x) * W;
+        dy = (best.y - fid.y) * H;
+      }
+      calRef.current = { dx, dy };
+    }
+    const grayCal = (u: number, v: number, radius: number) => {
+      let ssum = 0;
       let n = 0;
-      for (let dy = -2; dy <= 2; dy++)
-        for (let dx = -2; dx <= 2; dx++) {
-          const p = applyHomography(h, { x: u + (dx * radius) / 2.2, y: v + (dy * radius) / 2.2 });
-          s += 1 - atPx(p.x * W, p.y * H); /* عتامة: 1 - إضاءة */
+      for (let ddy = -2; ddy <= 2; ddy++)
+        for (let ddx = -2; ddx <= 2; ddx++) {
+          const pp = applyHomography(h, { x: u + (ddx * radius) / 2.2, y: v + (ddy * radius) / 2.2 });
+          ssum += 1 - atPx(pp.x * W + dx, pp.y * H + dy);
           n++;
         }
-      return s / n;
+      return ssum / n;
     };
-    const r = readBubbles((u, v, radius) => graySheet(u, v, radius), spec, 0.008);
+    const r = readBubbles(grayCal, spec, 0.008);
     setMatrix(
       students.map((_, sIdx) =>
         Array.from({ length: draft!.questions }, (_, q) => {
@@ -175,8 +202,9 @@ export default function OmrPage() {
       const anchor = b ?? pos;
       if (!anchor) continue;
       const p = applyHomography(h, { x: anchor.x, y: anchor.y });
+      const { dx: cdx, dy: cdy } = calRef.current;
       ctx.beginPath();
-      ctx.arc(p.x * cv.width, p.y * cv.height, 7, 0, Math.PI * 2);
+      ctx.arc(p.x * cv.width + cdx, p.y * cv.height + cdy, 7, 0, Math.PI * 2);
       ctx.strokeStyle = rd.choice === -1 ? (rd.fills.some((f) => f > 1.2) ? "#f59e0b" : "#9ca3af") : rd.confidence > 0.5 ? "#16a34a" : "#f59e0b";
       ctx.lineWidth = 3;
       ctx.stroke();
