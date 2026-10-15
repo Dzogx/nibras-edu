@@ -22,8 +22,11 @@ export const lessonMetaSchema = z.object({
   /** ذاكرة القسم: تصحيحات مساعد التصحيح (تخزين مرن — لا يولّده AI) */
   corrections: z.array(z.record(z.string(), z.unknown())).optional(),
   systemId: z.string().optional(),
-  /** مصدر الوضعية المشكلة: إبداع من سياق المذكرة (افتراضي) أو نص المذكرة حرفيًا */
-  situationOrigin: z.enum(["creative", "memo"]).optional(),
+  /** مصدر الوضعية المشكلة: إبداع من سياق المذكرة (افتراضي) أو نص المذكرة حرفيًا.
+   *  memo-fallback = سقوط كريم حين يتعذّر النموذج (تُكتب في generation.ts منذ
+   *  2026-10-02). كانت مرفوضة هنا فانهارت صفحات الطباعة لـ58 مذكرة مخزونة
+   *  (قياس scripts/doc-parse-audit.ts) — الانسجام مع مخطط المحتوى إلزامي. */
+  situationOrigin: z.enum(["creative", "memo", "memo-fallback"]).optional(),
   /** محرك توليد المذكرة: ai سلسلة المزودين / local المؤرض الرسمي (يُحفظ للشفافية) */
   engine: z.enum(["ai", "local"]).optional(),
   /** ربط التحضير بالتوزيع السنوي والجدول الأسبوعي (يُحفظ في meta لقوائم الجدول) */

@@ -45,5 +45,54 @@ fi
 echo ""
 if [ "$FAIL" -eq 0 ]; then step "10) حارس الثيم الداكن (لا كسر صامت)" npx vite-node scripts/theme-guard.ts
 
-echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
+echo ""
+echo "══ 11) خط الأساس الوظيفي (اختياري: يحتاج اعتمادات + playwright) ══"
+if [ -n "${NIBRAS_EMAIL:-}${NIBRAS_PASS:-}" ] && node -e "require.resolve('playwright-core')" >/dev/null 2>&1; then
+  if NIBRAS_BASE="${NIBRAS_BASE:-https://nibras-edu.vercel.app}" node scripts/baseline-flows.mjs >/tmp/rc-base.txt 2>&1; then
+    tail -2 /tmp/rc-base.txt
+  else
+    tail -6 /tmp/rc-base.txt
+    echo "❌ طبقة حمراء: 11) خط الأساس"
+    FAIL=1
+  fi
+else
+  echo "· تُخطي: صدّر NIBRAS_EMAIL/NIBRAS_PASS وثبّت playwright-core لتشغيلها"
+fi
+
+echo ""
+echo "══ 12) هل تُطبع وثائق الأساتذة فعلًا؟ (انحراف مخطط ↔ محتوى مخزون) ══"
+if [ -n "${SUPABASE_SERVICE_ROLE_KEY:-}" ]; then
+  if npx tsx --env-file=.env.local scripts/doc-parse-audit.ts >/tmp/rc-doc.txt 2>&1; then
+    grep "doc-parse-audit:" /tmp/rc-doc.txt | tail -1
+  else
+    grep "doc-parse-audit:" /tmp/rc-doc.txt | tail -1
+    echo "⚠ موارد لا تُطبع — انظر التقرير أعلاه (لا يُفشل البوابة: قد تكون بيانات قديمة تُصلَح بالاعتماد)"
+  fi
+else
+  echo "· تُخطى: بلا SUPABASE_SERVICE_ROLE_KEY"
+fi
+
+if [ "$FAIL" -eq 0 ]; then
+echo ""
+echo "══ 13) تباين الوضع الداكن (اختياري: يحتاج اعتمادات + playwright) ══"
+if [ -n "${NIBRAS_PASS:-}" ] && node -e "require.resolve('playwright-core')" >/dev/null 2>&1; then
+  CONTRAST_OUT=/tmp/rc-contrast.json DARK_URLS="${DARK_URLS:-/today,/guide}" THEME=dark node scripts/contrast-dark.mjs >/tmp/rc-con.txt 2>&1
+  RC=$?
+  if [ "$RC" -eq 0 ]; then
+    tail -1 /tmp/rc-con.txt
+  elif [ "$RC" -eq 2 ]; then
+    tail -2 /tmp/rc-con.txt
+    echo "· تُخطت الطبقة 13 بصدق: حارس المحاولات أو تعذر جلسة — لا تُحتسب خضراء ولا حمراء"
+  else
+    tail -8 /tmp/rc-con.txt
+    echo "❌ طبقة حمراء: 13) تباين الداكن (عناصر دون WCAG AA)"
+    FAIL=1
+  fi
+else
+  echo "· تُخطى: صدّر NIBRAS_PASS وثبّت playwright-core لتشغيلها"
+fi
+fi
+fi
+
+if [ "$FAIL" -eq 0 ]; then echo "✅ بوابة الإصدار: كل الطبقات خضراء — آمن للنشر"; else echo "❌ بوابة الإصدار: طبقة حمراء واحدة على الأقل — لا تنشر"; fi
 exit "$FAIL"

@@ -1,4 +1,5 @@
 import { SITUATIONS } from "@/data/situations";
+import { levelShortFromSection } from "@/lib/section";
 import type { LessonMeta } from "@/schemas/lesson";
 
 /* ============================================================
@@ -27,10 +28,9 @@ const LEVEL_CODE: Record<string, string> = {
   "السنة الرابعة متوسط": "4AM",
 };
 
-/** «4م1» → 4AM : مستوى القسم من رمزه */
+/** «4م1» و«4/4م1» → 4AM : مستوى القسم من رمزه (قارئ موحّد في lib/section) */
 export function sectionLevelCode(section: string): string {
-  const m = section.trim().match(/^(\d)\s*م/);
-  return m ? `${m[1]}AM` : "";
+  return levelShortFromSection(section);
 }
 
 const SUBJ_CODE: Record<string, string> = { التاريخ: "sub-hist", الجغرافيا: "sub-geo", "التربية المدنية": "sub-civ" };

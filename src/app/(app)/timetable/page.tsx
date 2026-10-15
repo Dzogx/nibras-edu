@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { CoordinatorPanel } from "@/components/timetable/coordinator-panel";
 import { CalendarDays, Loader2, Plus, Printer, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api-client";
 import { InstitutionCard } from "@/components/timetable/institution-card";
@@ -13,8 +14,9 @@ import {
   TIMETABLE_SUBJECTS,
   TIME_SLOTS,
   BREAKS,
-  ROW_BELLS,
+  rowBells,
   canonicalTimeRange,
+  DEFAULT_BREAKS,
   subjectColor,
   parseTimeRange,
   parsePastedSlots,
@@ -95,7 +97,8 @@ export default function TimetablePage() {
   }
   function insertPasted() {
     if (!timetable) return;
-    const { slots: parsed, skipped } = parsePastedSlots(pasteText);
+    const bellsForPaste = timetable.breaks ?? DEFAULT_BREAKS;
+    const { slots: parsed, skipped, normalized } = parsePastedSlots(pasteText, bellsForPaste);
     if (parsed.length === 0) {
       push({ tone: "error", title: "لا أسطر صالحة", description: "سطر لكل حصة: اليوم الفترة القسم المادة — مثال: الأحد 08:00-09:00 4/1 تاريخ" });
       return;
@@ -107,7 +110,17 @@ export default function TimetablePage() {
     next.assignedSections = newSections;
     setPasteText("");
     void save(next);
-    push({ tone: "success", title: `أُدرجت ${parsed.length} حصة`, description: skipped ? `${skipped} سطر غير مفهوم تُجاهل` : undefined });
+    push({
+      tone: "success",
+      title: `أُدرجت ${parsed.length} حصة`,
+      description:
+        [
+          skipped ? `${skipped} سطر غير مفهوم تُجاهل` : "",
+          normalized.length
+            ? `طُبّع جرس 55د على صف الورقة: ${normalized.slice(0, 3).join("، ")}${normalized.length > 3 ? "…" : ""} — إن كانت أجراس مدرستك مختلفة فعدّلها أسفل الترويسة`
+            : "",
+        ].filter(Boolean).join(" · ") || undefined,
+    });
   }
 
   const [lessons, setLessons] = React.useState<{ id: string; title: string; meta?: { placement?: { section?: string; day?: number; startTime?: string } } }[]>([]);
@@ -140,7 +153,10 @@ export default function TimetablePage() {
 
   /* الفترات الرسمية دائمًا + أي فترة مخصصة أضافها الأستاذ */
   const officialTimes = [...TIME_SLOTS];
-  const customTimes = [...new Set(slots.map((s) => { const c = canonicalTimeRange(s.startTime, s.endTime); return `${c.start}-${c.end}`; }))]
+  const bells = timetable?.breaks ?? DEFAULT_BREAKS;
+  const schoolName = timetable?.schoolName ?? "";
+  const bellsByRow = rowBells(bells);
+  const customTimes = [...new Set(slots.map((s) => { const c = canonicalTimeRange(s.startTime, s.endTime, bells); return `${c.start}-${c.end}`; }))]
     .filter((t) => !officialTimes.includes(t as (typeof TIME_SLOTS)[number]))
     .sort();
   const displayTimes = [...officialTimes, ...customTimes];
@@ -190,6 +206,43 @@ export default function TimetablePage() {
           />
           <Button variant="outline" className="h-8 px-2 text-xs" onClick={addSection}>+ قسم</Button>
         </div>
+        {/* ═══ أجراس مدرستك ونهاية يومك — فرضٌ سابق صار إعدادًا (قرار الأستاذ 2026-10-12) ═══ */}
+        <div className="mt-4 rounded-xl border border-sand-200 bg-white/70 p-3">
+          <p className="text-xs font-black text-ink-800">🔔 أجراس استراحة مدرستك ومتى ينتهي يومك</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-bold text-ink-700">
+            <label className="flex items-center gap-1">
+              استراحة الصباح
+              <Input type="time" value={bells.morningStart} onChange={(e) => timetable && save({ ...timetable, breaks: { ...bells, morningStart: e.target.value || bells.morningStart } })} className="h-8 w-24 text-xs" dir="ltr" />
+              ←
+              <Input type="time" value={bells.morningEnd} onChange={(e) => timetable && save({ ...timetable, breaks: { ...bells, morningEnd: e.target.value || bells.morningEnd } })} className="h-8 w-24 text-xs" dir="ltr" />
+            </label>
+            <label className="flex items-center gap-1">
+              استراحة المساء
+              <Input type="time" value={bells.eveningStart} onChange={(e) => timetable && save({ ...timetable, breaks: { ...bells, eveningStart: e.target.value || bells.eveningStart } })} className="h-8 w-24 text-xs" dir="ltr" />
+              ←
+              <Input type="time" value={bells.eveningEnd} onChange={(e) => timetable && save({ ...timetable, breaks: { ...bells, eveningEnd: e.target.value || bells.eveningEnd } })} className="h-8 w-24 text-xs" dir="ltr" />
+            </label>
+            <label className="flex items-center gap-1">
+              يومي ينتهي
+              <select
+                value={timetable?.dayEndHour == null ? "auto" : String(timetable.dayEndHour)}
+                onChange={(e) => timetable && save({ ...timetable, dayEndHour: e.target.value === "auto" ? undefined : Number(e.target.value) })}
+                className="h-8 rounded-lg border border-sand-300 bg-white px-2 text-xs font-bold text-ink-800"
+              >
+                <option value="auto">تلقائيًا (نهاية آخر حصة)</option>
+                {[12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].map((h) => (
+                  <option key={h} value={h}>من الساعة {h}:00</option>
+                ))}
+              </select>
+              لتنتقل الشاشة إلى تحضير الغد
+            </label>
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-ink-500">
+            هذه الأجراس تُستعمل لتطبيع لصق الجداول (55د → صف الورقة) ولعرض الجرس الفعلي تحت كل خانة؛
+            وشاشة اليوم تنتقل لتحضير الغد حين تنتهي آخر حصة في جدولك، أو من الساعة التي تختارها هنا.
+          </p>
+        </div>
+        {schoolName ? <div className="mt-4"><CoordinatorPanel school={schoolName} /></div> : null}
         {uniqueSections.length > 0 ? (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {uniqueSections.map((sec) => (
@@ -232,17 +285,17 @@ export default function TimetablePage() {
                         {start}
                         <br />
                         {end}
-                        {ROW_BELLS[time] ? (
+                        {bellsByRow[time] ? (
                           <>
                             <br />
-                            <span className="text-[10px] font-normal text-ink-400">{ROW_BELLS[time]}</span>
+                            <span className="text-[10px] font-normal text-ink-400">{bellsByRow[time]}</span>
                           </>
                         ) : null}
                       </td>
                       {DAYS.map((day) => {
                         const cellSlots = slots.filter((s) => {
                           if (s.day !== day.id) return false;
-                          const c = canonicalTimeRange(s.startTime, s.endTime);
+                          const c = canonicalTimeRange(s.startTime, s.endTime, bells);
                           return c.start === start && c.end === end;
                         });
                         return (

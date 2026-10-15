@@ -75,7 +75,7 @@ export default async function RootLayout({
         />
         <a
           href="#main-content"
-          className="skip-link rounded-lg bg-brand-700 px-4 py-2 text-sm font-bold text-white"
+          className="skip-link inline-flex min-h-11 items-center rounded-lg bg-brand-700 px-4 py-3 text-sm font-bold text-white"
         >
           تخطَّ إلى المحتوى الرئيسي
         </a>

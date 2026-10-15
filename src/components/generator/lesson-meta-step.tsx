@@ -34,6 +34,15 @@ export function LessonMetaStep() {
   const authUser = useAuthStore((s) => s.user);
   const userLevels = authUser?.levels ?? [];
   const [suggesting, setSuggesting] = React.useState(false);
+  /* الأستاذ الجديد لا يجب أن يُسأل ولايةً عرفتها المنصة منه عند التسجيل */
+  const prefilled = React.useRef(false);
+  React.useEffect(() => {
+    const w = authUser?.wilaya;
+    /* لا نقفل القفل قبل أن يصل الملف: ننتظر الولاية أو اختيار الأستاذ نفسه */
+    if (prefilled.current || !w || input.meta?.region) return;
+    prefilled.current = true;
+    setMeta({ region: w });
+  }, [authUser?.wilaya, input.meta?.region, setMeta]);
   const [manualUnit, setManualUnit] = React.useState(false);
 
   const labels = fieldLabelsFor(input.meta?.subject);

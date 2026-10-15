@@ -259,7 +259,7 @@ export function PrepCards({ content, school }: { content: LessonPlanContent; sch
       <p style={{ fontSize: "8.5pt", fontWeight: 700, marginTop: "2mm" }}>
         توقيع الأستاذ(ة): .................... &nbsp;&nbsp; تأشير المدير(ة): ....................
         <span style={{ float: "left", fontSize: "7.5pt", color: "#888", fontWeight: 400 }}>
-          نبراس — تصميم وتطوير: أ. الهاشمي عبيدلي
+          نبراس — منصة أساتذة الاجتماعيات
         </span>
       </p>
     </div>

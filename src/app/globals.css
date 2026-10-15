@@ -602,6 +602,7 @@ html.dark .text-gray-900 { color: #e5e7eb; }
 html.dark .text-gold-600 { color: #e9d28a; }
 html.dark .text-gold-700 { color: #f3e4b6; }
 html.dark .text-gold-800 { color: #faf3dd; }
+html.dark .text-gold-900 { color: #fdf6e3; }
 /* حدود مُعتمة */
 html.dark .border-brand-50 { border-color: #1d5e56; }
 html.dark .border-brand-100 { border-color: #1d5e56; }
@@ -614,9 +615,11 @@ html.dark .border-amber-50 { border-color: #6b4a12; }
 html.dark .border-amber-200 { border-color: #6b4a12; }
 html.dark .border-amber-300 { border-color: #92661a; }
 html.dark .border-amber-400 { border-color: #92661a; }
+html.dark .border-amber-800 { border-color: #92661a; }
 html.dark .border-emerald-200 { border-color: #1d5e56; }
 html.dark .border-emerald-300 { border-color: #2a6e64; }
 html.dark .border-emerald-400 { border-color: #2a6e64; }
+html.dark .border-emerald-600 { border-color: #3aa586; }
 html.dark .border-red-50 { border-color: #7f1d1d; }
 html.dark .border-red-200 { border-color: #7f1d1d; }
 html.dark .border-red-300 { border-color: #991b1b; }
@@ -657,6 +660,7 @@ html.dark .hover\:border-amber-50:hover { border-color: #92661a; }
 html.dark .focus\:border-amber-50:focus { border-color: #92661a; }
 /* حالات خاصة */
 html.dark .bg-white { background-color: #12302b; }
+html.dark .bg-white\/70 { background-color: rgb(18 48 43 / 0.72); }
 html.dark .hover\:bg-white:hover { background-color: #17382f; }
 html.dark .focus\:bg-white:focus { background-color: #17382f; }
 html.dark .from-brand-50.to-sand-50,
@@ -976,3 +980,7 @@ html:not(.dark)[data-personality="notebook"] aside.border-e {
 
 /* المناطق العائلية الملونة في الوضع الداكن: ورقة معتمة قليلا لا تصطدم بالخلفية */
 html.dark [data-family-zone] { filter: brightness(0.9) saturate(0.85); }
+
+/* الورقة ورقة: صفحات الطباعة تبقى فاتحة حتى في الوضع الداكن (ملاحظة الأستاذ 2026-10-14) */
+html.dark [data-paper] { background-color: #f6f3ec !important; }
+html.dark [data-paper] .bg-white { background-color: #ffffff !important; }

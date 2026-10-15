@@ -17,9 +17,10 @@ import { api } from "@/lib/api-client";
 import { dualDateLine } from "@/lib/dates";
 import { teacherTitle } from "@/lib/gender";
 import { getGreetingTitlePref } from "@/lib/identity";
+import { FirstRunCompanion } from "@/components/today/first-run-companion";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
-import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, CheckCircle2, Lightbulb, Share2, Users } from "lucide-react";
+import { AlertTriangle, ArrowLeft, BellRing, CalendarClock, Check, Lightbulb, Share2, Users } from "lucide-react";
 import type { DashboardStats } from "@/lib/data/types";
 
 /* ============================================================
@@ -33,7 +34,15 @@ interface StatsResponse {
 }
 
 interface TodayContextResponse {
-  today: { dayName: string; isWeekend: boolean; date: string };
+  today: { dayName: string; isWeekend: boolean; evening?: boolean; prepMode?: boolean; date: string };
+  /** حصص اليوم التي انتهت (تُرجع في وضع التحضير) — لتسجيل صوت القسم */
+  finishedSessions?: { startTime: string; endTime: string; section: string; subject: string; memoLessonId: string | null }[];
+  sessionsLabel?: string;
+  weekly?: {
+    voices: { date: string; mood: string; note?: string; section?: string }[];
+    lessonsUpdatedWeek: number;
+    counts: Record<string, number>;
+  };
   sessions: {
     startTime: string;
     endTime: string;
@@ -44,6 +53,11 @@ interface TodayContextResponse {
     nextSituation: string | null;
     hasMemo: boolean;
     memoLessonId: string | null;
+    memoResourceId: string | null;
+    /** حالة الحصة الآن: مضت / جارية / قادمة */
+    state?: "done" | "now" | "next";
+    day: number;
+    pace: { segmentIndex?: number; annualIndex?: number; annualTotal?: number; segmentTitle?: string } | null;
     strugglingCount: number;
     totalStudents: number;
     suggestion: { type: string; title: string; description: string; actionUrl: string };
@@ -90,6 +104,8 @@ const typeIcons: Record<string, string> = {
   assessment: "📋",
   rubric: "📊",
 };
+
+const ORD = ["الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "الثامنة".replace("الثامنة","السادسة")];
 
 export default function TodayPage() {
   const { user } = useAuthStore();
@@ -203,6 +219,8 @@ export default function TodayPage() {
             <p className="mt-2 max-w-md text-sm leading-relaxed text-brand-50/90">
               {context?.today?.isWeekend
                 ? "يوم راحة — وقت مثالي للتحضير المسبق أو أخذ نسخة احتياطية"
+                : context?.today?.prepMode
+                ? `انتهى يومك — نجهّز يوم ${context?.today?.dayName ?? "الغد"}`
                 : context?.sessions && context.sessions.length > 0
                   ? `${context.sessions.length} حصص اليوم — ${context.sessions.filter(s => s.hasMemo).length} منها جاهزة بمذكرة`
                   : "لا حصص مجدولة اليوم — وقت مناسب للتحضير"}
@@ -283,6 +301,19 @@ export default function TodayPage() {
           </div>
         </div>
       ) : null}
+      {/* ═══ رفيق البداية — للأستاذ الجديد: أربع خطوات بلا تخمين ═══ */}
+      <FirstRunCompanion
+        s={{
+          lessons: stats?.lessons ?? 0,
+          approved: approved.length,
+          firstApprovedLessonId: (approved[0] as { lessonId?: string } | undefined)?.lessonId ?? null,
+          hasTimetable:
+            (context?.sessions?.length ?? 0) > 0 ||
+            Boolean(context?.sessionsLabel) ||
+            (context?.finishedSessions?.length ?? 0) > 0,
+        }}
+      />
+
       {/* ═══ تذكيرات مستحقة — «ذكّرني» ═══ */}
       {context?.dueReminders && context.dueReminders.length > 0 ? (
         <Card className="border-amber-300">
@@ -325,15 +356,28 @@ export default function TodayPage() {
       {/* ═══ حصص اليوم — محرك السياق الذكي ═══ */}
       {context?.sessions && context.sessions.length > 0 ? (
         <Card className="border-brand-300">
+          <CardContent className="pb-0 pt-4">
+            <p className="text-sm font-black text-brand-800">
+              {context.today.evening
+                ? `🌙 مساء الخير أستاذ — نجهّز ليوم ${context.today.dayName}`
+                : `☀ يومك: ${context.today.dayName}`}
+            </p>
+          </CardContent>
           <CardContent className="p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
                 <CalendarClock className="size-6 text-brand-700" aria-hidden />
-                حصص اليوم — {context.today.dayName}
+                {context.sessionsLabel
+                  ? `لا حصص الآن — القادمة: ${context.sessionsLabel}`
+                  : `حصص اليوم — ${context.today.dayName}`}
               </h2>
               <Badge tone="default">{context.sessions.length} حصص</Badge>
             </div>
 
+            <p className="mb-3 text-sm font-bold text-ink-700">
+              🏫 اليوم عندك الأقسام:{" "}
+              {[...new Set(context.sessions.map((x) => x.section))].join("، ")}
+            </p>
             <div className="space-y-2.5">
               {context.sessions.map((session, i) => (
                 <div
@@ -355,64 +399,68 @@ export default function TodayPage() {
                           : "bg-brand-300"
                     }`}
                   />
-                  <div className="flex flex-wrap items-start justify-between gap-3 ps-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-['Cairo'] text-base font-extrabold text-ink-900" dir="ltr">
-                          {session.startTime}
+                  <div className="ps-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-lg bg-brand-700 px-2.5 py-1 text-sm font-black text-white">
+                        الحصة {ORD[i] ?? i + 1}
+                      </span>
+                      <span className="font-['Cairo'] text-base font-extrabold text-ink-900" dir="ltr">
+                        {session.startTime}
+                      </span>
+                      <span className="text-base font-bold text-ink-800">قسم {session.section}</span>
+                      <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-bold text-ink-600">
+                        {session.subject}
+                      </span>
+                      {/* حالة الحصة: لا يُعقل أن تُعرض حصة الثامنة «قادمة» في الثالثة عصرًا */}
+                      {session.state === "done" ? (
+                        <span className="rounded-md bg-sand-200 px-2 py-0.5 text-xs font-black text-ink-600">
+                          ✓ انتهت
                         </span>
-                        <span className="text-base font-bold text-ink-800">{session.section}</span>
-                        <span className="rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-bold text-ink-600">
-                          {session.subject.includes("مدني") ? "مدنية" : "تاريخ وجغرافيا"}
+                      ) : session.state === "now" ? (
+                        <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-black text-emerald-900">
+                          ● الآن في القسم
                         </span>
-                        {session.hasMemo ? (
-                          <span className="flex items-center gap-1 text-xs font-bold text-emerald-700">
-                            <CheckCircle2 className="size-3.5" aria-hidden />
-                            جاهزة
-                          </span>
-                        ) : (
-                          <span className="text-xs font-bold text-ink-500">لم تُحضَّر</span>
-                        )}
-                        {session.strugglingCount >= 3 ? (
-                          <span className="flex items-center gap-1 text-xs font-bold text-red-700">
-                            <AlertTriangle className="size-3.5" aria-hidden />
-                            {session.strugglingCount} متعثرين
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {/* الاقتراح — سطر واحد هادئ */}
-                      <p className="mt-1.5 text-sm text-ink-700">
-                        {session.suggestion.type === "ready" ? "✅" : session.suggestion.type === "remediate" ? "🩺" : "💡"}{" "}
-                        <b>{session.suggestion.title}</b>
-                        <span className="text-ink-500"> — {session.suggestion.description}</span>
-                      </p>
-                      {session.nextSituation && !session.hasMemo ? (
-                        <p className="mt-0.5 text-xs text-ink-500">الوضعية التالية: {session.nextSituation.slice(0, 40)}</p>
+                      ) : null}
+                      {session.strugglingCount >= 3 ? (
+                        <span className="flex items-center gap-1 text-xs font-bold text-red-700">
+                          <AlertTriangle className="size-3.5" aria-hidden />
+                          {session.strugglingCount} متعثرين — صوت القسم يقترح مراجعة
+                        </span>
                       ) : null}
                     </div>
-
-                    <div className="flex shrink-0 items-center gap-2">
+                    <p className="mt-2 text-sm text-ink-700">
+                      📍 أنت هنا في التوزيع السنوي:{" "}
+                      {session.pace?.annualIndex != null
+                        ? `الوضعية ${session.pace.annualIndex}${session.pace.annualTotal ? `/${session.pace.annualTotal}` : ""}${session.pace.segmentIndex != null ? ` — المقطع ${Number(session.pace.segmentIndex) + 1}` : ""}${session.pace.segmentTitle ? ` (${session.pace.segmentTitle})` : ""}`
+                        : session.hasMemo
+                          ? "غير مربوط بوضعية رسمية في التوزيع السنوي — اخترها من «ميزان التقدم» ليُحسب موضعك"
+                          : "لم تُدرَّس وضعية لهذا القسم بعد"}
+                      {session.nextSituation && !session.hasMemo ? ` · القادمة: «${session.nextSituation.slice(0, 40)}»` : ""}
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
                       {session.hasMemo && session.memoLessonId ? (
                         <a
-                          href={`/present/${session.memoLessonId}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="رفيق الحصة: عرض حي بمؤقتات المراحل"
+                          href={`/kit/${session.memoLessonId}`}
+                          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-base font-black text-white transition-colors hover:bg-brand-800"
                         >
-                          <Button size="sm" variant="outline">▶ شغّل</Button>
+                          🎒 اضغط هنا لتحصل على ما تحتاجه للحصة
+                        </a>
+                      ) : (
+                        <a
+                          href={session.suggestion.actionUrl}
+                          className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-brand-700 px-5 py-2.5 text-base font-black text-white transition-colors hover:bg-brand-800"
+                        >
+                          🎒 جهّز عدّة هذه الحصة معي الآن
+                        </a>
+                      )}
+                      {session.suggestion.type === "remediate" ? (
+                        <a
+                          href={session.suggestion.actionUrl}
+                          className="inline-flex min-h-12 items-center gap-2 rounded-xl border-2 border-red-300 bg-white px-4 py-2.5 text-sm font-black text-red-700 hover:bg-red-50"
+                        >
+                          🩺 أنشئ مذكرة معالجة
                         </a>
                       ) : null}
-                      <a href={session.suggestion.actionUrl}>
-                        <Button size="sm" variant={session.suggestion.type === "ready" ? "outline" : "default"}>
-                          {session.suggestion.type === "ready"
-                            ? "افتح"
-                            : session.suggestion.type === "remediate"
-                              ? "أنشئ معالجة"
-                              : "جهّز"}
-                          <ArrowLeft className="size-4" aria-hidden />
-                        </Button>
-                      </a>
                     </div>
                   </div>
                 </div>
@@ -420,7 +468,67 @@ export default function TodayPage() {
             </div>
           </CardContent>
         </Card>
-      ) : context && !context.today.isWeekend && context.sessions.length === 0 ? (
+      ) : null}
+
+      {/* ═══ بعد الحصة — صوت أقسامك (يظهر حين انتقلت الشاشة إلى الغد) ═══ */}
+      {context?.finishedSessions && context.finishedSessions.length > 0 ? (
+        <Card className="border-emerald-300">
+          <CardContent className="p-5">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
+              🗣 بعد الحصة — ثلاثون ثانية تُسجَّل لصباح الغد
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-700">
+              أنهيت اليوم {context.finishedSessions.length}{" "}
+              {context.finishedSessions.length === 1 ? "حصة" : "حصص"}. سجّل صوت كل قسم (مزاج + سطر):
+              غدًا تفتح الشاشة وتجد «آخر مرة تعثرنا في كذا — ابدأ بمراجعة خمس دقائق».
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {context.finishedSessions.map((f, i) => (
+                <a
+                  key={`${f.section}-${f.startTime}-${i}`}
+                  href={f.memoLessonId ? `/kit/${f.memoLessonId}` : "/lessons"}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-emerald-300 bg-white px-4 py-2 text-sm font-black text-emerald-900 transition-colors hover:bg-emerald-50"
+                >
+                  <span dir="ltr" className="font-['Cairo'] text-xs font-bold text-ink-500">
+                    {f.startTime}
+                  </span>
+                  قسم {f.section} — {f.subject}
+                  {f.memoLessonId ? " · 🗣 سجّل صوت القسم" : " · لا مذكرة مرتبطة"}
+                </a>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {context?.weekly && context.weekly.voices.length > 0 ? (
+        <Card className="border-gold-300 bg-gold-50">
+          <CardContent className="p-5">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-ink-900">
+              🌾 حصاد أسبوعك من أصوات الأقسام
+            </h2>
+            <p className="mt-1 text-sm text-ink-700">
+              {context.weekly.voices.length} صوتًا هذا الأسبوع · {context.weekly.counts["سرائر"] ?? 0} سائر ·{" "}
+              {context.weekly.counts["تمام"] ?? 0} تمام · {context.weekly.counts["متعثر"] ?? 0} متعثر ·{" "}
+              {context.weekly.lessonsUpdatedWeek} درسًا حُدّث
+            </p>
+            <ul className="mt-2 space-y-1">
+              {context.weekly.voices.map((v, i) => (
+                <li key={i} className="text-sm text-ink-700">
+                  <b>{v.mood}</b>
+                  {v.section ? ` · قسم ${v.section}` : ""} · {v.date}
+                  {v.note ? ` — «${v.note}»` : ""}
+                </li>
+              ))}
+            </ul>
+            {(context.weekly.counts["متعثر"] ?? 0) > 0 ? (
+              <p className="mt-2 text-sm font-bold text-red-700">
+                اقتراح نبراس: افتح حصة الغد بخمس دقائق مراجعة لما تعثّر أعلاه.
+              </p>
+            ) : null}
+          </CardContent>
+        </Card>
+            ) : context && !context.today.isWeekend && context.sessions.length === 0 ? (
         <Card>
           <CardContent className="p-5 text-center">
             <CalendarClock className="mx-auto size-8 text-ink-300" aria-hidden />
@@ -626,19 +734,32 @@ export default function TodayPage() {
             ) : (
               <div className="space-y-2">
                 {recentLessons.map((l) => (
-                  <Link
+                  <div
                     key={l.id}
-                    href={`/lessons/${l.id}`}
                     className="flex items-center justify-between gap-2 rounded-xl border border-sand-200 bg-white p-3 transition-colors hover:border-brand-400"
                   >
-                    <div className="min-w-0">
+                    <Link href={`/lessons/${l.id}`} className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-ink-900">{l.title}</p>
                       <p className="text-xs text-ink-500">
                         {l.meta?.subject} • {l.meta?.level}
                       </p>
-                    </div>
-                    <PlayCircle className="size-5 shrink-0 text-brand-600" aria-hidden />
-                  </Link>
+                    </Link>
+                    <span className="flex shrink-0 items-center gap-1">
+                      <Link
+                        href={`/kit/${l.id}`}
+                        className="inline-flex min-h-9 items-center rounded-lg border border-brand-200 bg-brand-50 px-2 text-[11px] font-black text-brand-800 hover:bg-brand-100"
+                      >
+                        🎒 العدّة
+                      </Link>
+                      <Link
+                        href={`/lessons/${l.id}`}
+                        className="inline-flex min-h-9 items-center rounded-lg border border-sand-300 bg-white px-2 text-[11px] font-black text-ink-700 hover:bg-sand-50"
+                      >
+                        ⬇ طباعة
+                      </Link>
+                      <PlayCircle className="size-5 shrink-0 text-brand-600" aria-hidden />
+                    </span>
+                  </div>
                 ))}
               </div>
             )}

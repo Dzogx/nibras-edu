@@ -21,6 +21,7 @@ import {
   Users,
   X,
   FileSpreadsheet,
+  Camera,
 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/api-client";
 import { Button } from "@/components/ui/button";
@@ -606,6 +607,22 @@ export default function GradebookPage() {
             <Button variant="outline"  onClick={printSheet}>
               <Printer className="size-3.5" aria-hidden />
               طباعة الدفتر
+            </Button>
+            <Button
+              variant="outline"
+              title="ورقة تُصوَّر بالهاتف وتُقرأ بصريًا"
+              onClick={() => window.open(`/omr/${params.id}`, "_self")}
+            >
+              <Camera className="size-3.5" aria-hidden />
+              قارئ الأوراق
+            </Button>
+            <Button
+              variant="outline"
+              title="بطاقات ذاكرة القسم لأستاذ السنة التالية"
+              onClick={() => window.open(`/print/class_handover/${params.id}`, "_blank")}
+            >
+              <NotebookPen className="size-3.5" aria-hidden />
+              بطاقة التسليم
             </Button>
             <Button
               variant="outline"

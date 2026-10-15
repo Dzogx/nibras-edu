@@ -33,9 +33,25 @@ export function BetaConsentGate({
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    /* لا تُعلق صباح الأستاذ على هذا الفحص: سباق 4 ثوانٍ ثم تمرير
+       افتراضي آمن (غير أعضاء الفوج يمرون بلا أثر على أي حال) */
+    const fallback = { beta: false, consent: null, version: BETA_CONSENT_VERSION } as ConsentState;
+    let done = false;
+    const timer = setTimeout(() => {
+      if (!done) setState(fallback);
+    }, 4000);
     api<ConsentState>("/api/consent")
-      .then(setState)
-      .catch(() => setState({ beta: false, consent: null, version: BETA_CONSENT_VERSION }));
+      .then((s2) => {
+        done = true;
+        clearTimeout(timer);
+        setState(s2);
+      })
+      .catch(() => {
+        done = true;
+        clearTimeout(timer);
+        setState(fallback);
+      });
+    return () => clearTimeout(timer);
   }, []);
 
   if (state === null) {

@@ -54,7 +54,21 @@ export async function POST(request: Request) {
     const backup = parsed.data;
     const repo = await getRepository();
 
-    const stats = { lessons: 0, resources: 0, gradebooks: 0, documents: 0, skipped: 0 };
+    const stats = { lessons: 0, resources: 0, gradebooks: 0, documents: 0, skipped: 0, failed: 0, remapped: 0 };
+    const lessonIdMap = new Map<string, string>();
+    const resourceIdMap = new Map<string, string>();
+    const isDup = (e: unknown) => String(e instanceof Error ? e.message : e).includes("duplicate key");
+    const firstErrors: string[] = [];
+    const guard = async (label: string, fn: () => Promise<unknown>): Promise<boolean> => {
+      try {
+        await fn();
+        return true;
+      } catch (e) {
+        stats.failed++;
+        if (firstErrors.length < 3) firstErrors.push(`${label}: ${String(e instanceof Error ? e.message : e).slice(0, 140)}`);
+        return false;
+      }
+    };
 
     /* 1) الدروس — بمعرفاتها الأصلية لتبقى مراجع المواد صحيحة */
     for (const lesson of backup.data.lessons) {
@@ -68,15 +82,32 @@ export async function POST(request: Request) {
         stats.skipped++;
         continue;
       }
-      await repo.createLesson(user.id, {
-        id: lesson.id,
-        title: lesson.title || "درس مستعاد",
-        meta: metaCheck.data as LessonMeta,
-        objectives: (lesson.objectives as ObjectivesSet | null) ?? null,
-        strategy: lesson.strategy ?? null,
-        status: lesson.status === "complete" ? "complete" : "draft",
-      });
-      stats.lessons++;
+      let lessonTargetId = lesson.id;
+      let okL = false;
+      const mkLesson = (id: string) =>
+        repo.createLesson(user.id, {
+          id,
+          title: lesson.title || "درس مستعاد",
+          meta: metaCheck.data as LessonMeta,
+          objectives: (lesson.objectives as ObjectivesSet | null) ?? null,
+          strategy: lesson.strategy ?? null,
+          status: lesson.status === "complete" ? "complete" : "draft",
+        });
+      try {
+        await mkLesson(lesson.id);
+        okL = true;
+      } catch (e) {
+        if (isDup(e)) {
+          lessonTargetId = crypto.randomUUID();
+          lessonIdMap.set(lesson.id, lessonTargetId);
+          stats.remapped++;
+          okL = await guard(`درس ${lesson.id.slice(0, 8)} (معاد الربط)`, () => mkLesson(lessonTargetId));
+        } else {
+          stats.failed++;
+          if (firstErrors.length < 3) firstErrors.push(`درس ${lesson.id.slice(0, 8)}: ${String(e instanceof Error ? e.message : e).slice(0, 140)}`);
+        }
+      }
+      if (okL) stats.lessons++;
     }
 
     /* 2) الموارد — نوع محفوظ + معرف أصلي، ودرسها إن وُجد */
@@ -91,18 +122,34 @@ export async function POST(request: Request) {
         stats.skipped++;
         continue;
       }
-      await repo.createResource(user.id, {
-        id: res.id,
-        userId: user.id,
-        lessonId: res.lessonId ?? null,
-        type: typeCheck.data,
-        kind: res.kind ?? null,
-        title: res.title || "مورد مستعاد",
-        content: res.content,
-        isFavorite: Boolean(res.isFavorite),
-        tags: res.tags ?? [],
-      });
-      stats.resources++;
+      const resTargetId = crypto.randomUUID();
+      let okR = false;
+      const mkRes = (id: string) =>
+        repo.createResource(user.id, {
+          id,
+          userId: user.id,
+          lessonId: res.lessonId ? (lessonIdMap.get(res.lessonId) ?? res.lessonId) : null,
+          type: typeCheck.data,
+          kind: res.kind ?? null,
+          title: res.title || "مورد مستعاد",
+          content: res.content,
+          isFavorite: Boolean(res.isFavorite),
+          tags: res.tags ?? [],
+        });
+      try {
+        await mkRes(res.id);
+        okR = true;
+      } catch (e) {
+        if (isDup(e)) {
+          resourceIdMap.set(res.id, resTargetId);
+          stats.remapped++;
+          okR = await guard(`مورد ${res.id.slice(0, 8)} (معاد الربط)`, () => mkRes(resTargetId));
+        } else {
+          stats.failed++;
+          if (firstErrors.length < 3) firstErrors.push(`مورد ${res.id.slice(0, 8)}: ${String(e instanceof Error ? e.message : e).slice(0, 140)}`);
+        }
+      }
+      if (okR) stats.resources++;
     }
 
     /* 3) دفاتر التنقيط */
@@ -112,49 +159,56 @@ export async function POST(request: Request) {
         stats.skipped++;
         continue;
       }
-      await repo.createGradebook(user.id, {
-        id: gb.id,
-        className: gb.className,
-        level: gb.level,
-        semester: gb.semester,
-        content: gb.content as never,
-      });
-      stats.gradebooks++;
+      const okG = await guard(`دفتر ${gb.id.slice(0, 8)}`, () =>
+        repo.createGradebook(user.id, {
+          id: gb.id,
+          className: gb.className,
+          level: gb.level,
+          semester: gb.semester,
+          content: gb.content as never,
+        }),
+      );
+      if (okG) stats.gradebooks++;
     }
 
     /* 4) الوثائق المرجعية — لدرسها إن وُجد، وبلا تكرار (نفس الاسم لنفس الدرس) */
     const docsByLesson = new Map<string, Set<string>>();
     for (const doc of backup.data.documents) {
-      const lesson = await repo.getLesson(user.id, doc.lessonId).catch(() => null);
+      const docLessonId = lessonIdMap.get(doc.lessonId) ?? doc.lessonId;
+      const lesson = await repo.getLesson(user.id, docLessonId).catch(() => null);
       if (!lesson) {
         stats.skipped++;
         continue;
       }
-      let existing = docsByLesson.get(doc.lessonId);
+      let existing = docsByLesson.get(docLessonId);
       if (!existing) {
-        const current = await repo.listLessonDocuments(user.id, doc.lessonId).catch(() => []);
+        const current = await repo.listLessonDocuments(user.id, docLessonId).catch(() => []);
         existing = new Set(current.map((d) => d.fileName));
-        docsByLesson.set(doc.lessonId, existing);
+        docsByLesson.set(docLessonId, existing);
       }
       if (existing.has(doc.fileName)) {
         stats.skipped++;
         continue;
       }
       existing.add(doc.fileName);
-      await repo.addLessonDocument(user.id, doc.lessonId, {
-        fileName: doc.fileName,
-        text: doc.text,
-        pages: doc.pages ?? null,
-      });
-      stats.documents++;
+      const okD = await guard(`وثيقة ${doc.fileName.slice(0, 20)}`, () =>
+        repo.addLessonDocument(user.id, docLessonId, {
+          fileName: doc.fileName,
+          text: doc.text,
+          pages: doc.pages ?? null,
+        }),
+      );
+      if (okD) stats.documents++;
     }
 
     return ok({
       restored: stats,
+      firstErrors,
       message:
         `استُعيدت النسخة: ${stats.lessons} درسًا، ${stats.resources} موردًا، ` +
         `${stats.gradebooks} دفتر تنقيط، ${stats.documents} وثيقة` +
-        (stats.skipped > 0 ? ` — وتخطي ${stats.skipped} سجلًا موجودًا مسبقًا` : ""),
+        (stats.skipped > 0 ? ` — وتخطي ${stats.skipped} سجلًا موجودًا مسبقًا` : "") +
+        (stats.failed > 0 ? ` — تعذّر ${stats.failed} سجلًا (انظر firstErrors)` : ""),
     });
   });
 }

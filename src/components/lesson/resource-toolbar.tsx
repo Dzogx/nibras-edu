@@ -295,6 +295,24 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
         );
       })() : null}
 
+      {/* بطاقة الاستراتيجية: العبها أو اطبعها */}
+      {resource.type === "active_card" ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-amber-300 bg-gradient-to-l from-amber-50 to-sand-50 p-4">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1 text-sm font-black text-amber-900">🎴 بطاقة الاستراتيجية جاهزة</p>
+            <p className="mt-0.5 text-xs text-amber-800">العبها في القسم (كومة ومؤقت)، أو اطبعها ورقة تُقصّ</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a href={`/play/${resource.id}`} target="_blank" rel="noopener noreferrer">
+              <Button size="sm" className="bg-amber-700 hover:bg-amber-800">🎮 العبها في القسم</Button>
+            </a>
+            <a href={`/print/active_card/${resource.id}`} target="_blank" rel="noopener noreferrer">
+              <Button size="sm" variant="outline" className="border-amber-300 text-amber-800">⬇ اطبع الاستراتيجية</Button>
+            </a>
+          </div>
+        </div>
+      ) : null}
+
       {/* بعد التقويم: اقترح التصحيح */}
       {resource.type === "assessment" && isApproved ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-violet-300 bg-violet-50 p-4">

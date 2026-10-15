@@ -2,17 +2,29 @@
 <html lang="ar" dir="rtl">
 <head>
   <base href="/app/">
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="description" content="نبراس — عدة الهاتف لأستاذ الاجتماعيات: تحضير ومذكرات دون إنترنت مع مزامنة الحزمة التعليمية.">
   <meta name="theme-color" content="#072923">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="نبراس">
+  <meta name="apple-mobile-web-app-title" content="nibras_app">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
@@ -20,27 +32,13 @@
 
   <title>نبراس — عدة الهاتف</title>
   <link rel="manifest" href="manifest.json">
-
-  <!-- توفير جولتي شبكة: المحمل ثم نواة Dart -->
-  <link rel="preload" as="script" href="flutter_bootstrap.js">
-  <link rel="preload" as="script" href="main.dart.js">
-
   <style>
-    /* شاشة إدراك مؤقتة — نص وCSS فقط، تُنزَع عند أول إطار أو بعد 20ث */
     html, body { margin: 0; background: #072923; }
-    #nb-splash {
-      position: fixed; inset: 0; z-index: 99;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-      background: radial-gradient(120% 90% at 50% 10%, #10322c 0%, #072923 60%);
-      color: #f5f2ea; font-family: "Tajawal", "Cairo", system-ui, sans-serif;
-      transition: opacity .35s ease; }
+    #nb-splash { position: fixed; inset: 0; z-index: 99; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(120% 90% at 50% 10%, #10322c 0%, #072923 60%); color: #f5f2ea; font-family: "Tajawal", "Cairo", system-ui, sans-serif; transition: opacity .35s ease; }
     #nb-splash.gone { opacity: 0; pointer-events: none; }
-    #nb-splash .word { font-size: 44px; font-weight: 900; letter-spacing: .5px; color: #5eead4; }
+    #nb-splash .word { font-size: 44px; font-weight: 900; color: #5eead4; }
     #nb-splash .sub { font-size: 13px; color: #a8c5be; }
-    #nb-splash .ring {
-      width: 46px; height: 46px; border-radius: 50%;
-      border: 3px solid rgb(94 234 212 / .25); border-top-color: #5eead4;
-      animation: nb-spin 1s linear infinite; }
+    #nb-splash .ring { width: 46px; height: 46px; border-radius: 50%; border: 3px solid rgb(94 234 212 / .25); border-top-color: #5eead4; animation: nb-spin 1s linear infinite; }
     @keyframes nb-spin { to { transform: rotate(360deg); } }
     @media (prefers-reduced-motion: reduce) { #nb-splash .ring { animation: none; } }
   </style>
@@ -51,19 +49,35 @@
     <div class="ring" aria-hidden="true"></div>
     <div class="sub">عدة الهاتف تُحمَّل — تعمل بعدها دون إنترنت</div>
   </div>
-
   <script>
     (function () {
       var s = document.getElementById("nb-splash");
       var kill = function () { if (s) { s.classList.add("gone"); setTimeout(function () { s.remove(); }, 400); } };
+      /* 3.47 لا تبث flutter-first-frame دائمًا — استطلاع الـ canvas أدق */
+      var tries = 0;
+      var poll = setInterval(function () {
+        tries++;
+        var pane = document.querySelector("flt-glass-pane");
+        var canvas = pane && pane.querySelector("canvas");
+        if (canvas || tries > 100) { clearInterval(poll); kill(); }
+      }, 200);
       window.addEventListener("flutter-first-frame", kill, { once: true });
-      setTimeout(kill, 20000); /* شبكة بطيئة جدًا: لا تبقى الشاشة أبدًا */
-      if ("serviceWorker" in navigator) {
-        window.addEventListener("load", function () {
-          navigator.serviceWorker.register("/sw-nibras.js", { scope: "/" }).catch(function () { /* العمل دون SW يبقى ممكنًا */ });
-        });
-      }
     })();
+  </script>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw-nibras.js", { scope: "/" }).catch(function (e) { console.warn("SW:", e && e.message); });
+      });
+    }
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

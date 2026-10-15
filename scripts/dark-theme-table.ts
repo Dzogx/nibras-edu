@@ -119,6 +119,7 @@ export const DARK_TEXT: Record<string, string> = {
   "gold-600": "#e9d28a",
   "gold-700": "#f3e4b6",
   "gold-800": "#faf3dd",
+  "gold-900": "#fdf6e3",
 };
 
 /** حدود عند المرور */
@@ -145,9 +146,12 @@ export const DARK_BORDER: Record<string, string> = {
   "amber-200": "#6b4a12",
   "amber-300": "#92661a",
   "amber-400": "#92661a",
+  "amber-800": "#92661a",
   "emerald-200": "#1d5e56",
   "emerald-300": "#2a6e64",
   "emerald-400": "#2a6e64",
+  /* وهج منطقة الإفلات في وضع اللعب (سحب البطاقة) — زمردي مقروء على الداكن بلا صراخ */
+  "emerald-600": "#3aa586",
   "red-50": "#7f1d1d",
   "red-200": "#7f1d1d",
   "red-300": "#991b1b",
@@ -176,6 +180,8 @@ export const DARK_BORDER: Record<string, string> = {
 /** حالات خاصة لا تدخل في نمط العائلات (مولّد/مركّب) */
 export const DARK_SPECIAL: [selector: string, decl: string][] = [
   ["html.dark .bg-white", "background-color: #12302b;"],
+  /* بطاقة أجراس المدرسة: شفافية الأبيض تبقى فاتحة في الداكن فتحرق التباين */
+  ["html.dark .bg-white\\/70", "background-color: rgb(18 48 43 / 0.72);"],
   ["html.dark .hover\\:bg-white:hover", "background-color: #17382f;"],
   ["html.dark .focus\\:bg-white:focus", "background-color: #17382f;"],
   [

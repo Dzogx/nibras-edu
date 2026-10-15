@@ -18,7 +18,7 @@ export default function LoginPage() {
   const user = useAuthStore((s) => s.user);
   const submitting = React.useRef(false);
   React.useEffect(() => {
-    if (user && !submitting.current) router.replace("/dashboard");
+    if (user && !submitting.current) router.replace("/today");
   }, [user, router]);
   const { push } = useToast();
   const [email, setEmail] = React.useState("");
@@ -39,7 +39,7 @@ export default function LoginPage() {
     try {
       await login(email, password);
       push({ tone: "success", title: "مرحبًا بعودتك!" });
-      router.push("/dashboard");
+      router.push("/today");
       router.refresh();
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : "تعذّر تسجيل الدخول. حاول مرة أخرى.");
