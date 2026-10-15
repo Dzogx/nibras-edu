@@ -3,7 +3,9 @@ import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { PrintDocument } from "@/components/export/print-document";
 import { DailySheet } from "@/components/export/daily-sheet";
+import { OfficialMemoSheet } from "@/components/export/official-memo-sheet";
 import { PrepCards } from "@/components/export/prep-cards";
+import { BrokenDocSheet } from "@/components/export/broken-doc-sheet";
 import { SheetIcon, BookIcon } from "@/components/lesson/mini-icons";
 import { PrintTrigger } from "@/components/export/print-trigger";
 import { resourceTypeSchema, resourceTypeLabels } from "@/schemas/common";
@@ -50,6 +52,9 @@ export async function generateMetadata({
 import { Amiri } from "next/font/google";
 import QRCode from "qrcode";
 
+/* ذاكرة مثيل دافئة: QR لكل درس (ثابت) — توفير ~200-400ms لكل فتح */
+const QR_CACHE = new Map<string, string>();
+
 const amiri = Amiri({
   subsets: ["arabic", "latin"],
   weight: ["400", "700"],
@@ -63,13 +68,15 @@ export default async function PrintPage({
   searchParams,
 }: {
   params: Promise<{ type: string; id: string }>;
-  searchParams: Promise<{ mode?: string }>;
+  searchParams: Promise<{ mode?: string; comfort?: string }>;
 }) {
   const user = await getSessionUser().catch(() => null);
   if (!user) redirect("/login");
 
   const { type, id } = await params;
-  const mode = (await searchParams).mode ?? "";
+  const sp = await searchParams;
+  const mode = sp.mode ?? "";
+  const comfortOn = sp.comfort === "1";
   const parsedType = resourceTypeSchema.safeParse(type);
   if (!parsedType.success) notFound();
 
@@ -77,12 +84,12 @@ export default async function PrintPage({
   const resource = await repo.getResource(user.id, parsedType.data, id);
   if (!resource) notFound();
 
-  /* معلومات الدرس المرجعية — تملأ الترويسة الرسمية للموارد المرتبطة بدرس */
-  const lesson = resource.lessonId
-    ? await repo.getLesson(user.id, resource.lessonId).catch(() => null)
-    : null;
+  /* معلومات الدرس والملف بالتوازي (علاج التأخير: لا انتظار تسلسلي 2026-10-14) */
+  const [lesson, profile] = await Promise.all([
+    resource.lessonId ? repo.getLesson(user.id, resource.lessonId).catch(() => null) : Promise.resolve(null),
+    repo.getProfile(user.id).catch(() => null),
+  ]);
   const lessonMeta = lesson?.meta ?? null;
-  const profile = await repo.getProfile(user.id).catch(() => null);
   const schoolName =
     ((profile as { settings?: Record<string, unknown> } | null)?.settings?.timetable as { schoolName?: string } | undefined)
       ?.schoolName ?? "";
@@ -91,19 +98,44 @@ export default async function PrintPage({
      موسومة بلا لبس — لا تُطبع وثيقة تحتاج مراجعة كأنها نهائية */
   /* تتبع رقمي (اقتراح الأستاذ): QR نحو صفحة الدرس — بلا خدمة خارجية */
   const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://nibras-edu.vercel.app";
-  const qrDataUrl = resource.lessonId
-    ? await QRCode.toDataURL(`${APP_URL}/lessons/${resource.lessonId}`, {
+  /* ذاكرة QR على مستوى المثيل: الرابط ثابت لكل درس، فلا يُعاد رسمه لكل فتح */
+  const qrKey = resource.lessonId ?? "";
+  let qrDataUrl = QR_CACHE.get(qrKey) ?? "";
+  if (qrKey && !qrDataUrl) {
+    qrDataUrl =
+      (await QRCode.toDataURL(`${APP_URL}/lessons/${qrKey}`, {
         width: 160,
         margin: 1,
         color: { dark: "#0e211d", light: "#ffffff" },
-      }).catch(() => "")
-    : "";
+      }).catch(() => "")) || "";
+    if (qrDataUrl) QR_CACHE.set(qrKey, qrDataUrl);
+  }
 
   const status = deriveDocumentStatus(resource.content);
   const needsBanner = status.status === "needs_review";
 
+  /* المذكرات تُحلَّل بمخططها قبل العرض. القاعدة الميدانية: لا «Application
+     error» ولا 500 بين يدي أستاذ معه قسم — إن كان المحتوى المخزون منحرفًا
+     (صيغة أقدم/انحراف مخطط) نُظهر ورقة مراجعة واضحة بدل الانهيار.
+     كان هنا `.parse()` مباشرة → 500 في الإنتاج (قياس جولة الأستاذ 2026-10-12). */
+  const planParsed =
+    parsedType.data === "lesson_plan" ? lessonPlanContentSchema.safeParse(resource.content) : null;
+  if (parsedType.data === "lesson_plan" && planParsed && !planParsed.success) {
+    return (
+      <BrokenDocSheet
+        title={resource.title || resourceTypeLabels[parsedType.data]}
+        lessonId={resource.lessonId}
+        issues={planParsed.error.issues.slice(0, 4).map((i) => {
+          const where = i.path.length ? i.path.join(" ← ") : "المحتوى";
+          return `${where}: ${i.code === "invalid_enum_value" ? "قيمة غير معروفة" : i.code === "invalid_type" ? "بنية غير متوقعة" : i.message}`;
+        })}
+      />
+    );
+  }
+  const planContent = planParsed?.success ? planParsed.data : null;
+
   return (
-    <div className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
+    <div data-paper className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
         <PrintTrigger className="mb-4" />
         {needsBanner ? (
@@ -127,12 +159,23 @@ export default async function PrintPage({
         >
           <div className="no-print" style={{ position: "sticky", top: 0, zIndex: 9, background: "#f0fdfa", border: "0.4mm solid #0d9488", borderRadius: 10, padding: "8px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginBottom: "3mm" }}>
             <a href="?mode=daily" style={{ fontWeight: 800, color: mode === "daily" ? "#111" : "#0f766e", textDecoration: mode === "daily" ? "underline" : "none" }}><SheetIcon className="inline size-4" /> المذكرة اليومية (صفحة A4 واحدة)</a>
-            <a href="?" style={{ fontWeight: 800, color: mode === "daily" ? "#0f766e" : "#111", textDecoration: mode === "daily" ? "none" : "underline" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
+            <a href="?mode=official" style={{ fontWeight: 800, color: mode === "official" ? "#111" : "#0f766e", textDecoration: mode === "official" ? "underline" : "none" }}><BookIcon className="inline size-4" /> المذكرة الرسمية (نموذج الأستاذ)</a>
+            <a href="?" style={{ fontWeight: 800, color: mode === "daily" || mode === "official" ? "#0f766e" : "#111", textDecoration: mode === "" ? "underline" : "none" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
           </div>
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
-            <DailySheet content={lessonPlanContentSchema.parse(resource.content)} school={schoolName} />
+            <DailySheet content={planContent!} school={schoolName} comfort={mode === "daily" && comfortOn} wilaya={user.wilaya} />
+          ) : mode === "official" && parsedType.data === "lesson_plan" ? (
+            /* نموذج الأستاذ 2026-10-15: ورقة A4 عمودية بهيئة المذكرة الرسمية
+               (بطاقة معلومات + أشرطة كفاءات + جدول أربعة أعمدة + إدماج جزئي
+               + مصطلحات بمربعات تأشير) — تُبنى من المخزون وحده */
+            <OfficialMemoSheet
+              content={planContent!}
+              school={schoolName || user.school || undefined}
+              wilaya={user.wilaya}
+              teacherName={[user.firstName, user.lastName].filter(Boolean).join(" ") || undefined}
+            />
           ) : parsedType.data === "lesson_plan" ? (
-            <PrepCards content={lessonPlanContentSchema.parse(resource.content)} school={schoolName} />
+            <PrepCards content={planContent!} school={schoolName} />
           ) : (
           <PrintDocument
             type={parsedType.data}
