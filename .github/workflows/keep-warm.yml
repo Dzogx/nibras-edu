@@ -1,9 +1,9 @@
 # نبض إحماء مجاني: وظيفة Vercel تبرد بعد الخمول فيدفع الأستاذ ثوانٍ باردة.
-# المستودع عام ← دقائق GitHub Actions مجانية بلا حد: نبض كل 10 دقائق.
+# المستودع عام ← دقائق GitHub Actions مجانية بلا حد: نبض كل 15 دقيقة.
 name: keep-warm
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch: {}
 jobs:
   ping:
