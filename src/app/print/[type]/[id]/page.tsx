@@ -51,6 +51,9 @@ export async function generateMetadata({
 import { Amiri } from "next/font/google";
 import QRCode from "qrcode";
 
+/* ذاكرة مثيل دافئة: QR لكل درس (ثابت) — توفير ~200-400ms لكل فتح */
+const QR_CACHE = new Map<string, string>();
+
 const amiri = Amiri({
   subsets: ["arabic", "latin"],
   weight: ["400", "700"],
@@ -80,12 +83,12 @@ export default async function PrintPage({
   const resource = await repo.getResource(user.id, parsedType.data, id);
   if (!resource) notFound();
 
-  /* معلومات الدرس المرجعية — تملأ الترويسة الرسمية للموارد المرتبطة بدرس */
-  const lesson = resource.lessonId
-    ? await repo.getLesson(user.id, resource.lessonId).catch(() => null)
-    : null;
+  /* معلومات الدرس والملف بالتوازي (علاج التأخير: لا انتظار تسلسلي 2026-10-14) */
+  const [lesson, profile] = await Promise.all([
+    resource.lessonId ? repo.getLesson(user.id, resource.lessonId).catch(() => null) : Promise.resolve(null),
+    repo.getProfile(user.id).catch(() => null),
+  ]);
   const lessonMeta = lesson?.meta ?? null;
-  const profile = await repo.getProfile(user.id).catch(() => null);
   const schoolName =
     ((profile as { settings?: Record<string, unknown> } | null)?.settings?.timetable as { schoolName?: string } | undefined)
       ?.schoolName ?? "";
@@ -94,13 +97,18 @@ export default async function PrintPage({
      موسومة بلا لبس — لا تُطبع وثيقة تحتاج مراجعة كأنها نهائية */
   /* تتبع رقمي (اقتراح الأستاذ): QR نحو صفحة الدرس — بلا خدمة خارجية */
   const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://nibras-edu.vercel.app";
-  const qrDataUrl = resource.lessonId
-    ? await QRCode.toDataURL(`${APP_URL}/lessons/${resource.lessonId}`, {
+  /* ذاكرة QR على مستوى المثيل: الرابط ثابت لكل درس، فلا يُعاد رسمه لكل فتح */
+  const qrKey = resource.lessonId ?? "";
+  let qrDataUrl = QR_CACHE.get(qrKey) ?? "";
+  if (qrKey && !qrDataUrl) {
+    qrDataUrl =
+      (await QRCode.toDataURL(`${APP_URL}/lessons/${qrKey}`, {
         width: 160,
         margin: 1,
         color: { dark: "#0e211d", light: "#ffffff" },
-      }).catch(() => "")
-    : "";
+      }).catch(() => "")) || "";
+    if (qrDataUrl) QR_CACHE.set(qrKey, qrDataUrl);
+  }
 
   const status = deriveDocumentStatus(resource.content);
   const needsBanner = status.status === "needs_review";
@@ -149,8 +157,8 @@ export default async function PrintPage({
           style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}
         >
           <div className="no-print" style={{ position: "sticky", top: 0, zIndex: 9, background: "#f0fdfa", border: "0.4mm solid #0d9488", borderRadius: 10, padding: "8px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginBottom: "3mm" }}>
-            <a className="prep-toggle" href="?mode=daily" style={{ fontWeight: 800, color: mode === "daily" ? "#111" : "#0f766e", textDecoration: mode === "daily" ? "underline" : "none" }}><SheetIcon className="inline size-4" /> المذكرة اليومية (صفحة A4 واحدة)</a>
-            <a className="prep-toggle" href="?" style={{ fontWeight: 800, color: mode === "daily" ? "#0f766e" : "#111", textDecoration: mode === "daily" ? "none" : "underline" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
+            <a href="?mode=daily" style={{ fontWeight: 800, color: mode === "daily" ? "#111" : "#0f766e", textDecoration: mode === "daily" ? "underline" : "none" }}><SheetIcon className="inline size-4" /> المذكرة اليومية (صفحة A4 واحدة)</a>
+            <a href="?" style={{ fontWeight: 800, color: mode === "daily" ? "#0f766e" : "#111", textDecoration: mode === "daily" ? "none" : "underline" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
           </div>
           {/* ارتجاع فوري عند النقر: فتح الملف الكامل يستغرق ثواني خادمًا —
               لا يجوز أن يشعر الأستاذ أن الزر «لا يستجيب» (بلاغ 2026-10-14) */}
