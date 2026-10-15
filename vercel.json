@@ -56,11 +56,5 @@
   "regions": [
     "fra1"
   ],
-  "redirects": [],
-  "crons": [
-    {
-      "path": "/api/health",
-      "schedule": "*/10 * * * *"
-    }
-  ]
+  "redirects": []
 }
