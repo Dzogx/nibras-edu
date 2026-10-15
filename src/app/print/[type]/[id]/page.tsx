@@ -162,6 +162,14 @@ export default async function PrintPage({
             <a href="?mode=official" style={{ fontWeight: 800, color: mode === "official" ? "#111" : "#0f766e", textDecoration: mode === "official" ? "underline" : "none" }}><BookIcon className="inline size-4" /> المذكرة الرسمية (نموذج الأستاذ)</a>
             <a href="?" style={{ fontWeight: 800, color: mode === "daily" || mode === "official" ? "#0f766e" : "#111", textDecoration: mode === "" ? "underline" : "none" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
           </div>
+          {/* ارتجاع فوري عند النقر: فتح الملف الكامل يستغرق ثواني خادمًا —
+              لا يجوز أن يشعر الأستاذ أن الزر «لا يستجيب» (بلاغ 2026-10-14) */}
+          <script
+            dangerouslySetInnerHTML={{
+              __html:
+"document.addEventListener('click',function(e){var a=e.target&&e.target.closest?e.target.closest('a.prep-toggle'):null;if(!a)return;e.preventDefault();var ov=document.getElementById('prep-overlay');if(!ov){ov=document.createElement('div');ov.id='prep-overlay';ov.style.cssText='position:fixed;inset:0;background:rgba(246,243,236,.92);display:flex;align-items:center;justify-content:center;z-index:99;font-family:inherit';ov.innerHTML='<div style=&quot;border:0.6mm solid #000;background:#fff;padding:6mm 10mm;font-weight:800;font-size:14px&quot;>⏳ جارٍ فتح الملف… ثوانٍ</div>';document.body.appendChild(ov);}setTimeout(function(){location.href=a.href;},150);},true);",
+            }}
+          />
           {mode === "daily" && parsedType.data === "lesson_plan" ? (
             <DailySheet content={planContent!} school={schoolName} comfort={mode === "daily" && comfortOn} wilaya={user.wilaya} />
           ) : mode === "official" && parsedType.data === "lesson_plan" ? (
