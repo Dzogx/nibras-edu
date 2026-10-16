@@ -7,9 +7,11 @@ import { chromium } from "playwright";
 import { OfficialMemoSheet } from "../src/components/export/official-memo-sheet";
 import type { LessonPlanContent } from "../src/schemas/lesson";
 
-describe("ورقة عرض الخانات لكل تعليمة", () => {
+const KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").replace(/"/g, "");
+/* أداة عرض تُregen يدويًا بمتغيرات البيئة — في السويت بلا متغيرات تُتخطى بكرامة */
+describe.skipIf(!KEY)("ورقة عرض الخانات لكل تعليمة", () => {
   it("تولّد PDF+PNG في مراجعة-الوثائق", async () => {
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY!.replace(/"/g, "");
+    const key = KEY;
     const res = await fetch(
       "https://csyxxkwtyfmlvufonqaj.supabase.co/rest/v1/lesson_plans?id=eq.b72e89d9-b30f-4565-bc87-9b2d760108a3&select=content",
       { headers: { apikey: key, Authorization: `Bearer ${key}` } },

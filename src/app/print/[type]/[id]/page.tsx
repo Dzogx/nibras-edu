@@ -158,10 +158,18 @@ export default async function PrintPage({
           style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}
         >
           <div className="no-print" style={{ position: "sticky", top: 0, zIndex: 9, background: "#f0fdfa", border: "0.4mm solid #0d9488", borderRadius: 10, padding: "8px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginBottom: "3mm" }}>
-            <a href="?mode=daily" style={{ fontWeight: 800, color: mode === "daily" ? "#111" : "#0f766e", textDecoration: mode === "daily" ? "underline" : "none" }}><SheetIcon className="inline size-4" /> المذكرة اليومية (صفحة A4 واحدة)</a>
-            <a href="?mode=official" style={{ fontWeight: 800, color: mode === "official" ? "#111" : "#0f766e", textDecoration: mode === "official" ? "underline" : "none" }}><BookIcon className="inline size-4" /> المذكرة الرسمية (نموذج الأستاذ)</a>
+            <a href="?mode=daily" style={{ fontWeight: 800, color: mode === "daily" ? "#111" : "#0f766e", textDecoration: mode === "daily" ? "underline" : "none" }}><SheetIcon className="inline size-4" /> بطاقة القسم — اليومية (صفحة A4 واحدة)</a>
+            <a href="?mode=official" style={{ fontWeight: 800, color: mode === "official" ? "#111" : "#0f766e", textDecoration: mode === "official" ? "underline" : "none" }}><BookIcon className="inline size-4" /> المذكرة — الورقة الرسمية (نموذج الأستاذ)</a>
             <a href="?" style={{ fontWeight: 800, color: mode === "daily" || mode === "official" ? "#0f766e" : "#111", textDecoration: mode === "" ? "underline" : "none" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
           </div>
+          {mode === "official" ? (
+            /* رأيي الذي اعتمده الأستاذ 2026-10-16: ترقيم الصفحات («1 / 6» كصورته)
+               لا تستطيع نافذة الطباعة حقنه من داخل الصفحة في كروميوم — الطريق
+               الصادق الوحيد: ترويسات المتصفح نفسها، بهامش 12مم يحملها بلا تراكب */
+            <p className="no-print" style={{ fontSize: "11px", color: "#7a5b12", background: "#fff8e1", border: "0.3mm solid #b8860b", borderRadius: 8, padding: "6px 10px", textAlign: "center", marginBottom: "3mm" }}>
+              لترقيم الصفحات في ملف الـPDF («1 / 6» كما في ورقتك): في نافذة الطباعة ← «المزيد من الإعدادات» ← فعّل «الترويسات والتذييلات» مرة واحدة — يحمل الملفُ الرقمَ في تذييل كل صفحة.
+            </p>
+          ) : null}
           {/* ارتجاع فوري عند النقر: فتح الملف الكامل يستغرق ثواني خادمًا —
               لا يجوز أن يشعر الأستاذ أن الزر «لا يستجيب» (بلاغ 2026-10-14) */}
           <script

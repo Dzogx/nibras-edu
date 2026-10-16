@@ -69,7 +69,7 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
     plan
       ? {
           icon: Printer,
-          title: "المذكرة اليومية — ورقة القسم",
+          title: "بطاقة القسم — اليومية",
           desc: "صفحة A4 واحدة تطبعها وتأخذها معك",
           href: `/print/lesson_plan/${plan.id}?mode=daily`,
         }
@@ -77,7 +77,7 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
     plan
       ? {
           icon: Printer,
-          title: "المذكرة الرسمية — نموذج الأستاذ",
+          title: "المذكرة — الورقة الرسمية (نموذج الأستاذ)",
           desc: "ورقة A4 عمودية بهيئة المذكرة الوزارية: بطاقة معلومات، جدول أربعة أعمدة، إدماج جزئي، مصطلحات",
           href: `/print/lesson_plan/${plan.id}?mode=official`,
         }

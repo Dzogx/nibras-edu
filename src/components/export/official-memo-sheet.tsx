@@ -100,7 +100,7 @@ export function OfficialMemoSheet({
 
   return (
     <div>
-      <style>{`@page { size: A4 portrait; margin: 8mm; } body{font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,sans-serif;color:#000} table{break-inside:auto} tr{break-inside:avoid} thead{display:table-header-group} td,th{print-color-adjust:exact}`}</style>
+      <style>{`@page { size: A4 portrait; margin: 12mm 8mm; } body{font-family:"Segoe UI","Noto Naskh Arabic",Tahoma,sans-serif;color:#000} table{break-inside:auto} tr{break-inside:avoid} thead{display:table-header-group} td,th{print-color-adjust:exact}`}</style>
 
       <OfficialHeader teacher={{ wilaya, school }} />
 

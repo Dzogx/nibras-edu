@@ -89,7 +89,7 @@ describe("OfficialMemoSheet — نموذج الأستاذ", () => {
   });
 
   it("صفحة A4 عمودية بهوامش 8مم", () => {
-    expect(html).toContain("@page { size: A4 portrait; margin: 8mm; }");
+    expect(html).toContain("@page { size: A4 portrait; margin: 12mm 8mm; }");
   });
 });
 
