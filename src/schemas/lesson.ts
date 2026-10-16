@@ -158,6 +158,12 @@ export const memoInstructionSchema = z.object({
   concepts: z.array(z.string()).default([]),
   /** مؤشرات الكفاءة */
   indicators: z.string().default(""),
+  /** استراتيجية هذه التعليمة كما يسطّرها الأستاذ بقلمه (قرار 2026-10-15:
+      حقل لكل تعليمة؛ المولّد لا يختلقها — تبقى غائبة حتى يملأها) */
+  strategy: z.string().optional(),
+  /** زمن هذه التعليمة بالدقائق؛ يقترحه المولّد بتوزيع زمن مرحلة البناء
+      (غائب/0 = غير مضبوط ← تعرض الورقة خلية الزمن مدموجة كما سابقًا) */
+  durationMin: z.coerce.number().int().min(0).max(180).optional(),
 });
 export type MemoInstruction = z.infer<typeof memoInstructionSchema>;
 

@@ -454,7 +454,30 @@ function extractInstructions(
 }
 
 /** مذكرة يومية رسمية — الأولوية للخريطة المهيكلة 144 (المفتاح الرباعي) */
+/** قرار الأستاذ 2026-10-15 (بند 3): زمن لكل تعليمة — يقترحه المولّد بتوزيع
+ * زمن مرحلة البناء على التعليمات بالتساوي (باقي القسمة للأخيرة). حسابٌ
+ * تخطيطي لا اختلاق: الاستراتيجية تبقى لقلم الأستاذ في المحرر. */
+export function distributeInstructionTimes(memo: DailyMemoContent, durationMin: number): DailyMemoContent {
+  const n = memo.instructions.length;
+  if (!n) return memo;
+  const ratios = durationMin >= 60 ? [0.15, 0.4, 0.15, 0.1, 0.1, 0.1] : [0.15, 0.5, 0.15, 0.1, 0.1];
+  const build = allocateDurations(durationMin, ratios)[1] ?? 0;
+  const base = Math.floor(build / n);
+  const rem = build - base * n;
+  return {
+    ...memo,
+    instructions: memo.instructions.map((ins, i) => ({
+      ...ins,
+      durationMin: (ins.durationMin ?? 0) > 0 ? ins.durationMin : base + (i === n - 1 ? rem : 0),
+    })),
+  };
+}
+
 export function dailyMemoDemo(meta: LessonMeta, strategy: string): DailyMemoContent {
+  return distributeInstructionTimes(dailyMemoDemoRaw(meta, strategy), meta.durationMin);
+}
+
+function dailyMemoDemoRaw(meta: LessonMeta, strategy: string): DailyMemoContent {
   // 1) الخريطة المهيكلة 144 — النص الرسمي مع المصدر (لا حشو)
   const cur = getCurriculumSituationForMeta(meta);
   if (cur) {

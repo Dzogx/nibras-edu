@@ -559,6 +559,8 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                       <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>المضامين المعرفية</th>
                       <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>المفاهيم الأساسية</th>
                       <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>مؤشرات الكفاءة</th>
+                      <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>استراتيجيتها (قلمك)</th>
+                      <th className="border p-2 text-start" style={{ borderColor: FAMILIES.action.color, background: "#ffffff", color: FAMILIES.action.color }}>زمنها (د)</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -588,6 +590,66 @@ export function LessonPlanEditor({ resource }: { resource: ResourceInfo }) {
                           )}
                         </td>
                         <td className="border border-emerald-200 bg-white p-2 leading-relaxed">{inst.indicators || "—"}</td>
+                        <td className="border border-emerald-200 bg-white p-2">
+                          {/* قرار الأستاذ 2026-10-15: استراتيجية لكل تعليمة بقلمه —
+                              المولّد لا يختلقها، والخانة فارغة حتى يسطّرها */}
+                          <Input
+                            aria-label={`استراتيجية التعليمة ${i + 1}`}
+                            value={inst.strategy ?? ""}
+                            placeholder="اكتبها بقلمك…"
+                            onChange={(e) =>
+                              patch((p) => {
+                                const dm0 = p.dailyMemo ?? {
+                                  competencyComponent: "",
+                                  product: "",
+                                  entrySituation: "",
+                                  partialSituations: [],
+                                  instructions: [],
+                                  integrationSituation: "",
+                                };
+                                return {
+                                  ...p,
+                                  dailyMemo: {
+                                    ...dm0,
+                                    instructions: dm0.instructions.map((x, j) =>
+                                      j === i ? { ...x, strategy: e.target.value } : x,
+                                    ),
+                                  },
+                                };
+                              })
+                            }
+                          />
+                        </td>
+                        <td className="border border-emerald-200 bg-white p-2">
+                          <Input
+                            type="number"
+                            min={0}
+                            max={180}
+                            aria-label={`زمن التعليمة ${i + 1} بالدقائق`}
+                            value={inst.durationMin ?? 0}
+                            onChange={(e) =>
+                              patch((p) => {
+                                const dm0 = p.dailyMemo ?? {
+                                  competencyComponent: "",
+                                  product: "",
+                                  entrySituation: "",
+                                  partialSituations: [],
+                                  instructions: [],
+                                  integrationSituation: "",
+                                };
+                                return {
+                                  ...p,
+                                  dailyMemo: {
+                                    ...dm0,
+                                    instructions: dm0.instructions.map((x, j) =>
+                                      j === i ? { ...x, durationMin: Math.max(0, Number(e.target.value) || 0) } : x,
+                                    ),
+                                  },
+                                };
+                              })
+                            }
+                          />
+                        </td>
                       </tr>
                     ))}
                   </tbody>

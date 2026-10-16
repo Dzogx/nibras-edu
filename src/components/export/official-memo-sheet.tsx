@@ -43,13 +43,17 @@ const head: React.CSSProperties = {
   ...cell,
   fontWeight: 800,
   textAlign: "center",
-  background: "#e4e4e4",
+  /* حكم الأستاذ 2026-10-15 (بند 2): الرأس البترولي الداكن كما في صورته —
+     عينه اختارت لون الورقة التي اعتادها، وprint-color-adjust يحمله للطابعة */
+  background: "#205e6a",
+  color: "#fff",
 };
 const band: React.CSSProperties = {
   ...cell,
   fontWeight: 800,
   textAlign: "center",
-  background: "#efefef",
+  background: "#dfe9ee",
+  color: "#000",
 };
 
 /** خانة فارغة = سطر منقّط يملؤه الأستاذ بيدِه (ورقة رسمية، لا اختلاق) */
@@ -76,6 +80,11 @@ export function OfficialMemoSheet({
   const dm = content.dailyMemo;
   const phases = content.phases ?? [];
   const instructions = dm?.instructions ?? [];
+  /* قرار الأستاذ 2026-10-15 (بند 3): إن حملت التعليمات استراتيجية/زمنًا لكل
+     منها (بقلمه أو باقتراح المولّد) صارت الخلية لكل صف؛ وإلا خلية مدموجة
+     تحمل الحقيقة المتاحة — لا اختلاق في الحالتين */
+  const perRowStrategy = instructions.some((i) => (i.strategy ?? "").trim().length > 0);
+  const perRowTime = instructions.some((i) => (i.durationMin ?? 0) > 0);
   const terms = content.keyTerms ?? [];
   const build = phases.find((ph) => (ph.title ?? "").includes("بناء")) ?? phases[1];
   const total = phases.reduce((s, ph) => s + Number(ph.durationMin ?? 0), 0);
@@ -204,7 +213,11 @@ export function OfficialMemoSheet({
                     </>
                   ) : null}
                 </td>
-                {i === 0 ? (
+                {perRowStrategy ? (
+                  <td style={{ ...cell, textAlign: "center", verticalAlign: "middle" }}>
+                    {(ins.strategy ?? "").trim() ? ins.strategy : <Blank minW="16mm" />}
+                  </td>
+                ) : i === 0 ? (
                   <td style={{ ...cell, textAlign: "center", verticalAlign: "middle" }} rowSpan={instructions.length}>
                     {strategyLabel ? (
                       <b>استراتيجية {strategyLabel}</b>
@@ -228,7 +241,11 @@ export function OfficialMemoSheet({
                   </td>
                 ) : null}
                 <td style={{ ...cell, fontSize: "8.5pt" }}>{orBlank(ins.knowledge, "40mm")}</td>
-                {i === 0 ? (
+                {perRowTime ? (
+                  <td style={{ ...cell, textAlign: "center", verticalAlign: "middle", fontWeight: 800 }}>
+                    {(ins.durationMin ?? 0) > 0 ? `${ins.durationMin} د` : <Blank minW="8mm" />}
+                  </td>
+                ) : i === 0 ? (
                   <td
                     style={{ ...cell, textAlign: "center", verticalAlign: "middle", fontWeight: 800 }}
                     rowSpan={instructions.length}

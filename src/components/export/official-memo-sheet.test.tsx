@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { OfficialMemoSheet } from "./official-memo-sheet";
+import { distributeInstructionTimes } from "@/lib/ai/demo-engine";
 import type { LessonPlanContent } from "@/schemas/lesson";
 
 /* نموذج الأستاذ 2026-10-15: الورقة الرسمية تُبنى من المخزون وحده —
@@ -89,5 +90,48 @@ describe("OfficialMemoSheet — نموذج الأستاذ", () => {
 
   it("صفحة A4 عمودية بهوامش 8مم", () => {
     expect(html).toContain("@page { size: A4 portrait; margin: 8mm; }");
+  });
+});
+
+describe("OfficialMemoSheet — حكما الأستاذ 2026-10-15 (بند 2 و3)", () => {
+  it("الرأس بترولي داكن كما في صورة الأستاذ (لا رمادي)", () => {
+    const html = renderToStaticMarkup(OfficialMemoSheet({ content }));
+    expect(html).toContain("#205e6a");
+    expect(html).not.toContain("#e4e4e4");
+  });
+
+  it("لكل تعليمة استراتيجيتها وزمنها حين يسطّرهما الأستاذ", () => {
+    const withPerRow = {
+      ...content,
+      dailyMemo: {
+        ...content.dailyMemo,
+        instructions: (content.dailyMemo!.instructions as any[]).map((x, i) => ({
+          ...x,
+          strategy: i === 0 ? "الكرسي الساخن" : "محطات التعلم",
+          durationMin: i === 0 ? 15 : 20,
+        })),
+      },
+    } as unknown as LessonPlanContent;
+    const html = renderToStaticMarkup(OfficialMemoSheet({ content: withPerRow }));
+    expect(html).toContain("الكرسي الساخن");
+    expect(html).toContain("محطات التعلم");
+    expect(html).toContain("15 د");
+    expect(html).toContain("20 د");
+    /* الخلية المدموجة تختفي حين تصير الخانات لكل صف */
+    expect(html).not.toContain('rowspan="2"');
+  });
+
+  it("المولّد يوزّع زمن مرحلة البناء على التعليمات (حساب لا اختلاق)", () => {
+    const memo = distributeInstructionTimes(
+      {
+        instructions: [{ text: "أ" }, { text: "ب" }, { text: "ج" }],
+      } as any,
+      60,
+    );
+    const sum = memo.instructions.reduce((s, x) => s + (x.durationMin ?? 0), 0);
+    /* allocateDurations يقرّب كل مرحلة لمضاعفات الخمسة: 60×0.4=24 ← 25،
+       والباقي يعاد توزيعه — فالمجموع الفعلي لزمن البناء هو 25 لا 24 */
+    expect(sum).toBe(25);
+    expect(memo.instructions.every((x) => (x.durationMin ?? 0) > 0)).toBe(true);
   });
 });
