@@ -14,7 +14,7 @@ import { buildLessonPlanPrompt } from "@/prompts/lesson-plan";
 import { buildSemesterExamPrompt } from "@/prompts/semester-exam";
 import { buildCorrectionPrompt } from "@/prompts/correction";
 import { buildRemediationPrompt, type RemediationDiagnosis } from "@/prompts/remediation";
-import { assessmentContentSchema, type AssessmentContent } from "@/schemas/assessment";
+import { assessmentContentSchema, questionSchema, type AssessmentContent } from "@/schemas/assessment";
 import { lessonPlanContentSchema, type LessonMeta } from "@/schemas/lesson";
 import { activeCardContentSchema } from "@/schemas/active-learning";
 import { mindMapContentSchema } from "@/schemas/mind-map";
@@ -22,6 +22,8 @@ import { activitiesContentSchema } from "@/schemas/activities";
 import { learningSituationContentSchema } from "@/schemas/learning-situation";
 import { correctionResultSchema } from "@/prompts/correction";
 import { SITUATIONS } from "@/data/situations";
+import { examLevelShort } from "@/lib/exam-segments";
+import { getCombinedExamStructure } from "@/data/assessment-rules";
 import {
   assessmentDemo,
   lessonPlanDemo,
@@ -134,6 +136,73 @@ const CORRECTION_FIXTURE = {
   teacherPrivateNote: "قابل للتحسن",
 };
 
+/** Fixture اختبارات الفصل يطابق القاعدة الهيكلية لكل مستوى ومادة.
+ * هذا ضمان للمقياس الآلي، وليس محتوى إنتاجيًا ولا مصدرًا للمعرفة. */
+function semesterExamFixture(meta: LessonMeta, rawTitles: unknown): AssessmentContent {
+  const structure = getCombinedExamStructure(meta.level, meta.subject);
+  const inputTitles = Array.isArray(rawTitles) && rawTitles.length > 0
+    ? rawTitles.filter((x): x is string => typeof x === "string")
+    : [meta.title];
+  const short = examLevelShort(meta.level);
+  const ownId = /جغراف/.test(meta.subject) ? "sub-geo" : /مدني/.test(meta.subject) ? "sub-civ" : "sub-hist";
+  const ownSegments = short ? Object.keys(SITUATIONS[short]?.[ownId] ?? {}) : [];
+  const foundIndex = ownSegments.findIndex((name) => name === meta.unit);
+  const segmentIndex = Math.max(0, foundIndex);
+  const titlesFor = (name: string) => {
+    if (name === meta.subject) return inputTitles;
+    if (!short) return [meta.title];
+    const sid = /جغراف/.test(name) ? "sub-geo" : /مدني/.test(name) ? "sub-civ" : "sub-hist";
+    const segments = Object.keys(SITUATIONS[short]?.[sid] ?? {});
+    const segment = segments[segmentIndex];
+    const official = segment ? SITUATIONS[short]?.[sid]?.[segment] ?? [] : [];
+    return official.filter((s) => !s.integration).map((s) => s.title).slice(0, 3);
+  };
+  const distribute = (points: number, count: number) => {
+    const base = Math.floor(points / count);
+    const remainder = points % count;
+    return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
+  };
+  const questions: AssessmentContent["questions"] = [];
+  structure.subjects.forEach(({ name, rule }, subjectIndex) => {
+    const titles = titlesFor(name);
+    const topic = titles[subjectIndex % Math.max(1, titles.length)] ?? meta.title;
+    const simpleCount = examLevelShort(meta.level) === "4AM"
+      ? rule.blueprint.part1MinQuestions
+      : Math.min(3, rule.blueprint.part1MaxQuestions);
+    const simplePoints = distribute(rule.blueprint.part1Points, simpleCount);
+    simplePoints.forEach((points) => questions.push(questionSchema.parse({
+      type: "short",
+      text: `اذكر معطى صحيحًا من وضعية «${topic}» في مادة ${name}.`,
+      answer: `إجابة نموذجية مرتبطة بمحتوى وضعية «${topic}» في ${name}.`,
+      points,
+      subject: name,
+      part: 1,
+      bloom: "remember",
+    })));
+    questions.push(questionSchema.parse({
+      type: "integration",
+      text: `اعتمادًا على سياق وسندات وضعية «${topic}» في ${name}، أجب عن التعليمة.`,
+      context: `سياق تدريبي افتراضي مرتبط بموضوع «${topic}» في ${name}.`,
+      sources: [{ label: "سند تدريبي", text: `معطيات fixture خاصة بوضعية «${topic}» في ${name}.`, origin: "بيانات الاختبار الآلي فقط" }],
+      instruction: `استثمر معطيات وضعية «${topic}» وأجب عن المطلوب في فقرة موجزة.`,
+      answer: `منتوج نموذجي يجيب عن سؤال وضعية «${topic}» في ${name}.`,
+      points: rule.blueprint.part2Points,
+      subject: name,
+      part: 2,
+      bloom: "synthesize",
+    }));
+  });
+  return {
+    kind: "exam",
+    title: `Fixture التقويم التحصيلي — ${meta.level} — ${meta.subject}`,
+    instructions: "أجب عن كل الوضعيات. بيانات هذا النموذج للاختبار الآلي فقط.",
+    durationMin: structure.durationMin,
+    totalPoints: structure.totalPoints,
+    questions,
+    meta_info: {},
+  };
+}
+
 /** مستجيب المزود الخاضع لكل حالة — نفس العقد، مخارج مختلفة */
 export function responderForCase(kase: BenchmarkCase): (req: { task: string; input?: unknown }) => unknown {
   const meta = metaFor(kase);
@@ -224,18 +293,7 @@ export function responderForCase(kase: BenchmarkCase): (req: { task: string; inp
       case "semester_exam": {
         /* بنية المحرك الرسمية: الوضعيات الشقيقة الحقيقية للمقطع بكل موادها —
            أسئلة ملموسة بعناوين ومفاهيم من المذكرات (قابلة لإثبات النطاق) */
-        return assessmentDemo({
-          meta,
-          options: {
-            kind: "exam",
-            questionCount: (input.questionCount as number) ?? 6,
-            totalPoints: 20,
-            durationMin: 90,
-            difficulty: "medium",
-            bloom: "understand",
-            types: [],
-          },
-        });
+        return semesterExamFixture(meta, input.situations);
       }
       case "lesson_plan": {
         const demo = lessonPlanDemo({

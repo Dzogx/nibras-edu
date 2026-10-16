@@ -14,6 +14,68 @@ export interface TaughtSituation {
   competency?: string;
   /** أضعف معيار عند القسم في هذه الوضعية (من التصحيحات) */
   weakestCriterion?: string;
+  /** يفرّق بصدق بين ما درّسه الأستاذ وما أُكمل من الوضعيات الرسمية */
+  source?: "taught" | "official" | "custom";
+}
+
+/** هيكل أمثلة الموجّه يُشتق من القاعدة الفعلية للمستوى/المادة؛
+ * يمنع تسرب بنية 4AM (13+7) إلى 1-3AM أو بنية التاريخ إلى المدنية. */
+function distributeIntegerPoints(total: number, count: number): number[] {
+  const base = Math.floor(total / count);
+  const remainder = total % count;
+  return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
+}
+
+function buildExamSkeleton(level: string, subject: string): string {
+  const combined = getCombinedExamStructure(level, subject);
+  const questions: string[] = [];
+  for (const { name, rule } of combined.subjects) {
+    const isBEM = /الرابعة|4AM/.test(level);
+    const simpleCount = combined.isCombined
+      ? isBEM
+        ? rule.blueprint.part1MinQuestions
+        : Math.min(3, rule.blueprint.part1MaxQuestions)
+      : 4; // المدنية: أربع وضعيات بسيطة × 3ن = 12ن
+    const simplePoints = distributeIntegerPoints(rule.blueprint.part1Points, simpleCount);
+    const subjectKey = /جغراف/.test(name) ? "الجغرافيا" : /مدني/.test(name) ? "التربية المدنية" : "التاريخ";
+    const labels = subjectKey === "التاريخ"
+      ? ["تحديد تاريخ/حدث", "شرح مصطلح أو فكرة", "تحليل سند أو تعليل"]
+      : subjectKey === "الجغرافيا"
+        ? ["شرح مصطلح جغرافي", "استخراج معطيات من سند", "تعليل/استنتاج جغرافي"]
+        : ["شرح مفهوم مدني", "تمييز حق أو واجب", "تطبيق مبدأ مدني على موقف"];
+    simplePoints.forEach((points, i) => {
+      const label = labels[i % labels.length]!;
+      const type = /تحليل|استخراج|تطبيق|تعليل/.test(label) ? "analytical" : "short";
+      const document = type === "analytical"
+        ? { document: "[سند حقيقي من الدرس/المرجع؛ لا تختلق معطيات أو مصدرًا]" }
+        : {};
+      questions.push(JSON.stringify({
+        subject: name,
+        part: 1,
+        points,
+        type,
+        text: `الوضعية ${i + 1}: [${label} مرتبط بوضعية مدروسة]؟`,
+        answer: "[إجابة نموذجية صحيحة من محتوى الوضعية]",
+        ...document,
+      }));
+    });
+    questions.push(JSON.stringify({
+      subject: name,
+      part: 2,
+      points: rule.blueprint.part2Points,
+      type: "integration",
+      text: "اعتمادًا على السياق والسندات، أجب عن التعليمة.",
+      context: "[سياق واقعي مربوط بوضعية/مورد مدروس؛ لا تختلق واقعة]",
+      sources: [{
+        label: "السند 1",
+        text: "[نص/معطى موثق من المورد المتاح]",
+        origin: "[الكتاب/المرجع والصفحة إن كانت معلومة؛ وإلا لا تخترعها]",
+      }],
+      instruction: "[فعل إجرائي واضح + عدد أسطر مناسب]",
+      answer: "[منتوج نموذجي يجيب عن التعليمة ويستند إلى السند]",
+    }));
+  }
+  return `## هيكل JSON يُستكمل بمحتوى صحيح من الوضعيات المتاحة — المجموع ${combined.totalPoints}/${combined.totalPoints} نقطة\n\n{ "kind": "exam", "title": "التقويم التحصيلي", "instructions": "", "durationMin": ${combined.durationMin}, "totalPoints": ${combined.totalPoints}, "questions": [\n${questions.map((q) => `    ${q}`).join(",\n")}\n] }`;
 }
 
 export function buildSemesterExamPrompt(input: {
@@ -44,7 +106,7 @@ export function buildSemesterExamPrompt(input: {
 ${list
   .map(
     (s) =>
-      `- «${s.title}» (المقطع: ${s.segment})${s.competency ? ` — الكفاءة: ${s.competency}` : ""}${s.weakestCriterion ? ` — تعثر القسم في: ${s.weakestCriterion}` : ""}`,
+      `- «${s.title}» (المقطع: ${s.segment}؛ المصدر: ${s.source === "official" ? "وضعية رسمية للمقطع" : s.source === "custom" ? "مفهوم خصّصه الأستاذ" : "مذكرة الأستاذ"})${s.competency ? ` — الكفاءة: ${s.competency}` : ""}${s.weakestCriterion ? ` — تعثر القسم في: ${s.weakestCriterion}` : ""}`,
   )
   .join("\n")}`;
     })
@@ -71,42 +133,19 @@ ${list
       ? `\n## ملاحظة مهمة:\nلا توجد مذكرات ${missingSubjects.join(" ولا ")} مسجلة في هذا الفصل — اجعل أسئلة ${missingSubjects.join(" و")} من **موضوعات ${semLabel} الرسمية للمستوى** (البرنامج الرسمي لمقطع ${semLabel}).`
       : "";
 
-  /* الهيكل الرسمي — مطابق للوثيقة الوزارية حرفيًا */
-  const skeleton = `## صيغة JSON (مطابقة للنموذج الرسمي — بلا أي نص خارج JSON):
-
-{ "kind": "exam", "title": "التقويم التحصيلي ${semLabel} في مادة: ${combined.isCombined ? "التاريخ والجغرافيا" : subject}", "instructions": "", "durationMin": ${combined.durationMin}, "totalPoints": ${combined.totalPoints}, "questions": [
-
-{"subject": "التاريخ", "part": 1, "points": 2, "type": "short", "text": "الوضعية الأولى: حدد أحداث التواريخ التالية: [4 تواريخ من الوضعيات المدروسة]", "answer": "الحدث 1... الحدث 2..."},
-{"subject": "التاريخ", "part": 1, "points": 4, "type": "table", "text": "الوضعية الثانية: أكمل الجدول بما يناسب:", "document": "جدول بأعمدة (الشخصية | المطالب | رد فعل فرنسا) — 3 صفوف فارغة جزئيًا", "answer": "إكمال الجدول"},
-{"subject": "التاريخ", "part": 1, "points": 3, "type": "short", "text": "الوضعية الثالثة: [نص سياقي قصير]. المطلوب: [تقييم/تعليل/استنتاج]؟", "answer": "الإجابة النموذجية"},
-
-{"subject": "التاريخ", "part": 2, "points": ${combined.isCombined ? "4" : "8"}, "type": "integration", "text": "",
- "context": "[فقرة سياق واقعية من 2-3 أسطر — حدث أو خبر مرتبط بموضوع الدرس]",
- "sources": [
-   {"label": "السند 1", "text": "[نص وثائقي حقيقي أو شبه حقيقي من الكتاب المدرسي]", "origin": "[الكتاب المدرسي ص XX أو جريدة/موقع]"},
-   {"label": "السند 2", "text": "[نص وثائقي ثانٍ]", "origin": "[المصدر]"}
- ],
- "instruction": "اعتمادًا على السندات ومكتسباتك القبلية، حرر فقرة من [عدد] أسطر [المطلوب]؟",
- "answer": "المنتوج المنتظر: مقدمة + عرض (استعمال السندات + المفاهيم) + خاتمة. شبكة التقويم: الوجاهة Xن، أدوات المادة Xن، الانسجام Xن، الإتقان Xن"}
-${combined.isCombined ? `,
-{"subject": "الجغرافيا", "part": 1, "points": 2, "type": "short", "text": "الوضعية الأولى: عرف مصطلحين فقط مما يلي: [4 مصطلحات من الوضعيات المدروسة]", "answer": "التعريفان"},
-{"subject": "الجغرافيا", "part": 1, "points": 2, "type": "chart", "text": "الوضعية الثانية: [تعليمة التعليق على جدول/مبيان]", "document": "[جدول أو مبيان بمعطيات حقيقية]", "answer": "التعليق والتحليل"},
-
-{"subject": "الجغرافيا", "part": 2, "points": 3, "type": "integration", "text": "",
- "context": "[فقرة سياق من تقرير أو خبر اقتصادي/اجتماعي]",
- "sources": [
-   {"label": "السند 1", "text": "[معطى رقمي أو نصي حقيقي]", "origin": "[المصدر]"},
-   {"label": "السند 2", "text": "[معطى إضافي]", "origin": "[المصدر]"}
- ],
- "instruction": "اعتمادًا على السندات ومكتسباتك القبلية، اكتب فقرة من [عدد] أسطر [المطلوب]؟",
- "answer": "المنتوج المنتظر + شبكة التقويم"}` : ""} ] }
-
-**ترتيب المصفوفة: كل وضعيات التاريخ (جزء 1 ثم جزء 2) ثم كل وضعيات الجغرافيا (جزء 1 ثم جزء 2).**`;
+  /* الهيكل الرسمي ديناميكي: 1-3 مشترك 10+10، 4AM 13+7، والمدنية مستقلة. */
+  const skeleton = buildExamSkeleton(level, subject);
+  const pointSummary = combined.subjects
+    .map(({ name, rule }) => `${name}: ${rule.blueprint.part1Points}ن بسيط + ${rule.blueprint.part2Points}ن إدماج`)
+    .join("؛ ");
+  const structureDescription = combined.isCombined
+    ? "ورقة واحدة مشتركة: التاريخ ثم الجغرافيا، ولكل مادة وضعيات بسيطة ووضعية إدماجية."
+    : "اختبار مستقل في التربية المدنية: وضعيات بسيطة ثم وضعية إدماجية واحدة.";
 
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "semester-exam-v2",
-    user: `أنشئ **التقويم التحصيلي ${semLabel}** الرسمي — من وضعيات دُرست فعلاً في أقسام هذا الأستاذ. البنية: **الجزء الأول: التاريخ** (وضعيات بسيطة + وضعية إدماجية) ثم **الجزء الثاني: الجغرافيا** (وضعيات بسيطة + وضعية إدماجية).
+    version: "semester-exam-v3-dynamic-blueprint",
+    user: `أنشئ **التقويم التحصيلي ${semLabel}** الرسمي — من وضعيات دُرست فعلاً في أقسام هذا الأستاذ. البنية المعتمدة: ${structureDescription}
 
 ## السياق:
 - المستوى: ${level}
@@ -125,10 +164,10 @@ ${skeleton}
 ## قواعد صارمة (مطابقة للنموذج الرسمي):
 1. **صياغة الوضعيات**: كل بند «وضعية» — تبدأ بـ«الوضعية الأولى/الثانية/الثالثة:» ثم النقاط بين قوسين.
 2. **الوضعيات البسيطة (الجزء الأول)**: أنواع متنوعة — تحديد أحداث تواريخ، إكمال جدول، تقييم معلل، تعريف مصطلحات، التعليق على مبيان. لا تقتصر على نوع واحد.
-3. **الوضعية الإدماجية (الجزء الثاني)**: بنية إلزامية — املأ الحقول المنفصلة: "context" (السياق: فقرة واقعية) و"sources" (مصفوفة سندود) و"instruction" (التعليمة: بفعل إجرائي وعدد أسطر). لا تضع كل شيء في text — اتركه فارغًا.
+3. **الوضعية الإدماجية (الجزء الثاني)**: بنية إلزامية — املأ الحقول المنفصلة: "context" (السياق) و"sources" (مصفوفة السندات) و"instruction" (التعليمة). اجعل "text" جملة توجيهية غير فارغة؛ لا تضع السياق والسند كله فيه.
 4. **كل وضعية من الوضعيات المدروسة فعلاً** في القائمة أعلاه — لا اختراع.
 5. **مطابقة المادة**: وضعيات التاريخ من التاريخ حصرًا، والجغرافيا من الجغرافيا حصرًا.
-6. **النقاط**: تاريخ جزء أول ${combined.isCombined ? "9ن" : "12ن"} + تاريخ جزء ثانٍ ${combined.isCombined ? "4ن" : "8ن"}${combined.isCombined ? " + جغرافيا جزء أول 4ن + جغرافيا جزء ثانٍ 3ن" : ""} = ${combined.totalPoints}ن.
+6. **النقاط**: ${pointSummary} — المجموع ${combined.totalPoints}ن بالضبط. لا تنقل توزيع 4AM إلى المستويات 1-3، ولا بنية التاريخ والجغرافيا إلى التربية المدنية.
 7. **المصادر**: كل سند يُذكر مصدره (اسم الجريدة/الموقع/الكتاب المدرسي مع رقم الصفحة).
 8. **التعليمة**: تبدأ بـ«اعتمادًا على السندات ومكتسباتك القبلية» وتحدد عدد الأسطر.`, 
   };

@@ -118,7 +118,7 @@ vi.mock("@/lib/auth/session", () => ({
   UnauthorizedError: class MockUnauthorized extends Error {},
 }));
 
-import { POST as semesterExamPOST } from "@/app/api/generate/semester-exam/route";
+import { POST as semesterExamPOST, GET as semesterExamGET } from "@/app/api/generate/semester-exam/route";
 import { POST as correctPOST } from "@/app/api/correct/route";
 import { POST as remediationPOST } from "@/app/api/generate/remediation/route";
 import { generateSingleResource, generateLessonPackage } from "./generation";
@@ -272,6 +272,74 @@ describe("التوصيل الفعلي — مولد التقويم التحصيل
     expect((saved!.content.provenance as { generator: string }).generator).toBe("semester_exam");
     expect((saved!.content.provenance as { matchingStatus: string }).matchingStatus).toBeDefined();
     expect((saved!.content.provenance as { confidence: number }).confidence).toBeGreaterThan(0);
+  });
+
+  it("ورقة تاريخ+جغرافيا: إذا دُرّست مادة واحدة فقط، تُستكمل الأخرى رسميًا ويظهر المصدر المختلط", async () => {
+    const histSegment = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, unknown>>>)["4AM"]!["sub-hist"]!)[0]!;
+    const geoSegment = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, unknown>>>)["4AM"]!["sub-geo"]!)[0]!;
+    const officialGeo = (SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)["4AM"]!["sub-geo"]![geoSegment]!
+      .filter((s) => !s.integration).map((s) => s.title);
+    seedLesson({ meta: { ...META, unit: histSegment, sequence: "وثيقة مدروسة", title: "وثيقة مدروسة" } });
+    providerMock.setResponder(demoResponder);
+
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: "السنة الرابعة متوسط", subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const body = await res.json() as { usedOfficialFallback: boolean; usedOfficialSupplement: boolean; situationsUsed: string[] };
+    expect(body.usedOfficialFallback).toBe(false);
+    expect(body.usedOfficialSupplement).toBe(true);
+    for (const title of officialGeo) expect(body.situationsUsed).toContain(title);
+
+    const sent = providerMock.calls.find((c) => c.task === "assessment")!;
+    expect(sent.user).toContain("المصدر: مذكرة الأستاذ");
+    expect(sent.user).toContain("المصدر: وضعية رسمية للمقطع");
+    const saved = repoMock.state.resources.find((r) => r.type === "assessment") as { content: Record<string, unknown> };
+    const blueprint = saved.content.blueprint as { coverage: { source: string; taught: string[]; supplemented: string[] } };
+    expect(blueprint.coverage.source).toBe("mixed");
+    expect(blueprint.coverage.taught).toContain("وثيقة مدروسة");
+    expect(blueprint.coverage.supplemented).toEqual(officialGeo);
+    expect(saved.content.sourceNote).toContain("مزيج موثق");
+  });
+
+  it("يركّز الموجّه على أضعف معيار بمتوسط كل تصحيحات المقطعين، لا أول درس فقط", async () => {
+    const histSegment = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, unknown>>>)["4AM"]!["sub-hist"]!)[0]!;
+    const geoSegment = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, unknown>>>)["4AM"]!["sub-geo"]!)[0]!;
+    seedLesson({
+      meta: { ...META, unit: histSegment, sequence: "وضعية تاريخ", corrections: [
+        { id: "h1", result: { relevanceScore: 7, toolsScore: 3, coherenceScore: 8, masteryScore: 7 } },
+      ] },
+    });
+    seedLesson({
+      meta: { ...META, subject: "الجغرافيا", unit: geoSegment, sequence: "وضعية جغرافيا", corrections: [
+        { id: "g1", result: { relevanceScore: 2, toolsScore: 9, coherenceScore: 8, masteryScore: 8 } },
+      ] },
+    });
+    providerMock.setResponder(demoResponder);
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: "السنة الرابعة متوسط", subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const sent = providerMock.calls.find((c) => c.task === "assessment")!;
+    expect(sent.user).toContain("أضعف معيار عام عند القسم هو: **الوجاهة**");
+  });
+
+  it("المعاينة ترفض مستوى/مادة خارج الاختيارات المعتمدة بدل افتراض حقل افتراضي", async () => {
+    const request = new Request("https://app/api/generate/semester-exam?level=مستوى%20غير%20معروف&subject=anything");
+    const res = await semesterExamGET(request);
+    expect(res.status).toBe(400);
+  });
+
+  it("المعاينة لا تنسخ مقطعًا مجهولًا إلى الفصول الثلاثة", async () => {
+    seedLesson({ meta: { ...META, unit: "مقطع مبهم لا يطابق المنهاج", sequence: "درس غير مصنف" } });
+    const request = new Request("https://app/api/generate/semester-exam?level=%D8%A7%D9%84%D8%B3%D9%86%D8%A9%20%D8%A7%D9%84%D8%B1%D8%A7%D8%A8%D8%B9%D8%A9%20%D9%85%D8%AA%D9%88%D8%B3%D8%B7&subject=%D8%A7%D9%84%D8%AA%D8%A7%D8%B1%D9%8A%D8%AE");
+    const res = await semesterExamGET(request);
+    expect(res.status).toBe(200);
+    const body = await res.json() as { bySemester: Record<string, { title: string }[]>; unassigned: { title: string }[] };
+    expect(body.bySemester["1"]).toHaveLength(0);
+    expect(body.bySemester["2"]).toHaveLength(0);
+    expect(body.bySemester["3"]).toHaveLength(0);
+    expect(body.unassigned.map((x) => x.title)).toContain("درس غير مصنف");
   });
 
   it("اختبار بمجموع خاطئ → totalPoints يُعاد حسابه + needsReview يُحفظ", async () => {

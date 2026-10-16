@@ -114,6 +114,42 @@ describe("Validation Engine — التقويمات", () => {
     expect(result.issues.some((i) => i.includes("بلا جواب"))).toBe(true);
   });
 
+  it("التقويم التحصيلي يتحقق من نقاط كل مادة والجزأين والسند والتعليمة", () => {
+    const subjects = ["التاريخ", "الجغرافيا"];
+    const questions = subjects.flatMap((subject) => [
+      { subject, part: 1, points: 4, type: "short", text: "اشرح المفهوم الوارد في الوضعية", answer: "إجابة مفصلة", bloom: "understand" },
+      { subject, part: 1, points: 4, type: "short", text: "اذكر أبرز الخصائص الواردة", answer: "إجابة مفصلة", bloom: "remember" },
+      { subject, part: 2, points: 2, type: "integration", text: "أنجز المطلوب اعتمادًا على السند", context: "سياق تعليمي واقعي يربط الوضعية بموضوع المقطع", sources: [{ text: "معطى موثق من وثيقة المقطع" }], instruction: "فسر النتائج في فقرة من ستة أسطر", answer: "منتوج يجيب عن المطلوب", bloom: "analyze" },
+    ]);
+    const valid = validateAssessment(
+      { questions, totalPoints: 20 },
+      DOCUMENT_SPECS.semester_exam!,
+      { level: "السنة الأولى متوسط", subject: "التاريخ" },
+    );
+    expect(valid.issues.filter((i) => /مجموع (التاريخ|الجغرافيا)|نقاط الوضعيات|نقاط الإدماج|عدد الوضعيات البسيطة|وضعية إدماج واحدة|بلا سند|تعليمة الوضعية|بلا جزء/.test(i))).toEqual([]);
+
+    const malformed = validateAssessment(
+      { questions: questions.map((q) => q.subject === "الجغرافيا" ? { ...q, subject: "التاريخ" } : q), totalPoints: 20 },
+      DOCUMENT_SPECS.semester_exam!,
+      { level: "السنة الأولى متوسط", subject: "التاريخ" },
+    );
+    expect(malformed.issues.some((i) => i.includes("مجموع التاريخ"))).toBe(true);
+    expect(malformed.issues.some((i) => i.includes("لا توجد أسئلة لمادة الجغرافيا"))).toBe(true);
+  });
+
+  it("التقويم المدني يُتحقق مستقلًا من 12 بسيط + 8 إدماج", () => {
+    const questions = [
+      ...[3, 3, 3, 3].map((points, i) => ({ subject: "التربية المدنية", part: 1, points, type: "short", text: `اشرح الحق المدني رقم ${i + 1}`, answer: "إجابة مدنية صحيحة", bloom: "understand" })),
+      { subject: "التربية المدنية", part: 2, points: 8, type: "integration", text: "اعتمادًا على السياق والسند، عالج المشكلة", context: "موقف مدني واقعي داخل المؤسسة التربوية يستدعي حلًا بالحوار", sources: [{ text: "مقتطف موثق من النظام الداخلي للمؤسسة" }], instruction: "اقترح حلًا معللًا في فقرة من ثمانية أسطر", answer: "حل منسجم ومعلل", bloom: "analyze" },
+    ];
+    const result = validateAssessment(
+      { questions, totalPoints: 20 },
+      DOCUMENT_SPECS.semester_exam!,
+      { level: "السنة الثانية متوسط", subject: "التربية المدنية" },
+    );
+    expect(result.issues.filter((i) => /مجموع التربية المدنية|نقاط الوضعيات|نقاط الإدماج|عدد الوضعيات البسيطة|وضعية إدماج واحدة/.test(i))).toEqual([]);
+  });
+
   it("تقويم تحصيلي بلا وضعية إدماجية: يُرفض", () => {
     const result = validateAssessment(
       {

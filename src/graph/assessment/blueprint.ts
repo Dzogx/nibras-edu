@@ -6,7 +6,7 @@
 import type { Graph } from "../types";
 import { getPlannedSequences } from "../teacher/coverage";
 import { DOCUMENT_SPECS, type DocumentType } from "@/services/pedagogical-spec";
-import { getAssessmentRule, getCombinedExamStructure } from "@/data/assessment-rules";
+import { getAssessmentRule, getCombinedExamStructure, levelShort } from "@/data/assessment-rules";
 
 export interface AssessmentBlueprint {
   level: string;
@@ -22,9 +22,11 @@ export interface AssessmentBlueprint {
   difficulty: "easy" | "medium" | "hard";
   coverage: {
     taught: string[];
+    supplemented: string[];
+    custom: string[];
     planned: string[];
     skipped: string[];
-    source: "taught" | "official_fallback";
+    source: "taught" | "official_fallback" | "mixed" | "custom";
   };
   exclusions: string[];
   isCombined: boolean;
@@ -40,6 +42,9 @@ export function buildBlueprint(opts: {
   coverageGraph: Graph;
   taughtTitles: string[];
   officialTitles: string[];
+  officialSupplementTitles?: string[];
+  customTitles?: string[];
+  usedCustomConcepts?: boolean;
   usedOfficialFallback: boolean;
   documentType?: DocumentType;
 }): AssessmentBlueprint {
@@ -64,16 +69,22 @@ export function buildBlueprint(opts: {
     : ["short","true_false","matching","analytical","integration"];
 
   const taught = opts.usedOfficialFallback ? [] : opts.taughtTitles;
+  const supplemented = opts.usedOfficialFallback ? [] : (opts.officialSupplementTitles ?? []);
+  const custom = opts.customTitles ?? [];
   const planned = getPlannedSequences(opts.coverageGraph).map(n=> (n.props as { sequence: string }).sequence).slice(0,3);
-  const coverage = {
-    taught,
-    planned,
-    skipped: [] as string[],
-    source: (opts.usedOfficialFallback ? "official_fallback" : "taught") as "taught" | "official_fallback",
-  };
+  const source: AssessmentBlueprint["coverage"]["source"] = opts.usedOfficialFallback
+    ? "official_fallback"
+    : opts.usedCustomConcepts
+      ? "custom"
+      : supplemented.length > 0
+        ? "mixed"
+        : "taught";
+  const coverage = { taught, supplemented, custom, planned, skipped: [] as string[], source };
 
-  // المفاهيم من Coverage Graph
-  const concepts = taught.length > 0 ? taught.slice(0, 5) : opts.officialTitles.slice(0, 5);
+  // المفاهيم من المذكرات أولًا، ثم ما استُكمل رسميًا؛ لا نخلط مصدريهما.
+  const concepts = opts.usedOfficialFallback
+    ? opts.officialTitles.slice(0, 5)
+    : [...taught, ...supplemented, ...custom].slice(0, 5);
 
   return {
     level: opts.level,
@@ -81,8 +92,13 @@ export function buildBlueprint(opts: {
     segment: opts.segment,
     semester: opts.semester,
     totalPoints: combined.totalPoints,
-    itemCount: isCombined ? 7 : 5, // تاريخ+جغرافيا: 7 أسئلة، مدنية: 5
-    learningObjectives: taught.length > 0 ? taught : opts.officialTitles,
+    itemCount: isCombined
+      ? combined.subjects.reduce(
+          (count, item) => count + (levelShort(opts.level) === "4AM" ? item.rule.blueprint.part1MinQuestions : Math.min(3, item.rule.blueprint.part1MaxQuestions)) + 1,
+          0,
+        )
+      : 5, // 1-3AM مشترك: 8؛ 4AM مشترك: 7؛ مدنية: 4 بسيط + إدماج واحد
+    learningObjectives: opts.usedOfficialFallback ? opts.officialTitles : [...taught, ...supplemented, ...custom],
     concepts,
     bloomDistribution,
     questionTypes,
@@ -99,7 +115,9 @@ export function blueprintToPromptConstraints(bp: AssessmentBlueprint): string {
   return `
 ## Blueprint — قيود Graph (الـ LLM لا يقررها — ينفذها فقط)
 - المقطع: ${bp.segment} — الفصل ${bp.semester}
-- المصدر: ${bp.coverage.source === "taught" ? `مما دُرّس فعلاً (${bp.coverage.taught.length} وضعية)` : `رسمي fallback (${bp.concepts.length} وضعية رسمية)`}
+- المصدر: ${bp.coverage.source === "taught" ? `مذكرات الأستاذ (${bp.coverage.taught.length} وضعية)` : bp.coverage.source === "official_fallback" ? `الوضعيات الرسمية للمقطع (${bp.concepts.length} وضعية)` : bp.coverage.source === "mixed" ? `مختلط: ${bp.coverage.taught.length} من المذكرات + ${bp.coverage.supplemented.length} رسمية` : `مفاهيم خصصها الأستاذ (${bp.coverage.custom.length})`}
+- الوضعيات الرسمية المكملة: ${bp.coverage.supplemented.join("، ") || "لا يوجد"}
+- مفاهيم الأستاذ المخصصة: ${bp.coverage.custom.join("، ") || "لا يوجد"}
 - المفاهيم المغطاة: ${bp.concepts.join("، ")}
 - التوزيع: ${bp.totalPoints} نقطة، ${bp.itemCount} أسئلة، الأنواع: ${bp.questionTypes.join("، ")}
 - بلوم: ${Object.entries(bp.bloomDistribution).map(([k,v])=>`${k}:${v}`).join(" | ")}
@@ -113,5 +131,7 @@ export function validateBlueprintInvariant(bp: AssessmentBlueprint): { passed: b
   if (bp.concepts.length === 0) issues.push("Blueprint بلا مفاهيم");
   if (bp.learningObjectives.length === 0) issues.push("Blueprint بلا أهداف");
   if (bp.coverage.source === "taught" && bp.coverage.taught.length === 0) issues.push("مصدر taught بلا وضعيات");
+  if (bp.coverage.source === "mixed" && (bp.coverage.taught.length === 0 || bp.coverage.supplemented.length === 0)) issues.push("مصدر mixed يحتاج وضعيات مدروسة ومكملًا رسميًا معًا");
+  if (bp.coverage.source === "custom" && bp.coverage.custom.length === 0) issues.push("مصدر custom بلا مفاهيم خصصها الأستاذ");
   return { passed: issues.length===0, issues };
 }

@@ -46,6 +46,7 @@ interface PreviewResponse {
   >;
   officialBySemester: Record<string, { title: string; segment: string; subject: string }[]>;
   segmentNames: string[];
+  unassigned?: { title: string; segment: string; subject: string }[];
   total: number;
 }
 
@@ -55,6 +56,7 @@ interface GenerateResponse {
   situationsUsed: string[];
   overallWeakest: string | null;
   usedOfficialFallback?: boolean;
+  usedOfficialSupplement?: boolean;
   message: string;
 }
 
@@ -84,15 +86,22 @@ export default function ExamBuilderPage() {
   const official = preview?.officialBySemester?.[String(semester)] ?? [];
   const segmentNames = preview?.segmentNames ?? ["الأول", "الثاني", "الثالث"];
   const segName = segmentNames[semester - 1] ?? `المقطع ${semester}`;
-  const isCombined = !subject.includes("مدني");
+  const isCombined = subject === "التاريخ" || subject === "الجغرافيا" || subject === "التاريخ والجغرافيا";
   const hasCorrections = taught.some((s) => s.hasCorrections);
   const histCountTaught = taught.filter((s) => s.subject === "التاريخ").length;
   const geoCountTaught = taught.filter((s) => s.subject === "الجغرافيا").length;
-  const displaySituations = taught.length > 0 ? taught : official;
+  const taughtSubjects = new Set(taught.map((s) => s.subject));
+  const officialSupplement = isCombined && taught.length > 0
+    ? official.filter((s) => !taughtSubjects.has(s.subject))
+    : [];
+  const displaySituations = taught.length > 0 ? [...taught, ...officialSupplement] : official;
   const isFallback = taught.length === 0 && official.length > 0;
+  const isMixedFallback = taught.length > 0 && officialSupplement.length > 0;
+  const unassigned = preview?.unassigned ?? [];
 
   // المفاهيم التي سيبنى عليها التقويم — قابلة للتعديل
-  const concepts = customConcepts ?? displaySituations.map((s) => s.title);
+  const suggestedConceptLines = displaySituations.map((s) => isCombined ? `${s.subject}: ${s.title}` : s.title);
+  const concepts = customConcepts ?? suggestedConceptLines;
   const combined = getCombinedExamStructure(level, subject);
   const totalPoints = combined.totalPoints;
   const itemCount = concepts.length;
@@ -155,6 +164,17 @@ export default function ExamBuilderPage() {
       push({ tone: "error", title: "أدخل مفهومًا واحدًا على الأقل" });
       return;
     }
+    if (isCombined) {
+      const tagged = lines.map((line) => line.match(/^(التاريخ|الجغرافيا)\s*[:：—-]\s*(.+)$/));
+      if (tagged.some((match) => !match)) {
+        push({ tone: "error", title: "حدّد مادة كل مفهوم", description: "اكتب «التاريخ: المفهوم» أو «الجغرافيا: المفهوم»؛ لن أوزّع المفاهيم بالتخمين." });
+        return;
+      }
+      if (!tagged.some((match) => match?.[1] === "التاريخ") || !tagged.some((match) => match?.[1] === "الجغرافيا")) {
+        push({ tone: "error", title: "الاختبار مشترك بين المادتين", description: "أدخل مفهومًا واحدًا على الأقل للتاريخ وآخر للجغرافيا." });
+        return;
+      }
+    }
     setCustomConcepts(lines);
     setShowBlueprint(false);
     push({ tone: "success", title: "حُفظت المفاهيم المخصصة", description: `${lines.length} مفاهيم — ستُبنى عليها الورقة` });
@@ -162,7 +182,7 @@ export default function ExamBuilderPage() {
 
   function resetBlueprint() {
     setCustomConcepts(null);
-    setDraftText(displaySituations.map((s) => s.title).join("\n"));
+    setDraftText(suggestedConceptLines.join("\n"));
   }
 
   return (
@@ -250,7 +270,11 @@ export default function ExamBuilderPage() {
               <div className="grid gap-2 sm:grid-cols-2">
                 {displaySituations.map((s, i) => {
                   const isTaught = taught.some((t) => t.title === s.title);
-                  const isCustom = customConcepts?.includes(s.title) ?? false;
+                  const isCustom = customConcepts?.some((line) => {
+                    if (!isCombined) return line === s.title;
+                    const match = line.match(/^(التاريخ|الجغرافيا)\s*[:：—-]\s*(.+)$/);
+                    return match?.[1] === s.subject && match[2]?.trim() === s.title;
+                  }) ?? false;
                   return (
                     <div
                       key={i}
@@ -292,6 +316,16 @@ export default function ExamBuilderPage() {
                   لا تملك مذكرات في هذا المقطع بعد — سيولّد التقويم من الوضعيات الرسمية أعلاه. بعد توليد مذكراتك سيقرأها تلقائيًا في المرة القادمة.
                 </p>
               )}
+              {isMixedFallback && !customConcepts && (
+                <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+                  الاختبار المشترك يحتاج المادتين: {taughtSubjects.has("التاريخ") ? "التاريخ من مذكراتك، والجغرافيا من الوضعيات الرسمية" : "الجغرافيا من مذكراتك، والتاريخ من الوضعيات الرسمية"}. راجع الشارة ومصدر كل وضعية قبل الاعتماد.
+                </p>
+              )}
+              {unassigned.length > 0 && (
+                <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-relaxed text-rose-800">
+                  {unassigned.length} درسًا لم يُربط بمقطع معروف، لذلك لم أنسبه إلى فصل بالتخمين. صحّح خانة «المقطع» في بيانات الدرس ليظهر هنا.
+                </p>
+              )}
               {customConcepts && (
                 <p className="mt-3 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs leading-relaxed text-violet-800">
                   مفاهيم مخصصة محفوظة — سيولّد التقويم منها بدقة (يمكنك التعديل من البطاقة أدناه).
@@ -331,14 +365,14 @@ export default function ExamBuilderPage() {
           </button>
           {showBlueprint && (
             <div className="border-t border-violet-200 bg-white p-4">
-              <p className="text-xs font-bold text-ink-700">المفاهيم التي سيبنى عليها التقويم (سطر لكل مفهوم):</p>
-              <p className="mt-1 text-[11px] text-ink-500">عدّلها بحرية — Graph سيحترم تعديلك ويمرره للـ LLM كقيود ملزمة.</p>
+              <p className="text-xs font-bold text-ink-700">المفاهيم التي سيبنى عليها التقويم:</p>
+              <p className="mt-1 text-[11px] text-ink-500">سطر لكل مفهوم. في الورقة المشتركة اكتب «التاريخ: …» أو «الجغرافيا: …»؛ لا يوزّع المحرك المادة بالتخمين.</p>
               <textarea
                 value={draftText}
                 onChange={(e) => setDraftText(e.target.value)}
                 rows={Math.min(10, Math.max(4, concepts.length + 1))}
                 className="mt-3 w-full rounded-xl border border-violet-200 bg-violet-50 p-3 text-sm leading-relaxed text-ink-900 placeholder:text-ink-400 focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100"
-                placeholder="كل سطر مفهوم — مثال: دراسة الآثار القديمة"
+                placeholder={isCombined ? "التاريخ: دراسة الآثار القديمة\nالجغرافيا: الخصائص الطبيعية لقارة آسيا" : "كل سطر مفهوم مدني — مثال: الحوار"}
                 dir="auto"
               />
               <div className="mt-3 flex flex-wrap gap-2">

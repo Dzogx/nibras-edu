@@ -75,9 +75,13 @@ const CASES = [
     valid: () => ({
       kind: "exam", title: "التقويم التحصيلي", instructions: "أجب", durationMin: 90, totalPoints: 20,
       questions: [
-        { type: "short", text: "اذكر أهم أسباب اندلاع الثورة التحريرية.", answer: "جواب نموذجي وافٍ", points: 6, bloom: "remember", subject: "التاريخ", part: 1 },
-        { type: "short", text: "وضّح المقصوم بالمقاومة السياسية.".replace("المقصوم", "المقصود"), answer: "جواب نموذجي وافٍ", points: 7, bloom: "understand", subject: "التاريخ", part: 1 },
-        { type: "integration", text: "وضعية إدماجية حول «الثورة التحريرية»", context: "سياق واقعي للوضعية الإدماجية هنا", sources: [{ label: "السند 1", text: "نص السند" }], instruction: "حرر فقرة من 8 أسطر", answer: "عناصر الإجابة", points: 7, bloom: "synthesize", subject: "التاريخ", part: 2 },
+        { type: "short", text: "اذكر أهم أسباب اندلاع الثورة التحريرية.", answer: "جواب نموذجي وافٍ", points: 3, bloom: "remember", subject: "التاريخ", part: 1 },
+        { type: "short", text: "وضح المقصود بالمقاومة السياسية.", answer: "جواب نموذجي وافٍ", points: 3, bloom: "understand", subject: "التاريخ", part: 1 },
+        { type: "short", text: "اذكر مظهرًا من مظاهر الثورة التحريرية.", answer: "جواب نموذجي وافٍ", points: 3, bloom: "remember", subject: "التاريخ", part: 1 },
+        { type: "integration", text: "أجب عن التعليمة اعتمادًا على السياق والسند.", context: "سياق واقعي للوضعية الإدماجية حول الثورة التحريرية ومقاومة الاحتلال.", sources: [{ label: "السند 1", text: "نص موثق من درس الثورة التحريرية." }], instruction: "حرر فقرة من 8 أسطر حول مظاهر المقاومة.", answer: "عناصر الإجابة", points: 4, bloom: "synthesize", subject: "التاريخ", part: 2 },
+        { type: "short", text: "اذكر معطى حول الواقع الديمغرافي في الجزائر.", answer: "جواب نموذجي وافٍ عن الواقع الديمغرافي في الجزائر", points: 2, bloom: "remember", subject: "الجغرافيا", part: 1 },
+        { type: "short", text: "اشرح صلة التنمية الاقتصادية بالواقع الديمغرافي.", answer: "جواب نموذجي عن التنمية الاقتصادية بالجزائر والواقع الديمغرافي", points: 2, bloom: "understand", subject: "الجغرافيا", part: 1 },
+        { type: "integration", text: "أجب عن التعليمة اعتمادًا على السياق والسند.", context: "سياق جغرافي حول الواقع الديمغرافي والتنمية الاقتصادية بالجزائر.", sources: [{ label: "السند 1", text: "بيانات موثقة حول الواقع الديمغرافي والتنمية الاقتصادية في الجزائر." }], instruction: "فسر العلاقة بين الواقع الديمغرافي والتنمية الاقتصادية.", answer: "عناصر الإجابة", points: 3, bloom: "synthesize", subject: "الجغرافيا", part: 2 },
       ],
       meta_info: {},
     }),

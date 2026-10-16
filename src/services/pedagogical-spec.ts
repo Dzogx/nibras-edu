@@ -13,6 +13,7 @@ import { teacherContextSchema, provenanceSchema, type TeacherContext } from "./t
 import { compareBloom } from "./bloom-validator";
 import { prepareScopeCheck, checkQuestionScope } from "./scope-checker";
 import { levelShortFromName } from "./teacher-context";
+import { getCombinedExamStructure } from "@/data/assessment-rules";
 
 /* ═══════════════ نموذج الوثيقة الموحد ═══════════════ */
 
@@ -412,7 +413,7 @@ export interface ValidationResult {
 
 /** التحقق من التقويم: مجموع النقاط، البنية، البلوم، النطاق */
 export function validateAssessment(
-  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string }[]; totalPoints?: number; durationMin?: number },
+  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string; part?: number; context?: string; instruction?: string; sources?: { text?: string }[] }[]; totalPoints?: number; durationMin?: number },
   spec: DocumentSpec,
   extra: ValidationExtra = {},
 ): ValidationResult {
@@ -559,10 +560,74 @@ export function validateAssessment(
   }
 
   if (spec.type === "semester_exam") {
+    const structure = extra.level && extra.subject
+      ? getCombinedExamStructure(extra.level, extra.subject)
+      : null;
     const integration = qs.filter((q) => q.type === "integration");
     if (integration.length === 0) {
       issues.push("لا وضعية إدماجية في التقويم التحصيلي");
       score -= 25;
+    }
+    if (!structure) {
+      issues.push("تعذّر التحقق من توزيع التقويم التحصيلي: المستوى أو المادة غائبان");
+      score -= 20;
+    } else {
+      for (const { name, rule } of structure.subjects) {
+        const subjectQuestions = qs.filter((q) => q.subject === name);
+        if (subjectQuestions.length === 0) {
+          issues.push(`لا توجد أسئلة لمادة ${name}`);
+          score -= 20;
+          continue;
+        }
+        const subjectTotal = subjectQuestions.reduce((n, q) => n + (Number(q.points) || 0), 0);
+        if (Math.abs(subjectTotal - rule.subjectPoints) > 0.01) {
+          issues.push(`مجموع ${name} ${subjectTotal}ن ≠ ${rule.subjectPoints}ن الرسمية`);
+          score -= 15;
+        }
+        const simple = subjectQuestions.filter((q) => q.part === 1 && q.type !== "integration");
+        const integrations = subjectQuestions.filter((q) => q.part === 2 && q.type === "integration");
+        const simpleTotal = simple.reduce((n, q) => n + (Number(q.points) || 0), 0);
+        if (Math.abs(simpleTotal - rule.blueprint.part1Points) > 0.01) {
+          issues.push(`نقاط الوضعيات البسيطة في ${name} ${simpleTotal}ن ≠ ${rule.blueprint.part1Points}ن`);
+          score -= 12;
+        }
+        if (simple.length < rule.blueprint.part1MinQuestions || simple.length > rule.blueprint.part1MaxQuestions) {
+          issues.push(`عدد الوضعيات البسيطة في ${name} (${simple.length}) خارج المجال ${rule.blueprint.part1MinQuestions}-${rule.blueprint.part1MaxQuestions}`);
+          score -= 10;
+        }
+        if (integrations.length !== 1) {
+          issues.push(`يجب وضعية إدماج واحدة فقط في ${name}؛ الموجود ${integrations.length}`);
+          score -= 15;
+        }
+        const integrationTotal = integrations.reduce((n, q) => n + (Number(q.points) || 0), 0);
+        if (Math.abs(integrationTotal - rule.blueprint.part2Points) > 0.01) {
+          issues.push(`نقاط الإدماج في ${name} ${integrationTotal}ن ≠ ${rule.blueprint.part2Points}ن`);
+          score -= 12;
+        }
+      }
+      const expectedSubjects = new Set(structure.subjects.map((s) => s.name));
+      for (const q of qs) {
+        if (!q.subject || !expectedSubjects.has(q.subject)) {
+          issues.push(`وضعية بلا مادة صحيحة: ${q.subject || "غير محددة"}`);
+          score -= 8;
+        }
+        if (q.part !== 1 && q.part !== 2) {
+          issues.push(`الوضعية «${(q.text ?? "").slice(0, 40)}» بلا جزء محدد (1 بسيط / 2 إدماج)`);
+          score -= 5;
+        } else if ((q.part === 2) !== (q.type === "integration")) {
+          issues.push(`عدم تطابق الجزء والنوع في الوضعية «${(q.text ?? "").slice(0, 40)}»`);
+          score -= 8;
+        }
+        if (q.type === "integration") {
+          if ((q.context ?? "").trim().length < 20) issues.push("السياق في الوضعية الإدماجية غائب أو قصير جدًا");
+          if (!q.sources?.some((source) => (source.text ?? "").trim().length >= 10)) issues.push("الوضعية الإدماجية بلا سند ذي محتوى");
+          if ((q.instruction ?? "").trim().length < 12) issues.push("تعليمة الوضعية الإدماجية غائبة أو غير واضحة");
+        }
+      }
+      if (integration.length !== structure.subjects.length) {
+        issues.push(`عدد الوضعيات الإدماجية ${integration.length} ≠ عدد المواد ${structure.subjects.length}`);
+        score -= 15;
+      }
     }
   }
 
