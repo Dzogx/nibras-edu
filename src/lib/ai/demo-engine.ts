@@ -19,6 +19,7 @@ import type { ActivitiesContent, Activity, ActivitiesInput, ActivityType } from 
 import type { AssessmentContent, AssessmentInput, Question } from "@/schemas/assessment";
 import type { RubricContent, RubricInput } from "@/schemas/rubric";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
+import { teacherGlossaryDefinition } from "@/data/teacher-glossary";
 import { strategyDisplayName } from "@/data/strategy-labels";
 import { isSocialStudies } from "@/data/subject-families";
 import {
@@ -778,7 +779,9 @@ export function keyTermsDemo(meta: LessonMeta): { term: string; definition: stri
   return [
     {
       term: t,
-      definition: `المفهوم المحوري في وضعية «${t}» — راجع تعريفه الدقيق في الكتاب المدرسي وأتمِله بأمثلة من سندات الوضعية.`,
+      definition:
+        teacherGlossaryDefinition(t) ??
+        `المفهوم المحوري في وضعية «${t}» — راجع تعريفه الدقيق في الكتاب المدرسي وأتمِله بأمثلة من سندات الوضعية.`,
     },
     {
       term: "الوضعية-المشكلة",

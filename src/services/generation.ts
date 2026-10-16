@@ -6,6 +6,7 @@ import { methodologyProfileFor, levelDifferentiationNote } from "@/data/methodol
 import { enforceInspectorStandard } from "./inspector-enforce";
 import { officialDefinitionFromLearningElements, officialSentenceForTerm } from "./kb-memo";
 import { CONCEPT_DEFINITIONS } from "@/data/concept-definitions";
+import { teacherGlossaryDefinition } from "@/data/teacher-glossary";
 import { computePlacement, matchingSlots } from "./placement";
 import {
   buildObjectivesPrompt,
@@ -428,6 +429,7 @@ export async function generateLessonPackage(
           definition:
             (kbSit ? officialDefinitionFromLearningElements(term, kbSit.learningElements) : "") ||
             (kbSit ? officialSentenceForTerm(term, kbSit.learningElements) : "") ||
+            teacherGlossaryDefinition(term) ||
             CONCEPT_DEFINITIONS[term]?.definition ||
             modelDefs.get(term) ||
             "",
@@ -709,6 +711,7 @@ export async function generateLessonPackage(
             definition:
               (kbSitAi ? officialDefinitionFromLearningElements(term, kbSitAi.learningElements) : "") ||
               (kbSitAi ? officialSentenceForTerm(term, kbSitAi.learningElements) : "") ||
+              teacherGlossaryDefinition(term) ||
               CONCEPT_DEFINITIONS[term]?.definition ||
               modelDefsAi.get(term) ||
               "",
