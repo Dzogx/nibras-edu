@@ -137,6 +137,22 @@ describe("Validation Engine — التقويمات", () => {
     expect(malformed.issues.some((i) => i.includes("لا توجد أسئلة لمادة الجغرافيا"))).toBe(true);
   });
 
+  it("السند الذي ولّده النموذج من عناوين فقط يُوسم غير موثق ولا يمر جاهزًا", () => {
+    const questions = [
+      { subject: "التاريخ", part: 1, points: 9, type: "short", text: "اذكر حدثًا تاريخيًا", answer: "إجابة صحيحة" },
+      { subject: "التاريخ", part: 2, points: 4, type: "integration", text: "أجب عن التعليمة", context: "سياق تاريخي مناسب للمقطع", sources: [{ text: "نص اقتباس اخترعه النموذج", origin: "الكتاب ص. 51" }], instruction: "حلل ذلك في فقرة من خمسة أسطر", answer: "منتوج صحيح" },
+      { subject: "الجغرافيا", part: 1, points: 4, type: "short", text: "اذكر مفهومًا جغرافيًا", answer: "إجابة صحيحة" },
+      { subject: "الجغرافيا", part: 2, points: 3, type: "integration", text: "أجب عن التعليمة", context: "سياق جغرافي مناسب للمقطع", sources: [{ text: "جدول إحصائي مولّد", origin: "الكتاب ص. 72" }], instruction: "فسر المعطيات في فقرة من خمسة أسطر", answer: "منتوج صحيح" },
+    ];
+    const result = validateAssessment(
+      { questions, totalPoints: 20 },
+      DOCUMENT_SPECS.semester_exam!,
+      { level: "السنة الرابعة متوسط", subject: "التاريخ", sourceAvailability: "titles_only" },
+    );
+    expect(result.passed).toBe(false);
+    expect(result.issues.some((i) => i.includes("UNVERIFIED_GENERATED_SOURCES"))).toBe(true);
+  });
+
   it("التقويم المدني يُتحقق مستقلًا من 12 بسيط + 8 إدماج", () => {
     const questions = [
       ...[3, 3, 3, 3].map((points, i) => ({ subject: "التربية المدنية", part: 1, points, type: "short", text: `اشرح الحق المدني رقم ${i + 1}`, answer: "إجابة مدنية صحيحة", bloom: "understand" })),

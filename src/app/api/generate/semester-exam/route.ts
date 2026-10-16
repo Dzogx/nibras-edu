@@ -307,7 +307,9 @@ export async function POST(request: Request) {
           segment: segName,
         },
         temperature: 0.4,
-        validationExtra: { expectedPoints: combined.totalPoints },
+        /* لم نمرر نص سند موثق إلى النموذج في هذه الدفعة (عناوين/وضعيات فقط)،
+           لذا أي سند يكتبه من تلقائه يبقى غير موثق ويُختم needsReview صراحةً. */
+        validationExtra: { expectedPoints: combined.totalPoints, sourceAvailability: "titles_only" },
         /* F7 (P3.1): سقف أعلى لأكبر وثيقة تقويم (كان 8000) */
         maxOutputTokens: 32000,
       });

@@ -568,6 +568,10 @@ export function validateAssessment(
       issues.push("لا وضعية إدماجية في التقويم التحصيلي");
       score -= 25;
     }
+    if (extra.sourceAvailability === "titles_only" && integration.some((q) => (q.sources?.length ?? 0) > 0)) {
+      issues.push("السندات المولدة غير موثقة: أُعطي النموذج عناوين الوضعيات فقط بلا نصوص مصادر؛ استبدلها بسند حقيقي قبل الاعتماد [UNVERIFIED_GENERATED_SOURCES]");
+      score -= 15;
+    }
     if (!structure) {
       issues.push("تعذّر التحقق من توزيع التقويم التحصيلي: المستوى أو المادة غائبان");
       score -= 20;
@@ -1045,6 +1049,8 @@ export interface ValidationExtra {
   lessonTitle?: string;
   /** المقطع — لتحديد وضعيات المقطع الشقيقة */
   segment?: string;
+  /** هل زُوّد المولّد بنصوص السندات الموثقة، أم بعناوين الوضعيات فقط؟ */
+  sourceAvailability?: "verified" | "titles_only" | "not_provided";
 }
 
 /** تحقق عام لكل الأنواع غير المولدة حاليًا: الحقول المطلوبة حاضرة فعلًا */
