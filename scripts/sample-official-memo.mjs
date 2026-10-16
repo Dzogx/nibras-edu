@@ -18,7 +18,7 @@ const text = await page.evaluate(() => document.body.innerText);
 for (const probe of ["السندات والتعليمات", "الاستراتيجيات", "الأثر الكتابي", "الزمن", "شرح المصطلحات", "الكفاءة الشاملة", "نشاط الإدماج الجزئي", "استراتيجية الاستقصاء", "30 د"]) {
   console.log((text.includes(probe) ? "✓" : "✗"), probe);
 }
-console.log("ملون؟", /linear-gradient|#[0-9a-f]{6}(?!.*(000|fff|e4e4e4|efefef))/i.test(await page.evaluate(() => document.querySelector("[data-paper], body")?.innerHTML.slice(0, 200000) ?? "")) ? "تحقق يدوي" : "لا");
+console.log("فحص الألوان الخام (تقريبي):", /linear-gradient|#[0-9a-f]{6}(?!.*(000|fff|e4e4e4|efefef))/i.test(await page.evaluate(() => document.querySelector("[data-paper], body")?.innerHTML.slice(0, 200000) ?? "")) ? "تحقق يدوي" : "لا");
 await page.pdf({ path: "/home/user/مراجعة-الوثائق/14-المذكرة-الرسمية-نموذج-الأستاذ.pdf", format: "A4", printBackground: true, preferCSSPageSize: true });
 await page.screenshot({ path: "/home/user/مراجعة-الوثائق/14-المذكرة-الرسمية-نموذج-الأستاذ.png", fullPage: true });
 console.log("PDF+PNG محفوظان");
