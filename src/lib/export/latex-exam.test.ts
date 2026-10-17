@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { assessmentToTex } from "./latex";
+import { assessmentContentSchema } from "@/schemas/assessment";
+
+const content = assessmentContentSchema.parse({
+  kind: "exam",
+  title: "اختبار الفصل الأول في التربية المدنية",
+  instructions: "أجب عن كل الوضعيات.",
+  durationMin: 60,
+  totalPoints: 20,
+  examMeta: { level: "السنة الرابعة متوسط", subject: "التربية المدنية" },
+  questions: [
+    { type: "short", text: "عرّف المواطنة.", answer: "مفتاح-سري-لا-يطبع", points: 6, subject: "التربية المدنية", part: 1 },
+    {
+      type: "integration",
+      text: "حرر فقرة.",
+      context: "انتخب التلاميذ مندوبهم.",
+      sources: [{ label: "السند 1", text: "المشاركة فعل مواطنة.", origin: "كتاب التربية المدنية س 4 م" }],
+      instruction: "حرر فقرة من ستة أسطر.",
+      answer: "مفتاح-سري-لا-يطبع",
+      points: 14,
+      subject: "التربية المدنية",
+      part: 2,
+    },
+  ],
+  paperSettings: {
+    directorate: "مديرية التربية لولاية الوادي",
+    institution: "متوسطة الشهيد حمامة",
+    level: "السنة الرابعة متوسط",
+    subject: "التربية المدنية",
+    examTitle: "اختبار الفصل الأول في التربية المدنية",
+    examDate: "17/10/2026",
+  },
+  meta_info: {},
+});
+
+describe("تصدير LaTeX لورقة الاختبار", () => {
+  it("وثيقة XeLaTeX عربية A4 بترويسة رسمية وسندات، بلا مفتاح في نسخة التلميذ", () => {
+    const tex = assessmentToTex(content);
+    expect(tex).toContain("\\documentclass[12pt,a4paper]{article}");
+    expect(tex).toContain("polyglossia");
+    expect(tex).toContain("setmainlanguage{arabic}");
+    expect(tex).toContain("الجمهورية الجزائرية الديمقراطية الشعبية");
+    expect(tex).toContain("وزارة التربية الوطنية");
+    expect(tex).toContain("مديرية التربية لولاية الوادي");
+    expect(tex).toContain("متوسطة الشهيد حمامة");
+    expect(tex).toContain("السند 1");
+    expect(tex).toContain("المشاركة فعل مواطنة");
+    expect(tex).toContain("كتاب التربية المدنية س 4 م");
+    expect(tex).toContain("التعليمة");
+    expect(tex).not.toContain("مفتاح-سري-لا-يطبع");
+    expect(tex).not.toContain("نموذج الإجابة");
+  });
+
+  it("نسخة الأستاذ تضيف المفتاح بطلب صريح فقط", () => {
+    const tex = assessmentToTex(content, { includeAnswerKey: true });
+    expect(tex).toContain("مفتاح-سري-لا-يطبع");
+    expect(tex).toContain("نموذج الإجابة");
+  });
+});
