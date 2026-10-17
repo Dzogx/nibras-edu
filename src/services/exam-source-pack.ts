@@ -1,0 +1,173 @@
+import {
+  getCurriculumSituationForMeta,
+  getExtendedSituationForMeta,
+} from "@/data/curriculum-map-lookup";
+import type { InstructionItem, SituationExtended } from "@/schemas/curriculum";
+
+/** حزمة سندات موثّقة تُحقن في مولّد الاختبار — ليست تلخيصًا حرًا للنموذج. */
+export interface ExamSourcePack {
+  title: string;
+  sourceRef?: string;
+  verifiedFrom?: string;
+  provenance?: string;
+  problemSituation?: string;
+  learningElements: string[];
+  sourceLabels: string[];
+  supportTexts: string[];
+  instructions: { text: string; supports?: string; knowledge?: string }[];
+  hasVerifiedText: boolean;
+}
+
+const MAX_ITEM = 400;
+const MAX_LIST = 6;
+
+function clip(text: string, max = MAX_ITEM): string {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  return `${t.slice(0, max - 1)}…`;
+}
+
+function instructionParts(item: InstructionItem | undefined): { text: string; supports?: string; knowledge?: string } | null {
+  if (!item) return null;
+  if (typeof item === "string") {
+    const text = clip(item);
+    return text ? { text } : null;
+  }
+  const text = clip(item.text);
+  if (!text) return null;
+  return {
+    text,
+    supports: item.supports ? clip(item.supports) : undefined,
+    knowledge: item.knowledge ? clip(item.knowledge) : undefined,
+  };
+}
+
+function collectSupports(ext: SituationExtended | null): string[] {
+  const out: string[] = [];
+  const s = ext?.supports;
+  if (!s) return out;
+  for (const key of ["texts", "tables", "maps", "images", "other"] as const) {
+    for (const value of s[key] ?? []) {
+      const t = clip(String(value));
+      if (t) out.push(t);
+    }
+  }
+  return out.slice(0, MAX_LIST);
+}
+
+export function packFromExtended(title: string, ext: SituationExtended | null, provenance?: string): ExamSourcePack {
+  const instructions = ext?.instructions
+    ? [ext.instructions.first, ext.instructions.second, ext.instructions.third, ext.instructions.fourth, ext.instructions.fifth]
+        .map(instructionParts)
+        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+        .slice(0, MAX_LIST)
+    : [];
+  const sourceLabels = (ext?.sources ?? []).map((x) => clip(String(x))).filter(Boolean).slice(0, MAX_LIST);
+  const supportTexts = collectSupports(ext);
+  const learningElements = (ext?.learningElements ?? []).map((x) => clip(String(x), 280)).filter(Boolean).slice(0, MAX_LIST);
+  const problem = ext?.problemSituation
+    ? clip([ext.problemSituation.global, ext.problemSituation.partial].filter(Boolean).join(" — "), 500)
+    : undefined;
+  const hasVerifiedText = Boolean(
+    sourceLabels.length ||
+      supportTexts.length ||
+      instructions.some((i) => i.supports || i.knowledge) ||
+      (ext?.sourceRef && ext.sourceRef.trim()),
+  );
+  return {
+    title,
+    sourceRef: ext?.sourceRef ? clip(ext.sourceRef, 180) : undefined,
+    verifiedFrom: ext?.verifiedFrom ? clip(ext.verifiedFrom, 180) : undefined,
+    provenance,
+    problemSituation: problem,
+    learningElements,
+    sourceLabels,
+    supportTexts,
+    instructions,
+    hasVerifiedText,
+  };
+}
+
+/** يبني الحزمة من الخريطة الرسمية بالمطابقة الرباعية/العنوان. */
+export function buildExamSourcePack(meta: {
+  level: string;
+  subject: string;
+  unit?: string;
+  title: string;
+  sequence?: string;
+}): ExamSourcePack {
+  const title = (meta.sequence || meta.title).trim();
+  const ext = getExtendedSituationForMeta(meta);
+  const sit = getCurriculumSituationForMeta({ ...meta, title: meta.title || title });
+  return packFromExtended(title, ext, sit?.provenance);
+}
+
+/** يلحق نصوصًا من مذكرة الأستاذ المحفوظة دون أن تستبدل المرجع الرسمي. */
+export function mergeLessonPlanIntoPack(
+  pack: ExamSourcePack,
+  lessonContent: unknown,
+): ExamSourcePack {
+  const content = (lessonContent ?? {}) as {
+    dailyMemo?: {
+      entrySituation?: string;
+      instructions?: { sources?: string; knowledge?: string; text?: string }[];
+    };
+    documents?: { title?: string; text?: string; source?: string }[];
+  };
+  const extraSupports: string[] = [...pack.supportTexts];
+  const extraInstructions = [...pack.instructions];
+  for (const ins of content.dailyMemo?.instructions ?? []) {
+    const sources = clip(String(ins.sources ?? ""));
+    const knowledge = clip(String(ins.knowledge ?? ""));
+    const text = clip(String(ins.text ?? ""));
+    if (sources) extraSupports.push(sources);
+    if (text || knowledge || sources) {
+      extraInstructions.push({
+        text: text || "تعليمة المذكرة",
+        supports: sources || undefined,
+        knowledge: knowledge || undefined,
+      });
+    }
+  }
+  const entry = clip(String(content.dailyMemo?.entrySituation ?? ""), 400);
+  const problemSituation = pack.problemSituation || (entry || undefined);
+  const hasVerifiedText = pack.hasVerifiedText || extraSupports.length > pack.supportTexts.length || Boolean(entry);
+  return {
+    ...pack,
+    problemSituation,
+    supportTexts: extraSupports.slice(0, MAX_LIST + 4),
+    instructions: extraInstructions.slice(0, MAX_LIST + 4),
+    hasVerifiedText,
+  };
+}
+
+export function formatExamSourcePackForPrompt(pack: ExamSourcePack): string {
+  const lines = [`#### «${pack.title}»`];
+  if (pack.sourceRef) lines.push(`- مرجع المذكرة: ${pack.sourceRef}`);
+  if (pack.verifiedFrom) lines.push(`- التحقق: ${pack.verifiedFrom}`);
+  if (pack.provenance) lines.push(`- حالة المصدر: ${pack.provenance}`);
+  if (pack.problemSituation) lines.push(`- الوضعية المشكلة: ${pack.problemSituation}`);
+  if (pack.sourceLabels.length) lines.push(`- مصادر مذكورة: ${pack.sourceLabels.join("؛ ")}`);
+  if (pack.supportTexts.length) {
+    lines.push("- سندات/وثائق:");
+    pack.supportTexts.forEach((t, i) => lines.push(`  ${i + 1}. ${t}`));
+  }
+  if (pack.learningElements.length) {
+    lines.push("- مضامين معرفية:");
+    pack.learningElements.forEach((t) => lines.push(`  • ${t}`));
+  }
+  if (pack.instructions.length) {
+    lines.push("- تعليمات المذكرة:");
+    pack.instructions.forEach((ins, i) => {
+      lines.push(`  ${i + 1}. ${ins.text}${ins.supports ? ` — سند: ${ins.supports}` : ""}${ins.knowledge ? ` — مضمون: ${ins.knowledge}` : ""}`);
+    });
+  }
+  if (!pack.hasVerifiedText) {
+    lines.push("- لا يوجد نص سند موثّق لهذه الوضعية في القاعدة — لا تختلق جريدة أو رقم صفحة.");
+  }
+  return lines.join("\n");
+}
+
+export function anyVerifiedPack(packs: ExamSourcePack[]): boolean {
+  return packs.some((p) => p.hasVerifiedText);
+}

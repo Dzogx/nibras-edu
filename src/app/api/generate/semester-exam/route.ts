@@ -14,6 +14,7 @@ import { SITUATIONS } from "@/data/situations";
 import { buildCoverageGraph } from "@/graph/teacher/coverage";
 import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvariant } from "@/graph/assessment/blueprint";
 import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "@/lib/exam-segments";
+import { anyVerifiedPack, buildExamSourcePack, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
 function levelShortOf(level: string): string {
@@ -134,12 +135,23 @@ export async function POST(request: Request) {
 
         if (!isRightSegment) continue;
 
+        const taughtTitle = seq || lesson.title;
+        let sourcePack = buildExamSourcePack({
+          level: body.level,
+          subject: lesson.meta?.subject ?? body.subject,
+          unit: unit || undefined,
+          title: taughtTitle,
+          sequence: seq || taughtTitle,
+        });
+        const plans = await repo.listResources(user.id, { lessonId: lesson.id, types: ["lesson_plan"] }).catch(() => []);
+        if (plans[0]?.content) sourcePack = mergeLessonPlanIntoPack(sourcePack, plans[0].content);
         situations.push({
-          title: seq || lesson.title,
+          title: taughtTitle,
           segment: unit || segName,
           subject: lesson.meta?.subject ?? body.subject,
           competency: lesson.meta?.domain ?? "",
           source: "taught",
+          sourcePack,
         });
         linkedLessonIds.push(lesson.id);
 
@@ -162,7 +174,19 @@ export async function POST(request: Request) {
       // Fallback: لا مذكرات في هذا المقطع — نولّد من الوضعيات الرسمية للمقطع نفسه
       const official = officialSituationsForSemester(body.level, body.subject, body.semester);
       if (official.length > 0) {
-        situations.push(...official.map((item) => ({ ...item, source: "official" as const })));
+        situations.push(
+          ...official.map((item) => ({
+            ...item,
+            source: "official" as const,
+            sourcePack: buildExamSourcePack({
+              level: body.level,
+              subject: item.subject,
+              unit: item.segment,
+              title: item.title,
+              sequence: item.title,
+            }),
+          })),
+        );
         usedOfficialFallback = true;
       } else {
         // لا مذكرات ولا وضعيات رسمية معروفة — طريق مسدود حقيقي
@@ -199,7 +223,19 @@ export async function POST(request: Request) {
           missingSubject,
         );
         if (officialSupplement.length > 0) {
-          situations.push(...officialSupplement.map((item) => ({ ...item, source: "official" as const })));
+          situations.push(
+            ...officialSupplement.map((item) => ({
+              ...item,
+              source: "official" as const,
+              sourcePack: buildExamSourcePack({
+                level: body.level,
+                subject: item.subject,
+                unit: item.segment,
+                title: item.title,
+                sequence: item.title,
+              }),
+            })),
+          );
           usedOfficialSupplement = true;
         }
       }
@@ -307,9 +343,12 @@ export async function POST(request: Request) {
           segment: segName,
         },
         temperature: 0.4,
-        /* لم نمرر نص سند موثق إلى النموذج في هذه الدفعة (عناوين/وضعيات فقط)،
-           لذا أي سند يكتبه من تلقائه يبقى غير موثق ويُختم needsReview صراحةً. */
-        validationExtra: { expectedPoints: combined.totalPoints, sourceAvailability: "titles_only" },
+        validationExtra: {
+          expectedPoints: combined.totalPoints,
+          sourceAvailability: anyVerifiedPack(situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : [])))
+            ? "verified"
+            : "titles_only",
+        },
         /* F7 (P3.1): سقف أعلى لأكبر وثيقة تقويم (كان 8000) */
         maxOutputTokens: 32000,
       });

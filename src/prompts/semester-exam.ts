@@ -7,6 +7,9 @@ import { buildOfficialExamSpec, getCombinedExamStructure, semesterLabels } from 
  * الوضعيات المدروسة فعلاً ويولّد منها اختباراً رسمياً كاملاً
  * ============================================================ */
 
+import type { ExamSourcePack } from "@/services/exam-source-pack";
+import { formatExamSourcePackForPrompt } from "@/services/exam-source-pack";
+
 export interface TaughtSituation {
   title: string;
   segment: string;
@@ -16,6 +19,8 @@ export interface TaughtSituation {
   weakestCriterion?: string;
   /** يفرّق بصدق بين ما درّسه الأستاذ وما أُكمل من الوضعيات الرسمية */
   source?: "taught" | "official" | "custom";
+  /** سندات ومضامين من الخريطة/المذكرة — إن وُجدت يُمنع اختلاق مصدر */
+  sourcePack?: ExamSourcePack;
 }
 
 /** هيكل أمثلة الموجّه يُشتق من القاعدة الفعلية للمستوى/المادة؛
@@ -104,10 +109,11 @@ export function buildSemesterExamPrompt(input: {
     .map(([subj, list]) => {
       return `### ${subj} — الوضعيات المدروسة في ${semLabel}:
 ${list
-  .map(
-    (s) =>
-      `- «${s.title}» (المقطع: ${s.segment}؛ المصدر: ${s.source === "official" ? "وضعية رسمية للمقطع" : s.source === "custom" ? "مفهوم خصّصه الأستاذ" : "مذكرة الأستاذ"})${s.competency ? ` — الكفاءة: ${s.competency}` : ""}${s.weakestCriterion ? ` — تعثر القسم في: ${s.weakestCriterion}` : ""}`,
-  )
+  .map((s) => {
+    const head = `- «${s.title}» (المقطع: ${s.segment}؛ المصدر: ${s.source === "official" ? "وضعية رسمية للمقطع" : s.source === "custom" ? "مفهوم خصّصه الأستاذ" : "مذكرة الأستاذ"})${s.competency ? ` — الكفاءة: ${s.competency}` : ""}${s.weakestCriterion ? ` — تعثر القسم في: ${s.weakestCriterion}` : ""}`;
+    if (!s.sourcePack) return head;
+    return `${head}\n${formatExamSourcePackForPrompt(s.sourcePack)}`;
+  })
   .join("\n")}`;
     })
     .join("\n\n");
@@ -168,7 +174,7 @@ ${skeleton}
 4. **كل وضعية من الوضعيات المدروسة فعلاً** في القائمة أعلاه — لا اختراع.
 5. **مطابقة المادة**: وضعيات التاريخ من التاريخ حصرًا، والجغرافيا من الجغرافيا حصرًا.
 6. **النقاط**: ${pointSummary} — المجموع ${combined.totalPoints}ن بالضبط. لا تنقل توزيع 4AM إلى المستويات 1-3، ولا بنية التاريخ والجغرافيا إلى التربية المدنية.
-7. **المصادر**: كل سند يُذكر مصدره (اسم الجريدة/الموقع/الكتاب المدرسي مع رقم الصفحة).
-8. **التعليمة**: تبدأ بـ«اعتمادًا على السندات ومكتسباتك القبلية» وتحدد عدد الأسطر.`, 
+7. **المصادر**: لا تختلق جريدة أو موقعًا أو رقم صفحة. انقل السند من «سندات/وثائق» و«مصادر مذكورة» أعلاه حرفيًا أو باختصار أمين، وضع origin من المصدر المذكور (مثل الكتاب المدرسي والصفحة). إن لم يوجد نص موثّق اترك origin: «غير متوفر في المرجع المستخدم» ولا تخترع محتوى.
+8. **التعليمة**: تبدأ بـ«اعتمادًا على السندات ومكتسباتك القبلية» وتحدد عدد الأسطر.`,
   };
 }
