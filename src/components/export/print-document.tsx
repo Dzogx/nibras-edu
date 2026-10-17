@@ -7,8 +7,7 @@ import type { LessonMeta } from "@/schemas/lesson";
 import { activeCardContentSchema } from "@/schemas/active-learning";
 import { mindMapContentSchema, type MindMapContent } from "@/schemas/mind-map";
 import { activitiesContentSchema, type ActivitiesContent } from "@/schemas/activities";
-import { assessmentContentSchema, assessmentPaperSettingsSchema, type AssessmentContent } from "@/schemas/assessment";
-import { ExamPaperDocument } from "@/components/export/exam-paper-document";
+import { assessmentContentSchema, type AssessmentContent } from "@/schemas/assessment";
 import { rubricContentSchema, type RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels, type ResourceType } from "@/schemas/common";
 import { KnowledgeBlocks, TruncationBadge } from "@/components/lesson/knowledge-blocks";
@@ -60,14 +59,12 @@ export function PrintDocument({
   lessonMeta,
   draft,
   qrDataUrl,
-  includeAnswerKey = false,
 }: {
   type: ResourceType | "learning_situation";
   content: unknown;
   teacher?: PrintTeacher;
   lessonMeta?: LessonMetaInfo | null;
   draft?: boolean;
-  includeAnswerKey?: boolean;
   /** dataURL لرمز QR نحو الدرس (يولّده طرف الصفحة) */
   qrDataUrl?: string;
 }) {
@@ -127,27 +124,15 @@ export function PrintDocument({
           theme={theme}
         />,
       );
-    case "assessment": {
-      const assessment = assessmentContentSchema.parse(content);
-      if (assessment.kind === "exam") {
-        return (
-          <ExamPaperDocument
-            content={assessment}
-            settings={assessmentPaperSettingsSchema.parse(assessment.paperSettings ?? {})}
-            teacher={teacher}
-            includeAnswerKey={includeAnswerKey}
-          />
-        );
-      }
+    case "assessment":
       return shell(
         <AssessmentDoc
-          content={assessment}
+          content={assessmentContentSchema.parse(content)}
           teacher={teacher}
           lessonMeta={lessonMeta}
           theme={theme}
         />,
       );
-    }
     case "rubric":
       return shell(
         <RubricDoc

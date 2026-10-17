@@ -6,8 +6,6 @@ import {
   PageBorderOffsetFrom,
   PageBorderZOrder,
   Document,
-  Footer,
-  PageNumber,
   HeadingLevel,
   Packer,
   PageOrientation,
@@ -27,7 +25,7 @@ import type { AssessmentContent } from "@/schemas/assessment";
 import type { RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels, difficultyLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
-import { assessmentKindLabels, assessmentPaperSettingsSchema, questionTypeLabels } from "@/schemas/assessment";
+import { assessmentKindLabels, questionTypeLabels } from "@/schemas/assessment";
 
 /* ============================================================
  * تصدير DOCX — عربي RTL بالكامل، جاهز للطباعة A4
@@ -36,25 +34,22 @@ import { assessmentKindLabels, assessmentPaperSettingsSchema, questionTypeLabels
 const BRAND = "0a5c3f"
 const AMBER = "B45309";
 
-function rtlText(text: string, opts: { bold?: boolean; size?: number; color?: string; font?: string } = {}) {
+function rtlText(text: string, opts: { bold?: boolean; size?: number; color?: string } = {}) {
   return new TextRun({
     text,
     rightToLeft: true,
     bold: opts.bold,
     size: opts.size ?? 24, // نصف نقطة => 12pt
     color: opts.color,
-    font: opts.font ?? "Traditional Arabic",
+    font: "Traditional Arabic",
   });
 }
 
-function rtl(text: string, opts: { bold?: boolean; size?: number; color?: string; font?: string; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; spacing?: number; keepNext?: boolean; keepLines?: boolean; pageBreakBefore?: boolean } = {}) {
+function rtl(text: string, opts: { bold?: boolean; size?: number; color?: string; align?: (typeof AlignmentType)[keyof typeof AlignmentType]; spacing?: number } = {}) {
   return new Paragraph({
     bidirectional: true,
     alignment: opts.align ?? AlignmentType.START,
     spacing: { after: opts.spacing ?? 120 },
-    keepNext: opts.keepNext,
-    keepLines: opts.keepLines,
-    pageBreakBefore: opts.pageBreakBefore,
     children: [rtlText(text, opts)],
   });
 }
@@ -86,7 +81,7 @@ function bullet(text: string) {
  */
 const CONTENT_WIDTH_DXA = 10466;
 
-function cell(text: string, opts: { bold?: boolean; width?: number; header?: boolean; fontSizePt?: number; fontFamily?: string } = {}) {
+function cell(text: string, opts: { bold?: boolean; width?: number; header?: boolean } = {}) {
   const pct = opts.width ?? 0;
   const dxa = pct > 0 ? Math.round((pct / 100) * CONTENT_WIDTH_DXA) : undefined;
   return new TableCell({
@@ -106,13 +101,13 @@ function cell(text: string, opts: { bold?: boolean; width?: number; header?: boo
         bidirectional: true,
         alignment: AlignmentType.START,
         spacing: { after: 0 },
-        children: [rtlText(text, { bold: opts.bold ?? opts.header, size: (opts.fontSizePt ?? 11) * 2, font: opts.fontFamily })],
+        children: [rtlText(text, { bold: opts.bold ?? opts.header, size: 22 })],
       }),
     ],
   });
 }
 
-function table(rows: string[][], widths?: number[], fontSizePt = 11, borderSize = 4, fontFamily = "Traditional Arabic") {
+function table(rows: string[][], widths?: number[]) {
   // شبكة أعمدة صريحة بالتويب — احتياط لمن يتجاهل عروض الخلايا
   const columnWidths = widths?.length
     ? widths.map((w) => Math.round((w / 100) * CONTENT_WIDTH_DXA))
@@ -121,15 +116,11 @@ function table(rows: string[][], widths?: number[], fontSizePt = 11, borderSize 
     visuallyRightToLeft: true,
     width: { size: CONTENT_WIDTH_DXA, type: WidthType.DXA },
     columnWidths,
-    borders: (() => {
-      const border = { style: BorderStyle.SINGLE, size: borderSize, color: "111111" };
-      return { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border };
-    })(),
     rows: rows.map(
       (row, i) =>
         new TableRow({
           children: row.map((text, j) =>
-            cell(text, { header: i === 0, width: widths?.[j], fontSizePt, fontFamily }),
+            cell(text, { header: i === 0, width: widths?.[j] }),
           ),
         }),
     ),
@@ -219,34 +210,12 @@ function draftExportBanner(): Paragraph {
 export interface DocxExportOptions {
   /** تصدير مسودة (بوابة P2.1): يوسم الوثيقة بلا لبس */
   draftExport?: boolean;
-  /** إرفاق مفتاح الإجابة بعد ورقة التلميذ — افتراضيًا لا */
-  includeAnswerKey?: boolean;
-  /** إعدادات خاصة بورقة الاختبار */
-  pageSizeA4?: boolean;
-  pageMarginsMm?: number;
-  pageNumbers?: boolean;
-  /** الوثيقة الرسمية لا تحمل تذييل علامة المنصة */
-  includeBrandFooter?: boolean;
 }
 
 function document(children: (Paragraph | Table)[], approvalContent?: unknown, opts?: DocxExportOptions) {
   const finalChildren = opts?.draftExport
     ? [draftExportBanner(), ...children, draftExportBanner()]
     : children;
-  const margin = opts?.pageMarginsMm ? Math.round(opts.pageMarginsMm * 56.6929) : 720;
-  const page = {
-    ...(opts?.pageSizeA4 ? { size: { width: 11906, height: 16838 } } : {}),
-    margin: { top: margin, bottom: margin, left: margin, right: margin },
-  };
-  const footer = opts?.pageNumbers
-    ? new Footer({
-        children: [new Paragraph({
-          bidirectional: false,
-          alignment: AlignmentType.CENTER,
-          children: [new TextRun({ children: [PageNumber.CURRENT] }), new TextRun({ text: " / ", font: "Arial", size: 18 }), new TextRun({ children: [PageNumber.TOTAL_PAGES] })],
-        })],
-      })
-    : undefined;
   return new Document({
     /**
      * الافتراضات العامة RTL — طبقة حماية للقارئات التي تتجاهل <w:bidi/>
@@ -263,13 +232,8 @@ function document(children: (Paragraph | Table)[], approvalContent?: unknown, op
     },
     sections: [
       {
-        properties: { ...pageProps, page },
-        footers: footer ? { default: footer } : undefined,
-        children: [
-          ...finalChildren,
-          approvalParagraph(approvalContent),
-          ...(opts?.includeBrandFooter === false ? [] : [footerNote()]),
-        ],
+        properties: { ...pageProps },
+        children: [...finalChildren, approvalParagraph(approvalContent), footerNote()],
       },
     ],
   });
@@ -573,157 +537,72 @@ export function activitiesToDocx(content: ActivitiesContent, opts?: DocxExportOp
 /* ---------- التقويم / الاختبار ---------- */
 
 export function assessmentToDocx(content: AssessmentContent, opts?: DocxExportOptions): Document {
-  if (content.kind !== "exam") {
-    const basic: (Paragraph | Table)[] = [
-      rtl(content.title || assessmentKindLabels[content.kind], { align: AlignmentType.CENTER, bold: true, size: 32, color: BRAND }),
-      rtl(`المدة: ${content.durationMin} دقيقة — مجموع النقاط: ${content.totalPoints}`, { align: AlignmentType.CENTER, size: 22 }),
-      rtl(content.instructions || "", { size: 22 }),
-    ];
-    for (const [i, q] of content.questions.entries()) {
-      basic.push(rtl(`السؤال ${i + 1}: (${questionTypeLabels[q.type]} — ${q.points} نقطة)`, { bold: true, color: BRAND }));
-      if (q.document) basic.push(rtl(`السند / الوثيقة: ${q.document}`, { size: 20 }));
-      basic.push(rtl(q.text));
-      if (q.type === "mcq") q.options.forEach((o, j) => basic.push(rtl(`${["أ", "ب", "ج", "د", "هـ"][j] ?? j + 1}) ${o.text}`)));
-      if (q.type === "matching" && q.pairs.length) basic.push(table([["العنصر", "المقابل"], ...q.pairs.map((p) => [p.left, p.right])]));
-      if (q.type === "ordering" && q.orderItems.length) basic.push(rtl(`العناصر: ${q.orderItems.join(" / ")}`));
-    }
-    /* الحفاظ على السلوك السابق للتقويم التكويني؛ مفتاح الامتحان فقط صار اختياريًا صراحةً. */
-    if (opts?.includeAnswerKey !== false) {
-      basic.push(new Paragraph({ pageBreakBefore: true, children: [rtlText("مفتاح الإجابات النموذجية", { bold: true, size: 30, color: BRAND })] }));
-      content.questions.forEach((q, i) => basic.push(rtl(`السؤال ${i + 1}: ${q.answer || "—"}`)));
-    }
-    return document(basic, content, opts);
-  }
-
-  const settings = assessmentPaperSettingsSchema.parse(content.paperSettings ?? {});
-  const meta = (content as AssessmentContent & { examMeta?: { level?: string; subject?: string; unit?: string } }).examMeta;
-  const directorate = settings.directorate || "مديرية التربية: ................................";
-  const institution = settings.institution || "المؤسسة: ................................";
-  const level = settings.level || meta?.level || "................................";
-  const subject = settings.subject || meta?.subject || "................................";
-  const title = settings.examTitle || content.title || "التقويم التحصيلي";
   const children: (Paragraph | Table)[] = [
-    rtl(directorate, { align: AlignmentType.CENTER, bold: true, size: settings.fontSizePt * 2, color: BRAND, font: settings.fontFamily }),
-    rtl(institution, { align: AlignmentType.CENTER, bold: true, size: settings.fontSizePt * 2, font: settings.fontFamily }),
     new Paragraph({
       bidirectional: true,
       alignment: AlignmentType.CENTER,
-      spacing: { before: 100, after: 100 },
-      children: [rtlText(title, { bold: true, size: (settings.fontSizePt + 5) * 2, color: BRAND, font: settings.fontFamily })],
+      spacing: { after: 120 },
+      children: [
+        rtlText(content.title || assessmentKindLabels[content.kind], { bold: true, size: 36, color: BRAND }),
+      ],
     }),
-    table([
-      ["المستوى", level, "المادة", subject],
-      ["القسم", settings.className || "................", "التاريخ", settings.examDate || "................"],
-      ["المدة", `${content.durationMin} دقيقة`, "العلامة", `${content.totalPoints} نقطة`],
-    ], [18, 32, 18, 32], Math.max(9, settings.fontSizePt - 1), Math.round(settings.tableBorderPt * 8), settings.fontFamily),
-    rtl("الاسم واللقب: ......................................................     القسم: ...................", { size: settings.fontSizePt * 2, font: settings.fontFamily }),
+    rtl(`المدة: ${content.durationMin} دقيقة — مجموع النقاط: ${content.totalPoints}`, {
+      align: AlignmentType.CENTER,
+      size: 22,
+    }),
+    rtl(content.instructions || "", { size: 22 }),
   ];
-  if (content.sourceNote) children.push(rtl(`مصدر الوضعيات: ${content.sourceNote}`, { size: Math.max(18, (settings.fontSizePt - 2) * 2), font: settings.fontFamily }));
-  if (content.instructions?.trim()) children.push(rtl(`تعليمات عامة: ${content.instructions}`, { size: settings.fontSizePt * 2, font: settings.fontFamily }));
-
-  let lastGroup = "";
   let pointsSoFar = 0;
-  const groupNumbers = new Map<string, number>();
-  content.questions.forEach((q) => {
+  let part2Started = false;
+  for (const [i, q] of content.questions.entries()) {
     pointsSoFar += q.points;
-    if (q.pageBreakBefore) children.push(new Paragraph({ pageBreakBefore: true, text: "" }));
-    const part = q.part ?? (q.type === "integration" ? 2 : 1);
-    const groupKey = `${q.subject ?? ""}:${part}`;
-    const localQuestionNumber = (groupNumbers.get(groupKey) ?? 0) + 1;
-    groupNumbers.set(groupKey, localQuestionNumber);
-    if (groupKey !== lastGroup) {
-      const partText = part === 1 ? "الجزء الأول: الوضعيات البسيطة" : "الجزء الثاني: الوضعية الإدماجية";
-      const subjectText = q.subject ? ` — ${q.subject}` : "";
-      const groupPoints = content.questions
-        .filter((item) => (item.subject ?? "") === (q.subject ?? "") && (item.part ?? (item.type === "integration" ? 2 : 1)) === part)
-        .reduce((sum, item) => sum + item.points, 0);
-      children.push(rtl(`${partText}${subjectText} — ${groupPoints} ن`, { bold: true, size: (settings.fontSizePt + 2) * 2, color: BRAND, keepNext: true, font: settings.fontFamily }));
-      lastGroup = groupKey;
+    if (q.part === 2 && !part2Started) {
+      part2Started = true;
+      children.push(
+        rtl("الجزء الثاني: الوضعية الإدماجية", { bold: true, size: 28, color: AMBER }),
+      );
     }
-    const questionChildren: (Paragraph | Table)[] = [
-      rtl(`الوضعية ${localQuestionNumber} (${q.points} نقاط)`, { bold: true, size: settings.fontSizePt * 2, color: BRAND, keepNext: true, keepLines: true, font: settings.fontFamily }),
-    ];
-    if (q.context) questionChildren.push(rtl(`السياق: ${q.context}`, { size: settings.fontSizePt * 2, keepLines: true, keepNext: true, font: settings.fontFamily }));
-    if (q.document) questionChildren.push(rtl(`السند: ${q.document}`, { size: settings.fontSizePt * 2, keepLines: true, keepNext: true, font: settings.fontFamily }));
-    for (const src of q.sources ?? []) {
-      questionChildren.push(rtl(`${src.label}: ${src.text}${src.origin ? ` (${src.origin})` : ""}`, { size: settings.fontSizePt * 2, keepLines: true, keepNext: true, font: settings.fontFamily }));
+    children.push(
+      rtl(`السؤال ${i + 1}: (${questionTypeLabels[q.type]} — ${q.points} نقطة)`, {
+        bold: true,
+        color: BRAND,
+      }),
+    );
+    if (q.document) {
+      children.push(rtl(`السند / الوثيقة: ${q.document}`, { size: 20 }));
     }
-    questionChildren.push(rtl(q.text, { size: settings.fontSizePt * 2, keepLines: true, keepNext: Boolean(q.instruction), font: settings.fontFamily }));
-    if (q.instruction) questionChildren.push(rtl(`التعليمة: ${q.instruction}`, { bold: true, size: settings.fontSizePt * 2, keepLines: true, keepNext: true, font: settings.fontFamily }));
+    children.push(rtl(q.text));
     if (q.type === "mcq") {
-      q.options.forEach((opt, j) => questionChildren.push(rtl(`${["أ", "ب", "ج", "د", "هـ"][j] ?? String(j + 1)}) ${opt.text}`, { size: settings.fontSizePt * 2, keepLines: true, font: settings.fontFamily })));
+      q.options.forEach((opt, j) => {
+        children.push(rtl(`${["أ", "ب", "ج", "د", "هـ"][j] ?? String(j + 1)}) ${opt.text}`));
+      });
     }
-    if (q.type === "matching" && q.pairs.length) {
-      const right = q.pairs.map((p) => p.right).reverse();
-      questionChildren.push(table([["العناصر", "المقابلات (اكتب الرقم المناسب)"], ...q.pairs.map((p, j) => [`${j + 1}. ${p.left}`, right[j] ?? "........................"])], [50, 50], Math.max(9, settings.fontSizePt - 1), Math.round(settings.tableBorderPt * 8), settings.fontFamily));
+    if (q.type === "matching" && q.pairs.length > 0) {
+      children.push(
+        table([
+          ["العنصر", "المقابل"],
+          ...q.pairs.map((p) => [p.left, p.right]),
+        ]),
+      );
     }
-    if (q.type === "ordering" && q.orderItems.length) questionChildren.push(rtl(`رتّب: ${q.orderItems.join(" / ")}`, { keepLines: true, font: settings.fontFamily }));
-    if (q.answerTable?.headers.length) {
-      questionChildren.push(table([
-        q.answerTable.headers,
-        ...q.answerTable.rows.map((row) => q.answerTable!.headers.map((_, j) => row[j]?.trim() || "........................")),
-      ], undefined, Math.max(9, settings.fontSizePt - 1), Math.round(settings.tableBorderPt * 8), settings.fontFamily));
-    }
-    if (q.type !== "mcq" && q.type !== "matching" && q.type !== "ordering" && !q.answerTable) {
-      const lines = q.answerLines ?? (q.type === "integration" ? Math.max(4, Math.min(10, Math.ceil(q.points * 1.5))) : Math.max(1, Math.min(5, Math.ceil(q.points))));
-      for (let line = 0; line < lines; line++) {
-        questionChildren.push(new Paragraph({
-          bidirectional: true,
-          alignment: AlignmentType.START,
-          spacing: { after: 110 },
-          border: { bottom: { style: BorderStyle.DOTTED, size: 4, color: "888888" } },
-          children: [new TextRun({ text: " ", rightToLeft: true, font: settings.fontFamily })],
-        }));
-      }
-    }
-    const questionTextLength = [q.text, q.context, q.instruction, q.document, ...(q.sources ?? []).map((source) => source.text)].filter(Boolean).join(" ").length;
-    const keepQuestionTogether = settings.keepQuestionsTogether && questionTextLength < 1800 && (q.answerLines ?? 10) <= 14;
-    if (keepQuestionTogether) {
-      const border = { style: BorderStyle.SINGLE, size: Math.round(settings.tableBorderPt * 8), color: "111111" };
-      children.push(new Table({
-        width: { size: CONTENT_WIDTH_DXA, type: WidthType.DXA },
-        columnWidths: [CONTENT_WIDTH_DXA],
-        borders: { top: border, bottom: border, left: border, right: border },
-        rows: [new TableRow({
-          cantSplit: true,
-          children: [new TableCell({
-            width: { size: CONTENT_WIDTH_DXA, type: WidthType.DXA },
-            margins: { top: 100, bottom: 100, left: 130, right: 130 },
-            children: questionChildren,
-          })],
-        })],
-      }));
-    } else {
-      children.push(...questionChildren);
-    }
-  });
-  children.push(rtl(`مجموع النقاط: ${pointsSoFar} / ${content.totalPoints}`, { bold: true, size: settings.fontSizePt * 2, font: settings.fontFamily }));
-  if (settings.footerText.trim()) children.push(rtl(settings.footerText, { align: AlignmentType.CENTER, size: Math.max(16, (settings.fontSizePt - 2) * 2), font: settings.fontFamily }));
-
-  if (opts?.includeAnswerKey) {
-    children.push(new Paragraph({
-      bidirectional: true,
-      pageBreakBefore: true,
-      children: [rtlText("مفتاح التصحيح والإجابات النموذجية — للأستاذ", { bold: true, size: (settings.fontSizePt + 4) * 2, color: BRAND, font: settings.fontFamily })],
-      alignment: AlignmentType.START,
-    }));
-    const answerNumbers = new Map<string, number>();
-    for (const q of content.questions) {
-      const part = q.part ?? (q.type === "integration" ? 2 : 1);
-      const groupKey = `${q.subject ?? ""}:${part}`;
-      const number = (answerNumbers.get(groupKey) ?? 0) + 1;
-      answerNumbers.set(groupKey, number);
-      children.push(rtl(`${q.subject ? `${q.subject} — ` : ""}الوضعية ${number}: ${q.answer || "غير متوفر في المرجع"}`, { size: settings.fontSizePt * 2, font: settings.fontFamily }));
+    if (q.type === "ordering" && q.orderItems.length > 0) {
+      children.push(rtl(`العناصر: ${q.orderItems.join(" / ")}`));
     }
   }
-
-  return document(children, content, {
-    ...opts,
-    pageSizeA4: true,
-    pageMarginsMm: settings.marginsMm,
-    pageNumbers: settings.pageNumbers,
-    includeBrandFooter: false,
-  });
+  children.push(rtl(`مجموع النقاط: ${pointsSoFar}`, { bold: true }));
+  // مفتاح التصحيح في صفحة مستقلة
+  children.push(
+    new Paragraph({
+      bidirectional: true,
+      pageBreakBefore: true,
+      children: [rtlText("مفتاح التصحيح والإجابات النموذجية", { bold: true, size: 32, color: BRAND })],
+      alignment: AlignmentType.START,
+    }),
+  );
+  for (const [i, q] of content.questions.entries()) {
+    children.push(rtl(`السؤال ${i + 1}: ${q.answer || "—"}`));
+  }
+  return document(children, content, opts);
 }
 
 /* ---------- شبكة التقييم ---------- */

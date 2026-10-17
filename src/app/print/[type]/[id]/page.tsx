@@ -68,7 +68,7 @@ export default async function PrintPage({
   searchParams,
 }: {
   params: Promise<{ type: string; id: string }>;
-  searchParams: Promise<{ mode?: string; comfort?: string; answerKey?: string }>;
+  searchParams: Promise<{ mode?: string; comfort?: string }>;
 }) {
   const user = await getSessionUser().catch(() => null);
   if (!user) redirect("/login");
@@ -77,14 +77,12 @@ export default async function PrintPage({
   const sp = await searchParams;
   const mode = sp.mode ?? "";
   const comfortOn = sp.comfort === "1";
-  const includeAnswerKey = sp.answerKey === "1";
   const parsedType = resourceTypeSchema.safeParse(type);
   if (!parsedType.success) notFound();
 
   const repo = await getRepository();
   const resource = await repo.getResource(user.id, parsedType.data, id);
   if (!resource) notFound();
-  const isExamPaper = resource.type === "assessment" && (resource.kind === "exam" || (resource.content as { kind?: string } | null)?.kind === "exam");
 
   /* معلومات الدرس والملف بالتوازي (علاج التأخير: لا انتظار تسلسلي 2026-10-14) */
   const [lesson, profile] = await Promise.all([
@@ -140,13 +138,6 @@ export default async function PrintPage({
     <div data-paper className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
         <PrintTrigger className="mb-4" />
-        {isExamPaper ? (
-          <div className="no-print mb-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-brand-200 bg-white p-3 text-sm font-bold">
-            <a className="text-brand-800 underline" href={`/exam-builder/paper/${resource.id}`}>عودة إلى محرر ورقة الاختبار</a>
-            <a className="text-brand-800 underline" href={`/api/export/docx/assessment/${resource.id}?draft=1${includeAnswerKey ? "&answerKey=1" : ""}`}>تنزيل هذه النسخة Word</a>
-            <span className="text-xs font-normal text-ink-500">استخدم زر الطباعة ثم «حفظ كـ PDF»؛ للترقيم فعّل «الترويسات والتذييلات» من إعدادات الطباعة.</span>
-          </div>
-        ) : null}
         {needsBanner ? (
           <div
             className="mb-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3"
@@ -163,7 +154,7 @@ export default async function PrintPage({
           </div>
         ) : null}
         <div
-          className={`print-sheet ${isExamPaper ? "bg-white p-0 shadow-soft" : "rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10"} print:rounded-none print:border-0 print:p-0 print:shadow-none`}
+          className="print-sheet rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10"
           style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}
         >
           <div className="no-print" style={{ position: "sticky", top: 0, zIndex: 9, background: "#f0fdfa", border: "0.4mm solid #0d9488", borderRadius: 10, padding: "8px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginBottom: "3mm" }}>
@@ -223,7 +214,6 @@ export default async function PrintPage({
                 : null
             }
             qrDataUrl={qrDataUrl}
-            includeAnswerKey={includeAnswerKey}
           />
           )}
         </div>

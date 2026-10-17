@@ -49,7 +49,6 @@ vi.mock("@/lib/export/latex", () => ({
 }));
 
 import { GET as docxExport } from "@/app/api/export/docx/[type]/[id]/route";
-import { GET as pdfExport } from "@/app/api/export/pdf/[type]/[id]/route";
 import { GET as texExport } from "@/app/api/export/tex/[type]/[id]/route";
 import { PATCH as resourcePatch } from "@/app/api/resources/[type]/[id]/route";
 
@@ -93,23 +92,6 @@ function seed(content: unknown) {
 function getReq(url: string): Request {
   return new Request(url, { headers: { cookie: "session=x" } });
 }
-
-describe("بوابة تصدير PDF للاختبار", () => {
-  beforeEach(() => repoMock.reset());
-
-  it("المسودة تحتاج draft=1 وتُوجّه إلى نفس صفحة ورقة الاختبار", async () => {
-    seed(NEEDS_REVIEW_ASSESSMENT);
-    const blocked = await pdfExport(getReq("https://app/api/export/pdf/assessment/res-1"), {
-      params: Promise.resolve({ type: "assessment", id: "res-1" }),
-    } as never);
-    expect(blocked.status).toBe(403);
-    const draft = await pdfExport(getReq("https://app/api/export/pdf/assessment/res-1?draft=1&answerKey=1"), {
-      params: Promise.resolve({ type: "assessment", id: "res-1" }),
-    } as never);
-    expect(draft.status).toBe(302);
-    expect(draft.headers.get("location")).toContain("/print/assessment/res-1?draft=1&answerKey=1");
-  });
-});
 
 describe("بوابة التصدير — مسار DOCX", () => {
   beforeEach(() => repoMock.reset());

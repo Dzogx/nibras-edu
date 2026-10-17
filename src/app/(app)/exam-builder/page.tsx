@@ -138,7 +138,7 @@ export default function ExamBuilderPage() {
       });
       await queryClient.invalidateQueries();
       if (res.resourceId) {
-        router.push(`/exam-builder/paper/${res.resourceId}`);
+        router.push(`/print/assessment/${res.resourceId}`);
       } else if (res.lessonId) {
         router.push(`/lessons/${res.lessonId}?tab=exam`);
       } else {

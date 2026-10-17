@@ -101,7 +101,7 @@ export default async function KitPage({ params }: { params: Promise<{ id: string
           icon: FileQuestion,
           title: "التقويم بالسندات",
           desc: "ورقة التقويم وشبكة التصحيح",
-          href: assessment.kind === "exam" || (assessment.content as { kind?: string } | null)?.kind === "exam" ? `/exam-builder/paper/${assessment.id}` : `/print/assessment/${assessment.id}`,
+          href: `/print/assessment/${assessment.id}`,
         }
       : null,
   ].filter(Boolean) as { icon: typeof Printer; title: string; desc: string; href: string }[];

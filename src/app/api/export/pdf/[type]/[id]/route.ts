@@ -31,10 +31,8 @@ export async function GET(
     return NextResponse.json({ error: "الوثيقة غير موجودة." }, { status: 404 });
   }
 
-  /* بوابة التصدير — المسودة لا تصدر إلا بطلب صريح draft=1 */
-  const url = new URL(request.url);
-  const draftRequested = url.searchParams.get("draft") === "1";
-  const gate = checkExportGate(resource.content ?? {}, { draftRequested });
+  /* بوابة التصدير — نفس قواعد DOCX */
+  const gate = checkExportGate(resource.content ?? {}, {});
   if (!gate.allowed) {
     return NextResponse.json(
       { error: gate.reason ?? "الوثيقة تحتاج مراجعة قبل التصدير.", code: gate.code },
@@ -42,11 +40,9 @@ export async function GET(
     );
   }
 
-  /* توجيه إلى صفحة الطباعة — المصدر نفسه الذي يعرضه محرر الورقة.
-     Chrome يتيح الحفظ كـ PDF من نافذة الطباعة مع الترويسات والتذييل. */
+  /* توجيه إلى صفحة الطباعة — الأستاذ يضغط Ctrl+P ثم يحفظ كـ PDF */
+  const url = new URL(request.url);
+  const origin = url.origin;
   const printType = parsedType.data === "lesson_plan" ? "lesson_plan" : parsedType.data;
-  const target = new URL(`/print/${printType}/${id}`, url.origin);
-  if (draftRequested) target.searchParams.set("draft", "1");
-  if (url.searchParams.get("answerKey") === "1") target.searchParams.set("answerKey", "1");
-  return NextResponse.redirect(target, 302);
+  return NextResponse.redirect(`${origin}/print/${printType}/${id}`, 302);
 }

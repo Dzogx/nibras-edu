@@ -45,10 +45,7 @@ export async function GET(
     if (!gate.allowed) {
       return fail(gate.reason ?? "الوثيقة تحتاج مراجعة قبل التصدير النهائي.", gate.code, gate.httpStatus);
     }
-    const docxOpts: DocxExportOptions = {
-      draftExport: gate.mode === "draft",
-      includeAnswerKey: url.searchParams.get("answerKey") === "1",
-    };
+    const docxOpts: DocxExportOptions = { draftExport: gate.mode === "draft" };
 
     let doc: Document;
     switch (parsedType.data) {
