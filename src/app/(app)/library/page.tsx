@@ -114,6 +114,10 @@ export default function LibraryPage() {
   }
 
   function openResource(resource: LibraryResource) {
+    if (resource.type === "assessment" && (resource.kind === "exam" || (resource as LibraryResource & { content?: { kind?: string } }).content?.kind === "exam")) {
+      router.push(`/exam-builder/paper/${resource.id}`);
+      return;
+    }
     if (resource.lessonId) {
       const tab = resource.type === "assessment" ? (resource.kind ?? "formative") : resource.type;
       router.push(`/lessons/${resource.lessonId}?tab=${tab}&rid=${resource.id}`);
@@ -234,6 +238,7 @@ export default function LibraryPage() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {resources.map((resource) => {
             const Icon = typeIcons[resource.type];
+            const isExamPaper = resource.type === "assessment" && (resource.kind === "exam" || (resource as LibraryResource & { content?: { kind?: string } }).content?.kind === "exam");
             return (
               <Card key={`${resource.type}:${resource.id}`} className="group flex min-w-0 flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
                 <CardContent className="flex flex-1 flex-col gap-2 p-4">
@@ -275,17 +280,22 @@ export default function LibraryPage() {
                         </button>
                       }
                     >
+                      {isExamPaper ? (
+                        <a href={`/exam-builder/paper/${resource.id}`}>
+                          <DropdownItem><FileText className="size-4" aria-hidden />محرر ورقة الاختبار</DropdownItem>
+                        </a>
+                      ) : null}
                       <DropdownItem onClick={() => openResource(resource)}>
                         <Globe className="size-4" aria-hidden />
                         فتح
                       </DropdownItem>
-                      <a href={`/print/${resource.type}/${resource.id}`} target="_blank" rel="noopener noreferrer">
+                      <a href={`/api/export/pdf/${resource.type}/${resource.id}${isExamPaper ? "?draft=1" : ""}`} target="_blank" rel="noopener noreferrer">
                         <DropdownItem>
                           <Printer className="size-4" aria-hidden />
                           طباعة / PDF
                         </DropdownItem>
                       </a>
-                      <a href={`/api/export/docx/${resource.type}/${resource.id}`}>
+                      <a href={`/api/export/docx/${resource.type}/${resource.id}${isExamPaper ? "?draft=1" : ""}`}>
                         <DropdownItem>
                           <FileText className="size-4" aria-hidden />
                           تحميل ملف Word

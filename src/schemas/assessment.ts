@@ -76,6 +76,15 @@ export const questionSchema = z.object({
   })).optional(),
   /** التعليمة: الفعل الإجرائي المطلوب من المتعلم */
   instruction: z.string().optional(),
+  /** فاصل صفحة قبل السؤال — تنسيق فقط */
+  pageBreakBefore: z.boolean().optional(),
+  /** عدد الأسطر المخصصة للإجابة؛ تنسيق فقط */
+  answerLines: z.coerce.number().int().min(0).max(20).optional(),
+  /** جدول إجابة إضافي يحرره الأستاذ (لا يغيّر المفتاح أو النقاط) */
+  answerTable: z.object({
+    headers: z.array(z.string().max(120)).max(8).default([]),
+    rows: z.array(z.array(z.string().max(240)).max(8)).max(24).default([]),
+  }).optional(),
 })
   /** استرجاع الخيار الصحيح: إن أرسل النموذج خيارات بلا isCorrect نستدله من الجواب */
   .transform((q) => {
@@ -98,6 +107,33 @@ export const assessmentKinds = ["formative", "exam"] as const;
 export const assessmentKindSchema = z.enum(assessmentKinds);
 export type AssessmentKind = z.infer<typeof assessmentKindSchema>;
 
+/**
+ * إعدادات عرض ورقة الاختبار منفصلة عن محتواها التربوي.
+ * كل الخيارات اختيارية/ذات افتراضات؛ لذلك تبقى الموارد القديمة صالحة.
+ */
+export const assessmentPaperSettingsSchema = z.object({
+  directorate: z.string().max(160).default(""),
+  institution: z.string().max(160).default(""),
+  level: z.string().max(80).default(""),
+  className: z.string().max(80).default(""),
+  subject: z.string().max(100).default(""),
+  examTitle: z.string().max(180).default(""),
+  examDate: z.string().max(40).default(""),
+  fontFamily: z.enum(["Traditional Arabic", "Arial", "Tahoma"]).default("Traditional Arabic"),
+  showDirectorate: z.boolean().default(true),
+  showInstitution: z.boolean().default(true),
+  showStudentFields: z.boolean().default(true),
+  footerText: z.string().max(120).default("بالتوفيق والنجاح"),
+  keepQuestionsTogether: z.boolean().default(true),
+  marginsMm: z.coerce.number().min(8).max(25).default(12),
+  fontSizePt: z.coerce.number().min(9).max(16).default(12),
+  lineHeight: z.coerce.number().min(1).max(2).default(1.35),
+  sectionSpacingMm: z.coerce.number().min(1).max(16).default(5),
+  tableBorderPt: z.coerce.number().min(0.25).max(2).default(0.5),
+  pageNumbers: z.boolean().default(true),
+});
+export type AssessmentPaperSettings = z.infer<typeof assessmentPaperSettingsSchema>;
+
 export const assessmentContentSchema = z.object({
   kind: assessmentKindSchema,
   title: z.string().default(""),
@@ -106,6 +142,31 @@ export const assessmentContentSchema = z.object({
     totalPoints: z.coerce.number().min(0.5).default(20),
   durationMin: z.coerce.number().int().min(5).max(240).default(20),
   approval: approvalSchema.optional(),
+  /** بيانات دورة حياة المورد ومصدره — تحفظ كما هي عند تحرير الورقة */
+  provenance: z.record(z.string(), z.unknown()).optional(),
+  validation: z.record(z.string(), z.unknown()).optional(),
+  needsReview: z.boolean().optional(),
+  validationIssues: z.array(z.string()).optional(),
+  validationScore: z.number().optional(),
+  blueprint: z.record(z.string(), z.unknown()).optional(),
+  linkedLessons: z.array(z.string()).optional(),
+  sourceNote: z.string().optional(),
+  exportedAt: z.string().optional(),
+  /** بيانات المقطع التي يولّدها مولّد الاختبار، لربط الترويسة بالمصدر */
+  examMeta: z.object({
+    country: z.string().optional(),
+    cycle: z.string().optional(),
+    level: z.string().optional(),
+    subject: z.string().optional(),
+    unit: z.string().optional(),
+    sequence: z.string().optional(),
+    domain: z.string().optional(),
+    title: z.string().optional(),
+    durationMin: z.coerce.number().optional(),
+    learnerCount: z.coerce.number().optional(),
+  }).passthrough().optional(),
+  /** هيئة ورقة الاختبار (لا تغيّر الأسئلة أو نقاطها) */
+  paperSettings: assessmentPaperSettingsSchema.optional(),
   meta_info: generationMetaSchema,
 });
 export type AssessmentContent = z.infer<typeof assessmentContentSchema>;
