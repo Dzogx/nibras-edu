@@ -30,6 +30,9 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["docx", "pdf-parse", "mammoth", "xlsx", "mupdf", "msedge-tts"],
   experimental: {
     optimizePackageImports: ["lucide-react"],
+    /* مشروع متعدد المسارات يُبنى أيضًا في بيئة بذاكرة محدودة؛ تقليل توازي
+       البناء لا يغيّر Runtime ويمنع قتل عامل التحقق على أجهزة الوكلاء. */
+    cpus: 1,
   },
   /* ضمان شمول ملفات MuPDF (wasm) في حزمة الدوال */
   outputFileTracingIncludes: {

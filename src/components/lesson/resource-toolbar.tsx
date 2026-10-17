@@ -20,6 +20,7 @@ import { Drawer } from "@/components/ui/overlay";
 import { Dropdown, DropdownItem } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { DocumentStatus } from "@/components/documents/document-status";
+import { deriveDocumentStatus } from "@/lib/document-lifecycle";
 import { api } from "@/lib/api-client";
 import { formatDateAr } from "@/lib/utils";
 import type { ResourceInfo } from "./lesson-view";
@@ -37,6 +38,9 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
   const [diffLoading, setDiffLoading] = React.useState<"support" | "enrichment" | null>(null);
 
   const canDifferentiate = resource.type === "assessment" || resource.type === "activities";
+  const documentStatus = deriveDocumentStatus(resource.content);
+  const draftQuery = documentStatus.status === "needs_review" ? "?draft=1" : "";
+  const isExam = resource.type === "assessment" && (resource.kind === "exam" || (resource.content as { kind?: string } | null)?.kind === "exam");
 
   async function differentiate(variant: "support" | "enrichment") {
     setDiffLoading(variant);
@@ -188,12 +192,17 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
           <DocumentStatus content={resource.content} />
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <a href={`/print/${resource.type}/${resource.id}`} target="_blank" rel="noopener noreferrer">
+          <a href={`/api/export/pdf/${resource.type}/${resource.id}${draftQuery}`} target="_blank" rel="noopener noreferrer">
             <Button variant="outline" size="sm">
               <Printer className="size-3.5" aria-hidden />
               ⬇ حفظ PDF / طباعة
             </Button>
           </a>
+          {isExam ? (
+            <a href={`/exam-builder/paper/${resource.id}`}>
+              <Button variant="outline" size="sm"><FileText className="size-3.5" aria-hidden />محرر ورقة الاختبار</Button>
+            </a>
+          ) : null}
           {resource.type === "assessment" ? (
             <>
               <a href={`/correct/${lessonId}`} target="_blank" rel="noopener noreferrer">
@@ -363,7 +372,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
               </Button>
             </>
           ) : null}
-          <a href={`/api/export/docx/${resource.type}/${resource.id}`}>
+          <a href={`/api/export/docx/${resource.type}/${resource.id}${draftQuery}`}>
             <Button variant="outline" size="sm">
               <Download className="size-3.5" aria-hidden />
               DOCX
