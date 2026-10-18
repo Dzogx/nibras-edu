@@ -8,7 +8,7 @@ import { buildSemesterExamPrompt, type TaughtSituation } from "@/prompts/semeste
 import { runDocumentGenerator, applyPipelineMeta } from "@/services/generator-pipeline";
 import { getCombinedExamStructure as combinedStructure } from "@/data/assessment-rules";
 import { assessmentContentSchema } from "@/schemas/assessment";
-import { semesterLabels, combinedExamSubjects } from "@/data/assessment-rules";
+import { semesterLabels, combinedExamSubjects, officialExamDisplayTitle } from "@/data/assessment-rules";
 import { logger } from "@/lib/logger";
 import { SITUATIONS } from "@/data/situations";
 import { buildCoverageGraph } from "@/graph/teacher/coverage";
@@ -352,15 +352,16 @@ export async function POST(request: Request) {
     const semLabel = semesterLabels[body.semester];
     const examSubject = isCombined ? "التاريخ والجغرافيا" : body.subject;
     const combined = combinedStructure(body.level, body.subject);
+    const paperTitle = officialExamDisplayTitle(examSubject, semLabel);
     const examMeta = {
       country: "الجزائر",
       cycle: "التعليم المتوسط",
       level: body.level,
       subject: examSubject,
       unit: `مقطع ${segName}`,
-      sequence: `التقويم التحصيلي ${semLabel}`,
+      sequence: paperTitle,
       domain: "",
-      title: `التقويم التحصيلي ${semLabel}`,
+      title: paperTitle,
       durationMin: combined.durationMin,
       learnerCount: 32,
       situationType: "integration" as const,
@@ -409,6 +410,8 @@ export async function POST(request: Request) {
       const examId = randomUUID();
       const content = {
         ...applyPipelineMeta(run.data as Record<string, unknown>, run),
+        title: paperTitle,
+        durationMin: combined.durationMin,
         blueprint, // Phase 2: Graph يقرر القيود قبل LLM
         // النماذج قد تُغفل kind رغم الهيكل — الاختبار هنا رسمي دائمًا
         kind: "exam",
@@ -431,7 +434,7 @@ export async function POST(request: Request) {
         userId: user.id,
         type: "assessment",
         kind: "exam",
-        title: `التقويم التحصيلي ${semLabel} — مقطع «${segName}» — ${examSubject} ${body.level}`,
+        title: paperTitle,
         content,
         isFavorite: false,
         tags: [body.level, examSubject, `مقطع ${segName}`, semLabel],

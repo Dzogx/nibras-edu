@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { assessmentKindLabels, type AssessmentContent, type AssessmentPaperSettings, type Question } from "@/schemas/assessment";
+import { officialExamDisplayTitle } from "@/data/assessment-rules";
 
 export interface ExamPaperTeacher {
   wilaya?: string;
@@ -44,7 +45,7 @@ function QuestionBody({ q, number }: { q: Question; number: number }) {
   return (
     <article className={`exam-question${isIntegration ? " exam-question-integration" : ""}`} style={q.pageBreakBefore ? { breakBefore: "page", pageBreakBefore: "always" } : undefined}>
       <div className="exam-question-head">
-        <strong>الوضعية {number}</strong>
+        <strong>الوضعية {String(number).padStart(2, "0")}</strong>
         <b className="exam-question-points">{q.points} ن</b>
       </div>
       <div className="exam-question-body">
@@ -136,7 +137,11 @@ export function ExamPaperDocument({
   const subject = settings.subject || meta?.subject || "";
   const school = settings.institution || teacher?.school || "";
   const directorate = settings.directorate || (teacher?.wilaya ? `مديرية التربية لولاية ${teacher.wilaya}` : "");
-  const title = settings.examTitle || content.title || assessmentKindLabels[content.kind];
+  const title = officialExamDisplayTitle(
+    subject,
+    meta?.sequence || settings.examTitle || content.title,
+    settings.examTitle || content.title || assessmentKindLabels[content.kind],
+  );
   const groups = questionGroups(content.questions);
   const tableBorder = `${settings.tableBorderPt}pt solid #111`;
   const screenPageHeight = `${297 - 2 * settings.marginsMm}mm`;
@@ -154,7 +159,8 @@ export function ExamPaperDocument({
         .exam-sovereign { text-align:center; font-weight:800; margin-bottom:2.5mm; line-height:1.45; }
         .exam-header-grid { width:100%; border-collapse:collapse; table-layout:fixed; margin-bottom:${settings.sectionSpacingMm}mm; }
         .exam-header-grid td,.exam-header-grid th { border:${tableBorder}; padding:2mm 2.2mm; vertical-align:middle; }
-        .exam-header-main { text-align:center; font-weight:700; font-size:${settings.fontSizePt + 1}pt; }
+        .exam-header-main { text-align:right; font-weight:600; font-size:${settings.fontSizePt}pt; line-height:1.55; }
+        .exam-header-title { text-align:center; font-weight:800; font-size:${settings.fontSizePt + 1}pt; line-height:1.5; }
         .exam-header-label { font-weight:700; background:#f0f0f0; }
         .exam-paper-title { border:${tableBorder}; padding:2.5mm; text-align:center; font-weight:800; font-size:${settings.fontSizePt + 3}pt; margin-bottom:${settings.sectionSpacingMm}mm; }
         .exam-student-row { display:flex; gap:4mm; align-items:center; border:${tableBorder}; padding:2mm 2.5mm; margin-bottom:${settings.sectionSpacingMm}mm; flex-wrap:wrap; }
@@ -164,11 +170,11 @@ export function ExamPaperDocument({
         .exam-part { margin-top:${settings.sectionSpacingMm}mm; }
         .exam-part-heading { border-block:${tableBorder}; background:#ededed; padding:1.8mm 2.5mm; font-weight:800; font-size:${settings.fontSizePt + 1}pt; margin:0 0 3mm; break-after:avoid; page-break-after:avoid; }
         .exam-subject-heading { text-align:center; font-weight:800; margin:2mm 0; }
-        .exam-question { border:${tableBorder}; margin:0 0 3.2mm; break-inside:${settings.keepQuestionsTogether ? "avoid" : "auto"}; page-break-inside:${settings.keepQuestionsTogether ? "avoid" : "auto"}; }
-        .exam-question-integration { border-width:1pt; }
-        .exam-question-head { display:flex; justify-content:space-between; align-items:center; padding:1.6mm 2.4mm; background:#f0f0f0; border-bottom:${tableBorder}; break-after:avoid; }
-        .exam-question-points { white-space:nowrap; }
-        .exam-question-body { padding:2mm 2.5mm; }
+        .exam-question { margin:0 0 4mm; break-inside:${settings.keepQuestionsTogether ? "avoid" : "auto"}; page-break-inside:${settings.keepQuestionsTogether ? "avoid" : "auto"}; }
+        .exam-question-integration { padding-top:1mm; }
+        .exam-question-head { display:flex; justify-content:space-between; align-items:baseline; padding:0 0 1mm; break-after:avoid; font-weight:800; }
+        .exam-question-points { white-space:nowrap; font-weight:800; }
+        .exam-question-body { padding:0 0 1mm; }
         .exam-context { margin:0 0 2mm; }
         .exam-document { border:0.45pt solid #777; padding:2mm 2.5mm; margin:1.8mm 0; background:#fafafa; break-inside:avoid; page-break-inside:avoid; }
         .exam-origin { color:#444; font-size:${Math.max(8, settings.fontSizePt - 2)}pt; }
@@ -205,7 +211,7 @@ export function ExamPaperDocument({
                 {settings.showInstitution ? <div>متوسطة: {field(school)}</div> : null}
                 <div>السنة الدراسية: {field(settings.examDate)}</div>
               </td>
-              <td className="exam-header-main" style={{ width: "32%" }}>{title}</td>
+              <td className="exam-header-title" style={{ width: "32%" }}>{title}</td>
               <td className="exam-header-main" style={{ width: "34%" }}>
                 <div>المستوى الدراسي: {field(level)}</div>
                 <div>المادة: {field(subject)}</div>
@@ -221,11 +227,10 @@ export function ExamPaperDocument({
             <b>القسم:</b>{settings.className ? <span>{settings.className}</span> : <span className="exam-fill" style={{ minWidth: "18mm" }} />}
           </div>
         ) : null}
-        {content.sourceNote ? <div className="exam-source-note"><b>مصدر الوضعيات: </b>{content.sourceNote}</div> : null}
         {content.instructions?.trim() ? <div className="exam-general-instructions"><b>تعليمات عامة: </b>{content.instructions}</div> : null}
         {groups.map((group, gi) => {
           const partLabel = group.part === 1 ? "الجزء الأول: الوضعيات البسيطة" : "الجزء الثاني: الوضعية الإدماجية";
-          const subjectLabel = group.subject ? ` — ${group.subject}` : "";
+          const subjectLabel = /تاريخ|جغراف/.test(group.subject) ? ` — ${group.subject}` : "";
           const firstGroupOfPart = groups.findIndex((g) => g.part === group.part) === gi;
           return (
             <section className="exam-part" key={`${group.subject}-${group.part}-${gi}`}>
