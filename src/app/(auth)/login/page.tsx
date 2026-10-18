@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FieldError, Input, Label } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
-import { useAuthStore } from "@/stores/auth";
-import { ApiClientError } from "@/lib/api-client";
+import { useAuthStore, type AuthUser } from "@/stores/auth";
+import { api, ApiClientError, setBearerToken } from "@/lib/api-client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { login } = useAuthStore();
+  const { login, setUser } = useAuthStore();
+  const [demoLoading, setDemoLoading] = React.useState(false);
   /* المسجّل الدخول لا يرى نموذج الدخول — لكن لا نزاحم تنقّل إرسال ناجح أبدًا */
   const user = useAuthStore((s) => s.user);
   const submitting = React.useRef(false);
@@ -45,6 +46,24 @@ export default function LoginPage() {
       setError(err instanceof ApiClientError ? err.message : "تعذّر تسجيل الدخول. حاول مرة أخرى.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function enterDemo() {
+    submitting.current = true;
+    setError(null);
+    setDemoLoading(true);
+    try {
+      const data = await api<{ user: AuthUser; sessionToken?: string }>("/api/demo/login", { method: "POST" });
+      if (data.sessionToken) setBearerToken(data.sessionToken);
+      setUser(data.user);
+      push({ tone: "success", title: "دخلت بحساب تجريبي", description: "بيانات وهمية معزولة — ليست قسمك الحقيقي." });
+      router.push("/today");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : "تعذر فتح الحساب التجريبي.");
+    } finally {
+      setDemoLoading(false);
     }
   }
 
@@ -83,10 +102,23 @@ export default function LoginPage() {
             />
             <FieldError message={error ?? undefined} />
           </div>
-          <Button type="submit" className="w-full" loading={loading} disabled={!hydrated || loading}>
+          <Button type="submit" className="w-full" loading={loading} disabled={!hydrated || loading || demoLoading}>
             تسجيل الدخول
           </Button>
         </form>
+        <Button
+          type="button"
+          variant="outline"
+          className="mt-3 w-full"
+          loading={demoLoading}
+          disabled={!hydrated || loading || demoLoading}
+          onClick={() => void enterDemo()}
+        >
+          دخول بحساب تجريبي
+        </Button>
+        <p className="mt-2 text-center text-[11px] leading-relaxed text-ink-500">
+          حساب رملي ببيانات وهمية لتجربة المولّد والورقة والتصحيح — لا تضع فيه أسرار قسمك.
+        </p>
 
         <div className="mt-6 flex items-center justify-between text-sm">
           <Link href="/forgot-password" className="font-semibold text-brand-700 hover:underline">
