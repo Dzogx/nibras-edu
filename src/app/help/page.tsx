@@ -68,7 +68,7 @@ export default function HelpPage() {
           <ul className="list-disc pr-5">
             <li className={S.li}><b>التوزيع السنوي</b> (<span className={S.code}>/schedule</span>): جدول الفصول والمقاعد بالساعات والأسابيع، مع ★ لوضعيات الإدماج الكلي والمجموع السنوي وتوقيعك وتأشير المفتش.</li>
             <li className={S.li}><b>ملف التفتيش</b> (<span className={S.code}>/inspection</span>): غلاف رسمي + فهرس الوضعيات + مذكراتك كاملة بترتيب المخطط + سجل التقويم + خانة تأشير المفتش، في وثيقة واحدة.</li>
-            <li className={S.li}><b>اختبار الفصل</b> (<span className={S.code}>/exam-builder</span>): امتحان من وضعيات المقطع الرسمية مع سلم تنقيط.</li>
+            <li className={S.li}><b>اختبار الفصل</b> (<span className={S.code}>/exam-builder</span>): تختار الوضعيات وعناصر البرنامج ثم تُولَّد ورقة رسمية (مدنية ساعة / تاريخ-جغرافيا ساعة ونصف) قابلة للتعديل والطباعة.</li>
             <li className={S.li}><b>دفتر التنقيط</b> (<span className={S.code}>/gradebook</span>) و<b>تحليلات الفصل</b> (<span className={S.code}>/analytics</span>): نقاط وحضور ومخططات، وتصدير Excel شامل RTL.</li>
             <li className={S.li}><b>الجدول الأسبوعي</b> (<span className={S.code}>/timetable</span>) و<b>يوم الأستاذ</b> (<span className={S.code}>/today</span>): حصصك وتذكيراتك الذكية في مكان واحد.</li>
           </ul>

@@ -351,6 +351,7 @@ export async function POST(request: Request) {
     // تصحيح مكان الحفظ: التقويم وثيقة تقويمية مستقلة (assessment/exam) بلا درس وهمي
     const semLabel = semesterLabels[body.semester];
     const examSubject = isCombined ? "التاريخ والجغرافيا" : body.subject;
+    const combined = combinedStructure(body.level, body.subject);
     const examMeta = {
       country: "الجزائر",
       cycle: "التعليم المتوسط",
@@ -360,13 +361,12 @@ export async function POST(request: Request) {
       sequence: `التقويم التحصيلي ${semLabel}`,
       domain: "",
       title: `التقويم التحصيلي ${semLabel}`,
-      durationMin: 90,
+      durationMin: combined.durationMin,
       learnerCount: 32,
       situationType: "integration" as const,
     };
 
     // 5) توليد الاختبار — عبر عقد التوليد الموحد (سياق + مواصفة + تحقق + مصدر) — Phase 2: Blueprint يقيّد LLM
-    const combined = combinedStructure(body.level, body.subject);
     const basePrompt = buildSemesterExamPrompt({
       level: body.level,
       subject: body.subject,

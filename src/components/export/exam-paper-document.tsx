@@ -209,7 +209,7 @@ export function ExamPaperDocument({
               <td className="exam-header-main" style={{ width: "34%" }}>
                 <div>المستوى الدراسي: {field(level)}</div>
                 <div>المادة: {field(subject)}</div>
-                <div>المدة: {content.durationMin} دقيقة</div>
+                <div>المدة: {content.durationMin ?? content.examMeta?.durationMin ?? content.blueprint?.durationMin} دقيقة</div>
                 <div>المعامل: {/مدني/.test(subject) ? "1" : "........"}</div>
               </td>
             </tr>
