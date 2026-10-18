@@ -230,8 +230,8 @@ export default function ExamBuilderPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-brand-200 bg-gradient-to-l from-brand-50 to-sand-50 p-5">
-        <h1 className="flex items-center gap-2 text-xl font-black text-ink-900">
+      <div className="rounded-xl border border-sand-200 bg-white p-5">
+        <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
           <GraduationCap className="size-6 text-brand-700" aria-hidden />
           التقويم التحصيلي — لكل مقطع
         </h1>
