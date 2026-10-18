@@ -33,6 +33,54 @@ function distributeIntegerPoints(total: number, count: number): number[] {
   return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
 }
 
+function simpleSituationSpec(subjectKey: string, index: number, points: number, name: string): Record<string, unknown> {
+  const base = { subject: name, part: 1, points, answer: "[إجابة نموذجية من محتوى الوضعية المدروسة فقط]" };
+  if (subjectKey === "التاريخ") {
+    if (index === 0) {
+      return { ...base, type: "short", text: "حدد أحداث التواريخ التالية (من الوضعية المدروسة، بلا اختراع تاريخ): …… – …… – ……" };
+    }
+    if (index === 1) {
+      return {
+        ...base,
+        type: "short",
+        text: "أكمل الجدول بما يناسب:",
+        answerTable: {
+          headers: ["العنصر", "……", "……"],
+          rows: [["……", "........................", "........................"], ["……", "........................", "........................"]],
+        },
+      };
+    }
+    return {
+      ...base,
+      type: "analytical",
+      text: "نص قصير من الوضعية المدروسة (واقعة/مقاومة/حدث).",
+      instruction: "المطلوب: ما تقييمك لذلك، معللا إجابتك؟",
+    };
+  }
+  if (subjectKey === "الجغرافيا") {
+    if (index === 0) {
+      return { ...base, type: "short", text: "عرّف مصطلحين فقط مما يلي (من مفاهيم الوضعية): …… – …… – ……" };
+    }
+    return {
+      ...base,
+      type: "analytical",
+      text: "إليك جدولا/مبيانا يمثل تطورا مرتبطا بالوضعية المدروسة.",
+      answerTable: { headers: ["السنة", "……", "……"], rows: [["……", "……", "……"]] },
+      instruction: "المطلوب: علّق على الجدول ووضّح أسباب هذا التطور.",
+    };
+  }
+  if (index === 0) return { ...base, type: "short", text: "عرّف المصطلحين الآتيين من الوضعية المدروسة." };
+  if (index === 1) {
+    return {
+      ...base,
+      type: "short",
+      text: "أكمل الجدول بما يناسب:",
+      answerTable: { headers: ["المفهوم", "التعريف"], rows: [["……", "........................"]] },
+    };
+  }
+  return { ...base, type: "analytical", text: "موقف قصير من محيط المتعلم له صلة بالوضعية.", instruction: "المطلوب: بيّن الإجراء المناسب معللا." };
+}
+
 function buildExamSkeleton(level: string, subject: string): string {
   const combined = getCombinedExamStructure(level, subject);
   const questions: string[] = [];
@@ -42,29 +90,11 @@ function buildExamSkeleton(level: string, subject: string): string {
       ? isBEM
         ? rule.blueprint.part1MinQuestions
         : Math.min(3, rule.blueprint.part1MaxQuestions)
-      : 4; // المدنية: أربع وضعيات بسيطة × 3ن = 12ن
+      : 4; // المدنية: أربع وضعيات بسيطة
     const simplePoints = distributeIntegerPoints(rule.blueprint.part1Points, simpleCount);
     const subjectKey = /جغراف/.test(name) ? "الجغرافيا" : /مدني/.test(name) ? "التربية المدنية" : "التاريخ";
-    const labels = subjectKey === "التاريخ"
-      ? ["تحديد تاريخ/حدث", "شرح مصطلح أو فكرة", "تحليل سند أو تعليل"]
-      : subjectKey === "الجغرافيا"
-        ? ["شرح مصطلح جغرافي", "استخراج معطيات من سند", "تعليل/استنتاج جغرافي"]
-        : ["شرح مفهوم مدني", "تمييز حق أو واجب", "تطبيق مبدأ مدني على موقف"];
     simplePoints.forEach((points, i) => {
-      const label = labels[i % labels.length]!;
-      const type = /تحليل|استخراج|تطبيق|تعليل/.test(label) ? "analytical" : "short";
-      const document = type === "analytical"
-        ? { document: "[سند حقيقي من الدرس/المرجع؛ لا تختلق معطيات أو مصدرًا]" }
-        : {};
-      questions.push(JSON.stringify({
-        subject: name,
-        part: 1,
-        points,
-        type,
-        text: `الوضعية ${i + 1}: [${label} مرتبط بوضعية مدروسة]؟`,
-        answer: "[إجابة نموذجية صحيحة من محتوى الوضعية]",
-        ...document,
-      }));
+      questions.push(JSON.stringify(simpleSituationSpec(subjectKey, i, points, name)));
     });
     questions.push(JSON.stringify({
       subject: name,
@@ -72,14 +102,13 @@ function buildExamSkeleton(level: string, subject: string): string {
       points: rule.blueprint.part2Points,
       type: "integration",
       text: "اعتمادًا على السياق والسندات، أجب عن التعليمة.",
-      context: "[سياق واقعي مربوط بوضعية/مورد مدروس؛ لا تختلق واقعة]",
-      sources: [{
-        label: "السند 1",
-        text: "[نص/معطى موثق من المورد المتاح]",
-        origin: "[الكتاب/المرجع والصفحة إن كانت معلومة؛ وإلا لا تخترعها]",
-      }],
-      instruction: "[فعل إجرائي واضح + عدد أسطر مناسب]",
-      answer: "[منتوج نموذجي يجيب عن التعليمة ويستند إلى السند]",
+      context: "[سياق واقعي مربوط بوضعية مدروسة؛ لا تختلق واقعة]",
+      sources: [
+        { label: "السند 1", text: "[نص موثّق من الحزمة/الكتاب]", origin: "[الكتاب والصفحة إن وُجدت؛ وإلا: غير متوفر في المرجع المستخدم]" },
+        { label: "السند 2", text: "[سند ثانٍ موثّق من نفس الحزمة]", origin: "[المصدر المذكور أعلاه فقط]" },
+      ],
+      instruction: "اعتمادًا على السندات ومكتسباتك القبلية، حرر فقرة من 6 إلى 8 أسطر.",
+      answer: "[منتوج نموذجي يجيب عن التعليمة ويستند إلى السندين]",
     }));
   }
   return `## هيكل JSON يُستكمل بمحتوى صحيح من الوضعيات المتاحة — المجموع ${combined.totalPoints}/${combined.totalPoints} نقطة\n\n{ "kind": "exam", "title": "التقويم التحصيلي", "instructions": "", "durationMin": ${combined.durationMin}, "totalPoints": ${combined.totalPoints}, "questions": [\n${questions.map((q) => `    ${q}`).join(",\n")}\n] }`;
@@ -153,7 +182,7 @@ ${list
 
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "semester-exam-v3-dynamic-blueprint",
+    version: "semester-exam-v4-field-patterns",
     user: `أنشئ **التقويم التحصيلي ${semLabel}** الرسمي — من وضعيات دُرست فعلاً في أقسام هذا الأستاذ. البنية المعتمدة: ${structureDescription}
 
 ## السياق:

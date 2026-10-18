@@ -96,6 +96,21 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).toContain("لا تختلق جريدة");
   });
 
+  it("هيكل 4AM يضم أنماط الورقة الميدانية: تواريخ وجدول وسندين", () => {
+    const prompt = buildSemesterExamPrompt({
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ والجغرافيا",
+      semester: 2,
+      situations: SAMPLE.slice(0, 2),
+    });
+    expect(prompt.user).toContain("حدد أحداث التواريخ التالية");
+    expect(prompt.user).toContain("أكمل الجدول بما يناسب");
+    expect(prompt.user).toContain("answerTable");
+    expect(prompt.user).toContain("السند 2");
+    const json = extractExampleJson(prompt.user);
+    expect(json.questions.some((q) => "answerTable" in q)).toBe(true);
+  });
+
   it("كل نوع سؤال في الهيكل تقبله schema، وحقول الإدماج حاضرة", () => {
     for (const level of ["السنة الأولى متوسط", "السنة الرابعة متوسط"]) {
       const prompt = buildSemesterExamPrompt({ level, subject: "التاريخ والجغرافيا", semester: 1, situations: SAMPLE.slice(0, 2) });
@@ -106,7 +121,7 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
         if (q.type === "integration") {
           expect(q.context?.trim()).toBeTruthy();
           expect(q.instruction?.trim()).toBeTruthy();
-          expect(q.sources?.length).toBeGreaterThan(0);
+          expect(q.sources?.length).toBeGreaterThanOrEqual(2);
           expect(q.sources?.[0]?.text.trim()).toBeTruthy();
           expect(q.part).toBe(2);
         }
