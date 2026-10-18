@@ -28,6 +28,7 @@ import type { RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels, difficultyLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
 import { assessmentKindLabels, assessmentPaperSettingsSchema, questionTypeLabels } from "@/schemas/assessment";
+import { officialExamDisplayTitle } from "@/data/assessment-rules";
 
 /* ============================================================
  * تصدير DOCX — عربي RTL بالكامل، جاهز للطباعة A4
@@ -601,7 +602,11 @@ export function assessmentToDocx(content: AssessmentContent, opts?: DocxExportOp
   const institution = settings.institution || "المؤسسة: ................................";
   const level = settings.level || meta?.level || "................................";
   const subject = settings.subject || meta?.subject || "................................";
-  const title = settings.examTitle || content.title || "التقويم التحصيلي";
+  const title = officialExamDisplayTitle(
+    subject,
+    settings.examTitle || content.title,
+    settings.examTitle || content.title || "التقويم التحصيلي",
+  );
   const children: (Paragraph | Table)[] = [
     rtl(directorate, { align: AlignmentType.CENTER, bold: true, size: settings.fontSizePt * 2, color: BRAND, font: settings.fontFamily }),
     rtl(institution, { align: AlignmentType.CENTER, bold: true, size: settings.fontSizePt * 2, font: settings.fontFamily }),

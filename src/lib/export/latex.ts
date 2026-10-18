@@ -6,6 +6,7 @@ import type { RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
 import { assessmentPaperSettingsSchema } from "@/schemas/assessment";
+import { officialExamDisplayTitle } from "@/data/assessment-rules";
 
 /* ============================================================
  * تصدير LaTeX (XeLaTeX + polyglossia + خط أميري)
@@ -270,7 +271,11 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
   const school = settings.institution || meta?.school || "................................";
   const directorate = settings.directorate || "مديرية التربية لولاية ................................";
   const date = settings.examDate || meta?.date || "..../..../........";
-  const title = settings.examTitle || assessment.title || "اختبار";
+  const title = officialExamDisplayTitle(
+    subjectLabel,
+    settings.examTitle || assessment.title,
+    settings.examTitle || assessment.title || "التقويم التحصيلي",
+  );
   const includeAnswerKey = Boolean(meta?.includeAnswerKey);
   const isCombined = assessment.questions.some((q) => q.subject === "الجغرافيا") && assessment.questions.some((q) => q.subject === "التاريخ");
 
