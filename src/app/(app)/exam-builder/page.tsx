@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import {
   BookOpen,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   GraduationCap,
