@@ -290,3 +290,46 @@ export function getExtendedSituationForMeta(meta: {
   }
   return null;
 }
+
+export interface CurriculumCatalogItem {
+  subject: string;
+  unitNumber: number;
+  unitTitle: string;
+  situationTitle: string;
+  situationNumber: number;
+  isIntegration: boolean;
+  learningElements: string[];
+  instructionTexts: string[];
+}
+
+/** فهرس وضعيات مادة واحدة من الخريطة — للأستاذ ليختار لا للمولّد وحده. */
+export function listCurriculumCatalog(levelNameAr: string, subjectNameAr: string): CurriculumCatalogItem[] {
+  const level = canonicalLevelName(levelNameAr) ?? levelNameAr;
+  const subject = canonicalSubjectName(subjectNameAr) ?? subjectNameAr;
+  const levelData = (curriculumMap as any)[level as string]?.[subject as string];
+  if (!levelData) return [];
+  const out: CurriculumCatalogItem[] = [];
+  for (const u of levelData.units ?? []) {
+    for (const s of u.situations ?? []) {
+      const parsed = situationExtendedSchema.safeParse(s);
+      const sit = parsed.success ? parsed.data : null;
+      const instructions = sit?.instructions
+        ? [sit.instructions.first, sit.instructions.second, sit.instructions.third, sit.instructions.fourth, sit.instructions.fifth]
+            .map((item) => (typeof item === "string" ? item : item?.text ?? ""))
+            .filter((x) => x.trim())
+        : [];
+      out.push({
+        subject,
+        unitNumber: Number(u.unitNumber) || 0,
+        unitTitle: String(u.unitTitle ?? ""),
+        situationTitle: String(sit?.situationTitle ?? s.situationTitle ?? ""),
+        situationNumber: Number(sit?.situationNumber ?? s.situationNumber) || 0,
+        isIntegration: Boolean(sit?.isIntegration ?? s.isIntegration),
+        learningElements: (sit?.learningElements ?? s.learningElements ?? []).map((x: string) => String(x)).filter(Boolean),
+        instructionTexts: instructions,
+      });
+    }
+  }
+  return out;
+}
+

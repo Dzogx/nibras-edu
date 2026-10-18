@@ -14,7 +14,8 @@ import { SITUATIONS } from "@/data/situations";
 import { buildCoverageGraph } from "@/graph/teacher/coverage";
 import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvariant } from "@/graph/assessment/blueprint";
 import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "@/lib/exam-segments";
-import { anyVerifiedPack, buildExamSourcePack, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
+import { anyVerifiedPack, buildExamSourcePack, filterPackElements, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
+import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
 function levelShortOf(level: string): string {
@@ -77,11 +78,18 @@ const examLevelSchema = z.enum([
 ]);
 const examSubjectSchema = z.enum(["التاريخ والجغرافيا", "التاريخ", "الجغرافيا", "التربية المدنية"]);
 
+const selectedSituationSchema = z.object({
+  title: z.string().min(1).max(200),
+  subject: z.string().min(1).max(80),
+  elements: z.array(z.string().min(1).max(400)).max(20).optional(),
+});
+
 const bodySchema = z.object({
   level: examLevelSchema,
   subject: examSubjectSchema,
   semester: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   customConcepts: z.array(z.string().min(1)).max(30).optional(),
+  selectedSituations: z.array(selectedSituationSchema).max(24).optional(),
 });
 
 export async function POST(request: Request) {
@@ -261,6 +269,51 @@ export async function POST(request: Request) {
       linkedLessonIds.length = 0;
       usedOfficialFallback = false;
       usedOfficialSupplement = false;
+    }
+
+    if (!body.customConcepts?.length && body.selectedSituations && body.selectedSituations.length > 0) {
+      const picked: TaughtSituation[] = [];
+      for (const sel of body.selectedSituations) {
+        const subj = sel.subject;
+        if (isCombined && subj !== "التاريخ" && subj !== "الجغرافيا") {
+          return fail("في الورقة المشتركة اختر وضعيات من التاريخ والجغرافيا فقط.", "BAD_REQUEST", 400);
+        }
+        if (!isCombined && subj !== body.subject && subj !== "التربية المدنية") {
+          return fail(`الوضعية «${sel.title}» ليست من مادة ${body.subject}.`, "BAD_REQUEST", 400);
+        }
+        let sourcePack = buildExamSourcePack({
+          level: body.level,
+          subject: subj,
+          unit: segName,
+          title: sel.title,
+          sequence: sel.title,
+        });
+        sourcePack = filterPackElements(sourcePack, sel.elements);
+        const taughtMatch = situations.find((s) => s.title === sel.title && s.subject === subj);
+        if (taughtMatch?.sourcePack) sourcePack = filterPackElements(taughtMatch.sourcePack, sel.elements);
+        picked.push({
+          title: sel.title,
+          segment: taughtMatch?.segment || segName,
+          subject: subj,
+          competency: taughtMatch?.competency ?? "",
+          source: taughtMatch?.source === "taught" ? "taught" : "official",
+          sourcePack,
+          focusElements: sel.elements?.length ? sel.elements : undefined,
+        });
+      }
+      if (isCombined) {
+        const missing = subjects.filter((subj) => !picked.some((s) => s.subject === subj));
+        if (missing.length) return fail(`الاختبار مشترك؛ أضف وضعية واحدة على الأقل من ${missing.join(" و")}.`, "BAD_REQUEST", 400);
+      }
+      situations.length = 0;
+      situations.push(...picked);
+      usedOfficialFallback = picked.every((s) => s.source === "official");
+      usedOfficialSupplement = picked.some((s) => s.source === "official") && picked.some((s) => s.source === "taught");
+      linkedLessonIds.length = 0;
+      for (const s of picked) {
+        const lesson = matching.find((l) => (l.meta?.sequence ?? l.meta?.title ?? l.title) === s.title);
+        if (lesson) linkedLessonIds.push(lesson.id);
+      }
     }
 
     // Phase 2: Coverage Graph + Blueprint — Graph يقرر القيود، LLM ينفذ فقط
@@ -477,6 +530,25 @@ export async function GET(request: Request) {
       "3": officialSituationsForSemester(level, subject, 3).map((s) => ({ title: s.title, segment: s.segment, subject: s.subject })),
     };
 
-    return ok({ bySemester, total: matching.length, unassigned, segmentNames, officialBySemester });
+    const catalogSubjects = combinedExamSubjects(subject);
+    const catalogAll = catalogSubjects.flatMap((subj) => listCurriculumCatalog(level, subj));
+    const catalogBySemester: Record<string, {
+      title: string; segment: string; subject: string; isIntegration: boolean;
+      learningElements: string[]; instructionTexts: string[];
+    }[]> = { "1": [], "2": [], "3": [] };
+    for (const item of catalogAll) {
+      const key = String(item.unitNumber) as "1" | "2" | "3";
+      if (key !== "1" && key !== "2" && key !== "3") continue;
+      catalogBySemester[key]!.push({
+        title: item.situationTitle,
+        segment: item.unitTitle,
+        subject: item.subject,
+        isIntegration: item.isIntegration,
+        learningElements: item.learningElements,
+        instructionTexts: item.instructionTexts,
+      });
+    }
+
+    return ok({ bySemester, total: matching.length, unassigned, segmentNames, officialBySemester, catalogBySemester });
   });
 }

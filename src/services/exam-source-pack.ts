@@ -171,3 +171,17 @@ export function formatExamSourcePackForPrompt(pack: ExamSourcePack): string {
 export function anyVerifiedPack(packs: ExamSourcePack[]): boolean {
   return packs.some((p) => p.hasVerifiedText);
 }
+
+/** يضيّق الحزمة إلى العناصر التي اختارها الأستاذ. */
+export function filterPackElements(pack: ExamSourcePack, elements?: string[]): ExamSourcePack {
+  const wanted = (elements ?? []).map((x) => x.trim()).filter(Boolean);
+  if (!wanted.length) return pack;
+  const set = new Set(wanted);
+  const learningElements = pack.learningElements.filter((el) => set.has(el));
+  const extra = wanted.filter((el) => !learningElements.includes(el));
+  return {
+    ...pack,
+    learningElements: [...learningElements, ...extra].slice(0, 8),
+    hasVerifiedText: pack.hasVerifiedText || wanted.length > 0,
+  };
+}

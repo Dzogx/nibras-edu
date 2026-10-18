@@ -21,6 +21,8 @@ export interface TaughtSituation {
   source?: "taught" | "official" | "custom";
   /** سندات ومضامين من الخريطة/المذكرة — إن وُجدت يُمنع اختلاق مصدر */
   sourcePack?: ExamSourcePack;
+  /** عناصر اختارها الأستاذ من الوضعية — الأسئلة تُبنى منها حصرًا إن وُجدت */
+  focusElements?: string[];
 }
 
 /** هيكل أمثلة الموجّه يُشتق من القاعدة الفعلية للمستوى/المادة؛
@@ -111,8 +113,9 @@ export function buildSemesterExamPrompt(input: {
 ${list
   .map((s) => {
     const head = `- «${s.title}» (المقطع: ${s.segment}؛ المصدر: ${s.source === "official" ? "وضعية رسمية للمقطع" : s.source === "custom" ? "مفهوم خصّصه الأستاذ" : "مذكرة الأستاذ"})${s.competency ? ` — الكفاءة: ${s.competency}` : ""}${s.weakestCriterion ? ` — تعثر القسم في: ${s.weakestCriterion}` : ""}`;
-    if (!s.sourcePack) return head;
-    return `${head}\n${formatExamSourcePackForPrompt(s.sourcePack)}`;
+    const focus = s.focusElements?.length ? `\n  عناصر التقويم المختارة:\n${s.focusElements.map((el) => `  • ${el}`).join("\n")}` : "";
+    if (!s.sourcePack) return `${head}${focus}`;
+    return `${head}${focus}\n${formatExamSourcePackForPrompt(s.sourcePack)}`;
   })
   .join("\n")}`;
     })

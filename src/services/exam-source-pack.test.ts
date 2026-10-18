@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { buildExamSourcePack, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack } from "./exam-source-pack";
+import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
+import { buildExamSourcePack, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack } from "./exam-source-pack";
+
+describe("فهرس الوضعيات للاختيار", () => {
+  it("يعرض مقاطع ووضعيات وعناصر السنة الرابعة مدنية", () => {
+    const items = listCurriculumCatalog("السنة الرابعة متوسط", "التربية المدنية");
+    expect(items.length).toBeGreaterThan(3);
+    expect(items.some((i) => i.unitNumber === 1 && i.situationTitle === "الصلح والوساطة الاجتماعية")).toBe(true);
+    const sit = items.find((i) => i.situationTitle === "الصلح والوساطة الاجتماعية")!;
+    expect(sit.learningElements.length).toBeGreaterThan(0);
+  });
+});
 
 describe("حزمة سندات الاختبار من الخريطة الرسمية", () => {
   it("يجلب سندات ومراجع وضعية مدنية موثّقة لا عناوين فارغة", () => {
@@ -26,6 +37,17 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     });
     expect(pack.hasVerifiedText).toBe(false);
     expect(formatExamSourcePackForPrompt(pack)).toContain("لا تختلق");
+  });
+
+  it("يضيّق المضامين إلى ما اختاره الأستاذ", () => {
+    const pack = buildExamSourcePack({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      title: "الصلح والوساطة الاجتماعية",
+    });
+    expect(pack.learningElements.length).toBeGreaterThan(1);
+    const filtered = filterPackElements(pack, [pack.learningElements[0]!]);
+    expect(filtered.learningElements).toEqual([pack.learningElements[0]]);
   });
 
   it("يدمج سندات المذكرة المحفوظة فوق المرجع الرسمي", () => {

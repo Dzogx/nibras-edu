@@ -39,12 +39,20 @@ const LEVELS = [
 
 const SUBJECTS = ["التاريخ والجغرافيا", "التربية المدنية"] as const;
 
+interface CatalogItem {
+  title: string;
+  segment: string;
+  subject: string;
+  hasCorrections?: boolean;
+  isIntegration?: boolean;
+  learningElements?: string[];
+  instructionTexts?: string[];
+}
+
 interface PreviewResponse {
-  bySemester: Record<
-    string,
-    { title: string; segment: string; hasCorrections: boolean; subject: string }[]
-  >;
-  officialBySemester: Record<string, { title: string; segment: string; subject: string }[]>;
+  bySemester: Record<string, CatalogItem[]>;
+  officialBySemester: Record<string, CatalogItem[]>;
+  catalogBySemester?: Record<string, CatalogItem[]>;
   segmentNames: string[];
   unassigned?: { title: string; segment: string; subject: string }[];
   total: number;
@@ -72,6 +80,9 @@ export default function ExamBuilderPage() {
   const [showBlueprint, setShowBlueprint] = React.useState(false);
   const [customConcepts, setCustomConcepts] = React.useState<string[] | null>(null);
   const [draftText, setDraftText] = React.useState("");
+  const [selectedKeys, setSelectedKeys] = React.useState<string[]>([]);
+  const [selectedElements, setSelectedElements] = React.useState<Record<string, string[]>>({});
+  const [openSit, setOpenSit] = React.useState<string | null>(null);
 
   const { data: preview, isLoading: previewLoading } = useQuery({
     queryKey: ["exam-preview", level, subject],
@@ -84,6 +95,8 @@ export default function ExamBuilderPage() {
 
   const taught = preview?.bySemester?.[String(semester)] ?? [];
   const official = preview?.officialBySemester?.[String(semester)] ?? [];
+  const catalog = preview?.catalogBySemester?.[String(semester)] ?? official;
+  const sitKey = (s: { subject: string; title: string }) => `${s.subject}::${s.title}`;
   const segmentNames = preview?.segmentNames ?? ["الأول", "الثاني", "الثالث"];
   const segName = segmentNames[semester - 1] ?? `المقطع ${semester}`;
   const isCombined = subject === "التاريخ" || subject === "الجغرافيا" || subject === "التاريخ والجغرافيا";
@@ -94,7 +107,14 @@ export default function ExamBuilderPage() {
   const officialSupplement = isCombined && taught.length > 0
     ? official.filter((s) => !taughtSubjects.has(s.subject))
     : [];
-  const displaySituations = taught.length > 0 ? [...taught, ...officialSupplement] : official;
+  const displaySituations: CatalogItem[] = catalog.length
+    ? catalog.map((s) => {
+        const t = taught.find((x) => x.title === s.title && x.subject === s.subject);
+        return t ? { ...s, hasCorrections: t.hasCorrections } : s;
+      })
+    : taught.length > 0
+      ? [...taught, ...officialSupplement]
+      : official;
   const isFallback = taught.length === 0 && official.length > 0;
   const isMixedFallback = taught.length > 0 && officialSupplement.length > 0;
   const unassigned = preview?.unassigned ?? [];
@@ -113,6 +133,16 @@ export default function ExamBuilderPage() {
     setShowBlueprint(false);
   }, [level, subject, semester]);
 
+  React.useEffect(() => {
+    const items = (preview?.catalogBySemester?.[String(semester)] ?? preview?.officialBySemester?.[String(semester)] ?? []) as CatalogItem[];
+    const keys = items.map((s) => `${s.subject}::${s.title}`);
+    setSelectedKeys(keys);
+    const elems: Record<string, string[]> = {};
+    for (const s of items) elems[`${s.subject}::${s.title}`] = [...(s.learningElements ?? [])];
+    setSelectedElements(elems);
+    setOpenSit(null);
+  }, [preview, semester]);
+
   // عند فتح بطاقة Blueprint نعبئ المسودة
   React.useEffect(() => {
     if (showBlueprint && !draftText) {
@@ -126,6 +156,20 @@ export default function ExamBuilderPage() {
       const payload: Record<string, unknown> = { level, subject, semester };
       if (customConcepts && customConcepts.length > 0) {
         payload.customConcepts = customConcepts;
+      } else {
+        const selectedSituations = displaySituations
+          .filter((s) => selectedKeys.includes(sitKey(s)))
+          .map((s) => ({
+            title: s.title,
+            subject: s.subject,
+            elements: selectedElements[sitKey(s)] ?? s.learningElements ?? [],
+          }));
+        if (selectedSituations.length === 0) {
+          push({ tone: "error", title: "اختر وضعية واحدة على الأقل من المقطع" });
+          setGenerating(false);
+          return;
+        }
+        payload.selectedSituations = selectedSituations;
       }
       const res = await api<GenerateResponse>("/api/generate/semester-exam", {
         method: "POST",
@@ -269,44 +313,67 @@ export default function ExamBuilderPage() {
             <>
               <div className="grid gap-2 sm:grid-cols-2">
                 {displaySituations.map((s, i) => {
-                  const isTaught = taught.some((t) => t.title === s.title);
-                  const isCustom = customConcepts?.some((line) => {
-                    if (!isCombined) return line === s.title;
-                    const match = line.match(/^(التاريخ|الجغرافيا)\s*[:：—-]\s*(.+)$/);
-                    return match?.[1] === s.subject && match[2]?.trim() === s.title;
-                  }) ?? false;
+                  const key = sitKey(s);
+                  const checked = selectedKeys.includes(key);
+                  const isTaught = taught.some((t) => t.title === s.title && t.subject === s.subject);
+                  const elems = s.learningElements ?? [];
+                  const chosen = selectedElements[key] ?? [];
                   return (
                     <div
-                      key={i}
-                      className={`flex items-start justify-between gap-2 rounded-xl border bg-white p-3 ${isCustom ? "border-violet-300 bg-violet-50" : isTaught ? "border-emerald-200" : "border-amber-200 bg-amber-50"}`}
+                      key={key || i}
+                      className={`rounded-xl border bg-white p-3 ${checked ? "border-brand-300" : "border-sand-200 opacity-70"}`}
                     >
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-ink-900">{s.title}</p>
-                        <p className="mt-0.5 text-[11px] text-ink-500">
-                          {isCombined ? (
-                            <span
-                              className={`me-1 rounded-md px-1.5 py-0.5 text-[10px] font-black ${
-                                s.subject === "التاريخ"
-                                  ? "bg-brand-50 text-brand-800"
-                                  : "bg-amber-50 text-amber-800"
-                              }`}
-                            >
-                              {s.subject}
-                            </span>
+                      <label className="flex cursor-pointer items-start gap-2">
+                        <input
+                          type="checkbox"
+                          className="mt-1"
+                          checked={checked}
+                          onChange={(e) => {
+                            setSelectedKeys((prev) => e.target.checked ? [...prev, key] : prev.filter((k) => k !== key));
+                          }}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-ink-900">{s.title}</p>
+                          <p className="mt-0.5 text-[11px] text-ink-500">
+                            {isCombined ? <span className="me-1 font-black">{s.subject}</span> : null}
+                            {s.segment}
+                            {s.isIntegration ? " — إدماج" : ""}
+                          </p>
+                        </div>
+                        {isTaught ? <Badge tone="sand">فيها مذكرة</Badge> : <Badge tone="sand">من البرنامج</Badge>}
+                      </label>
+                      {checked && elems.length > 0 ? (
+                        <div className="mt-2 border-t border-sand-100 pt-2">
+                          <button type="button" className="text-[11px] font-bold text-brand-800" onClick={() => setOpenSit(openSit === key ? null : key)}>
+                            {openSit === key ? "إخفاء العناصر" : `العناصر (${chosen.length}/${elems.length})`}
+                          </button>
+                          {openSit === key ? (
+                            <ul className="mt-2 space-y-1">
+                              {elems.map((el) => {
+                                const on = chosen.includes(el);
+                                return (
+                                  <li key={el}>
+                                    <label className="flex items-start gap-2 text-[11px] leading-snug text-ink-800">
+                                      <input
+                                        type="checkbox"
+                                        className="mt-0.5"
+                                        checked={on}
+                                        onChange={(e) => {
+                                          setSelectedElements((prev) => {
+                                            const cur = prev[key] ?? [];
+                                            return { ...prev, [key]: e.target.checked ? [...cur, el] : cur.filter((x) => x !== el) };
+                                          });
+                                        }}
+                                      />
+                                      <span>{el}</span>
+                                    </label>
+                                  </li>
+                                );
+                              })}
+                            </ul>
                           ) : null}
-                          {s.segment}
-                        </p>
-                      </div>
-                      {isTaught && (s as { hasCorrections?: boolean }).hasCorrections ? (
-                        <Badge tone="default">
-                          <CheckCircle2 className="me-1 inline size-3" aria-hidden />
-                          مصححة
-                        </Badge>
-                      ) : isTaught ? (
-                        <Badge tone="sand">من مذكراتك</Badge>
-                      ) : (
-                        <Badge tone="sand">رسمية</Badge>
-                      )}
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}
