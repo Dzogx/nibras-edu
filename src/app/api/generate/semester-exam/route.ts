@@ -421,6 +421,16 @@ export async function POST(request: Request) {
          * مساحة عمل كل درس تعرضه ضمن «التقويمات التحصيلية المرتبطة» */
         linkedLessons: linkedLessonIds,
         approval: { status: "draft" },
+        paperSettings: {
+          examTitle: paperTitle,
+          level: body.level,
+          subject: examSubject,
+          showStudentFields: false,
+          footerText: "بالتوفيق والنجاح",
+          fontFamily: "Traditional Arabic",
+          marginsMm: 10,
+          fontSizePt: 12,
+        },
         ...(usedOfficialFallback
           ? { sourceNote: `مولّد من الوضعيات الرسمية لمقطع «${segName}» — بلا مذكرات مسبقة` }
           : usedOfficialSupplement

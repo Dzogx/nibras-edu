@@ -1,3 +1,8 @@
+/**
+ * النموذج المعتمد لورقة التقويم التحصيلي (A4):
+ * ترويسة صفين، العنوان «التقويم التحصيلي … في مادة: …»، شارة المادة،
+ * وضعيات مسطّرة، تذييل ثلاثي — وفق ورقة ميدانية 4م تاريخ/جغرافيا.
+ */
 import type * as React from "react";
 import { assessmentKindLabels, type AssessmentContent, type AssessmentPaperSettings, type Question } from "@/schemas/assessment";
 import { officialExamDisplayTitle } from "@/data/assessment-rules";
