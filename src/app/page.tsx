@@ -51,8 +51,12 @@ export default async function LandingPage() {
             <a href="#how" className="hover:text-brand-700">كيف تعمل؟</a>
             <a href="#features" className="hover:text-brand-700">الميزات</a>
             <a href="#examples" className="hover:text-brand-700">أمثلة</a>
+            <Link href="/try" className="hover:text-brand-700">تجربة بلا حساب</Link>
           </nav>
           <div className="flex shrink-0 items-center gap-2">
+            <Link href="/try" className="lg:hidden text-sm font-bold text-brand-800 min-h-11 inline-flex items-center px-2">
+              تجربة
+            </Link>
             {user ? (
               <Link href="/dashboard">
                 <Button size="default" className="min-h-11">لوحة التحكم</Button>

@@ -20,10 +20,10 @@ import { cn } from "@/lib/utils";
  * ============================================================ */
 
 const TABS = [
-  { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
+  { href: "/today", label: "اليوم", icon: LayoutDashboard },
   { href: "/lessons", label: "الدروس", icon: BookOpen },
-  { href: "/library", label: "الموارد", icon: Layers },
-  { href: "/gradebook", label: "النتائج", icon: ClipboardList },
+  { href: "/exam-builder", label: "اختبار", icon: ClipboardList },
+  { href: "/gradebook", label: "الدفتر", icon: Layers },
 ];
 
 export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {

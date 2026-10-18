@@ -19,7 +19,8 @@ import {
 } from "@/components/icons/nibras";
 import { X,
   TrendingUp,
-  Wrench, LayoutDashboard, HelpCircle,
+  Wrench, HelpCircle,
+  ScrollText, Video, FlaskConical, CalendarDays, LifeBuoy, Gauge, BookOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -48,15 +49,10 @@ const navSections: {
     label: "اليوم",
     items: [
       { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
-      { href: "/weekly", label: "نشرة الأسبوع", icon: NibrasToday },
-      { href: "/backup", label: "حصة طارئة", icon: Wrench },
-      { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
-      { href: "/pace", label: "ميزان التقدم", icon: TrendingUp },
-      { href: "/guide", label: "دليل الأستاذ", icon: HelpCircle },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
-      { href: "/studio", label: "استوديو الفيديو", icon: NibrasCreate },
-      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasCreate },
       { href: "/lessons", label: "دروسي", icon: NibrasLessons },
+      { href: "/exam-builder", label: "اختبار الفصل", icon: ScrollText },
+      { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
     ],
   },
   /* ── القسم — التسيير اليومي ── */
@@ -73,8 +69,19 @@ const navSections: {
     label: "الوثائق الرسمية",
     items: [
       { href: "/inspection", label: "ملف التفتيش", icon: NibrasInspection },
-      { href: "/exam-builder", label: "اختبار الفصل", icon: NibrasInspection },
-      { href: "/schedule", label: "التوزيع السنوي", icon: NibrasToday },
+      { href: "/schedule", label: "التوزيع السنوي", icon: CalendarDays },
+    ],
+  },
+  {
+    label: "أدوات إضافية",
+    collapsed: true,
+    items: [
+      { href: "/weekly", label: "نشرة الأسبوع", icon: BookOpen },
+      { href: "/backup", label: "حصة طارئة", icon: LifeBuoy },
+      { href: "/pace", label: "ميزان التقدم", icon: Gauge },
+      { href: "/studio", label: "استوديو الفيديو", icon: Video },
+      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: FlaskConical },
+      { href: "/guide", label: "دليل سريع", icon: HelpCircle },
     ],
   },
   /* ── مساعدة ─ */
@@ -167,13 +174,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   /* ═══ الوضع المبسّط — منصة لا نظام: 5 وجهات فقط للأساتذة ═══
    * v1.1: بلا تلميحات فرعية — التنقل هادئ: أيقونة + اسم، والمؤشر الذهبي للنشط */
   const SIMPLE_NAV = [
-    { href: "/dashboard", label: "الرئيسية", icon: LayoutDashboard },
+    { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
     { href: "/generate", label: "حضّر درسًا", icon: NibrasCreate },
-    { href: "/studio", label: "الاستوديو", icon: NibrasCreate },
-    { href: "/strategies-lab", label: "الاستراتيجيات", icon: NibrasCreate },
     { href: "/lessons", label: "دروسي", icon: NibrasLessons },
-    { href: "/library", label: "مكتبتي", icon: NibrasLibrary },
-    { href: "/settings", label: "الإعدادات", icon: NibrasSettings },
+    { href: "/exam-builder", label: "اختبار الفصل", icon: ScrollText },
+    { href: "/gradebook", label: "دفتر التنقيط", icon: NibrasGradebook },
   ];
   const [navMode, setNavMode] = React.useState<"simple" | "full">("simple");
   React.useEffect(() => {
@@ -247,8 +252,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
             <div className="mt-5 rounded-2xl border border-dashed border-sand-300 bg-sand-50 p-3.5">
               <p className="text-xs leading-relaxed text-ink-500">
-                هذا هو <b className="text-ink-700">الوضع المبسّط</b> — أساسيات عملك في خمس خطوات.
-                أدوات أكثر (دفتر التنقيط، الجدول، التفتيش، الاحتياطي…) في الوضع الكامل.
+                هذا هو <b className="text-ink-700">الوضع المبسّط</b> — يومك، الدرس، الاختبار، والدفتر.
+                بقية الوثائق والأدوات في الوضع الكامل.
               </p>
               <button
                 type="button"
