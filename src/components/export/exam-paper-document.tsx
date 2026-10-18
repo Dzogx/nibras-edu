@@ -7,6 +7,13 @@ export interface ExamPaperTeacher {
   school?: string;
 }
 
+const ORDINAL = ["", "الأولى", "الثانية", "الثالثة", "الرابعة", "الخامسة", "السادسة", "السابعة", "الثامنة"];
+
+function situationLabel(number: number, integration: boolean) {
+  if (integration) return "الوضعية الإدماجية";
+  return `الوضعية ${ORDINAL[number] || number}`;
+}
+
 function questionPart(q: Question): number {
   return q.part ?? (q.type === "integration" ? 2 : 1);
 }
@@ -27,44 +34,49 @@ function questionGroups(questions: Question[]) {
   return groups;
 }
 
-function field(text: string, blank = "........................") {
+function field(text: string, blank = "............") {
   return text.trim() ? text : blank;
 }
 
-function AnswerLines({ points, count }: { points: number; count?: number }) {
-  const lines = count ?? Math.max(1, Math.min(10, Math.ceil(points * 1.25)));
-  return (
-    <div className="exam-answer-lines" aria-hidden>
-      {Array.from({ length: lines }, (_, i) => <div key={i} className="exam-answer-line" />)}
-    </div>
-  );
+function durationPhrase(minutes?: number, subject?: string) {
+  if (/مدني/.test(subject ?? "")) return "ساعة";
+  if (minutes && minutes <= 60) return "ساعة";
+  if (minutes && minutes >= 90) return "ساعة ونصف";
+  return minutes ? `${minutes} دقيقة` : "ساعة ونصف";
+}
+
+function U({ children }: { children: React.ReactNode }) {
+  return <u className="exam-u">{children}</u>;
 }
 
 function QuestionBody({ q, number }: { q: Question; number: number }) {
   const isIntegration = q.type === "integration";
+  const heading = situationLabel(number, isIntegration);
   return (
-    <article className={`exam-question${isIntegration ? " exam-question-integration" : ""}`} style={q.pageBreakBefore ? { breakBefore: "page", pageBreakBefore: "always" } : undefined}>
-      <div className="exam-question-head">
-        <strong>الوضعية {String(number).padStart(2, "0")}</strong>
-        <b className="exam-question-points">{q.points} ن</b>
-      </div>
+    <article className="exam-question" style={q.pageBreakBefore ? { breakBefore: "page", pageBreakBefore: "always" } : undefined}>
+      <p className="exam-q-line">
+        <U><b>{heading}:</b></U>
+        {" "}
+        {!isIntegration && q.text ? <span>{q.text} </span> : null}
+        <b>{q.points}ن</b>
+      </p>
       <div className="exam-question-body">
+        {isIntegration && q.text ? <p className="exam-question-text">{q.text}</p> : null}
         {q.context ? (
-          <p className="exam-context"><b>السياق: </b>{q.context}</p>
+          <p className="exam-context"><U><b>السياق:</b></U> {q.context}</p>
         ) : null}
         {q.document?.trim() ? (
-          <div className="exam-document"><b>السند: </b>{q.document}</div>
+          <p className="exam-document"><U><b>السند:</b></U> {q.document}</p>
         ) : null}
         {(q.sources ?? []).map((source, i) => (
-          <div className="exam-document" key={`${source.label}-${i}`}>
-            <b>{source.label || `السند ${i + 1}`}: </b>{source.text}
+          <p className="exam-document" key={`${source.label}-${i}`}>
+            <U><b>{source.label || `السند ${i + 1}`}:</b></U> {source.text}
             {source.origin ? <span className="exam-origin"> ({source.origin})</span> : null}
-          </div>
+          </p>
         ))}
-        {q.text ? <p className="exam-question-text">{q.text}</p> : null}
-        {isIntegration && q.instruction ? (
-          <p className="exam-instruction"><b>التعليمة: </b>{q.instruction}</p>
-        ) : null}
+        {q.instruction ? (
+          <p className="exam-instruction"><U><b>التعليمة:</b></U> {q.instruction}</p>
+        ) : isIntegration && !q.instruction && q.text ? null : null}
         {q.type === "mcq" && q.options.length > 0 ? (
           <ol className="exam-options">
             {q.options.map((option, i) => (
@@ -93,13 +105,10 @@ function QuestionBody({ q, number }: { q: Question; number: number }) {
             <thead><tr>{q.answerTable.headers.map((header, i) => <th key={i}>{header}</th>)}</tr></thead>
             <tbody>
               {q.answerTable.rows.map((row, i) => (
-                <tr key={i}>{q.answerTable!.headers.map((_, j) => <td key={j}>{row[j]?.trim() || "　"}</td>)}</tr>
+                <tr key={i}>{q.answerTable!.headers.map((_, j) => <td key={j}>{row[j]?.trim() || "........................"}</td>)}</tr>
               ))}
             </tbody>
           </table>
-        ) : null}
-        {q.type !== "mcq" && q.type !== "matching" && q.type !== "ordering" && !q.answerTable ? (
-          <AnswerLines points={q.points} count={q.answerLines ?? (isIntegration ? Math.max(4, Math.min(10, Math.ceil(q.points * 1.5))) : undefined)} />
         ) : null}
       </div>
     </article>
@@ -112,7 +121,7 @@ function AnswerKey({ content }: { content: AssessmentContent }) {
       <h2>مفتاح التصحيح والإجابات النموذجية — للأستاذ</h2>
       {content.questions.map((q, i) => (
         <article className="exam-key-item" key={q.id || i}>
-          <b>الوضعية {i + 1} ({q.points} ن): </b>{q.answer || "غير متوفر في المرجع"}
+          <b>الوضعية {i + 1} ({q.points}ن): </b>{q.answer || "غير متوفر في المرجع"}
         </article>
       ))}
     </section>
@@ -144,7 +153,11 @@ export function ExamPaperDocument({
   );
   const groups = questionGroups(content.questions);
   const tableBorder = `${settings.tableBorderPt}pt solid #111`;
-  const screenPageHeight = `${297 - 2 * settings.marginsMm}mm`;
+  const duration = durationPhrase(content.durationMin ?? content.examMeta?.durationMin ?? content.blueprint?.durationMin, subject);
+  const subjectTotals = new Map<string, number>();
+  for (const g of groups) {
+    subjectTotals.set(g.subject, (subjectTotals.get(g.subject) ?? 0) + g.points);
+  }
 
   return (
     <div className="exam-paper-frame" dir="rtl">
@@ -152,72 +165,51 @@ export function ExamPaperDocument({
         @page {
           size: A4 portrait;
           margin: ${settings.marginsMm}mm;
-          ${settings.pageNumbers ? `@bottom-center { content: counter(page) " / " counter(pages); direction:ltr; unicode-bidi:isolate; font-family: Arial, sans-serif; font-size: 9pt; color: #333; }` : ""}
         }
-        .exam-paper-frame { color:#111; font-family:Arial,"Noto Naskh Arabic",Tahoma,sans-serif; }
-        .exam-paper { box-sizing:border-box; width:100%; min-height:270mm; background:#fff; color:#111; direction:rtl; font-family:${settings.fontFamily},Arial,"Noto Naskh Arabic",Tahoma,sans-serif; font-size:${settings.fontSizePt}pt; line-height:${settings.lineHeight}; border:1.1pt solid #111; padding:4mm; }
-        .exam-sovereign { text-align:center; font-weight:800; margin-bottom:2.5mm; line-height:1.45; }
-        .exam-header-grid { width:100%; border-collapse:collapse; table-layout:fixed; margin-bottom:${settings.sectionSpacingMm}mm; }
-        .exam-header-grid td,.exam-header-grid th { border:${tableBorder}; padding:2mm 2.2mm; vertical-align:middle; }
-        .exam-header-main { text-align:right; font-weight:600; font-size:${settings.fontSizePt}pt; line-height:1.55; }
-        .exam-header-title { text-align:center; font-weight:800; font-size:${settings.fontSizePt + 1}pt; line-height:1.5; }
-        .exam-header-label { font-weight:700; background:#f0f0f0; }
-        .exam-paper-title { border:${tableBorder}; padding:2.5mm; text-align:center; font-weight:800; font-size:${settings.fontSizePt + 3}pt; margin-bottom:${settings.sectionSpacingMm}mm; }
-        .exam-student-row { display:flex; gap:4mm; align-items:center; border:${tableBorder}; padding:2mm 2.5mm; margin-bottom:${settings.sectionSpacingMm}mm; flex-wrap:wrap; }
-        .exam-fill { display:inline-block; min-width:35mm; border-bottom:.35pt dotted #111; height:1.15em; vertical-align:bottom; }
-        .exam-general-instructions { border-right:1.4mm solid #333; background:#f4f4f4; padding:2mm 3mm; margin-bottom:${settings.sectionSpacingMm}mm; break-inside:avoid; }
-        .exam-source-note { border:0.4pt solid #777; padding:1.5mm 2.5mm; margin-bottom:${settings.sectionSpacingMm}mm; font-size:${Math.max(8, settings.fontSizePt - 2)}pt; break-inside:avoid; }
-        .exam-part { margin-top:${settings.sectionSpacingMm}mm; }
-        .exam-part-heading { border-block:${tableBorder}; background:#ededed; padding:1.8mm 2.5mm; font-weight:800; font-size:${settings.fontSizePt + 1}pt; margin:0 0 3mm; break-after:avoid; page-break-after:avoid; }
-        .exam-subject-heading { text-align:center; font-weight:800; margin:2mm 0; }
-        .exam-question { margin:0 0 4mm; break-inside:${settings.keepQuestionsTogether ? "avoid" : "auto"}; page-break-inside:${settings.keepQuestionsTogether ? "avoid" : "auto"}; }
-        .exam-question-integration { padding-top:1mm; }
-        .exam-question-head { display:flex; justify-content:space-between; align-items:baseline; padding:0 0 1mm; break-after:avoid; font-weight:800; }
-        .exam-question-points { white-space:nowrap; font-weight:800; }
-        .exam-question-body { padding:0 0 1mm; }
-        .exam-context { margin:0 0 2mm; }
-        .exam-document { border:0.45pt solid #777; padding:2mm 2.5mm; margin:1.8mm 0; background:#fafafa; break-inside:avoid; page-break-inside:avoid; }
-        .exam-origin { color:#444; font-size:${Math.max(8, settings.fontSizePt - 2)}pt; }
-        .exam-question-text { margin:1.5mm 0; font-weight:600; }
-        .exam-instruction { margin:2mm 0; font-weight:700; }
+        .exam-paper-frame { color:#111; font-family:${settings.fontFamily}, "Traditional Arabic", "Amiri", Arial, Tahoma, sans-serif; }
+        .exam-paper { box-sizing:border-box; width:100%; min-height:270mm; background:#fff; color:#111; direction:rtl; font-size:${settings.fontSizePt}pt; line-height:${settings.lineHeight}; border:1.15pt solid #111; display:flex; flex-direction:column; }
+        .exam-header-grid { width:100%; border-collapse:collapse; table-layout:fixed; }
+        .exam-header-grid td { border:${tableBorder}; padding:2.2mm 2.4mm; vertical-align:middle; font-weight:700; font-size:${settings.fontSizePt}pt; }
+        .exam-header-side { text-align:right; }
+        .exam-header-title { text-align:center; font-weight:800; }
+        .exam-header-meta { text-align:left; white-space:nowrap; }
+        .exam-student-row { display:flex; gap:4mm; align-items:center; border-bottom:${tableBorder}; padding:2mm 2.5mm; flex-wrap:wrap; }
+        .exam-fill { display:inline-block; min-width:35mm; border-bottom:.35pt dotted #111; height:1.15em; }
+        .exam-body { padding:3mm 4mm 2mm; flex:1; }
+        .exam-subject-banner { display:inline-block; background:#d0d0d0; font-weight:800; padding:1.2mm 4mm; margin:0 0 3mm; }
+        .exam-part-line { font-weight:800; margin:2.5mm 0 3mm; }
+        .exam-u { text-underline-offset: 2px; }
+        .exam-question { margin:0 0 3.5mm; break-inside:${settings.keepQuestionsTogether ? "avoid" : "auto"}; }
+        .exam-q-line { margin:0 0 1.5mm; }
+        .exam-question-body { padding:0 1mm 0 0; }
+        .exam-context, .exam-document, .exam-instruction, .exam-question-text { margin:1.6mm 0; text-align:justify; }
+        .exam-origin { font-size:${Math.max(8, settings.fontSizePt - 2)}pt; }
         .exam-options { display:grid; grid-template-columns:1fr 1fr; gap:1.8mm 8mm; list-style:none; padding:0; margin:2mm 0; }
         .exam-option-letter { display:inline-flex; border:0.4pt solid #333; width:5mm; height:5mm; align-items:center; justify-content:center; margin-left:2mm; }
-        .exam-match-table { width:100%; border-collapse:collapse; margin:2mm 0; }
-        .exam-match-table th,.exam-match-table td { border:${tableBorder}; padding:1.6mm; }
-        .exam-match-table th { background:#eee; }
+        .exam-match-table { width:100%; border-collapse:collapse; margin:2mm 0 3mm; }
+        .exam-match-table th,.exam-match-table td { border:${tableBorder}; padding:1.8mm; text-align:center; }
         .exam-ordering-list > div { padding:1.4mm 0; }
-        .exam-ordering-list span { display:inline-block; min-width:24mm; border-bottom:.35pt dotted #111; }
-        .exam-answer-lines { margin-top:2mm; }
-        .exam-answer-line { height:7mm; border-bottom:.35pt dotted #666; break-inside:avoid; page-break-inside:avoid; }
-        .exam-total { display:flex; justify-content:center; gap:4mm; align-items:center; margin-top:4mm; border:1.2pt solid #111; padding:2mm; font-weight:800; break-inside:avoid; }
-        .exam-paper-footer { display:flex; justify-content:space-between; gap:2mm; align-items:center; margin-top:5mm; border:0.6pt solid #111; padding:1.4mm 2mm; font-size:${Math.max(8, settings.fontSizePt - 2)}pt; break-inside:avoid; }
-        .exam-answer-key { break-before:page; page-break-before:always; }
+        .exam-paper-footer { width:100%; border-collapse:collapse; margin-top:auto; }
+        .exam-paper-footer td { border:${tableBorder}; padding:1.6mm 2mm; text-align:center; font-size:${Math.max(9, settings.fontSizePt - 1)}pt; font-weight:700; width:33.33%; }
+        .exam-answer-key { break-before:page; padding:4mm; }
         .exam-answer-key h2 { font-size:${settings.fontSizePt + 2}pt; border-bottom:1pt solid #111; padding-bottom:2mm; }
-        .exam-key-item { margin:2.5mm 0; break-inside:avoid; }
-        @media screen { .exam-paper { max-width:194mm; margin:0 auto; padding:8mm; border:1px solid #ddd; box-shadow:0 4px 20px #0001; background-image:repeating-linear-gradient(to bottom, transparent 0, transparent calc(${screenPageHeight} - .5mm), #b8b8b8 calc(${screenPageHeight} - .5mm), #b8b8b8 ${screenPageHeight}); } }
-        @media print { .exam-paper { max-width:none; min-height:0; margin:0; padding:0; border:0; box-shadow:none; background-image:none; } .no-print { display:none !important; } }
+        .exam-key-item { margin:2.5mm 0; }
+        @media screen { .exam-paper { max-width:194mm; margin:0 auto; box-shadow:0 4px 20px #0001; } }
+        @media print { .exam-paper { max-width:none; min-height:0; margin:0; box-shadow:none; } .no-print { display:none !important; } }
       `}</style>
-      {showControls ? <div className="no-print" style={{ marginBottom: "4mm", color: "#555", fontSize: "9pt" }}>معاينة A4 — تغييراتك تظهر هنا، والنسخة نفسها تُستخدم في صفحة الطباعة.</div> : null}
+      {showControls ? <div className="no-print" style={{ marginBottom: "4mm", color: "#555", fontSize: "9pt" }}>معاينة A4 — نفس ترويسة الورقة الرسمية (مديرية / عنوان / مدة).</div> : null}
       <main className="exam-paper">
-        <div className="exam-sovereign">
-          <div>الجمهورية الجزائرية الديمقراطية الشعبية</div>
-          <div>وزارة التربية الوطنية</div>
-        </div>
         <table className="exam-header-grid">
           <tbody>
             <tr>
-              <td className="exam-header-main" style={{ width: "34%" }}>
-                {settings.showDirectorate ? <div>{field(directorate, "مديرية التربية لولاية: ............")}</div> : null}
-                {settings.showInstitution ? <div>متوسطة: {field(school)}</div> : null}
-                <div>السنة الدراسية: {field(settings.examDate)}</div>
-              </td>
-              <td className="exam-header-title" style={{ width: "32%" }}>{title}</td>
-              <td className="exam-header-main" style={{ width: "34%" }}>
-                <div>المستوى الدراسي: {field(level)}</div>
-                <div>المادة: {field(subject)}</div>
-                <div>المدة: {content.durationMin ?? content.examMeta?.durationMin ?? content.blueprint?.durationMin} دقيقة</div>
-                <div>المعامل: {/مدني/.test(subject) ? "1" : "........"}</div>
-              </td>
+              <td className="exam-header-side">{settings.showDirectorate ? field(directorate, "مديرية التربية لولاية ............") : "\u00a0"}</td>
+              <td className="exam-header-title">{settings.showInstitution ? <>متوسطة: {field(school)}</> : "\u00a0"}</td>
+              <td className="exam-header-meta">المستوى: {field(level)}</td>
+            </tr>
+            <tr>
+              <td className="exam-header-side">{field(settings.examDate, "..../../....")}</td>
+              <td className="exam-header-title">{title}</td>
+              <td className="exam-header-meta">المدة: {duration}</td>
             </tr>
           </tbody>
         </table>
@@ -227,26 +219,42 @@ export function ExamPaperDocument({
             <b>القسم:</b>{settings.className ? <span>{settings.className}</span> : <span className="exam-fill" style={{ minWidth: "18mm" }} />}
           </div>
         ) : null}
-        {content.instructions?.trim() ? <div className="exam-general-instructions"><b>تعليمات عامة: </b>{content.instructions}</div> : null}
-        {groups.map((group, gi) => {
-          const partLabel = group.part === 1 ? "الجزء الأول: الوضعيات البسيطة" : "الجزء الثاني: الوضعية الإدماجية";
-          const subjectLabel = /تاريخ|جغراف/.test(group.subject) ? ` — ${group.subject}` : "";
-          const firstGroupOfPart = groups.findIndex((g) => g.part === group.part) === gi;
-          return (
-            <section className="exam-part" key={`${group.subject}-${group.part}-${gi}`}>
-              {firstGroupOfPart || group.subject ? (
-                <h2 className="exam-part-heading">{partLabel}{subjectLabel} — {group.points} ن</h2>
-              ) : null}
-              {group.questions.map(({ q, index, number }) => <QuestionBody key={q.id || index} q={q} number={number} />)}
-            </section>
-          );
-        })}
-        <div className="exam-total"><span>العلامة الكلية</span><span>/ {content.totalPoints}</span></div>
-        <div className="exam-paper-footer">
-          <span>انتهى — {settings.footerText.trim() || "بالتوفيق"}</span>
-          <span>الصفحة</span>
-          <span>العلامة: / {content.totalPoints}</span>
+        <div className="exam-body">
+          {content.instructions?.trim() ? <p style={{ marginBottom: "3mm" }}>{content.instructions}</p> : null}
+          {groups.map((group, gi) => {
+            const prev = groups[gi - 1];
+            const newSubject = Boolean(group.subject) && group.subject !== prev?.subject;
+            const newPart = !prev || prev.part !== group.part || newSubject;
+            const subjectPts = subjectTotals.get(group.subject) ?? group.points;
+            const pageBreak = newSubject && gi > 0;
+            return (
+              <section
+                className="exam-part"
+                key={`${group.subject}-${group.part}-${gi}`}
+                style={pageBreak ? { breakBefore: "page", pageBreakBefore: "always" } : undefined}
+              >
+                {newSubject && group.subject ? (
+                  <div><span className="exam-subject-banner">مادة {group.subject}: {String(subjectPts).padStart(2, "0")}ن</span></div>
+                ) : null}
+                {newPart ? (
+                  <p className="exam-part-line">
+                    <U>{group.part === 1 ? "الجزء الأول" : "الجزء الثاني"}: {group.points}ن</U>
+                  </p>
+                ) : null}
+                {group.questions.map(({ q, index, number }) => <QuestionBody key={q.id || index} q={q} number={number} />)}
+              </section>
+            );
+          })}
         </div>
+        <table className="exam-paper-footer">
+          <tbody>
+            <tr>
+              <td>{settings.footerText.trim() || "بالتوفيق والنجاح"}</td>
+              <td>الصفحة</td>
+              <td>اقلب الصفحة</td>
+            </tr>
+          </tbody>
+        </table>
         {includeAnswerKey ? <AnswerKey content={content} /> : null}
       </main>
     </div>

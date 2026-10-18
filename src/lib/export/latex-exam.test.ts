@@ -44,7 +44,8 @@ describe("تصدير LaTeX لورقة الاختبار", () => {
     expect(tex).toContain("وزارة التربية الوطنية");
     expect(tex).toContain("مديرية التربية لولاية الوادي");
     expect(tex).toContain("متوسطة الشهيد حمامة");
-    expect(tex).toContain("في مادة التربية المدنية");
+    expect(tex).toContain("في مادة:");
+    expect(tex).toContain("التربية المدنية");
     expect(tex).not.toContain("مقطع");
     expect(tex).toContain("السند 1");
     expect(tex).toContain("المشاركة فعل مواطنة");
