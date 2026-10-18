@@ -312,6 +312,16 @@ button, a, summary, [role="button"], input, select, textarea {
   .rise-in { animation: none !important; }
 }
 
+/* رفع خفيف لأيقونات التنقل — يُلغى عند تقليل الحركة */
+.nb-lift { transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease; }
+.nb-lift:hover { transform: translateY(-1px); }
+.nb-lift:active { transform: scale(0.97); }
+.nb-ico { transition: transform 0.18s ease; }
+.group:hover .nb-ico { transform: rotate(-6deg); }
+@media (prefers-reduced-motion: reduce) {
+  .nb-lift, .nb-ico { transition: none !important; transform: none !important; }
+}
+
 /* ═══ ارتفاع الشريط السفلي للهاتف — مصدر الحقيقة للخلوص أسفل المحتوى ═══ */
 :root {
   --nb-nav-h: 84px;

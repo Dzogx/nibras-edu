@@ -7,7 +7,6 @@ import {
   BookOpen,
   ChevronDown,
   ChevronUp,
-  GraduationCap,
   Lightbulb,
   Sparkles,
   Pencil,
@@ -20,6 +19,7 @@ import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Label, Select } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import { getCombinedExamStructure } from "@/data/assessment-rules";
+import { NibrasExam } from "@/components/icons/nibras";
 
 /* ============================================================
  * مولّد التقويم التحصيلي لكل مقطع
@@ -232,7 +232,7 @@ export default function ExamBuilderPage() {
     <div className="space-y-6">
       <div className="rounded-xl border border-sand-200 bg-white p-5">
         <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
-          <GraduationCap className="size-6 text-brand-700" aria-hidden />
+          <NibrasExam className="size-6 text-brand-700" aria-hidden />
           التقويم التحصيلي — لكل مقطع
         </h1>
         <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-600">

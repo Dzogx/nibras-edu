@@ -16,12 +16,12 @@ import {
   NibrasSnapshot,
   NibrasSettings,
   NibrasLogout,
+  NibrasExam,
+  NibrasStudio,
+  NibrasStrategies,
+  NibrasBell,
 } from "@/components/icons/nibras";
-import { X,
-  TrendingUp,
-  Wrench, HelpCircle,
-  ScrollText, Video, FlaskConical, CalendarDays, LifeBuoy, Gauge, BookOpen,
-} from "lucide-react";
+import { X, TrendingUp, Wrench, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/auth";
@@ -51,7 +51,7 @@ const navSections: {
       { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
       { href: "/generate", label: "إنشاء مورد", icon: NibrasCreate },
       { href: "/lessons", label: "دروسي", icon: NibrasLessons },
-      { href: "/exam-builder", label: "اختبار الفصل", icon: ScrollText },
+      { href: "/exam-builder", label: "اختبار الفصل", icon: NibrasExam },
       { href: "/tools", label: "أدوات الأستاذ", icon: Wrench },
     ],
   },
@@ -69,18 +69,18 @@ const navSections: {
     label: "الوثائق الرسمية",
     items: [
       { href: "/inspection", label: "ملف التفتيش", icon: NibrasInspection },
-      { href: "/schedule", label: "التوزيع السنوي", icon: CalendarDays },
+      { href: "/schedule", label: "التوزيع السنوي", icon: NibrasTimetable },
     ],
   },
   {
     label: "أدوات إضافية",
     collapsed: true,
     items: [
-      { href: "/weekly", label: "نشرة الأسبوع", icon: BookOpen },
-      { href: "/backup", label: "حصة طارئة", icon: LifeBuoy },
-      { href: "/pace", label: "ميزان التقدم", icon: Gauge },
-      { href: "/studio", label: "استوديو الفيديو", icon: Video },
-      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: FlaskConical },
+      { href: "/weekly", label: "نشرة الأسبوع", icon: NibrasBell },
+      { href: "/backup", label: "حصة طارئة", icon: NibrasReserve },
+      { href: "/pace", label: "ميزان التقدم", icon: NibrasSnapshot },
+      { href: "/studio", label: "استوديو الفيديو", icon: NibrasStudio },
+      { href: "/strategies-lab", label: "مختبر الاستراتيجيات", icon: NibrasStrategies },
       { href: "/guide", label: "دليل سريع", icon: HelpCircle },
     ],
   },
@@ -177,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/today", label: "يوم الأستاذ", icon: NibrasToday },
     { href: "/generate", label: "حضّر درسًا", icon: NibrasCreate },
     { href: "/lessons", label: "دروسي", icon: NibrasLessons },
-    { href: "/exam-builder", label: "اختبار الفصل", icon: ScrollText },
+    { href: "/exam-builder", label: "اختبار الفصل", icon: NibrasExam },
     { href: "/gradebook", label: "دفتر التنقيط", icon: NibrasGradebook },
   ];
   const [navMode, setNavMode] = React.useState<"simple" | "full">("simple");
@@ -226,7 +226,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors",
+                    "group relative flex items-center gap-3 rounded-2xl px-3.5 py-3 nb-lift",
                     active
                       ? "bg-brand-700 text-white shadow-soft"
                       : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
@@ -244,7 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     "flex size-9 shrink-0 items-center justify-center rounded-xl transition-colors",
                     active ? "bg-white/15" : "bg-sand-100 group-hover:bg-white",
                   )}>
-                    <item.icon className="size-5" aria-hidden />
+                    <item.icon className="size-5 nb-ico" aria-hidden />
                   </span>
                   <span className="text-sm font-bold">{item.label}</span>
                 </Link>
@@ -276,7 +276,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold transition-colors",
+                        "flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold nb-lift",
                         active
                           ? "bg-brand-700 text-white shadow-soft"
                           : "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
