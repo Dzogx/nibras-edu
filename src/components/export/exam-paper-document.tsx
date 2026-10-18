@@ -150,7 +150,8 @@ export function ExamPaperDocument({
           ${settings.pageNumbers ? `@bottom-center { content: counter(page) " / " counter(pages); direction:ltr; unicode-bidi:isolate; font-family: Arial, sans-serif; font-size: 9pt; color: #333; }` : ""}
         }
         .exam-paper-frame { color:#111; font-family:Arial,"Noto Naskh Arabic",Tahoma,sans-serif; }
-        .exam-paper { box-sizing:border-box; width:100%; min-height:270mm; background:#fff; color:#111; direction:rtl; font-family:${settings.fontFamily},Arial,"Noto Naskh Arabic",Tahoma,sans-serif; font-size:${settings.fontSizePt}pt; line-height:${settings.lineHeight}; }
+        .exam-paper { box-sizing:border-box; width:100%; min-height:270mm; background:#fff; color:#111; direction:rtl; font-family:${settings.fontFamily},Arial,"Noto Naskh Arabic",Tahoma,sans-serif; font-size:${settings.fontSizePt}pt; line-height:${settings.lineHeight}; border:1.1pt solid #111; padding:4mm; }
+        .exam-sovereign { text-align:center; font-weight:800; margin-bottom:2.5mm; line-height:1.45; }
         .exam-header-grid { width:100%; border-collapse:collapse; table-layout:fixed; margin-bottom:${settings.sectionSpacingMm}mm; }
         .exam-header-grid td,.exam-header-grid th { border:${tableBorder}; padding:2mm 2.2mm; vertical-align:middle; }
         .exam-header-main { text-align:center; font-weight:700; font-size:${settings.fontSizePt + 1}pt; }
@@ -183,7 +184,7 @@ export function ExamPaperDocument({
         .exam-answer-lines { margin-top:2mm; }
         .exam-answer-line { height:7mm; border-bottom:.35pt dotted #666; break-inside:avoid; page-break-inside:avoid; }
         .exam-total { display:flex; justify-content:center; gap:4mm; align-items:center; margin-top:4mm; border:1.2pt solid #111; padding:2mm; font-weight:800; break-inside:avoid; }
-        .exam-paper-footer { text-align:center; margin-top:5mm; border-top:.45pt solid #777; padding-top:2mm; font-size:${Math.max(8, settings.fontSizePt - 2)}pt; }
+        .exam-paper-footer { display:flex; justify-content:space-between; gap:2mm; align-items:center; margin-top:5mm; border:0.6pt solid #111; padding:1.4mm 2mm; font-size:${Math.max(8, settings.fontSizePt - 2)}pt; break-inside:avoid; }
         .exam-answer-key { break-before:page; page-break-before:always; }
         .exam-answer-key h2 { font-size:${settings.fontSizePt + 2}pt; border-bottom:1pt solid #111; padding-bottom:2mm; }
         .exam-key-item { margin:2.5mm 0; break-inside:avoid; }
@@ -192,39 +193,32 @@ export function ExamPaperDocument({
       `}</style>
       {showControls ? <div className="no-print" style={{ marginBottom: "4mm", color: "#555", fontSize: "9pt" }}>معاينة A4 — تغييراتك تظهر هنا، والنسخة نفسها تُستخدم في صفحة الطباعة.</div> : null}
       <main className="exam-paper">
+        <div className="exam-sovereign">
+          <div>الجمهورية الجزائرية الديمقراطية الشعبية</div>
+          <div>وزارة التربية الوطنية</div>
+        </div>
         <table className="exam-header-grid">
           <tbody>
-            {settings.showDirectorate ? (
-              <tr>
-                <td colSpan={2} className="exam-header-label">المديرية</td>
-                <td colSpan={3} className="exam-header-main">{field(directorate)}</td>
-              </tr>
-            ) : null}
             <tr>
-              {settings.showInstitution ? <><td className="exam-header-label">المؤسسة</td><td colSpan={2}>{field(school)}</td></> : <td colSpan={3}>{field(school)}</td>}
-              <td className="exam-header-label">المستوى</td>
-              <td>{field(level)}</td>
-            </tr>
-            <tr>
-              <td className="exam-header-label">المادة</td>
-              <td>{field(subject)}</td>
-              <td className="exam-header-label">القسم</td>
-              <td>{field(settings.className)}</td>
-              <td><b>التاريخ: </b>{field(settings.examDate)}</td>
-            </tr>
-            <tr>
-              <td className="exam-header-label">المدة</td>
-              <td colSpan={2}>{content.durationMin} دقيقة</td>
-              <td className="exam-header-label">العلامة</td>
-              <td>{content.totalPoints} نقطة</td>
+              <td className="exam-header-main" style={{ width: "34%" }}>
+                {settings.showDirectorate ? <div>{field(directorate, "مديرية التربية لولاية: ............")}</div> : null}
+                {settings.showInstitution ? <div>متوسطة: {field(school)}</div> : null}
+                <div>السنة الدراسية: {field(settings.examDate)}</div>
+              </td>
+              <td className="exam-header-main" style={{ width: "32%" }}>{title}</td>
+              <td className="exam-header-main" style={{ width: "34%" }}>
+                <div>المستوى الدراسي: {field(level)}</div>
+                <div>المادة: {field(subject)}</div>
+                <div>المدة: {content.durationMin} دقيقة</div>
+                <div>المعامل: 1</div>
+              </td>
             </tr>
           </tbody>
         </table>
-        <div className="exam-paper-title">{title}</div>
         {settings.showStudentFields ? (
           <div className="exam-student-row">
-            <b>الاسم واللقب:</b><span className="exam-fill" />
-            <b>القسم:</b><span className="exam-fill" style={{ minWidth: "18mm" }} />
+            <b>اللقب والاسم:</b><span className="exam-fill" />
+            <b>القسم:</b>{settings.className ? <span>{settings.className}</span> : <span className="exam-fill" style={{ minWidth: "18mm" }} />}
           </div>
         ) : null}
         {content.sourceNote ? <div className="exam-source-note"><b>مصدر الوضعيات: </b>{content.sourceNote}</div> : null}
@@ -243,7 +237,11 @@ export function ExamPaperDocument({
           );
         })}
         <div className="exam-total"><span>العلامة الكلية</span><span>/ {content.totalPoints}</span></div>
-        {settings.footerText.trim() ? <div className="exam-paper-footer">{settings.footerText}</div> : null}
+        <div className="exam-paper-footer">
+          <span>انتهى — {settings.footerText.trim() || "بالتوفيق"}</span>
+          <span>الصفحة</span>
+          <span>العلامة: / {content.totalPoints}</span>
+        </div>
         {includeAnswerKey ? <AnswerKey content={content} /> : null}
       </main>
     </div>

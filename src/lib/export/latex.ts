@@ -5,7 +5,7 @@ import type { AssessmentContent } from "@/schemas/assessment";
 import type { RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
-import { assessmentPaperSettingsSchema, questionTypeLabels } from "@/schemas/assessment";
+import { assessmentPaperSettingsSchema } from "@/schemas/assessment";
 
 /* ============================================================
  * تصدير LaTeX (XeLaTeX + polyglossia + خط أميري)
