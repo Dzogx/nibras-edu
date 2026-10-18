@@ -210,7 +210,7 @@ export function ExamPaperDocument({
                 <div>المستوى الدراسي: {field(level)}</div>
                 <div>المادة: {field(subject)}</div>
                 <div>المدة: {content.durationMin} دقيقة</div>
-                <div>المعامل: 1</div>
+                <div>المعامل: {/مدني/.test(subject) ? "1" : "........"}</div>
               </td>
             </tr>
           </tbody>

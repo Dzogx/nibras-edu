@@ -297,7 +297,7 @@ export default function TryPage() {
         {/* ═══ الخطوة 1: المستوى ═══ */}
         {phase === "level" && (
           <section className="mt-8 animate-[fadeIn_.4s_ease]">
-            <h1 className="text-center text-2xl font-black md:text-3xl">لمستوى الذي تُدرّسه؟</h1>
+            <h1 className="text-center text-2xl font-black md:text-3xl">ما المستوى الذي تُدرّسه؟</h1>
             <p className="mt-1 text-center text-sm text-ink-500">ستبنى العدة من مقاطع البرنامج الرسمي 2022</p>
             <div className="mt-6 grid gap-3 sm:grid-cols-2">
               {LEVELS.map((l) => (
