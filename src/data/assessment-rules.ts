@@ -257,14 +257,17 @@ export const semesterLabels: Record<1 | 2 | 3, string> = {
   3: "الفصل الثالث",
 };
 
-/** عنوان ورقة التلميذ الرسمي — بلا مقطع ولا مستوى داخل العنوان */
+/** عنوان ورقة التلميذ كما في النماذج الميدانية: التقويم التحصيلي الثاني في مادة: … */
 export function officialExamDisplayTitle(subject: string, semesterLabel?: string, fallback = ""): string {
-  const subj = subject.replace(/^مادة\s*/, "").trim();
+  const subj = subject.replace(/^مادة\s*:?\s*/, "").trim();
   const blob = `${semesterLabel ?? ""} ${fallback}`;
-  const found = blob.match(/الفصل\s*(\S+)/);
-  const token = (found?.[1] ?? "").replace(/[،,].*$/, "");
-  const sem = token ? `الفصل ${token}` : "";
-  if (sem && subj) return `التقويم التحصيلي ل${sem} في مادة ${subj}`;
-  if (subj) return `التقويم التحصيلي للفصل ........ في مادة ${subj}`;
-  return "التقويم التحصيلي للفصل ........ في مادة ........";
+  const ord = /الثالث|الفصل الثالث/.test(blob)
+    ? "الثالث"
+    : /الثاني|الفصل الثاني/.test(blob)
+      ? "الثاني"
+      : /الأول|الفصل الأول/.test(blob)
+        ? "الأول"
+        : "........";
+  if (subj) return `التقويم التحصيلي ${ord} في مادة: ${subj}`;
+  return `التقويم التحصيلي ${ord} في مادة: ........`;
 }
