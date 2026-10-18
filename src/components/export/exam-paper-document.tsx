@@ -169,11 +169,11 @@ export function ExamPaperDocument({
         .exam-paper-frame { color:#111; font-family:${settings.fontFamily}, "Traditional Arabic", "Amiri", Arial, Tahoma, sans-serif; }
         .exam-paper { box-sizing:border-box; width:100%; min-height:270mm; background:#fff; color:#111; direction:rtl; font-size:${settings.fontSizePt}pt; line-height:${settings.lineHeight}; border:1.15pt solid #111; display:flex; flex-direction:column; }
         .exam-header-grid { width:100%; border-collapse:collapse; table-layout:fixed; }
-        .exam-header-grid td { border:${tableBorder}; padding:2.2mm 2.4mm; vertical-align:middle; font-weight:700; font-size:${settings.fontSizePt}pt; }
-        .exam-header-side { text-align:right; }
-        .exam-header-title { text-align:center; font-weight:800; }
-        .exam-header-meta { text-align:left; white-space:nowrap; }
-        .exam-student-row { display:flex; gap:4mm; align-items:center; border-bottom:${tableBorder}; padding:2mm 2.5mm; flex-wrap:wrap; }
+        .exam-header-grid td { border:${tableBorder}; padding:0.65mm 1.6mm; vertical-align:middle; font-weight:600; font-size:${Math.max(9, settings.fontSizePt - 2)}pt; line-height:1.2; }
+        .exam-header-side { text-align:right; width:27%; }
+        .exam-header-title { text-align:center; font-weight:700; width:46%; font-size:${Math.max(9, settings.fontSizePt - 2)}pt; }
+        .exam-header-meta { text-align:left; width:27%; }
+        .exam-student-row { display:flex; gap:3mm; align-items:center; border-bottom:${tableBorder}; padding:1mm 2mm; flex-wrap:wrap; font-size:${Math.max(9, settings.fontSizePt - 2)}pt; }
         .exam-fill { display:inline-block; min-width:35mm; border-bottom:.35pt dotted #111; height:1.15em; }
         .exam-body { padding:3mm 4mm 2mm; flex:1; }
         .exam-subject-banner { display:inline-block; background:#d0d0d0; font-weight:800; padding:1.2mm 4mm; margin:0 0 3mm; }
@@ -190,7 +190,7 @@ export function ExamPaperDocument({
         .exam-match-table th,.exam-match-table td { border:${tableBorder}; padding:1.8mm; text-align:center; }
         .exam-ordering-list > div { padding:1.4mm 0; }
         .exam-paper-footer { width:100%; border-collapse:collapse; margin-top:auto; }
-        .exam-paper-footer td { border:${tableBorder}; padding:1.6mm 2mm; text-align:center; font-size:${Math.max(9, settings.fontSizePt - 1)}pt; font-weight:700; width:33.33%; }
+        .exam-paper-footer td { border:${tableBorder}; padding:0.7mm 1.5mm; text-align:center; font-size:${Math.max(8, settings.fontSizePt - 3)}pt; font-weight:600; width:33.33%; }
         .exam-answer-key { break-before:page; padding:4mm; }
         .exam-answer-key h2 { font-size:${settings.fontSizePt + 2}pt; border-bottom:1pt solid #111; padding-bottom:2mm; }
         .exam-key-item { margin:2.5mm 0; }
