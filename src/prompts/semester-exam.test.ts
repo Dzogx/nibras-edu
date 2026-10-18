@@ -76,6 +76,26 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).not.toContain('"subject": "الجغرافيا"');
   });
 
+  it("يحقن نصوص السندات الرسمية في الموجّه عندما تُمرَّر الحزمة", () => {
+    const pack = {
+      title: "الصلح والوساطة الاجتماعية",
+      sourceLabels: ["الكتاب المدرسي ص10-15"],
+      supportTexts: ["آيات قرآنية ص من 10 إلى 15"],
+      learningElements: ["تعريف الصلح"],
+      instructions: [{ text: "عرّف الوساطة", supports: "الوثيقة 4 ص13" }],
+      hasVerifiedText: true,
+    };
+    const prompt = buildSemesterExamPrompt({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      semester: 1,
+      situations: [{ title: "الصلح والوساطة الاجتماعية", segment: "الحياة الجماعية", subject: "التربية المدنية", source: "official", sourcePack: pack }],
+    });
+    expect(prompt.user).toContain("الكتاب المدرسي ص10-15");
+    expect(prompt.user).toContain("آيات قرآنية ص من 10 إلى 15");
+    expect(prompt.user).toContain("لا تختلق جريدة");
+  });
+
   it("كل نوع سؤال في الهيكل تقبله schema، وحقول الإدماج حاضرة", () => {
     for (const level of ["السنة الأولى متوسط", "السنة الرابعة متوسط"]) {
       const prompt = buildSemesterExamPrompt({ level, subject: "التاريخ والجغرافيا", semester: 1, situations: SAMPLE.slice(0, 2) });

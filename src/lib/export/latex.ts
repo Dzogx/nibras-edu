@@ -5,7 +5,7 @@ import type { AssessmentContent } from "@/schemas/assessment";
 import type { RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
-import { questionTypeLabels } from "@/schemas/assessment";
+import { assessmentPaperSettingsSchema, questionTypeLabels } from "@/schemas/assessment";
 
 /* ============================================================
  * تصدير LaTeX (XeLaTeX + polyglossia + خط أميري)
@@ -261,18 +261,18 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
   subject?: string;
   school?: string;
   date?: string;
+  includeAnswerKey?: boolean;
 }): string {
-  const level = meta?.level ?? "";
-  const school = meta?.school ?? "........................................";
-  const date = meta?.date ?? "....../....../..........";
-  const isCombined = assessment.questions.some((q) => q.subject === "الجغرافيا");
-  const subjectLabel = isCombined
-    ? "التاريخ والجغرافيا"
-    : /مدني/.test(meta?.subject ?? "")
-      ? "التربية المدنية"
-      : meta?.subject ?? "التاريخ والجغرافيا";
-  const isLowerLevel = /الأولى|الثانية/.test(level);
-  const isStudentPaper = true;
+  const settings = assessmentPaperSettingsSchema.parse(assessment.paperSettings ?? {});
+  const examMeta = (assessment as AssessmentContent & { examMeta?: { level?: string; subject?: string } }).examMeta;
+  const level = settings.level || meta?.level || examMeta?.level || "";
+  const subjectLabel = settings.subject || meta?.subject || examMeta?.subject || "";
+  const school = settings.institution || meta?.school || "................................";
+  const directorate = settings.directorate || "مديرية التربية لولاية ................................";
+  const date = settings.examDate || meta?.date || "..../..../........";
+  const title = settings.examTitle || assessment.title || "اختبار";
+  const includeAnswerKey = Boolean(meta?.includeAnswerKey);
+  const isCombined = assessment.questions.some((q) => q.subject === "الجغرافيا") && assessment.questions.some((q) => q.subject === "التاريخ");
 
   const bySubjectPart = (subject: string, part: number) =>
     assessment.questions.filter((q) => (q.subject ?? (isCombined ? subjectLabel : "")) === subject && (q.part ?? 1) === part);
@@ -297,29 +297,41 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
 
   const renderQuestion = (q: AssessmentContent["questions"][number], n: number): string => {
     const parts: string[] = [];
-    parts.push(`\\QuestionItem{${n}}{\\textcolor{inkgray}{\\small(${questionTypeLabels[q.type]})}} \\textbf{${esc(q.text)}}\\PointBadge{${q.points} ن}}`);
+    parts.push(`\\QuestionItem{${n}}{\\textbf{الوضعية ${n}} \\PointBadge{${q.points} ن}}`);
+    if (q.context) parts.push(`\\noindent\\textbf{السياق:} ${par(q.context)}\\par`);
     if (q.document) {
       parts.push(
-        `\\vspace{2pt}\\noindent\\fcolorbox{brand}{brandlight}{\\parbox{0.96\\linewidth}{\\small\\textbf{السند / الوثيقة:}\\par\\vspace{2pt}${par(q.document)}}}\\vspace{3pt}`,
+        `\\vspace{2pt}\\noindent\\fcolorbox{NibrasInk}{NibrasLight}{\\parbox{0.96\\linewidth}{\\small\\textbf{السند:} ${par(q.document)}}}\\vspace{3pt}`,
       );
     }
+    for (const src of q.sources ?? []) {
+      const origin = src.origin ? ` {\\small(${esc(src.origin)})}` : "";
+      parts.push(
+        `\\vspace{2pt}\\noindent\\fcolorbox{NibrasInk}{white}{\\parbox{0.96\\linewidth}{\\small\\textbf{${esc(src.label || "السند")}:} ${par(src.text)}${origin}}}\\vspace{3pt}`,
+      );
+    }
+    if (q.text) parts.push(`\\noindent ${par(q.text)}\\par`);
+    if (q.instruction) parts.push(`\\noindent\\textbf{التعليمة:} ${par(q.instruction)}\\par`);
     if (q.type === "mcq" && q.options.length) {
       parts.push(itemize(q.options.map((o, j) => `${["أ", "ب", "ج", "د", "هـ"][j] ?? j + 1}) ${esc(o.text)}`)));
     }
     if (q.type === "matching" && q.pairs.length) {
+      const right = q.pairs.map((pair) => pair.right).reverse();
       parts.push(
-        `\\begin{longtable}{p{0.42\\linewidth}p{0.42\\linewidth}}\n${q.pairs.map((p) => `${esc(p.left)} & ${esc(p.right)} \\\\`).join("\n")}\\end{longtable}`,
+        `\\begin{longtable}{|p{0.46\\linewidth}|p{0.46\\linewidth}|}\\hline\n\\textbf{العناصر} & \\textbf{الاختيارات} \\\\\\\\ \\hline\n${q.pairs.map((pair, j) => `${j + 1}. ${esc(pair.left)} .... & ${["أ", "ب", "ج", "د", "هـ"][j] ?? j + 1}. ${esc(right[j] ?? "")} \\\\\\\\`).join("\n")}\\hline\\end{longtable}`,
       );
     }
     if (q.type === "ordering" && q.orderItems.length) {
-      parts.push(`\\noindent\\small العناصر: ${esc(q.orderItems.join(" / "))}`);
+      parts.push(`\\noindent\\small رتّب: ${esc(q.orderItems.join(" / "))}`);
     }
-    if (isStudentPaper && isLowerLevel && q.type !== "integration") {
-      parts.push("\\AnswerLines");
+    if (q.answerTable?.headers.length) {
+      const cols = q.answerTable.headers.map(() => "p{0.22\\linewidth}").join("|");
+      const header = q.answerTable.headers.map((h) => `\\textbf{${esc(h)}}`).join(" & ");
+      const rows = q.answerTable.rows.map((row) => q.answerTable!.headers.map((_, j) => esc(row[j]?.trim() || "........................")).join(" & ") + " \\\\\\\\");
+      parts.push(`\\begin{longtable}{|${cols}|}\\hline\n${header} \\\\\\\\ \\hline\n${rows.join("\n")}\\hline\\end{longtable}`);
     }
-    if (q.type === "integration") {
-      parts.push(`\\vspace{4pt}\\noindent{\\small\\textbf{الشكل:}} ${q.text.includes("أسطر") ? "" : "اكتب إجابتك في الفقرة أسفله (الشكل المطلوب في التعليمة)."}\\par\\vspace{2pt}\\AnswerLinesBig`);
-    }
+    if (q.type === "integration") parts.push("\\AnswerLinesBig");
+    else if (q.type !== "mcq" && q.type !== "matching" && q.type !== "ordering" && !q.answerTable) parts.push("\\AnswerLines");
     return parts.filter(Boolean).join("\n");
   };
 
@@ -336,8 +348,7 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
   }
 
   // مفتاح التصحيح في صفحة مستقلة
-  const hasKey = assessment.questions.some((q) => q.answer);
-  const answerKey = hasKey
+  const answerKey = includeAnswerKey
     ? [
         "\\newpage",
         "\\section*{نموذج الإجابة وسلم التنقيط — للأستاذ}",
@@ -357,8 +368,10 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
     : "";
 
   const body = [
-    `\\OfficialHeader{${esc(school)}}{${esc(level)}}{${esc(date)}}{اختبار في مادة ${esc(subjectLabel)}}{${assessment.durationMin} دقيقة}`,
-    `\\AssessmentTitle{${esc(assessment.title || "اختبار")}}`,
+    `\\begin{center}{\\normalsize الجمهورية الجزائرية الديمقراطية الشعبية}\\\\{\\normalsize وزارة التربية الوطنية}\\end{center}`,
+    `\\OfficialHeader{${esc(school)}}{${esc(level)}}{${esc(date)}}{${esc(title)}}{${assessment.durationMin} دقيقة}`,
+    `\\noindent{\\small ${esc(directorate)}}\\par`,
+    `\\AssessmentTitle{${esc(title)}}`,
     "\\StudentInfoBlock",
     `\\InstructionPanel{${esc(assessment.instructions || "اقرأ التعليمات جيدًا، ونظّم إجابتك، واستعمل المصطلحات المناسبة.")}}`,
     ...bodyParts,

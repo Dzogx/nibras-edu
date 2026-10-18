@@ -216,6 +216,15 @@ export function ExamPaperEditor({
     window.location.assign(`/api/export/docx/assessment/${resource.id}${query ? `?${query}` : ""}`);
   }
 
+  async function downloadTex() {
+    if (dirty && !(await save())) return;
+    const params = new URLSearchParams();
+    if (content.approval?.status !== "approved") params.set("draft", "1");
+    if (includeAnswerKey) params.set("answerKey", "1");
+    const query = params.toString();
+    window.location.assign(`/api/export/tex/assessment/${resource.id}${query ? `?${query}` : ""}`);
+  }
+
   const examMeta = (content as AssessmentContent & { examMeta?: { subject?: string; level?: string } }).examMeta;
   const effectiveSettings = assessmentPaperSettingsSchema.parse({
     ...settings,
@@ -238,6 +247,9 @@ export function ExamPaperEditor({
           </Button>
           <Button variant="outline" onClick={() => void downloadDocx()}>
             <Download className="size-4" aria-hidden /> تحميل Word
+          </Button>
+          <Button variant="outline" onClick={() => void downloadTex()}>
+            <Download className="size-4" aria-hidden /> تحميل LaTeX
           </Button>
           {content.approval?.status !== "approved" ? (
             <Button variant="outline" onClick={() => void approve()} disabled={saving}>

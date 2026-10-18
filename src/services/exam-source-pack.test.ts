@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
+import { buildExamSourcePack, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack } from "./exam-source-pack";
+
+describe("فهرس الوضعيات للاختيار", () => {
+  it("يعرض مقاطع ووضعيات وعناصر السنة الرابعة مدنية", () => {
+    const items = listCurriculumCatalog("السنة الرابعة متوسط", "التربية المدنية");
+    expect(items.length).toBeGreaterThan(3);
+    expect(items.some((i) => i.unitNumber === 1 && i.situationTitle === "الصلح والوساطة الاجتماعية")).toBe(true);
+    const sit = items.find((i) => i.situationTitle === "الصلح والوساطة الاجتماعية")!;
+    expect(sit.learningElements.length).toBeGreaterThan(0);
+  });
+});
+
+describe("حزمة سندات الاختبار من الخريطة الرسمية", () => {
+  it("يجلب سندات ومراجع وضعية مدنية موثّقة لا عناوين فارغة", () => {
+    const pack = buildExamSourcePack({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      unit: "الحياة الجماعية",
+      title: "الصلح والوساطة الاجتماعية",
+      sequence: "الصلح والوساطة الاجتماعية",
+    });
+    expect(pack.hasVerifiedText).toBe(true);
+    expect(pack.sourceLabels.join(" ")).toMatch(/الكتاب المدرسي/);
+    expect(pack.supportTexts.join(" ")).toMatch(/آيات قرآنية|النصوص|الصور/);
+    const text = formatExamSourcePackForPrompt(pack);
+    expect(text).toContain("الصلح والوساطة الاجتماعية");
+    expect(text).not.toContain("لا يوجد نص سند موثّق");
+  });
+
+  it("لا يخترع سندًا لعنوان غير موجود", () => {
+    const pack = buildExamSourcePack({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      title: "وضعية لا وجود لها في الخريطة",
+    });
+    expect(pack.hasVerifiedText).toBe(false);
+    expect(formatExamSourcePackForPrompt(pack)).toContain("لا تختلق");
+  });
+
+  it("يضيّق المضامين إلى ما اختاره الأستاذ", () => {
+    const pack = buildExamSourcePack({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      title: "الصلح والوساطة الاجتماعية",
+    });
+    expect(pack.learningElements.length).toBeGreaterThan(1);
+    const filtered = filterPackElements(pack, [pack.learningElements[0]!]);
+    expect(filtered.learningElements).toEqual([pack.learningElements[0]]);
+  });
+
+  it("يدمج سندات المذكرة المحفوظة فوق المرجع الرسمي", () => {
+    const base = buildExamSourcePack({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      title: "الصلح والوساطة الاجتماعية",
+    });
+    const merged = mergeLessonPlanIntoPack(base, {
+      dailyMemo: {
+        entrySituation: "نزاع في الحي يُحل بالصلح.",
+        instructions: [{ text: "عرّف الصلح", sources: "الوثيقة 2 ص 12 من المذكرة", knowledge: "الصلح إنهاء ودي للنزاع" }],
+      },
+    });
+    expect(merged.supportTexts.join(" ")).toContain("الوثيقة 2 ص 12");
+    expect(merged.instructions.some((i) => i.supports?.includes("ص 12"))).toBe(true);
+  });
+});

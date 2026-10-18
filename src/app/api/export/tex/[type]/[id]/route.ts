@@ -81,7 +81,11 @@ export async function GET(
       }
       case "assessment": {
         const assessment = assessmentContentSchema.parse(resource.content) as AssessmentContent;
-        tex = assessmentToTex(assessment, { level: lessonMeta.level, subject: lessonMeta.subject });
+        tex = assessmentToTex(assessment, {
+          level: lessonMeta.level,
+          subject: lessonMeta.subject,
+          includeAnswerKey: url.searchParams.get("answerKey") === "1",
+        });
         break;
       }
       case "rubric": {
