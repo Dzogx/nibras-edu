@@ -4,26 +4,20 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BookOpen,
-  ClipboardList,
-  LayoutDashboard,
-  Layers,
-  Menu,
-  Sparkles,
-} from "lucide-react";
+  NibrasToday,
+  NibrasLessons,
+  NibrasCreate,
+  NibrasExam,
+  NibrasGradebook,
+  NibrasMore,
+} from "@/components/icons/nibras";
 import { cn } from "@/lib/utils";
 
-/* ============================================================
- * الشريط السفلي للهاتف — تنقل أصيل بخمس لمسات ثابتة
- * اليوم · دروسي · إنشاء (زر مرتفع) · الدفتر · المزيد
- * يختفي على الشاشات الكبيرة (الشريط الجانبي يكفيها).
- * ============================================================ */
-
 const TABS = [
-  { href: "/today", label: "اليوم", icon: LayoutDashboard },
-  { href: "/lessons", label: "الدروس", icon: BookOpen },
-  { href: "/exam-builder", label: "اختبار", icon: ClipboardList },
-  { href: "/gradebook", label: "الدفتر", icon: Layers },
+  { href: "/today", label: "اليوم", icon: NibrasToday },
+  { href: "/lessons", label: "الدروس", icon: NibrasLessons },
+  { href: "/exam-builder", label: "اختبار", icon: NibrasExam },
+  { href: "/gradebook", label: "الدفتر", icon: NibrasGradebook },
 ];
 
 export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
@@ -38,25 +32,23 @@ export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
       className="no-print fixed inset-x-0 bottom-0 z-40 border-t border-sand-200 bg-sand-50/95 backdrop-blur-md lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", minHeight: "var(--nb-nav-h)" }}
     >
-      {/* 6 عناصر في 6 أعمدة — صف واحد دائمًا (كانت 6 في 5 أعمدة فتنزل «المزيد» لصف ثانٍ ويتمدد الشريط) */}
       <div className="mx-auto grid max-w-md grid-cols-6 items-end px-1.5">
         {TABS.slice(0, 2).map((tab) => (
           <BottomLink key={tab.href} {...tab} active={isActive(tab.href)} />
         ))}
 
-        {/* زر الإنشاء المرتفع — قلب نبراس */}
         <Link
           href="/generate"
           aria-label="إنشاء حزمة تعليمية جديدة"
-          className="relative flex flex-col items-center justify-end pb-1.5 pt-2"
+          className="relative flex flex-col items-center justify-end pb-1.5 pt-2 nb-lift"
         >
           <span
             className={cn(
-              "flex size-13 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_20px_-6px_rgba(13,148,136,.55)] transition-transform active:scale-95",
+              "flex size-13 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-[0_8px_20px_-6px_rgba(13,148,136,.55)]",
             )}
             aria-hidden
           >
-            <Sparkles className="size-6" />
+            <NibrasCreate className="size-6" />
           </span>
           <span className="mt-1 text-xs font-bold text-brand-800">إنشاء</span>
         </Link>
@@ -65,15 +57,13 @@ export function BottomNav({ onOpenMenu }: { onOpenMenu: () => void }) {
           <BottomLink key={tab.href} {...tab} active={isActive(tab.href)} />
         ))}
 
-        {/* المزيد — يفتح الشريط الجانبي الكامل */}
         <button
           type="button"
           onClick={onOpenMenu}
           aria-label="المزيد من الأقسام"
-          className="relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-ink-500 transition-colors hover:text-brand-700"
+          className="relative flex flex-col items-center gap-1 pb-2 pt-2.5 text-ink-500 nb-lift hover:text-brand-700"
         >
-          <span className="absolute top-0 h-1 w-6 rounded-full bg-transparent" aria-hidden />
-          <Menu className="size-6" aria-hidden />
+          <NibrasMore className="size-6" aria-hidden />
           <span className="text-xs font-bold">المزيد</span>
         </button>
       </div>
@@ -97,13 +87,13 @@ function BottomLink({
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex flex-col items-center gap-1 pb-2.5 pt-3 transition-colors",
+        "relative flex flex-col items-center gap-1 pb-2.5 pt-3 nb-lift",
         active ? "text-brand-700" : "text-ink-500 hover:text-brand-700",
       )}
     >
       <span
         className={cn(
-          "absolute top-0 h-1 rounded-full bg-brand-700 transition-all",
+          "absolute top-0 h-1 rounded-full bg-gold-400 transition-[width] duration-200",
           active ? "w-6" : "w-0",
         )}
         aria-hidden

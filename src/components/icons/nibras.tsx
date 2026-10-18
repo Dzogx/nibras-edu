@@ -80,6 +80,32 @@ export const NibrasInspection = (p: Props) => (
   </svg>
 );
 
+/** ورقة تقويم — نجمة في الرأس */
+export const NibrasExam = (p: Props) => (
+  <svg {...base(p)}>
+    <rect x="5" y="3" width="14" height="18" rx="2" />
+    <path d="M8 8h8M8 12h8M8 16h5" opacity={0.7} />
+    <Star8 cx={17} cy={6} r={1.6} opacity={0.45} />
+  </svg>
+);
+
+export const NibrasStudio = (p: Props) => (
+  <svg {...base(p)}>
+    <rect x="3" y="8" width="14" height="10" rx="2" />
+    <path d="M17 11l4-2v8l-4-2z" />
+    <Star8 cx={10} cy={13} r={1.5} />
+  </svg>
+);
+
+export const NibrasStrategies = (p: Props) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="6" r="2.2" />
+    <circle cx="6.5" cy="17" r="2.2" />
+    <circle cx="17.5" cy="17" r="2.2" />
+    <path d="M12 8.2v3.3M12 11.5L7.8 15.2M12 11.5l4.2 3.7" />
+  </svg>
+);
+
 export const NibrasReserve = (p: Props) => (
   <svg {...base(p)}>
     <path d="M12 2l8 3.5v5.5c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5.5L12 2z" />
