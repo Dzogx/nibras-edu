@@ -186,7 +186,7 @@ export function ExamPaperEditor({
     try {
       const result = await api<{ resource: AssessmentResource }>(`/api/resources/assessment/${resource.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ approve: true }),
+        body: JSON.stringify({ approve: true, acknowledgeGrounding: documentStatus.status === "needs_review" }),
       });
       const approved = assessmentContentSchema.parse(result.resource.content);
       setContent(approved);
