@@ -243,7 +243,16 @@ export function ExamPaperEditor({
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => void openPrint()}>
-            <Printer className="size-4" aria-hidden /> طباعة / PDF
+            <Download className="size-4" aria-hidden /> تنزيل PDF
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (dirty) void save().then((ok) => { if (ok) window.open(`/print/assessment/${resource.id}`, "_blank"); });
+              else window.open(`/print/assessment/${resource.id}`, "_blank");
+            }}
+          >
+            <Printer className="size-4" aria-hidden /> طباعة A4
           </Button>
           <Button variant="outline" onClick={() => void downloadDocx()}>
             <Download className="size-4" aria-hidden /> تحميل Word

@@ -260,25 +260,25 @@ export default function TodayPage() {
             <ol className="mt-4 space-y-3">
               {[
                 {
-                  icon: "📂",
-                  title: "1. تجوّل في الدرس النموذجي",
-                  body: "وجدت درسًا جاهزًا كاملًا (مذكرة + خريطة + تقويم) في «دروسي» — افتحه وتصفح محرره وطباعته.",
-                  href: "/lessons",
-                  cta: "دروسي",
-                },
-                {
-                  icon: "✨",
-                  title: "2. أنشئ أول مورد لك",
-                  body: "اختر الوضعية من المنهاج الرسمي وولّد مذكرتك أو تقويمك في دقيقة.",
+                  icon: "✦",
+                  title: "1. حضّر درس اليوم",
+                  body: "من المنهاج الرسمي: مذكرة وعدة القسم في مسار واحد.",
                   href: "/generate",
-                  cta: "إنشاء مورد",
+                  cta: "إنشاء",
                 },
                 {
-                  icon: "🔐",
-                  title: "3. خذ نسختك الاحتياطية",
-                  body: "من الإعدادات — ملف واحد بكل بياناتك، وذكرّك نبراس شهريًا.",
-                  href: "/settings",
-                  cta: "الإعدادات",
+                  icon: "📜",
+                  title: "2. ابنِ اختبار الفصل",
+                  body: "ورقة A4 من وضعيات المقطع — راجعها قبل الطباعة.",
+                  href: "/exam-builder",
+                  cta: "اختبار",
+                },
+                {
+                  icon: "▦",
+                  title: "3. افتح الدفتر",
+                  body: "سجّل علامات القسم بعد الحصة.",
+                  href: "/gradebook",
+                  cta: "الدفتر",
                 },
               ].map((step) => (
                 <li key={step.title} className="flex items-start gap-3 rounded-xl border border-sand-200 bg-sand-50 p-3">
