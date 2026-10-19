@@ -39,7 +39,21 @@ export function FirstRunCompanion({ s }: { s: CompanionState }) {
       <CardContent className="p-5">
         <h2 className="text-base font-bold text-ink-900">ماذا تعمل الآن؟</h2>
         <p className="mt-1 text-xs text-ink-500">ثلاث مهام الأستاذ — بلا تخمين.</p>
-        <p className="mt-2 text-[11px] leading-relaxed text-ink-500">سلسلة المقطع: توزيع → مذكرة → حصة → تصحيح → معالجة → فرض الفصل.</p>
+        <nav className="mt-3 flex flex-wrap items-center gap-1 text-[11px] font-bold text-ink-600" aria-label="سلسلة المقطع">
+          {[
+            { href: "/schedule", label: "توزيع" },
+            { href: "/generate", label: "مذكرة" },
+            { href: "/today", label: "حصة" },
+            { href: "/lessons", label: "تصحيح" },
+            { href: "/generate", label: "معالجة" },
+            { href: "/exam-builder", label: "فرض الفصل" },
+          ].map((step, i, arr) => (
+            <span key={`${step.label}-${i}`} className="inline-flex items-center gap-1">
+              <Link href={step.href} className="rounded-md px-1.5 py-0.5 hover:bg-brand-50 hover:text-brand-800">{step.label}</Link>
+              {i < arr.length - 1 ? <span className="text-ink-400" aria-hidden>←</span> : null}
+            </span>
+          ))}
+        </nav>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {cards.map((c) => (
             <Link
