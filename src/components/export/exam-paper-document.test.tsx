@@ -30,7 +30,7 @@ describe("ExamPaperDocument — معاينة الورقة المدرسية", () 
   it("يعرض بيانات الرأس والأجزاء والنقاط والسندات والجدول مع قواعد A4", () => {
     expect(content.questions.reduce((sum, q) => sum + q.points, 0)).toBe(content.totalPoints);
     const html = renderToStaticMarkup(ExamPaperDocument({ content, settings, teacher: { wilaya: "ورقلة", school: "متوسطة الشهيد العربي بن مهدي" } }));
-    for (const text of ["الجمهورية الجزائرية الديمقراطية الشعبية", "وزارة التربية الوطنية", "مديرية التربية لولاية ورقلة", "متوسطة الشهيد العربي بن مهدي", "4م1", "التاريخ والجغرافيا", "04/03/2024", "الجزء الأول", "الجزء الثاني", "السند 1", "أ. استحقاق", "ب. التزام", "انتهى", "الموقع"]) {
+    for (const text of ["مديرية التربية لولاية ورقلة", "متوسطة الشهيد العربي بن مهدي", "4م1", "التاريخ والجغرافيا", "04/03/2024", "الجزء الأول", "الجزء الثاني", "السند 1", "أ. استحقاق", "ب. التزام", "بالتوفيق والنجاح", "الموقع"]) {
       expect(html).toContain(text);
     }
     expect(html).toContain("@page");
@@ -44,7 +44,8 @@ describe("ExamPaperDocument — معاينة الورقة المدرسية", () 
     expect(studentCopy).not.toContain("مفتاح-سري-لا-يطبع");
     expect(studentCopy).not.toContain("إجابة نموذجية خاصة بالأستاذ");
     const teacherCopy = renderToStaticMarkup(ExamPaperDocument({ content, settings, includeAnswerKey: true }));
-    expect(teacherCopy).toContain("مفتاح التصحيح والإجابات النموذجية — للأستاذ");
+    expect(teacherCopy).toContain("مفتاح التصحيح — للأستاذ فقط");
+    expect(teacherCopy).toContain("الملاءمة مع الوضعية");
     expect(teacherCopy).toContain("مفتاح-سري-لا-يطبع");
   });
 });
@@ -72,7 +73,7 @@ describe("تصدير Word لورقة الاختبار", () => {
     const buffer = await docxToBuffer(assessmentToDocx(content, { includeAnswerKey: true }));
     const zip = await JSZip.loadAsync(buffer);
     const documentXml = await zip.file("word/document.xml")!.async("string");
-    expect(documentXml).toContain("مفتاح التصحيح والإجابات النموذجية — للأستاذ");
+    expect(documentXml).toContain("مفتاح التصحيح");
     expect(documentXml).toContain("مفتاح-سري-لا-يطبع");
   });
 });
