@@ -6,7 +6,7 @@ import type { RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
 import { assessmentPaperSettingsSchema } from "@/schemas/assessment";
-import { officialExamDisplayTitle } from "@/data/assessment-rules";
+import { officialExamDisplayTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
 
 /* ============================================================
  * تصدير LaTeX (XeLaTeX + polyglossia + خط أميري)
@@ -356,12 +356,16 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
   const answerKey = includeAnswerKey
     ? [
         "\\newpage",
-        "\\section*{نموذج الإجابة وسلم التنقيط — للأستاذ}",
-        ...assessment.questions.map((q, i) =>
-          [
-            `\\noindent\\textbf{${i + 1}.} ${esc(q.answer ?? "—")}\\par\\vspace{2pt}`,
-          ].join("\n"),
-        ),
+        "\\section*{مفتاح التصحيح — للأستاذ فقط}",
+        "\\noindent\\textit{نموذج الإجابة وسلم التنقيط وفق دليل 2018. لا يُوزَّع على التلاميذ.}\\par",
+        ...assessment.questions.map((q, i) => {
+          const lines = [`\\noindent\\textbf{${i + 1}. (${q.points}ن)} ${esc(q.answer ?? "—")}\\par`];
+          if (q.type === "integration") {
+            const cell = INTEGRATION_RUBRIC.map((r) => `${esc(r.name)} — ${esc(r.indicators)}`).join("؛ ");
+            lines.push(`\\noindent\\small ${cell}\\par\\vspace{4pt}`);
+          }
+          return lines.join("\n");
+        }),
       ].join("\n")
     : "";
 

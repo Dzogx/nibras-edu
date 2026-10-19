@@ -323,7 +323,7 @@ export function ExamPaperEditor({
               <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={settings.keepQuestionsTogether} onChange={(e) => patchSettings({ keepQuestionsTogether: e.target.checked })} />إبقاء الوضعية متماسكة في الصفحة</label>
               <label className="col-span-2 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
                 <input type="checkbox" checked={includeAnswerKey} onChange={(e) => setIncludeAnswerKey(e.target.checked)} />
-                إرفاق مفتاح الإجابة بعد ورقة التلميذ (لنسخة الأستاذ فقط)
+                إرفاق مفتاح الأستاذ (عناصر الإجابة + شبكة الإدماج الأربع) — لا يُطبع للتلميذ
               </label>
             </CardContent>
           </Card>
