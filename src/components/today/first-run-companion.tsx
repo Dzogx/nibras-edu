@@ -39,6 +39,7 @@ export function FirstRunCompanion({ s }: { s: CompanionState }) {
       <CardContent className="p-5">
         <h2 className="text-base font-bold text-ink-900">ماذا تعمل الآن؟</h2>
         <p className="mt-1 text-xs text-ink-500">ثلاث مهام الأستاذ — بلا تخمين.</p>
+        <p className="mt-2 text-[11px] leading-relaxed text-ink-500">سلسلة المقطع: توزيع → مذكرة → حصة → تصحيح → معالجة → فرض الفصل.</p>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           {cards.map((c) => (
             <Link

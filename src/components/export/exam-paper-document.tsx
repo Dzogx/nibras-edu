@@ -5,7 +5,7 @@
  */
 import type * as React from "react";
 import { assessmentKindLabels, type AssessmentContent, type AssessmentPaperSettings, type Question } from "@/schemas/assessment";
-import { officialExamDisplayTitle } from "@/data/assessment-rules";
+import { officialExamDisplayTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
 
 export interface ExamPaperTeacher {
   wilaya?: string;
@@ -120,15 +120,57 @@ function QuestionBody({ q, number }: { q: Question; number: number }) {
   );
 }
 
+function splitPoints(total: number, n: number): number[] {
+  const base = Math.floor((total / n) * 2) / 2;
+  const parts = Array.from({ length: n }, () => base);
+  let rest = Math.round((total - base * n) * 2) / 2;
+  let i = 0;
+  while (rest > 0 && i < n) {
+    parts[i] = (parts[i] ?? 0) + 0.5;
+    rest -= 0.5;
+    i++;
+  }
+  return parts;
+}
+
 function AnswerKey({ content }: { content: AssessmentContent }) {
   return (
     <section className="exam-answer-key">
-      <h2>مفتاح التصحيح والإجابات النموذجية — للأستاذ</h2>
-      {content.questions.map((q, i) => (
-        <article className="exam-key-item" key={q.id || i}>
-          <b>الوضعية {i + 1} ({q.points}ن): </b>{q.answer || "غير متوفر في المرجع"}
-        </article>
-      ))}
+      <h2>مفتاح التصحيح — للأستاذ فقط (لا يُوزَّع على التلاميذ)</h2>
+      <p className="exam-key-note">عناصر الإجابة النموذجية وشبكة الإدماج الأربع وفق دليل بناء الاختبارات 2018.</p>
+      {content.questions.map((q, i) => {
+        const integration = q.type === "integration";
+        const rubricPts = integration ? splitPoints(Number(q.points) || 0, INTEGRATION_RUBRIC.length) : [];
+        return (
+          <article className="exam-key-item" key={q.id || i}>
+            <p className="exam-key-head">
+              <b>{q.subject ? `${q.subject} — ` : ""}الوضعية {q.part === 2 ? "الإدماجية" : i + 1}</b>
+              <span>{q.points}ن</span>
+            </p>
+            <p><b>عناصر الإجابة: </b>{q.answer || "غير متوفر في المرجع — يحرّرها الأستاذ."}</p>
+            {integration ? (
+              <table className="exam-key-rubric">
+                <thead>
+                  <tr>
+                    <th>المعيار</th>
+                    <th>المؤشرات</th>
+                    <th>النقطة</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {INTEGRATION_RUBRIC.map((row, ri) => (
+                    <tr key={row.name}>
+                      <td>{row.name}</td>
+                      <td>{row.indicators}</td>
+                      <td>{rubricPts[ri] ?? ""}ن</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
+          </article>
+        );
+      })}
     </section>
   );
 }
@@ -196,7 +238,11 @@ export function ExamPaperDocument({
         .exam-paper-footer td { border:${tableBorder}; padding:0.55mm 1.2mm; text-align:center; font-size:${Math.max(8, settings.fontSizePt - 3)}pt; font-weight:600; width:33.33%; overflow-wrap:anywhere; }
         .exam-answer-key { break-before:page; padding:4mm; }
         .exam-answer-key h2 { font-size:${settings.fontSizePt + 2}pt; border-bottom:1pt solid #111; padding-bottom:2mm; }
-        .exam-key-item { margin:2.5mm 0; }
+        .exam-key-note { font-size:${Math.max(8, settings.fontSizePt - 2)}pt; margin:0 0 3mm; }
+        .exam-key-item { margin:3mm 0 5mm; break-inside:avoid; }
+        .exam-key-head { display:flex; justify-content:space-between; font-weight:800; margin:0 0 1.5mm; }
+        .exam-key-rubric { width:100%; border-collapse:collapse; margin-top:2mm; font-size:${Math.max(8, settings.fontSizePt - 2)}pt; }
+        .exam-key-rubric th,.exam-key-rubric td { border:${tableBorder}; padding:1.4mm; text-align:right; }
         @media screen {
           .exam-a4 {
             width: 210mm;
