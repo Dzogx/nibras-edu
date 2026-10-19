@@ -15,6 +15,7 @@ import { buildCoverageGraph } from "@/graph/teacher/coverage";
 import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvariant } from "@/graph/assessment/blueprint";
 import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "@/lib/exam-segments";
 import { anyVerifiedPack, buildExamSourcePack, filterPackElements, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
+import { auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -437,6 +438,23 @@ export async function POST(request: Request) {
             ? { sourceNote: `مزيج موثق: من مذكرات الأستاذ للمواد المدروسة، ومُكمل بوضعيات المادة الأخرى الرسمية لمقطع «${segName}»` }
             : {}),
       };
+      const groundingIssues = auditExamGrounding(
+        ((content as { questions?: { text?: string }[] }).questions ?? []) as never,
+        packCorpus(situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []))),
+      );
+      if (groundingIssues.length) {
+        Object.assign(content, {
+          needsReview: true,
+          validationIssues: groundingIssues,
+          validation: {
+            state: "needs_review",
+            checkedAt: new Date().toISOString(),
+            issues: groundingIssues,
+            suggestions: ["احذف التاريخ غير الوارد في الكتاب أو ثبّت أصل السند قبل الاعتماد."],
+            checkedBy: "exam-grounding",
+          },
+        });
+      }
 
       await repo.createResource(user.id, {
         id: examId,

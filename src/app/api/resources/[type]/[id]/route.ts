@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { handleRoute, ok, parseBody } from "@/lib/api-helpers";
+import { handleRoute, ok, fail, parseBody } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { resourceTypeSchema } from "@/schemas/common";
+import { auditExamGrounding } from "@/services/exam-grounding";
 
 const patchSchema = z.object({
   title: z.string().min(1).optional(),
@@ -12,6 +13,8 @@ const patchSchema = z.object({
   kind: z.string().nullable().optional(),
   /** اعتماد المورد تربويًا أو إرجاعه مسودة */
   approve: z.boolean().optional(),
+  /** الأستاذ يقرّ أنه راجع قضايا الاستناد يدويًا */
+  acknowledgeGrounding: z.boolean().optional(),
 });
 
 export async function GET(
@@ -92,6 +95,19 @@ export async function PATCH(
     // اعتماد المورد أو إرجاعه مسودة
     if (patch.approve !== undefined) {
       const base = (patch.content ?? existing.content) as Record<string, unknown>;
+      if (patch.approve && parsedType.data === "assessment") {
+        const qs = (base.questions ?? []) as { text?: string }[];
+        const grounding = auditExamGrounding(qs as never, "");
+        const stored = Array.isArray(base.validationIssues) ? (base.validationIssues as string[]) : [];
+        const blocking = grounding.length ? grounding : stored.filter((x) => /سند|تاريخ|أصل/.test(x));
+        if (blocking.length && !patch.acknowledgeGrounding) {
+          return fail(
+            `لا يُعتمد التقويم وفيه سند أو تاريخ بلا أصل. راجع: ${blocking[0]}`,
+            "NEEDS_GROUNDING",
+            409,
+          );
+        }
+      }
       patch.content = {
         ...base,
         approval: patch.approve
@@ -99,6 +115,7 @@ export async function PATCH(
           : { status: "draft" },
       };
       delete patch.approve;
+      delete patch.acknowledgeGrounding;
     }
     const resource = await repo.updateResource(user.id, parsedType.data, id, patch);
     return ok({ resource });
