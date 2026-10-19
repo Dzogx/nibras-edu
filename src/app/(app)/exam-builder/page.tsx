@@ -64,6 +64,8 @@ interface GenerateResponse {
   overallWeakest: string | null;
   usedOfficialFallback?: boolean;
   usedOfficialSupplement?: boolean;
+  needsReview?: boolean;
+  groundingIssues?: string[];
   message: string;
 }
 
@@ -175,9 +177,11 @@ export default function ExamBuilderPage() {
         body: JSON.stringify(payload),
       });
       push({
-        tone: "success",
-        title: "وُلّد التقويم التحصيلي 🎉",
-        description: res.message,
+        tone: res.needsReview ? "warning" : "success",
+        title: res.needsReview ? "وُلّد كمسودة تحتاج مراجعة استناد" : "وُلّد التقويم التحصيلي",
+        description: res.needsReview
+          ? (res.groundingIssues?.[0] ?? res.message)
+          : res.message,
       });
       await queryClient.invalidateQueries();
       if (res.resourceId) {

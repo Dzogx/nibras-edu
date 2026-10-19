@@ -482,6 +482,8 @@ export async function POST(request: Request) {
         overallWeakest: overallWeakest ?? null,
         usedOfficialFallback,
         usedOfficialSupplement,
+        needsReview: groundingIssues.length > 0,
+        groundingIssues,
         message: usedOfficialFallback
           ? `وُلّد التقويم التحصيلي ${semLabel} — مقطع «${segName}» من الوضعيات الرسمية (${bySubjCount}) — راجعه في المكتبة واعتمده، وعدّل أي سؤال قبل الطباعة`
           : usedOfficialSupplement

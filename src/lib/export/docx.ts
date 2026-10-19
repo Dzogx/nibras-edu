@@ -28,7 +28,7 @@ import type { RubricContent } from "@/schemas/rubric";
 import { bloomLevelLabels, difficultyLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
 import { assessmentKindLabels, assessmentPaperSettingsSchema, questionTypeLabels } from "@/schemas/assessment";
-import { officialExamDisplayTitle } from "@/data/assessment-rules";
+import { officialExamDisplayTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
 
 /* ============================================================
  * تصدير DOCX — عربي RTL بالكامل، جاهز للطباعة A4
@@ -709,16 +709,22 @@ export function assessmentToDocx(content: AssessmentContent, opts?: DocxExportOp
     children.push(new Paragraph({
       bidirectional: true,
       pageBreakBefore: true,
-      children: [rtlText("مفتاح التصحيح والإجابات النموذجية — للأستاذ", { bold: true, size: (settings.fontSizePt + 4) * 2, color: BRAND, font: settings.fontFamily })],
+      children: [rtlText("مفتاح التصحيح — للأستاذ فقط", { bold: true, size: (settings.fontSizePt + 4) * 2, color: BRAND, font: settings.fontFamily })],
       alignment: AlignmentType.START,
     }));
+    children.push(rtl("عناصر الإجابة وشبكة الإدماج الأربع وفق دليل 2018. لا تُوزَّع على التلاميذ.", { size: Math.max(16, (settings.fontSizePt - 1) * 2), font: settings.fontFamily }));
     const answerNumbers = new Map<string, number>();
     for (const q of content.questions) {
       const part = q.part ?? (q.type === "integration" ? 2 : 1);
       const groupKey = `${q.subject ?? ""}:${part}`;
       const number = (answerNumbers.get(groupKey) ?? 0) + 1;
       answerNumbers.set(groupKey, number);
-      children.push(rtl(`${q.subject ? `${q.subject} — ` : ""}الوضعية ${number}: ${q.answer || "غير متوفر في المرجع"}`, { size: settings.fontSizePt * 2, font: settings.fontFamily }));
+      children.push(rtl(`${q.subject ? `${q.subject} — ` : ""}الوضعية ${number} (${q.points}ن): ${q.answer || "غير متوفر في المرجع"}`, { size: settings.fontSizePt * 2, font: settings.fontFamily }));
+      if (q.type === "integration") {
+        for (const row of INTEGRATION_RUBRIC) {
+          children.push(rtl(`• ${row.name}: ${row.indicators}`, { size: Math.max(16, (settings.fontSizePt - 1) * 2), font: settings.fontFamily }));
+        }
+      }
     }
   }
 
