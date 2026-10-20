@@ -54,7 +54,11 @@ function U({ children }: { children: React.ReactNode }) {
   return <u className="exam-u">{children}</u>;
 }
 
-function QuestionBody({ q, number }: { q: Question; number: number }) {
+function isStimulusTable(q: Question) {
+  return /علق|إليك جدول|يمثل|مبيان|وثيقة المرفق/.test(`${q.text ?? ""} ${q.instruction ?? ""} ${q.document ?? ""}`);
+}
+
+function QuestionBody({ q, number, includeAnswerKey }: { q: Question; number: number; includeAnswerKey: boolean }) {
   const isIntegration = q.type === "integration";
   const heading = situationLabel(number, isIntegration);
   return (
@@ -110,7 +114,11 @@ function QuestionBody({ q, number }: { q: Question; number: number }) {
             <thead><tr>{q.answerTable.headers.map((header, i) => <th key={i}>{header}</th>)}</tr></thead>
             <tbody>
               {q.answerTable.rows.map((row, i) => (
-                <tr key={i}>{q.answerTable!.headers.map((_, j) => <td key={j}>{row[j]?.trim() || "........................"}</td>)}</tr>
+                <tr key={i}>{q.answerTable!.headers.map((_, j) => {
+                  const cell = row[j]?.trim() ?? "";
+                  const show = includeAnswerKey || isStimulusTable(q) || j === 0;
+                  return <td key={j}>{show && cell ? cell : "........................"}</td>;
+                })}</tr>
               ))}
             </tbody>
           </table>
@@ -212,7 +220,7 @@ export function ExamPaperDocument({
         @page { size: A4 portrait; margin: ${settings.marginsMm}mm; }
         .exam-paper-frame { color:#111; font-family:${settings.fontFamily}, "Traditional Arabic", "Amiri", Arial, Tahoma, sans-serif; }
         .exam-a4 { box-sizing:border-box; background:#fff; }
-        .exam-paper { box-sizing:border-box; width:100%; max-width:100%; background:#fff; color:#111; direction:rtl; font-size:${settings.fontSizePt}pt; line-height:${settings.lineHeight}; border:0.8pt solid #111; display:flex; flex-direction:column; overflow:hidden; }
+        .exam-paper { box-sizing:border-box; width:100%; max-width:100%; background:#fff; color:#111; direction:rtl; font-size:${settings.fontSizePt}pt; line-height:${settings.lineHeight}; border:0.8pt solid #111; display:flex; flex-direction:column; overflow:visible; }
         .exam-header-grid { width:100%; max-width:100%; border-collapse:collapse; table-layout:fixed; }
         .exam-header-grid td { border:${tableBorder}; padding:0.55mm 1.2mm; vertical-align:middle; font-weight:600; font-size:${Math.max(8.5, settings.fontSizePt - 2.5)}pt; line-height:1.18; overflow-wrap:anywhere; word-break:break-word; }
         .exam-header-side { text-align:right; width:28%; }
@@ -231,7 +239,8 @@ export function ExamPaperDocument({
         .exam-origin { font-size:${Math.max(8, settings.fontSizePt - 2)}pt; }
         .exam-options { display:grid; grid-template-columns:1fr 1fr; gap:1.8mm 8mm; list-style:none; padding:0; margin:2mm 0; }
         .exam-option-letter { display:inline-flex; border:0.4pt solid #333; width:5mm; height:5mm; align-items:center; justify-content:center; margin-left:2mm; }
-        .exam-match-table { width:100%; max-width:100%; border-collapse:collapse; margin:2mm 0 3mm; table-layout:fixed; }
+        .exam-match-table { width:100%; max-width:100%; border-collapse:collapse; margin:2mm 0 3mm; table-layout:fixed; break-inside:avoid; page-break-inside:avoid; }
+        .exam-geo-start { break-before:page; page-break-before:always; }
         .exam-match-table th,.exam-match-table td { border:${tableBorder}; padding:1.4mm; text-align:center; overflow-wrap:anywhere; }
         .exam-ordering-list > div { padding:1.4mm 0; }
         .exam-paper-footer { width:100%; max-width:100%; border-collapse:collapse; margin-top:auto; table-layout:fixed; }
@@ -255,7 +264,7 @@ export function ExamPaperDocument({
         }
         @media print {
           .exam-a4 { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
-          .exam-paper { width: 100%; max-width: 100%; min-height: calc(297mm - ${2 * settings.marginsMm}mm); margin: 0; box-shadow: none; }
+          .exam-paper { display:block; overflow:visible; width: 100%; max-width: 100%; min-height: 0; margin: 0; box-shadow: none; }
           .no-print { display: none !important; }
         }
       `}</style>
@@ -292,7 +301,7 @@ export function ExamPaperDocument({
             const pageBreak = newSubject && gi > 0;
             return (
               <section
-                className="exam-part"
+                className={`exam-part${pageBreak ? " exam-geo-start" : ""}`}
                 key={`${group.subject}-${group.part}-${gi}`}
                 style={pageBreak ? { breakBefore: "page", pageBreakBefore: "always" } : undefined}
               >
@@ -304,7 +313,7 @@ export function ExamPaperDocument({
                     <U>{group.part === 1 ? "الجزء الأول" : "الجزء الثاني"}: {group.points}ن</U>
                   </p>
                 ) : null}
-                {group.questions.map(({ q, index, number }) => <QuestionBody key={q.id || index} q={q} number={number} />)}
+                {group.questions.map(({ q, index, number }) => <QuestionBody key={q.id || index} q={q} number={number} includeAnswerKey={includeAnswerKey} />)}
               </section>
             );
           })}

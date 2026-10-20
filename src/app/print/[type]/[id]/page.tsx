@@ -144,7 +144,7 @@ export default async function PrintPage({
           <div className="no-print mb-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-brand-200 bg-white p-3 text-sm font-bold">
             <a className="text-brand-800 underline" href={`/exam-builder/paper/${resource.id}`}>عودة إلى محرر ورقة الاختبار</a>
             <a className="text-brand-800 underline" href={`/api/export/docx/assessment/${resource.id}?draft=1${includeAnswerKey ? "&answerKey=1" : ""}`}>تنزيل هذه النسخة Word</a>
-            <span className="text-xs font-normal text-ink-500">استخدم زر الطباعة ثم «حفظ كـ PDF»؛ للترقيم فعّل «الترويسات والتذييلات» من إعدادات الطباعة.</span>
+            <span className="text-xs font-normal text-ink-500">حفظ كـ PDF: ألغِ «الترويسات والتذييلات» حتى لا يظهر رابط المنصة. ترقيم الصفحات في تذييل الورقة.</span>
           </div>
         ) : null}
         {needsBanner ? (
