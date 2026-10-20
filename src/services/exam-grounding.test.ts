@@ -1,17 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { auditExamGrounding, packCorpus } from "./exam-grounding";
+import { auditExamCoverage, auditExamGrounding, packCorpus } from "./exam-grounding";
+import type { ExamSourcePack } from "./exam-source-pack";
+
+function pack(over: Partial<ExamSourcePack> & { title: string }): ExamSourcePack {
+  return {
+    learningElements: [],
+    sourceLabels: [],
+    supportTexts: [],
+    instructions: [],
+    resources: [],
+    bloomTags: [],
+    memoObjectives: [],
+    hasVerifiedText: true,
+    ...over,
+  };
+}
 
 describe("حارس صحة ورقة الاختبار", () => {
   it("يقبل سندًا بأصله من الحزمة وتاريخًا مذكورًا فيها", () => {
     const corpus = packCorpus([
-      {
+      pack({
         title: "الاحتلال",
         learningElements: ["1830 احتلال الجزائر"],
         sourceLabels: ["الكتاب المدرسي ص20"],
         supportTexts: ["5 جويلية 1830"],
-        instructions: [],
-        hasVerifiedText: true,
-      },
+      }),
     ]);
     const issues = auditExamGrounding(
       [
@@ -27,14 +40,11 @@ describe("حارس صحة ورقة الاختبار", () => {
 
   it("يوسم تاريخًا وسندًا بلا أصل", () => {
     const corpus = packCorpus([
-      {
+      pack({
         title: "الصلح",
         learningElements: ["تعريف الصلح"],
         sourceLabels: ["الكتاب ص10"],
-        supportTexts: [],
-        instructions: [],
-        hasVerifiedText: true,
-      },
+      }),
     ]);
     const issues = auditExamGrounding(
       [
@@ -47,5 +57,37 @@ describe("حارس صحة ورقة الاختبار", () => {
     );
     expect(issues.some((x) => x.includes("1954"))).toBe(true);
     expect(issues.some((x) => x.includes("بلا أصل"))).toBe(true);
+  });
+
+  it("يوسم سؤالاً بلا مورد من الحزمة وبلا بلوم، ويقبل إدماجاً بعنصرين", () => {
+    const packs = [
+      pack({
+        title: "الصلح",
+        learningElements: ["تعريف الصلح", "الوساطة الاجتماعية"],
+        resources: ["الحوار"],
+      }),
+    ];
+    const bad = auditExamCoverage(
+      [{ text: "اذكر عاصمة دولة بعيدة", type: "short", part: 1 }],
+      packs,
+    );
+    expect(bad.some((x) => x.includes("بلوم"))).toBe(true);
+    expect(bad.some((x) => x.includes("لا تذكر موردًا"))).toBe(true);
+
+    const good = auditExamCoverage(
+      [
+        { text: "عرّف الصلح", type: "short", part: 1, bloom: "remember" },
+        {
+          text: "اعتمادا على السندات",
+          context: "نزاع في الحي يُحل بالصلح والحوار",
+          instruction: "بيّن دور الوساطة الاجتماعية",
+          type: "integration",
+          part: 2,
+          bloom: "synthesize",
+        },
+      ],
+      packs,
+    );
+    expect(good).toEqual([]);
   });
 });

@@ -15,7 +15,7 @@ import { buildCoverageGraph } from "@/graph/teacher/coverage";
 import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvariant } from "@/graph/assessment/blueprint";
 import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "@/lib/exam-segments";
 import { anyVerifiedPack, buildExamSourcePack, filterPackElements, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
-import { auditExamGrounding, packCorpus } from "@/services/exam-grounding";
+import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -441,10 +441,12 @@ export async function POST(request: Request) {
             ? { sourceNote: `مزيج موثق: من مذكرات الأستاذ للمواد المدروسة، ومُكمل بوضعيات المادة الأخرى الرسمية لمقطع «${segName}»` }
             : {}),
       };
-      const groundingIssues = auditExamGrounding(
-        ((content as { questions?: { text?: string }[] }).questions ?? []) as never,
-        packCorpus(situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []))),
-      );
+      const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));
+      const examQuestions = ((content as { questions?: unknown[] }).questions ?? []) as never;
+      const groundingIssues = [
+        ...auditExamGrounding(examQuestions, packCorpus(packs)),
+        ...auditExamCoverage(examQuestions, packs),
+      ].slice(0, 12);
       if (groundingIssues.length) {
         Object.assign(content, {
           needsReview: true,
