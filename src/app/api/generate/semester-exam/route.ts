@@ -16,6 +16,7 @@ import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvarian
 import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "@/lib/exam-segments";
 import { anyVerifiedPack, buildExamSourcePack, filterPackElements, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
+import { auditExamInspector } from "@/services/exam-inspector-audit";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -443,10 +444,17 @@ export async function POST(request: Request) {
       };
       const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));
       const examQuestions = ((content as { questions?: unknown[] }).questions ?? []) as never;
+      const inspector = auditExamInspector(examQuestions, packs, {
+        durationMin: (content as { durationMin?: number }).durationMin,
+        totalPoints: 20,
+        isBem: /الرابعة|4AM/.test(body.level),
+      });
       const groundingIssues = [
         ...auditExamGrounding(examQuestions, packCorpus(packs)),
         ...auditExamCoverage(examQuestions, packs),
+        ...inspector.issues,
       ].slice(0, 12);
+      Object.assign(content, { inspectorChecks: inspector.checks });
       if (groundingIssues.length) {
         Object.assign(content, {
           needsReview: true,

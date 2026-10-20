@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { ExamPaperDocument, type ExamPaperTeacher } from "@/components/export/exam-paper-document";
 import { api } from "@/lib/api-client";
 import { deriveDocumentStatus } from "@/lib/document-lifecycle";
+import { auditExamInspector } from "@/services/exam-inspector-audit";
 import {
   assessmentContentSchema,
   assessmentPaperSettingsSchema,
@@ -277,6 +278,29 @@ export function ExamPaperEditor({
           <Button size="sm" variant="outline" onClick={syncTotal}>اجعل المجموع يساوي مجموع الأسئلة</Button>
         </div>
       ) : null}
+
+      {(() => {
+        const live = auditExamInspector(content.questions, [], {
+          durationMin: content.durationMin,
+          totalPoints: content.totalPoints,
+          isBem: /الرابعة|4AM/.test(effectiveSettings.level || ""),
+        });
+        const checks = live.checks;
+        return (
+          <div className="rounded-xl border border-sand-200 bg-white p-3 text-sm">
+            <p className="font-black text-ink-900">معيار المفتش — قبل الاعتماد</p>
+            <p className="mt-1 text-[11px] text-ink-500">شبكة 60/40 بلوم هنا شبكة عمل؛ دليل 2018 يفرّق الموارد عن الكفاءات وليس نفس القسمة.</p>
+            <ul className="mt-2 space-y-1">
+              {checks.map((c) => (
+                <li key={c.id} className="flex gap-2 text-xs leading-snug">
+                  <span className={c.pass === true ? "text-emerald-700" : c.pass === false ? "text-amber-800" : "text-ink-400"}>{c.pass === true ? "✓" : c.pass === false ? "!" : "·"}</span>
+                  <span><b>{c.label}</b>{c.note ? ` — ${c.note}` : ""}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })()}
 
       {content.approval?.status !== "approved" && (documentStatus.status === "needs_review" || content.needsReview) ? (
         <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
