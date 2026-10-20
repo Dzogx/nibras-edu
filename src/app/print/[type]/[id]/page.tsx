@@ -149,7 +149,7 @@ export default async function PrintPage({
         ) : null}
         {needsBanner ? (
           <div
-            className="mb-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3"
+            className={`mb-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3 ${isExamPaper ? "print:hidden" : ""}`}
             role="alert"
           >
             ⚠ {DRAFT_BANNER_TEXT}
