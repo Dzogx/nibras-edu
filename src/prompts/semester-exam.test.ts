@@ -10,7 +10,7 @@ const SAMPLE: TaughtSituation[] = [
 
 function extractExampleJson(prompt: string): { totalPoints: number; durationMin: number; questions: {
   type: string; subject: string; part: number; points: number; text: string; bloom?: string;
-  context?: string; sources?: { text: string }[]; instruction?: string;
+  context?: string; sources?: { text: string }[]; instruction?: string; document?: string;
 }[] } {
   const marker = prompt.indexOf("## هيكل JSON");
   expect(marker).toBeGreaterThanOrEqual(0);
@@ -126,19 +126,19 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).toContain("نفّذ الهيكل حرفيًا");
   });
 
-  it("هيكل 4AM يضم أنماط الورقة الميدانية: تواريخ وجدول وسندين", () => {
+  it("هيكل 4AM: وضعية بسيطة = معطى + تعليمة واحدة، والإدماج سندين", () => {
     const prompt = buildSemesterExamPrompt({
       level: "السنة الرابعة متوسط",
       subject: "التاريخ والجغرافيا",
       semester: 2,
       situations: SAMPLE.slice(0, 2),
     });
-    expect(prompt.user).toContain("حدد أحداث التواريخ التالية");
-    expect(prompt.user).toContain("أكمل الجدول بما يناسب");
-    expect(prompt.user).toContain("answerTable");
+    expect(prompt.user).toContain("معطى واحد");
+    expect(prompt.user).toContain("تعليمة واحدة");
     expect(prompt.user).toContain("السند 2");
     const json = extractExampleJson(prompt.user);
-    expect(json.questions.some((q) => "answerTable" in q)).toBe(true);
+    const simple = json.questions.filter((q) => q.part === 1);
+    expect(simple.every((q) => (q.instruction ?? "").length > 5)).toBe(true);
   });
 
   it("كل نوع سؤال في الهيكل تقبله schema، وحقول الإدماج حاضرة", () => {
@@ -148,6 +148,7 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
       for (const q of json.questions) {
         expect(questionTypes).toContain(q.type);
         expect(q.text.trim()).not.toBe("");
+        if (q.part === 1) expect((q.instruction ?? "").trim().length).toBeGreaterThan(5);
         if (q.type === "integration") {
           expect(q.context?.trim()).toBeTruthy();
           expect(q.instruction?.trim()).toBeTruthy();

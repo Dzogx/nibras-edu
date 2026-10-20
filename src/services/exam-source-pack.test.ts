@@ -82,11 +82,12 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
       title: "الصلح والوساطة الاجتماعية",
     });
     const questions = [
-      { subject: "التربية المدنية", part: 1, type: "short", text: "عرّف المصطلحين: …… و ……" },
+      { subject: "التربية المدنية", part: 1, type: "short", bloom: "remember", text: "عرّف المصطلحين: …… و ……" },
       { subject: "التربية المدنية", part: 2, type: "integration", text: "حرر فقرة", sources: [{ label: "1", text: "", origin: "" }] },
     ];
     fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
+    expect(questions[0]!.instruction).toMatch(/سمِّ|اشرح|وظّف|بيّن/);
+    expect(questions[0]!.document).toBeTruthy();
     expect(questions[0]!.text).not.toMatch(/……/);
-    expect(pack.learningElements.some((el) => (questions[0]!.text ?? "").includes(el.split(" ")[0]!))).toBe(true);
   });
 });
