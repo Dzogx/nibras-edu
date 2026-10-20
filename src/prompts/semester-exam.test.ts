@@ -83,6 +83,10 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
       sourceLabels: ["الكتاب المدرسي ص10-15"],
       supportTexts: ["آيات قرآنية ص من 10 إلى 15"],
       learningElements: ["تعريف الصلح"],
+      resources: ["الصلح", "الوساطة"],
+      bloomTags: [],
+      memoObjectives: [],
+      competency: "يحل النزاعات بالطرق السلمية",
       instructions: [{ text: "عرّف الوساطة", supports: "الوثيقة 4 ص13" }],
       hasVerifiedText: true,
     };
@@ -111,6 +115,7 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).toContain("رسوم الكهوف");
     expect(prompt.user).toContain("عناصر التقويم المختارة");
     expect(prompt.user).toContain("كل وضعية بسيطة تسأل عن عنصر مسمّى");
+    expect(prompt.user).toContain("بلوم ودليل 2018");
   });
 
   it("هيكل 4AM يضم أنماط الورقة الميدانية: تواريخ وجدول وسندين", () => {

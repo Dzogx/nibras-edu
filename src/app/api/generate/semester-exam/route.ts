@@ -299,7 +299,7 @@ export async function POST(request: Request) {
           title: sel.title,
           segment: taughtMatch?.segment || segName,
           subject: subj,
-          competency: taughtMatch?.competency ?? "",
+          competency: taughtMatch?.competency || sourcePack.competency || "",
           source: taughtMatch?.source === "taught" ? "taught" : "official",
           sourcePack,
           focusElements: sel.elements,
