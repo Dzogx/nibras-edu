@@ -77,6 +77,8 @@ export default function ExamBuilderPage() {
   const [level, setLevel] = React.useState("السنة الأولى متوسط");
   const [subject, setSubject] = React.useState<string>("التاريخ والجغرافيا");
   const [semester, setSemester] = React.useState<1 | 2 | 3>(1);
+  const [examKind, setExamKind] = React.useState<"semester" | "quiz">("semester");
+  const [selectedSemesters, setSelectedSemesters] = React.useState<(1 | 2 | 3)[]>([1]);
   const [generating, setGenerating] = React.useState(false);
   const [showBlueprint, setShowBlueprint] = React.useState(false);
   const [customConcepts, setCustomConcepts] = React.useState<string[] | null>(null);
@@ -94,9 +96,10 @@ export default function ExamBuilderPage() {
     enabled: Boolean(level && subject),
   });
 
-  const taught = preview?.bySemester?.[String(semester)] ?? [];
-  const official = preview?.officialBySemester?.[String(semester)] ?? [];
-  const catalog = preview?.catalogBySemester?.[String(semester)] ?? official;
+  const activeSemesters = selectedSemesters.length ? selectedSemesters : [semester];
+  const taught = activeSemesters.flatMap((n) => preview?.bySemester?.[String(n)] ?? []);
+  const official = activeSemesters.flatMap((n) => preview?.officialBySemester?.[String(n)] ?? []);
+  const catalog = activeSemesters.flatMap((n) => preview?.catalogBySemester?.[String(n)] ?? preview?.officialBySemester?.[String(n)] ?? []);
   const sitKey = (s: { subject: string; title: string }) => `${s.subject}::${s.title}`;
   const segmentNames = preview?.segmentNames ?? ["الأول", "الثاني", "الثالث"];
   const segName = segmentNames[semester - 1] ?? `المقطع ${semester}`;
@@ -154,7 +157,13 @@ export default function ExamBuilderPage() {
   async function generate() {
     setGenerating(true);
     try {
-      const payload: Record<string, unknown> = { level, subject, semester };
+        const payload: Record<string, unknown> = {
+          level,
+          subject,
+          semester: activeSemesters[0] ?? 1,
+          semesters: activeSemesters,
+          examKind: /الرابعة/.test(level) ? "semester" : examKind,
+        };
       if (customConcepts && customConcepts.length > 0) {
         payload.customConcepts = customConcepts;
       } else {
@@ -164,7 +173,7 @@ export default function ExamBuilderPage() {
             const key = sitKey(s);
             const picked = selectedElements[key];
             const elements = (picked && picked.length > 0 ? picked : s.learningElements) ?? [];
-            return { title: s.title, subject: s.subject, elements };
+            return { title: s.title, subject: s.subject, elements, segment: s.segment };
           });
         if (selectedSituations.length === 0) {
           push({ tone: "error", title: "اختر وضعية واحدة على الأقل من المقطع" });
@@ -248,12 +257,11 @@ export default function ExamBuilderPage() {
       <div className="rounded-xl border border-sand-200 bg-white p-5">
         <h1 className="flex items-center gap-2 text-xl font-bold text-ink-900">
           <NibrasExam className="size-6 text-brand-700" aria-hidden />
-          التقويم التحصيلي — لكل مقطع
+          مولّد التقويم والفرض
         </h1>
         <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-600">
-          اختر <b>المستوى والمادة والمقطع</b> ثم علّم <b>الوضعيات وعناصر كل وضعية</b> من البرنامج الرسمي.
-          المذكرات إن وُجدت تُثري السندات ولا تحصر الاختيار. التاريخ والجغرافيا ورقة مشتركة (10+10 أو 13+7 / 90 د)
-          والمدنية مستقلة (20ن / ساعة). الناتج <b>مسودة</b> تعدّلها وتعتمدها قبل الطباعة.
+          اختر <b>تحصيليًا أو فرضًا</b> ثم علّم <b>مقطعًا أو أكثر</b> والوضعيات وعناصرها — لتجريبي BEM أو استدراكي من مقاطع عدة.
+          الفرض (1–3م) معارف بلا إدماج. الرابعة تحصيلي/تجريبي مع إدماج.
         </p>
       </div>
 
@@ -280,19 +288,47 @@ export default function ExamBuilderPage() {
             </p>
           </div>
           <div>
-            <Label>المقطع (الفصل)</Label>
-            <Select value={String(semester)} onChange={(e) => setSemester(Number(e.target.value) as 1 | 2 | 3)}>
-              {([1, 2, 3] as const).map((n) => {
-                const name = segmentNames[n - 1] ?? `المقطع ${n}`;
-                return (
-                  <option key={n} value={String(n)}>
-                    المقطع {n}: {name}
-                  </option>
-                );
-              })}
+            <Label>نوع الورقة</Label>
+            <Select
+              value={/الرابعة/.test(level) ? "semester" : examKind}
+              onChange={(e) => setExamKind(e.target.value as "semester" | "quiz")}
+              disabled={/الرابعة/.test(level)}
+            >
+              <option value="semester">تقويم تحصيلي (مع إدماج)</option>
+              <option value="quiz">فرض معارف — بلا إدماج (1–3م)</option>
             </Select>
-            <p className="mt-1 text-[11px] font-bold text-brand-700">المقطع {semester}: «{segName}»</p>
           </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardContent className="p-5">
+          <Label>المقاطع (يمكن عدة)</Label>
+          <div className="mt-2 flex flex-wrap gap-3">
+            {([1, 2, 3] as const).map((n) => {
+              const name = segmentNames[n - 1] ?? `المقطع ${n}`;
+              const on = activeSemesters.includes(n);
+              return (
+                <label key={n} className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={(e) => {
+                      setSelectedSemesters((prev) => {
+                        const next = e.target.checked ? [...prev, n] : prev.filter((x) => x !== n);
+                        const ordered = ([1, 2, 3] as const).filter((x) => next.includes(x));
+                        if (ordered[0]) setSemester(ordered[0]);
+                        return ordered.length ? [...ordered] : prev;
+                      });
+                    }}
+                  />
+                  المقطع {n}: {name}
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-[11px] font-bold text-brand-700">
+            {activeSemesters.map((n) => segmentNames[n - 1] ?? n).join(" · ")}
+          </p>
         </CardContent>
       </Card>
 
@@ -301,7 +337,7 @@ export default function ExamBuilderPage() {
         <CardContent className="p-5">
           <h2 className="mb-1 flex items-center gap-2 text-base font-black text-ink-900">
             <BookOpen className="size-5 text-brand-700" aria-hidden />
-            وضعيات مقطع «{segName}» — مصدر أسئلة التقويم
+            الوضعيات المختارة من المقاطع — مصدر الأسئلة
           </h2>
           <p className="mb-3 text-xs text-ink-500">
             {isCombined ? (

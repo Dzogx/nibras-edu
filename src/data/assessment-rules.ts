@@ -259,8 +259,15 @@ export const semesterLabels: Record<1 | 2 | 3, string> = {
 };
 
 /** عنوان ورقة التلميذ كما في النماذج الميدانية: التقويم التحصيلي الثاني في مادة: … */
-export function officialExamDisplayTitle(subject: string, semesterLabel?: string, fallback = ""): string {
+export function officialExamDisplayTitle(
+  subject: string,
+  semesterLabel?: string,
+  fallback = "",
+  opts?: { kind?: "semester" | "quiz"; multi?: boolean },
+): string {
   const subj = subject.replace(/^مادة\s*:?\s*/, "").trim();
+  if (opts?.kind === "quiz") return subj ? `فرض في مادة: ${subj}` : "فرض في مادة: ........";
+  if (opts?.multi && subj) return `التقويم التحصيلي في مادة: ${subj}`;
   const blob = `${semesterLabel ?? ""} ${fallback}`;
   const ord = /الثالث|الفصل الثالث/.test(blob)
     ? "الثالث"

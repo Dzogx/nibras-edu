@@ -77,15 +77,24 @@ function simpleSituationSpec(subjectKey: string, index: number, points: number, 
   };
 }
 
-function buildExamSkeleton(level: string, subject: string): string {
+function buildExamSkeleton(level: string, subject: string, includeIntegration = true): string {
   const combined = getCombinedExamStructure(level, subject);
   const questions: string[] = [];
   for (const { name, rule } of combined.subjects) {
     const subjectKey = /جغراف/.test(name) ? "الجغرافيا" : /مدني/.test(name) ? "التربية المدنية" : "التاريخ";
-    const slots = simpleSlots(level, name, rule.blueprint.part1Points);
-    slots.forEach((slot, i) => {
+    const simplePts = includeIntegration ? rule.blueprint.part1Points : rule.subjectPoints;
+    const slots = simpleSlots(level, name, simplePts);
+    /* فرض بلا إدماج: أعد توزيع نقاط المادة كلها على الوضعيات البسيطة */
+    const scaled = includeIntegration
+      ? slots
+      : slots.map((s, i, arr) => ({
+          ...s,
+          points: Math.floor(simplePts / arr.length) + (i < simplePts % arr.length ? 1 : 0),
+        }));
+    scaled.forEach((slot, i) => {
       questions.push(JSON.stringify(simpleSituationSpec(subjectKey, i, slot.points, name, slot.bloom)));
     });
+    if (!includeIntegration) continue;
     const intBloom = /جغراف/.test(name) ? "analyze" : /مدني/.test(name) ? "synthesize" : "synthesize";
     questions.push(JSON.stringify({
       subject: name,
@@ -111,12 +120,13 @@ export function buildSemesterExamPrompt(input: {
   subject: string;
   semester: 1 | 2 | 3;
   situations: TaughtSituation[];
-  /** متوسط أضعف معيار عام (من لوحة القسم) */
   overallWeakest?: string;
-  /** عدد المتعلمين */
   learnerCount?: number;
+  examKind?: "semester" | "quiz";
 }): PromptSpec {
   const { level, subject, semester, situations } = input;
+  const examKind = input.examKind === "quiz" ? "quiz" : "semester";
+  const includeIntegration = examKind !== "quiz";
   const semLabel = semesterLabels[semester];
   const combined = getCombinedExamStructure(level, subject);
 
@@ -164,18 +174,25 @@ ${list
       : "";
 
   /* الهيكل الرسمي ديناميكي: 1-3 مشترك 10+10، 4AM 13+7، والمدنية مستقلة. */
-  const skeleton = buildExamSkeleton(level, subject);
+  const skeleton = buildExamSkeleton(level, subject, includeIntegration);
   const pointSummary = combined.subjects
-    .map(({ name, rule }) => `${name}: ${rule.blueprint.part1Points}ن بسيط + ${rule.blueprint.part2Points}ن إدماج`)
+    .map(({ name, rule }) =>
+      includeIntegration
+        ? `${name}: ${rule.blueprint.part1Points}ن بسيط + ${rule.blueprint.part2Points}ن إدماج`
+        : `${name}: ${rule.subjectPoints}ن معارف فقط (بلا إدماج)`,
+    )
     .join("؛ ");
-  const structureDescription = combined.isCombined
-    ? "ورقة واحدة مشتركة: التاريخ ثم الجغرافيا، ولكل مادة وضعيات بسيطة ووضعية إدماجية."
-    : "اختبار مستقل في التربية المدنية: وضعيات بسيطة ثم وضعية إدماجية واحدة.";
+  const structureDescription = includeIntegration
+    ? combined.isCombined
+      ? "ورقة واحدة مشتركة: التاريخ ثم الجغرافيا، ولكل مادة وضعيات بسيطة ووضعية إدماجية."
+      : "اختبار مستقل في التربية المدنية: وضعيات بسيطة ثم وضعية إدماجية واحدة."
+    : "فرض تقويم معارف: وضعيات بسيطة فقط، بلا وضعية إدماجية.";
+  const paperKindLabel = includeIntegration ? `التقويم التحصيلي ${semLabel}` : `فرض معارف ${semLabel}`;
 
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "semester-exam-v7-inspector-bloom",
-    user: `أنشئ **التقويم التحصيلي ${semLabel}** الرسمي — من وضعيات دُرست فعلاً في أقسام هذا الأستاذ. البنية المعتمدة: ${structureDescription}
+    version: "semester-exam-v8-multi-quiz",
+    user: `أنشئ **${paperKindLabel}** — من الوضعيات المختارة (قد تكون من مقاطع عدة). البنية المعتمدة: ${structureDescription}
 
 ## السياق:
 - المستوى: ${level}

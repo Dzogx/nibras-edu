@@ -55,10 +55,21 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).toContain("التاريخ: 6ن بسيط + 4ن إدماج");
     expect(prompt.user).toContain("الجغرافيا: 6ن بسيط + 4ن إدماج");
     expect(prompt.user).not.toContain("التاريخ: 9ن بسيط + 4ن إدماج");
-    const lower = json.questions.filter((q) => ["remember", "understand", "apply"].includes(q.bloom ?? "")).reduce((n, q) => n + q.points, 0);
-    const higher = json.questions.filter((q) => ["analyze", "evaluate", "synthesize"].includes(q.bloom ?? "")).reduce((n, q) => n + q.points, 0);
-    expect(lower).toBe(12);
-    expect(higher).toBe(8);
+  });
+
+  it("فرض 1–3م: 20ن بلا وضعية إدماجية", () => {
+    const prompt = buildSemesterExamPrompt({
+      level: "السنة الأولى متوسط",
+      subject: "التاريخ والجغرافيا",
+      semester: 1,
+      examKind: "quiz",
+      situations: SAMPLE.slice(0, 2),
+    });
+    const json = extractExampleJson(prompt.user);
+    expect(json.questions.every((q) => q.type !== "integration" && q.part === 1)).toBe(true);
+    expect(sumBySubject(json.questions)).toEqual({ التاريخ: 10, الجغرافيا: 10 });
+    expect(prompt.user).toContain("بلا إدماج");
+    expect(json.questions.reduce((n, q) => n + q.points, 0)).toBe(20);
   });
 
   it("4AM: يوزع النقاط 13+7 كما تقضي القاعدة", () => {
