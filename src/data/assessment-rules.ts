@@ -10,8 +10,9 @@
  *
  * التوزيع الرسمي:
  * - 1AM/2AM/3AM: تاريخ 10 + جغرافيا 10 (اختبار واحد ساعة ونصف)
- * - 4AM/BEM: تاريخ 13 + جغرافيا 7
- * - التربية المدنية: اختبار مستقل 20 نقطة، ساعة واحدة
+ *   إدماج التاريخ 4ن + إدماج الجغرافيا 4ن (البسيط 6+6)
+ * - 4AM/BEM: تاريخ 13 + جغرافيا 7 — إدماج التاريخ 4ن + الجغرافيا 3ن
+ * - التربية المدنية: اختبار مستقل 20 نقطة، ساعة واحدة — إدماج 8ن
  * ═══════════════════════════════════════════════════════════
  */
 
@@ -34,13 +35,13 @@ export interface AssessmentRule {
 
 /** القواعد الرسمية حسب المستوى والمادة (المادة الواحدة داخل الاختبار) */
 const RULES: Record<string, AssessmentRule> = {
-  "1AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك" },
-  "2AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك" },
-  "3AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك" },
+  "1AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 6, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 4, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك — إدماج 4ن" },
+  "2AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 6, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 4, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك — إدماج 4ن" },
+  "3AM:التاريخ": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 6, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 4, part2IntegrationQuestion: 1 }, description: "التاريخ 10 نقاط داخل اختبار مشترك — إدماج 4ن" },
   "4AM:التاريخ": { totalPoints: 20, subjectPoints: 13, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 9, part1MinQuestions: 3, part1MaxQuestions: 4, part2Points: 4, part2IntegrationQuestion: 1 }, description: "التاريخ 13 نقطة (نمط BEM)" },
-  "1AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك" },
-  "2AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك" },
-  "3AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 8, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 2, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك" },
+  "1AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 6, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 4, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك — إدماج 4ن" },
+  "2AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 6, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 4, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك — إدماج 4ن" },
+  "3AM:الجغرافيا": { totalPoints: 20, subjectPoints: 10, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 6, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 4, part2IntegrationQuestion: 1 }, description: "الجغرافيا 10 نقاط داخل اختبار مشترك — إدماج 4ن" },
   "4AM:الجغرافيا": { totalPoints: 20, subjectPoints: 7, durationMin: 90, durationLabel: "ساعة ونصف", blueprint: { part1Points: 4, part1MinQuestions: 2, part1MaxQuestions: 3, part2Points: 3, part2IntegrationQuestion: 1 }, description: "الجغرافيا 7 نقاط (نمط BEM)" },
 };
 

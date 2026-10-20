@@ -14,7 +14,10 @@ describe("القواعد الرسمية", () => {
   it("التوزيع الرسمي حسب المستوى (دليل 2018)", () => {
     const r1 = getAssessmentRule("السنة الأولى متوسط", "التاريخ");
     expect(r1.subjectPoints).toBe(10);
+    expect(r1.blueprint.part1Points).toBe(6);
+    expect(r1.blueprint.part2Points).toBe(4);
     expect(r1.blueprint.part2IntegrationQuestion).toBe(1);
+    expect(getAssessmentRule("السنة الثانية متوسط", "الجغرافيا").blueprint.part2Points).toBe(4);
 
     const r4h = getAssessmentRule("السنة الرابعة متوسط", "التاريخ");
     expect(r4h.subjectPoints).toBe(13);
@@ -26,6 +29,7 @@ describe("القواعد الرسمية", () => {
 
     const rc = getAssessmentRule("السنة الثانية متوسط", "التربية المدنية");
     expect(rc.subjectPoints).toBe(20);
+    expect(rc.blueprint.part2Points).toBe(8);
     expect(rc.durationMin).toBe(60);
   });
 
