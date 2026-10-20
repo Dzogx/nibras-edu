@@ -38,6 +38,7 @@ import {
   getCombinedExamStructure,
   INTEGRATION_RUBRIC,
 } from "@/data/assessment-rules";
+import { buildExamSourcePack, fillQuestionsFromPacks } from "@/services/exam-source-pack";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 
 export const DEMO_NOTE =
@@ -1475,7 +1476,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     const p1 = rule.blueprint.part1Points;
     const p2 = rule.blueprint.part2Points;
     const per1 = p1 / 4;
-    return [
+    const civicsQs: Question[] = [
       q({
         type: "short",
         subject: "التربية المدنية",
@@ -1529,6 +1530,19 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         difficulty: "hard",
       }),
     ];
+    fillQuestionsFromPacks(civicsQs, [
+      {
+        subject: "التربية المدنية",
+        pack: buildExamSourcePack({
+          level: meta.level,
+          subject: "التربية المدنية",
+          unit: meta.unit,
+          title: t,
+          sequence: t,
+        }),
+      },
+    ]);
+    return civicsQs;
   }
 
     /* ═══ ورقة مشتركة: التاريخ + الجغرافيا (بنية دليل 2018 ومواضيع BEM) ═══ */
@@ -1639,7 +1653,30 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     difficulty: "hard",
   });
 
-  return [...histPart1, histIntegration, ...geoPart1, geoIntegration];
+  const paper = [...histPart1, histIntegration, ...geoPart1, geoIntegration];
+  fillQuestionsFromPacks(paper, [
+    {
+      subject: "التاريخ",
+      pack: buildExamSourcePack({
+        level: meta.level,
+        subject: "التاريخ",
+        unit: histSeg,
+        title: histT,
+        sequence: histT,
+      }),
+    },
+    {
+      subject: "الجغرافيا",
+      pack: buildExamSourcePack({
+        level: meta.level,
+        subject: "الجغرافيا",
+        unit: geoSeg,
+        title: geoT,
+        sequence: geoT,
+      }),
+    },
+  ]);
+  return paper;
 }
 
 
