@@ -358,15 +358,16 @@ export async function POST(request: Request) {
     const examSubject = isCombined ? "التاريخ والجغرافيا" : body.subject;
     const combined = combinedStructure(body.level, body.subject);
     const paperTitle = officialExamDisplayTitle(examSubject, semLabel);
+    const topicTitle = situations[0]?.title || segName;
     const examMeta = {
       country: "الجزائر",
       cycle: "التعليم المتوسط",
       level: body.level,
       subject: examSubject,
       unit: `مقطع ${segName}`,
-      sequence: paperTitle,
+      sequence: topicTitle,
       domain: "",
-      title: paperTitle,
+      title: topicTitle,
       durationMin: combined.durationMin,
       learnerCount: 32,
       situationType: "integration" as const,
@@ -398,7 +399,7 @@ export async function POST(request: Request) {
         anchor: {
           level: body.level,
           subject: body.subject,
-          lessonTitle: situations[0]?.title ?? segName,
+          lessonTitle: topicTitle,
           segment: segName,
         },
         temperature: 0.4,
@@ -445,6 +446,15 @@ export async function POST(request: Request) {
       const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));
       const examQuestions = ((content as { questions?: unknown[] }).questions ?? []) as never;
       stampBloomForInspector(examQuestions);
+      const leakedTitle = (examQuestions as { text?: string }[]).some((q) => /التقويم التحصيلي/.test(q.text ?? ""));
+      if (leakedTitle) {
+        (content as { needsReview?: boolean; validationIssues?: string[] }).needsReview = true;
+        const prev = (content as { validationIssues?: string[] }).validationIssues ?? [];
+        (content as { validationIssues?: string[] }).validationIssues = [
+          "المولّد أعاد عنوان الورقة بدل محتوى الوضعية — أعد التوليد بعد اختيار عناصر التعلم.",
+          ...prev,
+        ];
+      }
       const inspector = auditExamInspector(examQuestions, packs, {
         durationMin: (content as { durationMin?: number }).durationMin,
         totalPoints: 20,

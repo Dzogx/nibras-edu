@@ -484,7 +484,7 @@ export function validateAssessment(
   if (bloomPenalty > 0) score -= Math.min(20, bloomPenalty);
 
   /* ═══ إغلاق فجوة P2.2 الثانية: فحص النطاق الحتمي لكل وضعية ═══ */
-  if (scope) {
+  if (scope && spec.type !== "semester_exam") {
     for (const [i, q] of qs.entries()) {
       const text = (q.text ?? "").trim();
       if (!text) continue;

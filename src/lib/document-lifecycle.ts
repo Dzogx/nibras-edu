@@ -136,7 +136,10 @@ export function deriveDocumentStatus(content: unknown): DocumentStatusView {
     c.validation?.issues ??
     (c.validationIssues ?? []) ??
     [];
-  const issues = allIssues.slice(0, MAX_VISIBLE_ISSUES);
+  const issues = allIssues
+    .map((issue) => issue.replace(/\s*\[[A-Z0-9_]+\]/g, "").replace(/\s{2,}/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, MAX_VISIBLE_ISSUES);
   const moreIssues = Math.max(0, allIssues.length - issues.length);
 
   let status: DisplayStatus;

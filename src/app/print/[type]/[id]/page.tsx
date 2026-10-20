@@ -166,7 +166,7 @@ export default async function PrintPage({
           className={`print-sheet ${isExamPaper ? "bg-white p-0 shadow-soft" : "rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10"} print:rounded-none print:border-0 print:p-0 print:shadow-none`}
           style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}
         >
-          <div className="no-print" style={{ position: "sticky", top: 0, zIndex: 9, background: "#f0fdfa", border: "0.4mm solid #0d9488", borderRadius: 10, padding: "8px 14px", display: "flex", gap: 10, alignItems: "center", justifyContent: "center", marginBottom: "3mm" }}>
+          <div className="no-print" style={{ position: "sticky", top: 0, zIndex: 9, background: "#f0fdfa", border: "0.4mm solid #0d9488", borderRadius: 10, padding: "8px 14px", display: isExamPaper ? "none" : "flex", gap: 10, alignItems: "center", justifyContent: "center", marginBottom: "3mm" }}>
             <a href="?mode=daily" style={{ fontWeight: 800, color: mode === "daily" ? "#111" : "#0f766e", textDecoration: mode === "daily" ? "underline" : "none" }}><SheetIcon className="inline size-4" /> بطاقة القسم — اليومية (صفحة A4 واحدة)</a>
             <a href="?mode=official" style={{ fontWeight: 800, color: mode === "official" ? "#111" : "#0f766e", textDecoration: mode === "official" ? "underline" : "none" }}><BookIcon className="inline size-4" /> المذكرة — الورقة الرسمية (نموذج الأستاذ)</a>
             <a href="?" style={{ fontWeight: 800, color: mode === "daily" || mode === "official" ? "#0f766e" : "#111", textDecoration: mode === "" ? "underline" : "none" }}><BookIcon className="inline size-4" /> الملف التحضيري الكامل</a>
