@@ -26,6 +26,8 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     expect(pack.supportTexts.join(" ")).toMatch(/آيات قرآنية|النصوص|الصور/);
     const text = formatExamSourcePackForPrompt(pack);
     expect(text).toContain("الصلح والوساطة الاجتماعية");
+    expect(text).toMatch(/الكفاءة الختامية|مركب الكفاءة/);
+    expect(text).toMatch(/موارد المخطط|مضامين معرفية/);
     expect(text).not.toContain("لا يوجد نص سند موثّق");
   });
 
@@ -64,5 +66,12 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     });
     expect(merged.supportTexts.join(" ")).toContain("الوثيقة 2 ص 12");
     expect(merged.instructions.some((i) => i.supports?.includes("ص 12"))).toBe(true);
+    const withObjectives = mergeLessonPlanIntoPack(base, {
+      objectives: { cognitive: [{ text: "يعرّف الصلح", bloom: "remember" }] },
+      competency: { target: "يوظف الصلح في محيطه", knowledgeResources: ["تعريف الصلح"] },
+      dailyMemo: { competencyComponent: "حل النزاع سلمياً" },
+    });
+    expect(withObjectives.memoObjectives.join(" ")).toContain("يعرّف الصلح");
+    expect(formatExamSourcePackForPrompt(withObjectives)).toContain("أهداف المذكرة");
   });
 });

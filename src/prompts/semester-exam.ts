@@ -1,5 +1,5 @@
 import { PEDAGOGUE_SYSTEM, type PromptSpec } from "./base";
-import { buildOfficialExamSpec, getCombinedExamStructure, semesterLabels } from "@/data/assessment-rules";
+import { buildOfficialExamSpec, getCombinedExamStructure, semesterLabels, SIMPLE_QUESTION_PATTERNS } from "@/data/assessment-rules";
 
 /* ============================================================
  * مولّد التقويم التحصيلي التلقائي
@@ -33,8 +33,13 @@ function distributeIntegerPoints(total: number, count: number): number[] {
   return Array.from({ length: count }, (_, i) => base + (i < remainder ? 1 : 0));
 }
 
+function bloomForPattern(subjectKey: string, index: number): string {
+  const pats = SIMPLE_QUESTION_PATTERNS[subjectKey] ?? [];
+  return pats[Math.min(index, Math.max(0, pats.length - 1))]?.bloom ?? "understand";
+}
+
 function simpleSituationSpec(subjectKey: string, index: number, points: number, name: string): Record<string, unknown> {
-  const base = { subject: name, part: 1, points, answer: "[إجابة نموذجية من محتوى الوضعية المدروسة فقط]" };
+  const base = { subject: name, part: 1, points, bloom: bloomForPattern(subjectKey, index), answer: "[إجابة نموذجية من محتوى الوضعية المدروسة فقط]" };
   if (subjectKey === "التاريخ") {
     if (index === 0) {
       return { ...base, type: "short", text: "حدد أحداث التواريخ التالية (من الوضعية المدروسة، بلا اختراع تاريخ): …… – …… – ……" };
@@ -101,6 +106,7 @@ function buildExamSkeleton(level: string, subject: string): string {
       part: 2,
       points: rule.blueprint.part2Points,
       type: "integration",
+      bloom: "synthesize",
       text: "اعتمادًا على السياق والسندات، أجب عن التعليمة.",
       context: "[سياق واقعي مربوط بوضعية مدروسة؛ لا تختلق واقعة]",
       sources: [
@@ -182,7 +188,7 @@ ${list
 
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "semester-exam-v5-elements",
+    version: "semester-exam-v6-plan-bloom",
     user: `أنشئ **التقويم التحصيلي ${semLabel}** الرسمي — من وضعيات دُرست فعلاً في أقسام هذا الأستاذ. البنية المعتمدة: ${structureDescription}
 
 ## السياق:
@@ -209,6 +215,7 @@ ${skeleton}
 7. **المصادر**: لا تختلق جريدة أو موقعًا أو رقم صفحة. انقل السند من «سندات/وثائق» و«مصادر مذكورة» أعلاه حرفيًا أو باختصار أمين، وضع origin من المصدر المذكور (مثل الكتاب المدرسي والصفحة). إن لم يوجد نص موثّق اترك origin: «غير متوفر في المرجع المستخدم» ولا تخترع محتوى.
 8. **التعليمة**: تبدأ بـ«اعتمادًا على السندات ومكتسباتك القبلية» وتحدد عدد الأسطر.
 9. **عناصر التعلم**: إن وُجدت «عناصر التقويم المختارة» فاجعل كل وضعية بسيطة تسأل عن عنصر مسمّى منها (لا نقاط «……» ولا مصطلحات عامة). وضعية الإدماج توظّف عنصرين على الأقل من القائمة في السياق والتعليمة والسند.
-10. **الإجابة النموذجية**: جملة أو عناصر من محتوى العنصر نفسه — بلا قالب فارغ.`,
+10. **الإجابة النموذجية**: جملة أو عناصر من محتوى العنصر نفسه — بلا قالب فارغ.
+11. **بلوم ودليل 2018**: كل سؤال يحمل حقل "bloom". الوضعيات البسيطة تتدرج تذكّر → فهم → تطبيق/تحليل حسب أنماط الدليل. وضعية الإدماج تركيب (synthesize) وتُقوَّم بالشبكة الأربع. لا تختبر كفاءة غير الواردة في «الكفاءة الختامية/مركب الكفاءة» أعلاه. الموارد من المخطط والمضامين من المذكرة هي مادة السؤال لا عناوين عامة.`,
   };
 }

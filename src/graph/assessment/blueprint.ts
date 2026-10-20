@@ -120,8 +120,9 @@ export function blueprintToPromptConstraints(bp: AssessmentBlueprint): string {
 - مفاهيم الأستاذ المخصصة: ${bp.coverage.custom.join("، ") || "لا يوجد"}
 - المفاهيم المغطاة: ${bp.concepts.join("، ")}
 - التوزيع: ${bp.totalPoints} نقطة، ${bp.itemCount} أسئلة، الأنواع: ${bp.questionTypes.join("، ")}
-- بلوم: ${Object.entries(bp.bloomDistribution).map(([k,v])=>`${k}:${v}`).join(" | ")}
+- بلوم (دليل بناء الاختبارات 2018): البسيط أغلبه تذكّر/فهم/تطبيق؛ الإدماج تركيب. النسب: ${Object.entries(bp.bloomDistribution).map(([k,v])=>`${k}:${v}`).join(" | ")}
 - المدة: ${bp.durationMin} دقيقة — التوزيع الرسمي ${bp.isCombined ? (bp.level.includes("الرابعة") ? "13+7" : "10+10") : "20 مستقل"}
+- الكفاءة والأهداف: ابنِ الأسئلة من موارد المخطط ومضامين المذكرة المحقونة في الحزمة، لا من عنوان الوضعية وحده.
 `.trim();
 }
 

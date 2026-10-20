@@ -11,6 +11,11 @@ export interface ExamSourcePack {
   verifiedFrom?: string;
   provenance?: string;
   problemSituation?: string;
+  competency?: string;
+  compositeCompetency?: string;
+  resources: string[];
+  bloomTags: { element: string; bloom: string }[];
+  memoObjectives: string[];
   learningElements: string[];
   sourceLabels: string[];
   supportTexts: string[];
@@ -74,12 +79,21 @@ export function packFromExtended(title: string, ext: SituationExtended | null, p
       instructions.some((i) => i.supports || i.knowledge) ||
       (ext?.sourceRef && ext.sourceRef.trim()),
   );
+  const bloomTags = (ext?.bloomTags ?? [])
+    .filter((t) => t.element?.trim())
+    .slice(0, MAX_LIST)
+    .map((t) => ({ element: clip(t.element, 280), bloom: t.bloom }));
   return {
     title,
     sourceRef: ext?.sourceRef ? clip(ext.sourceRef, 180) : undefined,
     verifiedFrom: ext?.verifiedFrom ? clip(ext.verifiedFrom, 180) : undefined,
     provenance,
     problemSituation: problem,
+    competency: ext?.competency ? clip(ext.competency, 400) : undefined,
+    compositeCompetency: ext?.compositeCompetency ? clip(ext.compositeCompetency, 400) : undefined,
+    resources: (ext?.resources ?? []).map((x) => clip(String(x), 280)).filter(Boolean).slice(0, MAX_LIST),
+    bloomTags,
+    memoObjectives: [],
     learningElements,
     sourceLabels,
     supportTexts,
@@ -109,9 +123,12 @@ export function mergeLessonPlanIntoPack(
 ): ExamSourcePack {
   const content = (lessonContent ?? {}) as {
     dailyMemo?: {
+      competencyComponent?: string;
       entrySituation?: string;
-      instructions?: { sources?: string; knowledge?: string; text?: string }[];
+      instructions?: { sources?: string; knowledge?: string; text?: string; concepts?: string[]; indicators?: string }[];
     };
+    objectives?: { cognitive?: { text?: string; bloom?: string }[]; skill?: { text?: string }[]; affective?: { text?: string }[] };
+    competency?: { target?: string; knowledgeResources?: string[]; components?: string[] };
     documents?: { title?: string; text?: string; source?: string }[];
   };
   const extraSupports: string[] = [...pack.supportTexts];
@@ -131,9 +148,29 @@ export function mergeLessonPlanIntoPack(
   }
   const entry = clip(String(content.dailyMemo?.entrySituation ?? ""), 400);
   const problemSituation = pack.problemSituation || (entry || undefined);
-  const hasVerifiedText = pack.hasVerifiedText || extraSupports.length > pack.supportTexts.length || Boolean(entry);
+  const memoObjectives: string[] = [...pack.memoObjectives];
+  for (const o of content.objectives?.cognitive ?? []) {
+    const t = clip(String(o.text ?? ""));
+    if (t) memoObjectives.push(o.bloom ? `${t} (${o.bloom})` : t);
+  }
+  for (const o of [...(content.objectives?.skill ?? []), ...(content.objectives?.affective ?? [])]) {
+    const t = clip(String(o.text ?? ""));
+    if (t) memoObjectives.push(t);
+  }
+  const extraResources = [...pack.resources];
+  for (const r of content.competency?.knowledgeResources ?? []) {
+    const t = clip(String(r));
+    if (t) extraResources.push(t);
+  }
+  const composite = pack.compositeCompetency || clip(String(content.dailyMemo?.competencyComponent ?? "")) || undefined;
+  const competency = pack.competency || clip(String(content.competency?.target ?? "")) || undefined;
+  const hasVerifiedText = pack.hasVerifiedText || extraSupports.length > pack.supportTexts.length || Boolean(entry) || memoObjectives.length > pack.memoObjectives.length;
   return {
     ...pack,
+    competency,
+    compositeCompetency: composite,
+    resources: extraResources.slice(0, MAX_LIST + 4),
+    memoObjectives: memoObjectives.slice(0, 8),
     problemSituation,
     supportTexts: extraSupports.slice(0, MAX_LIST + 4),
     instructions: extraInstructions.slice(0, MAX_LIST + 4),
@@ -147,6 +184,17 @@ export function formatExamSourcePackForPrompt(pack: ExamSourcePack): string {
   if (pack.verifiedFrom) lines.push(`- التحقق: ${pack.verifiedFrom}`);
   if (pack.provenance) lines.push(`- حالة المصدر: ${pack.provenance}`);
   if (pack.problemSituation) lines.push(`- الوضعية المشكلة: ${pack.problemSituation}`);
+  if (pack.competency) lines.push(`- الكفاءة الختامية: ${pack.competency}`);
+  if (pack.compositeCompetency) lines.push(`- مركب الكفاءة: ${pack.compositeCompetency}`);
+  if (pack.resources.length) lines.push(`- موارد المخطط: ${pack.resources.join("؛ ")}`);
+  if (pack.memoObjectives.length) {
+    lines.push("- أهداف المذكرة (بلوم):");
+    pack.memoObjectives.forEach((t) => lines.push(`  • ${t}`));
+  }
+  if (pack.bloomTags.length) {
+    lines.push("- تدرج بلوم لعناصر التعلم:");
+    pack.bloomTags.forEach((t) => lines.push(`  • ${t.element} → ${t.bloom}`));
+  }
   if (pack.sourceLabels.length) lines.push(`- مصادر مذكورة: ${pack.sourceLabels.join("؛ ")}`);
   if (pack.supportTexts.length) {
     lines.push("- سندات/وثائق:");
@@ -179,9 +227,11 @@ export function filterPackElements(pack: ExamSourcePack, elements?: string[]): E
   const set = new Set(wanted);
   const learningElements = pack.learningElements.filter((el) => set.has(el));
   const extra = wanted.filter((el) => !learningElements.includes(el));
+  const bloomTags = pack.bloomTags.filter((t) => set.has(t.element));
   return {
     ...pack,
     learningElements: [...learningElements, ...extra].slice(0, 8),
+    bloomTags,
     hasVerifiedText: pack.hasVerifiedText || wanted.length > 0,
   };
 }
