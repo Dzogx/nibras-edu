@@ -37,6 +37,22 @@ describe("ExamPaperDocument — معاينة الورقة المدرسية", () 
     expect(html).toContain("size: A4 portrait");
     expect(html).toContain("page-break-before:always");
     expect(html).toContain("break-inside:avoid");
+    expect(html).toContain("exam-geo-start");
+  });
+
+  it("لا يملأ جدول الإجابة في ورقة التلميذ ويُبقيه في المفتاح", () => {
+    const withAnswers = {
+      ...content,
+      questions: content.questions.map((q) =>
+        q.answerTable
+          ? { ...q, text: "صنّف العناصر في الجدول.", answerTable: { headers: ["العنصر", "الإجابة"], rows: [["الموقع", "سر-التلميذ-لا"]] } }
+          : q,
+      ),
+    };
+    const student = renderToStaticMarkup(ExamPaperDocument({ content: withAnswers, settings }));
+    expect(student).not.toContain("سر-التلميذ-لا");
+    const teacher = renderToStaticMarkup(ExamPaperDocument({ content: withAnswers, settings, includeAnswerKey: true }));
+    expect(teacher).toContain("سر-التلميذ-لا");
   });
 
   it("لا يطبع مفتاح الأستاذ افتراضيًا؛ يظهر فقط بطلب صريح", () => {
