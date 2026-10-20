@@ -1192,13 +1192,23 @@ export function activitiesDemo(input: {
  * التقويم / الاختبار
  * ============================================================ */
 
+function pedagogicalTopicTitle(meta: LessonMeta): string {
+  const t = (meta.title ?? "").trim();
+  if (/تقويم تحصيلي|اختبار في مادة|امتحان/.test(t)) {
+    const seq = (meta.sequence ?? "").trim();
+    if (seq && !/تقويم تحصيلي|اختبار في مادة|امتحان/.test(seq)) return seq;
+    return (meta.unit ?? "").replace(/^مقطع\s*/, "").trim() || t;
+  }
+  return t;
+}
+
 export function assessmentDemo(input: {
   meta: LessonMeta;
   objectives?: ObjectivesSet;
   options: AssessmentInput;
 }): AssessmentContent {
   const { meta, options } = input;
-  const t = meta.title;
+  const t = pedagogicalTopicTitle(meta);
   const isExam = options.kind === "exam";
   const count = Math.max(3, Math.min(12, options.questionCount));
   const per = Math.round((options.totalPoints / count) * 2) / 2;
@@ -1365,7 +1375,7 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
 }
 
 function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
-  const t = meta.title;
+  const t = pedagogicalTopicTitle(meta);
   const rule = getAssessmentRule(meta.level, meta.subject);
   const combined = getCombinedExamStructure(meta.level, meta.subject);
   const levelId = levelShortFromName(meta.level);

@@ -117,9 +117,9 @@ describe("Validation Engine — التقويمات", () => {
   it("التقويم التحصيلي يتحقق من نقاط كل مادة والجزأين والسند والتعليمة", () => {
     const subjects = ["التاريخ", "الجغرافيا"];
     const questions = subjects.flatMap((subject) => [
-      { subject, part: 1, points: 4, type: "short", text: "اشرح المفهوم الوارد في الوضعية", answer: "إجابة مفصلة", bloom: "understand" },
-      { subject, part: 1, points: 4, type: "short", text: "اذكر أبرز الخصائص الواردة", answer: "إجابة مفصلة", bloom: "remember" },
-      { subject, part: 2, points: 2, type: "integration", text: "أنجز المطلوب اعتمادًا على السند", context: "سياق تعليمي واقعي يربط الوضعية بموضوع المقطع", sources: [{ text: "معطى موثق من وثيقة المقطع" }], instruction: "فسر النتائج في فقرة من ستة أسطر", answer: "منتوج يجيب عن المطلوب", bloom: "analyze" },
+      { subject, part: 1, points: 3, type: "short", text: "اشرح المفهوم الوارد في الوضعية", answer: "إجابة مفصلة", bloom: "understand" },
+      { subject, part: 1, points: 3, type: "short", text: "اذكر أبرز الخصائص الواردة", answer: "إجابة مفصلة", bloom: "remember" },
+      { subject, part: 2, points: 4, type: "integration", text: "أنجز المطلوب اعتمادًا على السند", context: "سياق تعليمي واقعي يربط الوضعية بموضوع المقطع", sources: [{ text: "معطى موثق من وثيقة المقطع" }], instruction: "فسر النتائج في فقرة من ستة أسطر", answer: "منتوج يجيب عن المطلوب", bloom: "analyze" },
     ]);
     const valid = validateAssessment(
       { questions, totalPoints: 20 },
