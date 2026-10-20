@@ -84,12 +84,15 @@ const selectedSituationSchema = z.object({
   title: z.string().min(1).max(200),
   subject: z.string().min(1).max(80),
   elements: z.array(z.string().min(1).max(400)).min(1).max(20),
+  segment: z.string().max(120).optional(),
 });
 
 const bodySchema = z.object({
   level: examLevelSchema,
   subject: examSubjectSchema,
   semester: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  semesters: z.array(z.union([z.literal(1), z.literal(2), z.literal(3)])).min(1).max(3).optional(),
+  examKind: z.enum(["semester", "quiz"]).optional(),
   customConcepts: z.array(z.string().min(1)).max(30).optional(),
   selectedSituations: z.array(selectedSituationSchema).max(24).optional(),
 });
@@ -105,6 +108,12 @@ export async function POST(request: Request) {
     }
 
     const body = await bodySchema.parseAsync(await request.json().catch(() => ({})));
+    const examKind = body.examKind === "quiz" ? "quiz" : "semester";
+    const includeIntegration = examKind !== "quiz";
+    const pickedSemesters = (body.semesters?.length ? body.semesters : [body.semester]) as (1 | 2 | 3)[];
+    if (examKind === "quiz" && /الرابعة|4AM/.test(body.level)) {
+      return fail("السنة الرابعة: التقويم التحصيلي أو التجريبي BEM مع إدماج. الفرض بلا إدماج للمستويات 1–3 فقط.", "BAD_REQUEST", 400);
+    }
     const repo = await getRepository();
 
     // 1) جمع كل دروس الأستاذ في هذا المستوى — الاختبار المشترك يقرأ المادتين معًا
@@ -141,7 +150,7 @@ export async function POST(request: Request) {
         // ترتيب المقطع حسب موضوع الدرس نفسه (التاريخ في مقاطع التاريخ والجغرافيا في مقاطعها)
         const order = segmentOrderForLesson(unit, lesson.meta?.subject ?? body.subject, lesson.meta?.level ?? body.level);
         /* المقطع غير المعروف لا يُسند تخمينًا لأي فصل؛ يُكمل الرسمي فقط مادةً بمادة */
-        const isRightSegment = order === segmentIndex;
+        const isRightSegment = pickedSemesters.some((n) => order === n - 1);
 
         if (!isRightSegment) continue;
 
@@ -182,7 +191,7 @@ export async function POST(request: Request) {
 
     if (situations.length === 0) {
       // Fallback: لا مذكرات في هذا المقطع — نولّد من الوضعيات الرسمية للمقطع نفسه
-      const official = officialSituationsForSemester(body.level, body.subject, body.semester);
+      const official = pickedSemesters.flatMap((n) => officialSituationsForSemester(body.level, body.subject, n));
       if (official.length > 0) {
         situations.push(
           ...official.map((item) => ({
@@ -226,11 +235,8 @@ export async function POST(request: Request) {
     if (situations.length > 0 && isCombined) {
       const missingSubjects = subjects.filter((subj) => !situations.some((s) => s.subject === subj));
       for (const missingSubject of missingSubjects) {
-        const officialSupplement = officialSituationsForSemester(
-          body.level,
-          body.subject,
-          body.semester,
-          missingSubject,
+        const officialSupplement = pickedSemesters.flatMap((n) =>
+          officialSituationsForSemester(body.level, body.subject, n, missingSubject),
         );
         if (officialSupplement.length > 0) {
           situations.push(
@@ -298,7 +304,7 @@ export async function POST(request: Request) {
         if (taughtMatch?.sourcePack) sourcePack = filterPackElements(taughtMatch.sourcePack, sel.elements);
         picked.push({
           title: sel.title,
-          segment: taughtMatch?.segment || segName,
+          segment: sel.segment || taughtMatch?.segment || segName,
           subject: subj,
           competency: taughtMatch?.competency || sourcePack.competency || "",
           source: taughtMatch?.source === "taught" ? "taught" : "official",
@@ -354,10 +360,13 @@ export async function POST(request: Request) {
 
     // 4) إنشاء حاوية التقويم — **لا ننشئ درسًا في (دروسي)** — الحفظ الصحيح في المكتبة فقط
     // تصحيح مكان الحفظ: التقويم وثيقة تقويمية مستقلة (assessment/exam) بلا درس وهمي
-    const semLabel = semesterLabels[body.semester];
+    const semLabel = pickedSemesters.length === 1 ? semesterLabels[pickedSemesters[0]!] : "مقاطع متعددة";
     const examSubject = isCombined ? "التاريخ والجغرافيا" : body.subject;
     const combined = combinedStructure(body.level, body.subject);
-    const paperTitle = officialExamDisplayTitle(examSubject, semLabel);
+    const paperTitle = officialExamDisplayTitle(examSubject, semLabel, "", {
+      kind: examKind,
+      multi: pickedSemesters.length > 1,
+    });
     const topicTitle = situations[0]?.title || segName;
     const examMeta = {
       country: "الجزائر",
@@ -370,7 +379,7 @@ export async function POST(request: Request) {
       title: topicTitle,
       durationMin: combined.durationMin,
       learnerCount: 32,
-      situationType: "integration" as const,
+      situationType: includeIntegration ? ("integration" as const) : ("learning" as const),
     };
 
     // 5) توليد الاختبار — عبر عقد التوليد الموحد (سياق + مواصفة + تحقق + مصدر) — Phase 2: Blueprint يقيّد LLM
@@ -381,6 +390,7 @@ export async function POST(request: Request) {
       situations,
       overallWeakest,
       learnerCount: 32,
+      examKind,
     });
     const prompt = {
       ...basePrompt,
@@ -391,7 +401,7 @@ export async function POST(request: Request) {
     try {
       const run = await runDocumentGenerator({
         task: "assessment",
-        documentType: "semester_exam",
+        documentType: includeIntegration ? "semester_exam" : "exam",
         prompt,
         schema: assessmentContentSchema,
         input: { meta: examMeta, situations },
@@ -445,7 +455,7 @@ export async function POST(request: Request) {
       };
       const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));
       const examQuestions = ((content as { questions?: unknown[] }).questions ?? []) as never;
-      stampBloomForInspector(examQuestions);
+      if (includeIntegration) stampBloomForInspector(examQuestions);
       fillQuestionsFromPacks(
         examQuestions,
         situations
