@@ -478,6 +478,8 @@ export function validateAssessment(
       heuristic: cmp.heuristic.level,
       note: cmp.note,
     });
+    /* التحصيلي: التجاور تذكّر/فهم نقاش أستاذ لا يُطبع مسودة للتلميذ */
+    if (spec.type === "semester_exam" && cmp.verdict !== "mismatch") continue;
     issues.push(`الوضعية ${i + 1} — بلوم: ${cmp.note}`);
     bloomPenalty += cmp.verdict === "mismatch" ? 6 : 4;
   }
