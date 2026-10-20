@@ -1379,7 +1379,14 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const rule = getAssessmentRule(meta.level, meta.subject);
   const combined = getCombinedExamStructure(meta.level, meta.subject);
   const levelId = levelShortFromName(meta.level);
-  const subjectKey = /جغراف/i.test(meta.subject) ? "sub-geo" : /مدني/i.test(meta.subject) ? "sub-civ" : "sub-hist";
+  const isCombinedBoth = /تاريخ/.test(meta.subject) && /جغراف/.test(meta.subject);
+  const subjectKey = isCombinedBoth
+    ? "sub-hist"
+    : /جغراف/i.test(meta.subject)
+      ? "sub-geo"
+      : /مدني/i.test(meta.subject)
+        ? "sub-civ"
+        : "sub-hist";
   const siblings = getSituations(levelId, subjectKey, meta.unit ?? "")
     .filter((s) => !s.integration && s.title !== t && s.title !== (meta.sequence ?? ""));
   const segLabel = (meta.unit ?? "المقطع")
@@ -1392,7 +1399,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
 
   /* ═══ المادة الموازية في الاختبار المشترك (تاريخ ↔ جغرافيا):
      جزء المادة الأخرى يسأل عن وضعيات مقطعها الموازي — لا عن درس المادة الحالية ═══ */
-  const isGeoLesson = /جغراف/i.test(meta.subject);
+  const isGeoLesson = /جغراف/i.test(meta.subject) && !/تاريخ/i.test(meta.subject);
   const otherKey = isGeoLesson ? "sub-hist" : "sub-geo";
   const mySegments = Object.keys(SITUATIONS[levelId]?.[subjectKey] ?? {});
   const otherSegments = Object.keys(SITUATIONS[levelId]?.[otherKey] ?? {});
@@ -1407,11 +1414,26 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const otherT = otherSituations[0]?.title ?? "الوضعية المدروسة في المقطع";
   const otherSecond = otherSituations[1]?.title ?? otherT;
   /* معطيات جزء التاريخ وجزء الجغرافيا حسب مادة الدرس الحالي */
-  const histT = isGeoLesson ? otherT : t;
-  const histSecond = isGeoLesson ? otherSecond : secondTerm;
-  const histSeg = isGeoLesson ? otherSeg : segLabel;
-  const geoT = isGeoLesson ? t : otherT;
-  const geoSeg = isGeoLesson ? segLabel : otherSeg;
+  let histT = isGeoLesson ? otherT : t;
+  let histSecond = isGeoLesson ? otherSecond : secondTerm;
+  let histSeg = isGeoLesson ? otherSeg : segLabel;
+  let geoT = isGeoLesson ? t : otherT;
+  let geoSeg = isGeoLesson ? segLabel : otherSeg;
+  if (isCombinedBoth) {
+    const histSegs = Object.keys(SITUATIONS[levelId]?.["sub-hist"] ?? {});
+    const geoSegs = Object.keys(SITUATIONS[levelId]?.["sub-geo"] ?? {});
+    const hi = histSegs.findIndex((name) => (meta.unit ?? "").includes(name) || name.includes(segLabel));
+    const idx = hi >= 0 ? hi : 0;
+    const histSegName = histSegs[idx] ?? "";
+    const geoSegName = geoSegs[idx] ?? geoSegs[0] ?? "";
+    const histSits = (SITUATIONS[levelId]?.["sub-hist"]?.[histSegName] ?? []).filter((s) => !s.integration);
+    const geoSits = (SITUATIONS[levelId]?.["sub-geo"]?.[geoSegName] ?? []).filter((s) => !s.integration);
+    histT = histSits.find((s) => s.title === t)?.title ?? histSits[0]?.title ?? t;
+    histSecond = histSits.find((s) => s.title !== histT)?.title ?? histT;
+    histSeg = histSegName || segLabel;
+    geoT = geoSits[0]?.title ?? geoT;
+    geoSeg = geoSegName || geoSeg;
+  }
 
   const q = (over: { type: Question["type"] } & Partial<Question>): Question =>
     ({
