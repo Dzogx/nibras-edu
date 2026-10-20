@@ -9,7 +9,7 @@ const SAMPLE: TaughtSituation[] = [
 ];
 
 function extractExampleJson(prompt: string): { totalPoints: number; durationMin: number; questions: {
-  type: string; subject: string; part: number; points: number; text: string;
+  type: string; subject: string; part: number; points: number; text: string; bloom?: string;
   context?: string; sources?: { text: string }[]; instruction?: string;
 }[] } {
   const marker = prompt.indexOf("## هيكل JSON");
@@ -55,6 +55,10 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).toContain("التاريخ: 6ن بسيط + 4ن إدماج");
     expect(prompt.user).toContain("الجغرافيا: 6ن بسيط + 4ن إدماج");
     expect(prompt.user).not.toContain("التاريخ: 9ن بسيط + 4ن إدماج");
+    const lower = json.questions.filter((q) => ["remember", "understand", "apply"].includes(q.bloom ?? "")).reduce((n, q) => n + q.points, 0);
+    const higher = json.questions.filter((q) => ["analyze", "evaluate", "synthesize"].includes(q.bloom ?? "")).reduce((n, q) => n + q.points, 0);
+    expect(lower).toBe(12);
+    expect(higher).toBe(8);
   });
 
   it("4AM: يوزع النقاط 13+7 كما تقضي القاعدة", () => {
@@ -63,6 +67,10 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(sumBySubject(json.questions)).toEqual({ التاريخ: 13, الجغرافيا: 7 });
     expect(prompt.user).toContain("التاريخ: 9ن بسيط + 4ن إدماج");
     expect(prompt.user).toContain("الجغرافيا: 4ن بسيط + 3ن إدماج");
+    const lower = json.questions.filter((q) => ["remember", "understand", "apply"].includes(q.bloom ?? "")).reduce((n, q) => n + q.points, 0);
+    const higher = json.questions.filter((q) => ["analyze", "evaluate", "synthesize"].includes(q.bloom ?? "")).reduce((n, q) => n + q.points, 0);
+    expect(lower).toBe(12);
+    expect(higher).toBe(8);
   });
 
   it("التربية المدنية اختبار مستقل: 20 نقطة، 60 دقيقة، بلا وضعيات تاريخ/جغرافيا", () => {
@@ -71,7 +79,7 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(json.totalPoints).toBe(20);
     expect(json.durationMin).toBe(60);
     expect(sumBySubject(json.questions)).toEqual({ "التربية المدنية": 20 });
-    expect(json.questions).toHaveLength(5);
+    expect(json.questions).toHaveLength(4);
     expect(prompt.user).toContain("اختبار مستقل في التربية المدنية");
     expect(prompt.user).not.toContain('"subject": "التاريخ"');
     expect(prompt.user).not.toContain('"subject": "الجغرافيا"');
@@ -115,7 +123,7 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).toContain("رسوم الكهوف");
     expect(prompt.user).toContain("عناصر التقويم المختارة");
     expect(prompt.user).toContain("كل وضعية بسيطة تسأل عن عنصر مسمّى");
-    expect(prompt.user).toContain("بلوم ودليل 2018");
+    expect(prompt.user).toContain("نفّذ الهيكل حرفيًا");
   });
 
   it("هيكل 4AM يضم أنماط الورقة الميدانية: تواريخ وجدول وسندين", () => {

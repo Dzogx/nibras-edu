@@ -16,7 +16,7 @@ import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvarian
 import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "@/lib/exam-segments";
 import { anyVerifiedPack, buildExamSourcePack, filterPackElements, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
-import { auditExamInspector } from "@/services/exam-inspector-audit";
+import { auditExamInspector, stampBloomForInspector } from "@/services/exam-inspector-audit";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -444,6 +444,7 @@ export async function POST(request: Request) {
       };
       const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));
       const examQuestions = ((content as { questions?: unknown[] }).questions ?? []) as never;
+      stampBloomForInspector(examQuestions);
       const inspector = auditExamInspector(examQuestions, packs, {
         durationMin: (content as { durationMin?: number }).durationMin,
         totalPoints: 20,

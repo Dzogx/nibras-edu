@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditExamInspector, bloomPointSplit } from "./exam-inspector-audit";
+import { auditExamInspector, bloomPointSplit, stampBloomForInspector } from "./exam-inspector-audit";
 import type { ExamSourcePack } from "./exam-source-pack";
 
 const pack: ExamSourcePack = {
@@ -36,5 +36,19 @@ describe("شبكة المفتش للتقويم التحصيلي", () => {
     const r = auditExamInspector(questions, [pack], { durationMin: 60, totalPoints: 20 });
     expect(r.checks.find((c) => c.id === "ratio")?.pass).toBe(true);
     expect(r.checks.find((c) => c.id === "taught")?.pass).toBe(true);
+  });
+
+  it("يسم بلوم بعد التوليد ليصبح 12/8 دون تغيير النقاط", () => {
+    const questions = [
+      { text: "أ", points: 6, part: 1, type: "short" },
+      { text: "ب", points: 6, part: 1, type: "short" },
+      { text: "ج", points: 8, part: 2, type: "integration" },
+    ];
+    stampBloomForInspector(questions);
+    expect(questions[2]?.bloom).toBe("synthesize");
+    expect(questions.reduce((n, q) => n + q.points, 0)).toBe(20);
+    const split = bloomPointSplit(questions);
+    expect(split.lower).toBe(12);
+    expect(split.higher).toBe(8);
   });
 });
