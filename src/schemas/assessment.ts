@@ -148,6 +148,12 @@ export const assessmentContentSchema = z.object({
   needsReview: z.boolean().optional(),
   validationIssues: z.array(z.string()).optional(),
   validationScore: z.number().optional(),
+  inspectorChecks: z.array(z.object({
+    id: z.string(),
+    label: z.string(),
+    pass: z.boolean().nullable(),
+    note: z.string().optional(),
+  })).optional(),
   blueprint: z.record(z.string(), z.unknown()).optional(),
   linkedLessons: z.array(z.string()).optional(),
   sourceNote: z.string().optional(),
