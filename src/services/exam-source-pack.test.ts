@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
-import { buildExamSourcePack, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack } from "./exam-source-pack";
+import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack } from "./exam-source-pack";
 
 describe("فهرس الوضعيات للاختيار", () => {
   it("يعرض مقاطع ووضعيات وعناصر السنة الرابعة مدنية", () => {
@@ -73,5 +73,20 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     });
     expect(withObjectives.memoObjectives.join(" ")).toContain("يعرّف الصلح");
     expect(formatExamSourcePackForPrompt(withObjectives)).toContain("أهداف المذكرة");
+  });
+
+  it("يملأ السؤال من عناصر الحزمة لا من عنوان فارغ", () => {
+    const pack = buildExamSourcePack({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      title: "الصلح والوساطة الاجتماعية",
+    });
+    const questions = [
+      { subject: "التربية المدنية", part: 1, type: "short", text: "عرّف المصطلحين: …… و ……" },
+      { subject: "التربية المدنية", part: 2, type: "integration", text: "حرر فقرة", sources: [{ label: "1", text: "", origin: "" }] },
+    ];
+    fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
+    expect(questions[0]!.text).not.toMatch(/……/);
+    expect(pack.learningElements.some((el) => (questions[0]!.text ?? "").includes(el.split(" ")[0]!))).toBe(true);
   });
 });

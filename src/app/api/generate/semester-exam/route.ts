@@ -14,7 +14,7 @@ import { SITUATIONS } from "@/data/situations";
 import { buildCoverageGraph } from "@/graph/teacher/coverage";
 import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvariant } from "@/graph/assessment/blueprint";
 import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "@/lib/exam-segments";
-import { anyVerifiedPack, buildExamSourcePack, filterPackElements, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
+import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestionsFromPacks, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { auditExamInspector, stampBloomForInspector } from "@/services/exam-inspector-audit";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
@@ -446,6 +446,12 @@ export async function POST(request: Request) {
       const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));
       const examQuestions = ((content as { questions?: unknown[] }).questions ?? []) as never;
       stampBloomForInspector(examQuestions);
+      fillQuestionsFromPacks(
+        examQuestions,
+        situations
+          .filter((s) => s.sourcePack)
+          .map((s) => ({ subject: s.subject, pack: s.sourcePack! })),
+      );
       const leakedTitle = (examQuestions as { text?: string }[]).some((q) => /التقويم التحصيلي/.test(q.text ?? ""));
       if (leakedTitle) {
         (content as { needsReview?: boolean; validationIssues?: string[] }).needsReview = true;

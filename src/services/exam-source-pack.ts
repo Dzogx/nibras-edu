@@ -235,3 +235,76 @@ export function filterPackElements(pack: ExamSourcePack, elements?: string[]): E
     hasVerifiedText: pack.hasVerifiedText || wanted.length > 0,
   };
 }
+
+export type FillableExamQuestion = {
+  text?: string;
+  context?: string;
+  instruction?: string;
+  document?: string;
+  answer?: string;
+  subject?: string;
+  type?: string;
+  part?: number;
+  sources?: { label?: string; text?: string; origin?: string }[];
+  answerTable?: { headers?: string[]; rows?: string[][] };
+};
+
+function termsOf(pack: ExamSourcePack): string[] {
+  const raw = [
+    ...(pack.learningElements ?? []),
+    ...(pack.resources ?? []),
+    ...(pack.memoObjectives ?? []).map((t) => t.replace(/\([^)]*\)/g, "").trim()),
+    ...(pack.instructions ?? []).map((i) => i.knowledge).filter(Boolean) as string[],
+  ];
+  return [...new Set(raw.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t.length >= 3))];
+}
+
+function takeTerm(terms: string[], i: number): string {
+  return terms[i % Math.max(terms.length, 1)] ?? "";
+}
+
+/** يملأ فراغات السؤال من موارد الحزمة ويذكر عنصرًا مسمّى — بلا تغيير النقاط. */
+export function fillQuestionsFromPacks(
+  questions: FillableExamQuestion[],
+  packs: { subject: string; pack: ExamSourcePack }[],
+): void {
+  questions.forEach((q, qi) => {
+    const pack = packs.find((p) => p.subject === q.subject)?.pack ?? packs[0]?.pack;
+    if (!pack) return;
+    const terms = termsOf(pack);
+    if (!terms.length) return;
+    const fillBlanks = (s: string) => {
+      let i = 0;
+      return s.replace(/[.….]{2,}|…+/g, () => takeTerm(terms, qi + i++));
+    };
+    if (q.text) q.text = fillBlanks(q.text);
+    if (q.context) q.context = fillBlanks(q.context);
+    if (q.instruction) q.instruction = fillBlanks(q.instruction);
+    if (q.document) q.document = fillBlanks(q.document);
+    if (q.answerTable?.rows) {
+      q.answerTable.rows = q.answerTable.rows.map((row) => row.map((cell) => fillBlanks(String(cell))));
+    }
+    const blob = `${q.text ?? ""} ${q.context ?? ""} ${q.instruction ?? ""}`;
+    const hit = terms.some((t) => blob.includes(t) || t.split(" ").some((w) => w.length >= 4 && blob.includes(w)));
+    if (hit) return;
+    const a = takeTerm(terms, 0);
+    const b = takeTerm(terms, 1) || a;
+    if (q.type === "integration" || q.part === 2) {
+      q.context = `في محيطك ظهرت مسألة تتصل بـ«${a}» و«${b}».`;
+      q.instruction = `اعتمادًا على السندات ومكتسباتك القبلية، وظّف «${a}» و«${b}» في فقرة من 6 إلى 8 أسطر.`;
+      if (q.sources?.[0]) {
+        q.sources[0].text = pack.supportTexts[0] || pack.instructions[0]?.knowledge || a;
+        q.sources[0].origin = pack.sourceLabels[0] || pack.sourceRef || "الكتاب المدرسي";
+      }
+    } else if (/عرّف|عرف/.test(q.text ?? "")) {
+      q.text = `عرّف: «${a}»${b !== a ? ` و«${b}»` : ""}.`;
+    } else if (/تواريخ|تاريخ/.test(q.text ?? "")) {
+      q.text = `حدد ما تعرفه عن «${a}» (من موارد المقطع، بلا اختراع تاريخ).`;
+    } else if (/جدول/.test(q.text ?? "")) {
+      q.text = `أكمل الجدول بما يناسب حول «${a}».`;
+    } else {
+      q.text = `بيّن المقصود بـ«${a}» كما ورد في تعلّمات المقطع.`;
+    }
+    if (q.answer && q.answer.length < 80) q.answer = `عناصر من المورد: ${a}${b !== a ? `؛ ${b}` : ""}.`;
+  });
+}
