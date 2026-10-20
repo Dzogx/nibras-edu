@@ -273,38 +273,37 @@ export function fillQuestionsFromPacks(
     if (!pack) return;
     const terms = termsOf(pack);
     if (!terms.length) return;
-    const fillBlanks = (s: string) => {
-      let i = 0;
-      return s.replace(/[.….]{2,}|…+/g, () => takeTerm(terms, qi + i++));
-    };
-    if (q.text) q.text = fillBlanks(q.text);
-    if (q.context) q.context = fillBlanks(q.context);
-    if (q.instruction) q.instruction = fillBlanks(q.instruction);
-    if (q.document) q.document = fillBlanks(q.document);
-    if (q.answerTable?.rows) {
-      q.answerTable.rows = q.answerTable.rows.map((row) => row.map((cell) => fillBlanks(String(cell))));
-    }
-    const blob = `${q.text ?? ""} ${q.context ?? ""} ${q.instruction ?? ""}`;
-    const hit = terms.some((t) => blob.includes(t) || t.split(" ").some((w) => w.length >= 4 && blob.includes(w)));
-    if (hit) return;
-    const a = takeTerm(terms, 0);
-    const b = takeTerm(terms, 1) || a;
+    const a = takeTerm(terms, qi);
+    const b = takeTerm(terms, qi + 1) || a;
+    const given =
+      pack.supportTexts[0] ||
+      pack.instructions[0]?.knowledge ||
+      pack.instructions[0]?.supports ||
+      pack.learningElements[0] ||
+      a;
+    const origin = pack.sourceLabels[0] || pack.sourceRef || "الكتاب المدرسي";
     if (q.type === "integration" || q.part === 2) {
-      q.context = `في محيطك ظهرت مسألة تتصل بـ«${a}» و«${b}».`;
+      q.context = q.context && !/التقويم التحصيلي/.test(q.context)
+        ? q.context
+        : `في محيطك ظهرت مسألة تتصل بـ«${a}» و«${b}».`;
       q.instruction = `اعتمادًا على السندات ومكتسباتك القبلية، وظّف «${a}» و«${b}» في فقرة من 6 إلى 8 أسطر.`;
-      if (q.sources?.[0]) {
-        q.sources[0].text = pack.supportTexts[0] || pack.instructions[0]?.knowledge || a;
-        q.sources[0].origin = pack.sourceLabels[0] || pack.sourceRef || "الكتاب المدرسي";
+      if (!q.sources?.length) q.sources = [{ label: "السند 1", text: "", origin: "" }];
+      q.sources[0]!.text = pack.supportTexts[0] || pack.instructions[0]?.knowledge || given;
+      q.sources[0]!.origin = origin;
+      if (q.sources[1]) {
+        q.sources[1].text = pack.supportTexts[1] || pack.instructions[1]?.knowledge || b;
+        q.sources[1].origin = origin;
       }
-    } else if (/عرّف|عرف/.test(q.text ?? "")) {
-      q.text = `عرّف: «${a}»${b !== a ? ` و«${b}»` : ""}.`;
-    } else if (/تواريخ|تاريخ/.test(q.text ?? "")) {
-      q.text = `حدد ما تعرفه عن «${a}» (من موارد المقطع، بلا اختراع تاريخ).`;
-    } else if (/جدول/.test(q.text ?? "")) {
-      q.text = `أكمل الجدول بما يناسب حول «${a}».`;
-    } else {
-      q.text = `بيّن المقصود بـ«${a}» كما ورد في تعلّمات المقطع.`;
+      return;
     }
-    if (q.answer && q.answer.length < 80) q.answer = `عناصر من المورد: ${a}${b !== a ? `؛ ${b}` : ""}.`;
+    /* وضعية بسيطة = معطى واحد + تعليمة واحدة + مورد مسمّى */
+    q.document = `${given} (${origin})`;
+    const bloom = String(q.bloom ?? "understand");
+    if (bloom === "remember") q.instruction = `سمِّ المقصود بـ«${a}» كما ورد في المعطى.`;
+    else if (bloom === "understand") q.instruction = `اشرح «${a}» اعتمادًا على المعطى فقط.`;
+    else if (bloom === "apply") q.instruction = `وظّف «${a}» في مثال من محيطك مرتبط بالمعطى.`;
+    else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» انطلاقًا من المعطى.`;
+    q.text = given.length > 12 ? given : `إليك المعطى الآتي عن «${a}».`;
+    if (!q.answer || q.answer.length < 80) q.answer = `عناصر من المورد: ${a}${b !== a ? `؛ ${b}` : ""}.`;
   });
 }

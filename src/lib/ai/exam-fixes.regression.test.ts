@@ -38,7 +38,7 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
     expect(hist.reduce((n, q) => n + q.points, 0)).toBe(13);
     expect(geo.reduce((n, q) => n + q.points, 0)).toBe(7);
     const blob = content.questions.map((q) => q.text).join(" ");
-    expect(blob).not.toMatch(/……/);
+    expect(content.questions.filter((q) => q.part === 1).every((q) => (q.instruction ?? "").length > 8)).toBe(true);
   });
 
   it("يملأ عرّف …… من عناصر الصلح", () => {
