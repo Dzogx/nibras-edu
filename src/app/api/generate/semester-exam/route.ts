@@ -82,7 +82,7 @@ const examSubjectSchema = z.enum(["التاريخ والجغرافيا", "الت
 const selectedSituationSchema = z.object({
   title: z.string().min(1).max(200),
   subject: z.string().min(1).max(80),
-  elements: z.array(z.string().min(1).max(400)).max(20).optional(),
+  elements: z.array(z.string().min(1).max(400)).min(1).max(20),
 });
 
 const bodySchema = z.object({
@@ -289,6 +289,9 @@ export async function POST(request: Request) {
           title: sel.title,
           sequence: sel.title,
         });
+        if (!sel.elements.length) {
+          return fail(`حدّد عناصر تعلم لـ «${sel.title}» — الأسئلة تُبنى منها لا من العنوان وحده.`, "NEEDS_ELEMENTS", 400);
+        }
         sourcePack = filterPackElements(sourcePack, sel.elements);
         const taughtMatch = situations.find((s) => s.title === sel.title && s.subject === subj);
         if (taughtMatch?.sourcePack) sourcePack = filterPackElements(taughtMatch.sourcePack, sel.elements);
@@ -299,7 +302,7 @@ export async function POST(request: Request) {
           competency: taughtMatch?.competency ?? "",
           source: taughtMatch?.source === "taught" ? "taught" : "official",
           sourcePack,
-          focusElements: sel.elements?.length ? sel.elements : undefined,
+          focusElements: sel.elements,
         });
       }
       if (isCombined) {

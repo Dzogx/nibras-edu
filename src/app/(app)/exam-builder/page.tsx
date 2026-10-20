@@ -160,13 +160,24 @@ export default function ExamBuilderPage() {
       } else {
         const selectedSituations = displaySituations
           .filter((s) => selectedKeys.includes(sitKey(s)))
-          .map((s) => ({
-            title: s.title,
-            subject: s.subject,
-            elements: selectedElements[sitKey(s)] ?? s.learningElements ?? [],
-          }));
+          .map((s) => {
+            const key = sitKey(s);
+            const picked = selectedElements[key];
+            const elements = (picked && picked.length > 0 ? picked : s.learningElements) ?? [];
+            return { title: s.title, subject: s.subject, elements };
+          });
         if (selectedSituations.length === 0) {
           push({ tone: "error", title: "اختر وضعية واحدة على الأقل من المقطع" });
+          setGenerating(false);
+          return;
+        }
+        const withoutElements = selectedSituations.filter((s) => s.elements.length === 0);
+        if (withoutElements.length > 0) {
+          push({
+            tone: "error",
+            title: "المضمون يُبنى من عناصر التعلم",
+            description: `حدّد عنصرًا واحدًا على الأقل في: ${withoutElements.map((s) => s.title).join("، ")}`,
+          });
           setGenerating(false);
           return;
         }
@@ -318,7 +329,7 @@ export default function ExamBuilderPage() {
                   const checked = selectedKeys.includes(key);
                   const isTaught = taught.some((t) => t.title === s.title && t.subject === s.subject);
                   const elems = s.learningElements ?? [];
-                  const chosen = selectedElements[key] ?? [];
+                  const chosen = selectedElements[key]?.length ? selectedElements[key]! : elems;
                   return (
                     <div
                       key={key || i}
@@ -330,7 +341,10 @@ export default function ExamBuilderPage() {
                           className="mt-1"
                           checked={checked}
                           onChange={(e) => {
-                            setSelectedKeys((prev) => e.target.checked ? [...prev, key] : prev.filter((k) => k !== key));
+                            setSelectedKeys((prev) => (e.target.checked ? [...prev, key] : prev.filter((k) => k !== key)));
+                            if (e.target.checked && elems.length > 0) {
+                              setSelectedElements((prev) => (prev[key]?.length ? prev : { ...prev, [key]: elems }));
+                            }
                           }}
                         />
                         <div className="min-w-0 flex-1">
