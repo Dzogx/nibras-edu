@@ -97,6 +97,22 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).toContain("لا تختلق جريدة");
   });
 
+  it("يدرج عناصر التقويم المختارة ويمنع الفراغات العامة", () => {
+    const prompt = buildSemesterExamPrompt({
+      level: "السنة الأولى متوسط",
+      subject: "التاريخ والجغرافيا",
+      semester: 1,
+      situations: [
+        { title: "الآثار القديمة", segment: "ما قبل التاريخ", subject: "التاريخ", focusElements: ["أدوات الإنسان الحجري", "رسوم الكهوف"] },
+        { title: "المجال الجغرافي", segment: "المجال", subject: "الجغرافيا", focusElements: ["الموقع الفلكي"] },
+      ],
+    });
+    expect(prompt.user).toContain("أدوات الإنسان الحجري");
+    expect(prompt.user).toContain("رسوم الكهوف");
+    expect(prompt.user).toContain("عناصر التقويم المختارة");
+    expect(prompt.user).toContain("كل وضعية بسيطة تسأل عن عنصر مسمّى");
+  });
+
   it("هيكل 4AM يضم أنماط الورقة الميدانية: تواريخ وجدول وسندين", () => {
     const prompt = buildSemesterExamPrompt({
       level: "السنة الرابعة متوسط",
