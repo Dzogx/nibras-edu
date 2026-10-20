@@ -52,7 +52,8 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(sumBySubject(json.questions)).toEqual({ التاريخ: 10, الجغرافيا: 10 });
     expect(json.questions.filter((q) => q.subject === "التاريخ" && q.part === 2)).toHaveLength(1);
     expect(json.questions.filter((q) => q.subject === "الجغرافيا" && q.part === 2)).toHaveLength(1);
-    expect(prompt.user).toContain("التاريخ: 8ن بسيط + 2ن إدماج");
+    expect(prompt.user).toContain("التاريخ: 6ن بسيط + 4ن إدماج");
+    expect(prompt.user).toContain("الجغرافيا: 6ن بسيط + 4ن إدماج");
     expect(prompt.user).not.toContain("التاريخ: 9ن بسيط + 4ن إدماج");
   });
 
