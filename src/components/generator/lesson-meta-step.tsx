@@ -23,7 +23,7 @@ import { REGIONS } from "@/data/regions";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
 import { getSituations, SITUATIONS } from "@/data/situations";
 import { getCompetencyData } from "@/data/competencies";
-import { schoolWeek, suggestedSituationIndex } from "@/lib/school-pace";
+import { officialThisWeek, schoolWeek, suggestedSituationIndex } from "@/lib/school-pace";
 
 /** المرحلة 1: معلومات الدرس — مع التوليد السريع */
 export function LessonMetaStep() {
@@ -102,9 +102,13 @@ export function LessonMetaStep() {
   }
 
   const week = schoolWeek();
+  const official = officialThisWeek(levelShort, subjectShort);
   const taughtInUnit = learningSits.filter((s) => taughtTitles.includes(s.title)).length;
   const suggestIdx = suggestedSituationIndex({ total: learningSits.length, taughtCount: taughtInUnit, week });
-  const suggested = learningSits[suggestIdx];
+  const matchOfficial = official
+    ? situations.find((s) => s.title === official.title || official.title.includes(s.title) || s.title.includes(official.title.replace(/^ال/, "")))
+    : undefined;
+  const suggested = matchOfficial ?? learningSits[suggestIdx];
 
   React.useEffect(() => {
     if (!suggested || !input.meta?.unit) return;
@@ -407,7 +411,7 @@ export function LessonMetaStep() {
                 <option value="__manual__">✍️ إدخال يدوي…</option>
               </Select>
               <p className="mt-1 text-xs text-ink-500">
-                الأسبوع {week} من الدراسة — المقترح: «{suggested?.title ?? "—"}». ★ = إدماج كلي.
+                الأسبوع {week} — تدرج ورقلة 2026/2027: {official ? `«${official.title}» (${official.segment || "—"})` : `المقترح «${suggested?.title ?? "—"}»`}. ★ = إدماج كلي.
               </p>
               {input.meta?.sequence && input.meta.sequence !== "__manual__" ? (
                 <button
