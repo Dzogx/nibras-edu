@@ -265,70 +265,84 @@ export default function ExamBuilderPage() {
         </p>
       </div>
 
-      {/* الاختيارات — المستوى / المادة / المقطع */}
-      <Card>
-        <CardContent className="grid gap-4 p-5 sm:grid-cols-3">
+      <Card className="border-brand-400">
+        <CardContent className="space-y-4 p-5">
           <div>
-            <Label>المستوى</Label>
-            <Select value={level} onChange={(e) => setLevel(e.target.value)}>
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>{l}</option>
-              ))}
-            </Select>
+            <p className="text-sm font-black text-ink-900">1) نوع الورقة</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              <label className={`cursor-pointer rounded-xl border p-3 text-sm ${examKind === "semester" || /الرابعة/.test(level) ? "border-brand-500 bg-brand-50" : "border-sand-200"}`}>
+                <input
+                  type="radio"
+                  className="ms-1"
+                  name="examKind"
+                  checked={/الرابعة/.test(level) || examKind === "semester"}
+                  onChange={() => setExamKind("semester")}
+                />
+                <b> تقويم تحصيلي</b>
+                <span className="mt-1 block text-[11px] text-ink-600">مع وضعية إدماجية — فصل أو تجريبي BEM (مقاطع عدة)</span>
+              </label>
+              <label className={`rounded-xl border p-3 text-sm ${/الرابعة/.test(level) ? "cursor-not-allowed opacity-50" : examKind === "quiz" ? "cursor-pointer border-brand-500 bg-brand-50" : "cursor-pointer border-sand-200"}`}>
+                <input
+                  type="radio"
+                  className="ms-1"
+                  name="examKind"
+                  disabled={/الرابعة/.test(level)}
+                  checked={!/الرابعة/.test(level) && examKind === "quiz"}
+                  onChange={() => setExamKind("quiz")}
+                />
+                <b> فرض معارف</b>
+                <span className="mt-1 block text-[11px] text-ink-600">للمستويات 1–3 فقط — بلا إدماج. غيّر المستوى أعلاه إن كنت على الرابعة.</span>
+              </label>
+            </div>
           </div>
           <div>
-            <Label>المادة</Label>
-            <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
-              {SUBJECTS.map((s) => (
-                <option key={s} value={s}>{s}</option>
-              ))}
-            </Select>
-            <p className="mt-1 text-[11px] text-ink-500">
-              {isCombined ? "ورقة واحدة: تاريخ + جغرافيا" : "ورقة مستقلة: تربية مدنية"}
-            </p>
+            <p className="text-sm font-black text-ink-900">2) المقاطع — علّم أكثر من واحد إن لزم</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-3">
+              {([1, 2, 3] as const).map((n) => {
+                const name = segmentNames[n - 1] ?? `المقطع ${n}`;
+                const on = activeSemesters.includes(n);
+                return (
+                  <label key={n} className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 text-sm ${on ? "border-brand-400 bg-white" : "border-sand-200 bg-sand-50"}`}>
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={on}
+                      onChange={(e) => {
+                        setSelectedSemesters((prev) => {
+                          const next = e.target.checked ? [...prev, n] : prev.filter((x) => x !== n);
+                          const ordered = ([1, 2, 3] as const).filter((x) => next.includes(x));
+                          if (ordered[0]) setSemester(ordered[0]);
+                          return ordered.length ? [...ordered] : prev;
+                        });
+                      }}
+                    />
+                    <span><b>المقطع {n}</b><br /><span className="text-[11px] text-ink-600">{name}</span></span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
-          <div>
-            <Label>نوع الورقة</Label>
-            <Select
-              value={/الرابعة/.test(level) ? "semester" : examKind}
-              onChange={(e) => setExamKind(e.target.value as "semester" | "quiz")}
-              disabled={/الرابعة/.test(level)}
-            >
-              <option value="semester">تقويم تحصيلي (مع إدماج)</option>
-              <option value="quiz">فرض معارف — بلا إدماج (1–3م)</option>
-            </Select>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label>المستوى</Label>
+              <Select value={level} onChange={(e) => setLevel(e.target.value)}>
+                {LEVELS.map((l) => (
+                  <option key={l} value={l}>{l}</option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label>المادة</Label>
+              <Select value={subject} onChange={(e) => setSubject(e.target.value)}>
+                {SUBJECTS.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </Select>
+              <p className="mt-1 text-[11px] text-ink-500">
+                {isCombined ? "ورقة واحدة: تاريخ + جغرافيا" : "ورقة مستقلة: تربية مدنية"}
+              </p>
+            </div>
           </div>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardContent className="p-5">
-          <Label>المقاطع (يمكن عدة)</Label>
-          <div className="mt-2 flex flex-wrap gap-3">
-            {([1, 2, 3] as const).map((n) => {
-              const name = segmentNames[n - 1] ?? `المقطع ${n}`;
-              const on = activeSemesters.includes(n);
-              return (
-                <label key={n} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={(e) => {
-                      setSelectedSemesters((prev) => {
-                        const next = e.target.checked ? [...prev, n] : prev.filter((x) => x !== n);
-                        const ordered = ([1, 2, 3] as const).filter((x) => next.includes(x));
-                        if (ordered[0]) setSemester(ordered[0]);
-                        return ordered.length ? [...ordered] : prev;
-                      });
-                    }}
-                  />
-                  المقطع {n}: {name}
-                </label>
-              );
-            })}
-          </div>
-          <p className="mt-1 text-[11px] font-bold text-brand-700">
-            {activeSemesters.map((n) => segmentNames[n - 1] ?? n).join(" · ")}
-          </p>
         </CardContent>
       </Card>
 
