@@ -1,0 +1,21 @@
+/** الدخول المدرسي التقديري 2026/2027 — نفس مرجع ميزان التقدم */
+export const RENTREE = new Date("2026-09-21");
+export const SCHOOL_WEEKS = 32;
+
+export function schoolWeek(now = new Date()): number {
+  const diff = Math.floor((now.getTime() - RENTREE.getTime()) / (7 * 86_400_000));
+  return Math.max(0, Math.min(SCHOOL_WEEKS, diff + 1));
+}
+
+/** ترتيب الوضعية المقترحة: دروس مسجّلة أولًا، وإلا أسبوع الدراسة (تقريبًا وضعية كل أسبوعين). */
+export function suggestedSituationIndex(opts: {
+  total: number;
+  taughtCount: number;
+  week?: number;
+}): number {
+  if (opts.total <= 0) return 0;
+  if (opts.taughtCount > 0) return Math.min(opts.total - 1, opts.taughtCount);
+  const week = opts.week ?? schoolWeek();
+  const byCalendar = Math.min(opts.total - 1, Math.max(0, Math.ceil(week / 2) - 1));
+  return byCalendar;
+}
