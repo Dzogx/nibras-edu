@@ -9,6 +9,8 @@
  * المفتاح مطابقة تامة؛ لا includes ولا تخمين انتماء المصطلح.
  */
 
+import { officialGlossary4am } from "./official-glossary-4am";
+
 export const TEACHER_GLOSSARY: Readonly<Record<string, string>> = {
   "الصلح القضائي": "تسوية للنزاع أمام جهة القضاء وفق القانون؛ يثبتها القاضي أو المحكمة في محضر أو حكم.",
   "الصلح العرفي": "تسوية للنزاع خارج المحكمة بالرجوع إلى العرف، غالبًا بتدخل وجهاء الجماعة وبقبول الأطراف.",
@@ -34,5 +36,6 @@ export const TEACHER_GLOSSARY: Readonly<Record<string, string>> = {
 };
 
 export function teacherGlossaryDefinition(term: string): string | undefined {
-  return TEACHER_GLOSSARY[term];
+  const t = term.trim();
+  return TEACHER_GLOSSARY[t] ?? officialGlossary4am(t);
 }
