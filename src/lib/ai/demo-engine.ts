@@ -781,7 +781,7 @@ export function keyTermsDemo(meta: LessonMeta): { term: string; definition: stri
     {
       term: t,
       definition:
-        teacherGlossaryDefinition(t) ??
+        teacherGlossaryDefinition(t, meta.subject) ??
         `المفهوم المحوري في وضعية «${t}» — راجع تعريفه الدقيق في الكتاب المدرسي وأتمِله بأمثلة من سندات الوضعية.`,
     },
     {

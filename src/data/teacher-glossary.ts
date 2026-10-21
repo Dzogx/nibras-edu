@@ -35,7 +35,8 @@ export const TEACHER_GLOSSARY: Readonly<Record<string, string>> = {
   "عدم التجريح": "احترام الأشخاص أثناء الحوار والاختلاف، وتجنب الإهانة والسخرية والطعن الشخصي مع مناقشة الفكرة نفسها.",
 };
 
-export function teacherGlossaryDefinition(term: string): string | undefined {
+export function teacherGlossaryDefinition(term: string, subject?: string): string | undefined {
   const t = term.trim();
-  return TEACHER_GLOSSARY[t] ?? officialGlossary4am(t);
+  if (t === "الرق" || t === "الرڨ") return officialGlossary4am(t, subject);
+  return TEACHER_GLOSSARY[t] ?? officialGlossary4am(t, subject);
 }

@@ -429,7 +429,7 @@ export async function generateLessonPackage(
           definition:
             (kbSit ? officialDefinitionFromLearningElements(term, kbSit.learningElements) : "") ||
             (kbSit ? officialSentenceForTerm(term, kbSit.learningElements) : "") ||
-            teacherGlossaryDefinition(term) ||
+            teacherGlossaryDefinition(term, parsed.meta.subject) ||
             CONCEPT_DEFINITIONS[term]?.definition ||
             modelDefs.get(term) ||
             "",
@@ -711,7 +711,7 @@ export async function generateLessonPackage(
             definition:
               (kbSitAi ? officialDefinitionFromLearningElements(term, kbSitAi.learningElements) : "") ||
               (kbSitAi ? officialSentenceForTerm(term, kbSitAi.learningElements) : "") ||
-              teacherGlossaryDefinition(term) ||
+              teacherGlossaryDefinition(term, parsed.meta.subject) ||
               CONCEPT_DEFINITIONS[term]?.definition ||
               modelDefsAi.get(term) ||
               "",
