@@ -23,6 +23,7 @@ import { REGIONS } from "@/data/regions";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
 import { getSituations, SITUATIONS } from "@/data/situations";
 import { getCompetencyData } from "@/data/competencies";
+import { schoolWeek, suggestedSituationIndex } from "@/lib/school-pace";
 
 /** المرحلة 1: معلومات الدرس — مع التوليد السريع */
 export function LessonMetaStep() {
@@ -61,6 +62,59 @@ export function LessonMetaStep() {
   const situations = input.meta?.unit
     ? getSituations(levelShort, subjectShort, input.meta.unit)
     : [];
+  const learningSits = situations.filter((s) => !s.integration);
+  const [taughtTitles, setTaughtTitles] = React.useState<string[]>([]);
+  React.useEffect(() => {
+    const level = input.meta?.level ?? "";
+    const subject = input.meta?.subject ?? "";
+    if (!level || !subject) return;
+    const localKey = `nibras-taught:${level}|${subject}`;
+    const local = (() => {
+      try {
+        return JSON.parse(localStorage.getItem(localKey) ?? "[]") as string[];
+      } catch {
+        return [];
+      }
+    })();
+    api<{ lessons: { title: string; level?: string; subject?: string; unit?: string }[] }>("/api/lessons")
+      .then((res) => {
+        const fromLessons = (res.lessons ?? [])
+          .filter((l) => l.level === level && l.subject === subject)
+          .map((l) => l.title);
+        setTaughtTitles([...new Set([...local, ...fromLessons])]);
+      })
+      .catch(() => setTaughtTitles(local));
+  }, [input.meta?.level, input.meta?.subject]);
+
+  function markTaught(title: string, done: boolean) {
+    const level = input.meta?.level ?? "";
+    const subject = input.meta?.subject ?? "";
+    const localKey = `nibras-taught:${level}|${subject}`;
+    setTaughtTitles((prev) => {
+      const next = done ? [...new Set([...prev, title])] : prev.filter((t) => t !== title);
+      try {
+        localStorage.setItem(localKey, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }
+
+  const week = schoolWeek();
+  const taughtInUnit = learningSits.filter((s) => taughtTitles.includes(s.title)).length;
+  const suggestIdx = suggestedSituationIndex({ total: learningSits.length, taughtCount: taughtInUnit, week });
+  const suggested = learningSits[suggestIdx];
+
+  React.useEffect(() => {
+    if (!suggested || !input.meta?.unit) return;
+    const current = input.meta.sequence ?? "";
+    if (current && !taughtTitles.includes(current)) return;
+    if (current === suggested.title) return;
+    const sit = situations.find((s) => s.title === suggested.title);
+    if (!sit) return;
+    setMeta({ sequence: sit.title, title: sit.title, situationType: sit.integration ? "integration" : "learning" });
+  }, [suggested?.title, input.meta?.unit, taughtTitles.join("|")]);
 
   // تركيز المنتج: الاجتماعيات — التعليم المتوسط — الجزائر
   const curriculum = data?.curriculum;
@@ -341,16 +395,31 @@ export function LessonMetaStep() {
                 }}
               >
                 <option value="">اختر الوضعية…</option>
-                {situations.map((sit) => (
-                  <option key={sit.title} value={sit.title}>
-                    {sit.integration ? "★ " : ""}{sit.title}
-                  </option>
-                ))}
+                {situations.map((sit) => {
+                  const done = taughtTitles.includes(sit.title);
+                  const rec = suggested?.title === sit.title;
+                  return (
+                    <option key={sit.title} value={sit.title}>
+                      {rec ? "→ " : ""}{done ? "✓ دُرست — " : ""}{sit.integration ? "★ " : ""}{sit.title}
+                    </option>
+                  );
+                })}
                 <option value="__manual__">✍️ إدخال يدوي…</option>
               </Select>
               <p className="mt-1 text-xs text-ink-500">
-                {situations.length} وضعية موثقة من المخطط السنوي الرسمي — ★ = إدماج كلي
+                الأسبوع {week} من الدراسة — المقترح: «{suggested?.title ?? "—"}». ★ = إدماج كلي.
               </p>
+              {input.meta?.sequence && input.meta.sequence !== "__manual__" ? (
+                <button
+                  type="button"
+                  className="mt-1 text-xs font-bold text-brand-800 hover:underline"
+                  onClick={() => markTaught(input.meta!.sequence!, !taughtTitles.includes(input.meta!.sequence!))}
+                >
+                  {taughtTitles.includes(input.meta.sequence)
+                    ? "إلغاء «أُنجزت في القسم»"
+                    : "أُنجزت في القسم — لا تظهر أولًا في التحضير القادم"}
+                </button>
+              ) : null}
               {input.meta?.situationKind ? (
                 <p className="mt-1 inline-flex items-center gap-1 rounded-lg bg-brand-50 border border-brand-200 px-2.5 py-1 text-xs font-bold text-brand-800">
                   <Sparkles className="size-3" aria-hidden />
