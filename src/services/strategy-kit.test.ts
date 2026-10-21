@@ -101,14 +101,15 @@ describe("عدة الاستراتيجية — التغطية الشاملة", ()
     expect(kitsBuilt).toBeGreaterThan(500);
   }, 240_000);
 
-  it("كل الاستراتيجيات الـ47 تعمل دون انهيار على وضعيات من كل المواد", () => {
+  it("كل استراتيجيات البنك تعمل دون انهيار على وضعيات من كل المواد", () => {
     const probes = [
       { title: "الثورة التحريرية", subject: "التاريخ", level: "السنة الرابعة متوسط", segment: "التاريخ الوطني" },
       { title: "المخاطر الكبرى بالجزائر", subject: "الجغرافيا", level: "السنة الرابعة متوسط", segment: "السكان والبيئة" },
       { title: "المؤسسات القضائية", subject: "التربية المدنية", level: "السنة الرابعة متوسط", segment: "الحياة الجماعية" },
       { title: "دراسة الآثار", subject: "التاريخ", level: "السنة الأولى متوسط", segment: "الوثائق التاريخية" },
     ];
-    expect(STRATEGIES_BANK.length).toBe(47);
+    expect(STRATEGIES_BANK.length).toBeGreaterThanOrEqual(70);
+    expect(new Set(STRATEGIES_BANK.map((s) => s.id)).size).toBe(STRATEGIES_BANK.length);
     for (const p of probes) {
       for (const s of STRATEGIES_BANK) {
         const kit = buildStrategyKit({ strategyId: s.id, lesson: { ...p }, segment: p.segment });
