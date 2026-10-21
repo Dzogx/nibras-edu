@@ -1,3 +1,5 @@
+import { thisWeekForSubject, type LevelCal, type SubjectCal } from "@/data/annual-calendar-2026";
+
 /** الدخول المدرسي التقديري 2026/2027 — نفس مرجع ميزان التقدم */
 export const RENTREE = new Date("2026-09-21");
 export const SCHOOL_WEEKS = 32;
@@ -18,4 +20,14 @@ export function suggestedSituationIndex(opts: {
   const week = opts.week ?? schoolWeek();
   const byCalendar = Math.min(opts.total - 1, Math.max(0, Math.ceil(week / 2) - 1));
   return byCalendar;
+}
+
+export function officialThisWeek(level: string, subjectCode: string, now = new Date()) {
+  const lv = (level === "1AM" || level === "2AM" || level === "3AM" || level === "4AM" ? level : null) as LevelCal | null;
+  const sj: SubjectCal | null =
+    subjectCode === "sub-hist" || subjectCode === "hist" ? "hist" :
+    subjectCode === "sub-geo" || subjectCode === "geo" ? "geo" :
+    subjectCode === "sub-civ" || subjectCode === "civ" ? "civ" : null;
+  if (!lv || !sj) return null;
+  return thisWeekForSubject(lv, sj, now);
 }
