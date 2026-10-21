@@ -5,7 +5,8 @@
 
 export const OFFICIAL_GLOSSARY_4AM: Readonly<Record<string, string>> = {
   "الدوق": "رتبة عسكرية تُمنح لشخص من طبقة النبلاء أقل درجة من الملك وتعني قائد الحرب.",
-  "الرق": "في التاريخ: تجارة البشر واستغلاله، أي امتلاك إنسان لإنسان آخر. في الجغرافيا: سهول مغطاة بالحصى والرمل الخشن، أكبرها رق تينزرفين.",
+  "الرق": "تجارة البشر واستغلاله، أي امتلاك إنسان لإنسان آخر.",
+  "الرڨ": "سهل مغطى بالحصى والرمل الخشن في المجال الصحراوي، أكبرها رق تينزرفين.",
   "القرصنة": "عملية السطو على السفن والمراكب في عرض البحر لغرض الاستيلاء عليها.",
   "الجزية": "ضريبة كانت تُفرض على الأساطيل البحرية مقابل حماية سفنها في البحر.",
   "حادثة المروحة": "ذريعة وقعت في 29 أفريل 1827م، اتخذتها فرنسا مبررًا لغزو الجزائر.",
@@ -215,6 +216,15 @@ export const OFFICIAL_GLOSSARY_4AM: Readonly<Record<string, string>> = {
   "العرف": "ما ساد بين الناس من عادات وتقاليد متوارثة أبًا عن جد.",
 };
 
-export function officialGlossary4am(term: string): string | undefined {
-  return OFFICIAL_GLOSSARY_4AM[term.trim()];
+/** الرق (عبودية) تاريخ ≠ الرڨ (سهل حصوي) جغرافيا — لا يُخلطان. */
+export function officialGlossary4am(term: string, subject?: string): string | undefined {
+  const t = term.trim();
+  const geo = /جغراف/.test(subject ?? "") || subject === "sub-geo";
+  const hist = /تاريخ/.test(subject ?? "") || subject === "sub-hist";
+  if (t === "الرق" || t === "الرڨ") {
+    if (geo) return OFFICIAL_GLOSSARY_4AM["الرڨ"];
+    if (hist) return OFFICIAL_GLOSSARY_4AM["الرق"];
+    return t === "الرڨ" ? OFFICIAL_GLOSSARY_4AM["الرڨ"] : OFFICIAL_GLOSSARY_4AM["الرق"];
+  }
+  return OFFICIAL_GLOSSARY_4AM[t];
 }

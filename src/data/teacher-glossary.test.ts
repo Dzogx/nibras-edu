@@ -29,4 +29,12 @@ describe("قاموس مفاهيم الأستاذ — مطابقة تامة وت�
     expect(teacherGlossaryDefinition("المحكمة الدستورية")).toContain("الدستور");
     expect(teacherGlossaryDefinition("مصطفى بن بولعيد")).toContain("الأوراس");
   });
+
+  it("يفصل الرق التاريخي عن الرڨ الجغرافي", () => {
+    expect(teacherGlossaryDefinition("الرق", "التاريخ")).toContain("إنسان");
+    expect(teacherGlossaryDefinition("الرق", "التاريخ")).not.toContain("حصى");
+    expect(teacherGlossaryDefinition("الرڨ", "الجغرافيا")).toContain("حصى");
+    expect(teacherGlossaryDefinition("الرق", "الجغرافيا")).toContain("حصى");
+    expect(teacherGlossaryDefinition("الرڨ", "الجغرافيا")).not.toContain("إنسان");
+  });
 });
