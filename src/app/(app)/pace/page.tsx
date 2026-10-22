@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { getAvailableSegments, getSituations } from "@/data/situations";
+import { calendarProgress, thisWeekCells, type LevelCal } from "@/data/annual-calendar-2026";
+import { schoolWeek, SCHOOL_WEEKS } from "@/lib/school-pace";
 import type { LessonRecord } from "@/lib/data/types";
 import { AlertTriangle, ArrowRight, CheckCircle2, Gauge, TrendingDown, TrendingUp } from "lucide-react";
 
@@ -16,16 +18,6 @@ export const dynamic = "force-dynamic";
  * وينبهك بلطف قبل التأخر لا بعده.
  * ============================================================ */
 
-/** الدخول المدرسي التقديري 2026/2027 */
-const RENTREE = new Date("2026-09-21");
-const TOTAL_WEEKS = 32;
-
-function schoolWeek(): number {
-  const now = new Date();
-  const diff = Math.floor((now.getTime() - RENTREE.getTime()) / (7 * 86_400_000));
-  return Math.max(0, Math.min(TOTAL_WEEKS, diff + 1));
-}
-
 interface SubjectPace {
   subject: string;
   level: string;
@@ -37,6 +29,8 @@ interface SubjectPace {
   gap: number;
   nextUp: string;
   nextUpSeg: string;
+  officialTitle?: string;
+  officialKind?: string;
   segments: {
     name: string;
     situations: string[];
@@ -108,46 +102,36 @@ export default async function PacePage() {
       };
     });
 
-    /* الحساب: كل وضعية ≈ 2.5 أسبوعًا (3 وضعيات × 3 مقاطع = 9 وضعيات في 32 أسبوعًا) */
-    const totalSituations = segmentData.reduce((a, s) => a + s.totalCount, 0);
-    const situationsPerWeek = totalSituations / TOTAL_WEEKS;
-    const expectedDone = Math.floor(week * situationsPerWeek);
+    const sj = subjectKey === "sub-geo" ? "geo" : subjectKey === "sub-civ" ? "civ" : "hist";
+    const official =
+      pair.levelShort === "1AM" || pair.levelShort === "2AM" || pair.levelShort === "3AM" || pair.levelShort === "4AM"
+        ? calendarProgress(pair.levelShort as LevelCal, sj)
+        : null;
+    const expectedDone = official?.expectedDone ?? 0;
     const actualDone = segmentData.reduce((a, s) => a + s.completedCount, 0);
     const gap = actualDone - expectedDone;
 
-    /* المقطع والوضعية الحاليان حسب التقدم المتوقع */
-    let cumulative = 0;
-    let currentSegment = segmentData[0]?.name ?? "";
-    let currentSituation = segmentData[0]?.situations[0] ?? "";
-    let nextUp = "";
-    let nextUpSeg = "";
+    let currentSegment = official?.cell?.segment || segmentData[0]?.name || "";
+    let currentSituation = official?.cell?.title || segmentData[0]?.situations[0] || "";
+    let nextUp = official?.nextTitle || "";
+    let nextUpSeg = official?.nextSegment || "";
 
-    for (const seg of segmentData) {
-      for (const sit of seg.situations) {
-        cumulative++;
-        if (cumulative <= expectedDone) {
-          currentSegment = seg.name;
-          currentSituation = sit;
-        } else if (!nextUp) {
-          nextUp = sit;
-          nextUpSeg = seg.name;
+    if (!nextUp) {
+      for (const seg of segmentData) {
+        for (const sit of seg.situations) {
+          const done = lessons.some(
+            (l) =>
+              l.meta?.level === pair.level &&
+              l.meta?.subject === pair.subject &&
+              (l.meta?.sequence === sit || l.meta?.title === sit),
+          );
+          if (!done) {
+            nextUp = sit;
+            nextUpSeg = seg.name;
+            break;
+          }
         }
-      }
-    }
-
-    /* آخر وضعية غير مكتملة فعليًا */
-    for (const seg of segmentData) {
-      for (const sit of seg.situations) {
-        const done = lessons.some(
-          (l) =>
-            l.meta?.level === pair.level &&
-            l.meta?.subject === pair.subject &&
-            (l.meta?.sequence === sit || l.meta?.title === sit),
-        );
-        if (!done && !nextUp) {
-          nextUp = sit;
-          nextUpSeg = seg.name;
-        }
+        if (nextUp) break;
       }
     }
 
@@ -162,6 +146,8 @@ export default async function PacePage() {
       gap: Math.abs(gap),
       nextUp: nextUp || "أكملت كل الوضعيات!",
       nextUpSeg,
+      officialTitle: official?.cell?.title,
+      officialKind: official?.cell?.kind,
       segments: segmentData,
     });
   }
@@ -177,7 +163,7 @@ export default async function PacePage() {
           ميزان التقدم السنوي
         </h1>
         <p className="mt-1 text-sm text-ink-600">
-          الأسبوع الدراسي {week} من {TOTAL_WEEKS}
+          الأسبوع الدراسي {week} من {SCHOOL_WEEKS} · تدرج ورقلة 2026/2027
           {behind.length > 0 && ` — ${behind.length} مادة متأخرة`}
           {ahead.length > 0 && ` — ${ahead.length} مادة متقدمة`}
           {behind.length === 0 && ahead.length === 0 && paces.length > 0 && " — كل شيء على المسار ✓"}
@@ -185,15 +171,29 @@ export default async function PacePage() {
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-sand-200">
           <div
             className="h-full rounded-full bg-gradient-to-l from-brand-500 to-brand-800 transition-all"
-            style={{ width: `${(week / TOTAL_WEEKS) * 100}%` }}
+            style={{ width: `${(week / SCHOOL_WEEKS) * 100}%` }}
           />
         </div>
       </div>
 
       {paces.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-8 text-center">
-          <p className="text-sm font-bold text-ink-700">لا دروس بعد</p>
-          <p className="mt-1 text-xs text-ink-500">أولّد وضعيتك الأولى من المعالج — والميزان يبني نفسه.</p>
+        <div className="rounded-2xl border border-dashed border-sand-300 bg-white p-5">
+          <p className="text-sm font-bold text-ink-700">لا دروس بعد — هذا الأسبوع حسب التدرج</p>
+          <p className="mt-1 text-xs text-ink-500">مرجع ورقلة المقاطعة الأولى حتى قبل أول مذكرة.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {(["1AM", "2AM", "3AM", "4AM"] as LevelCal[]).map((lv) => {
+              const cells = thisWeekCells(lv);
+              if (!cells) return null;
+              return (
+                <div key={lv} className="rounded-xl border border-sand-200 bg-sand-50 p-3 text-[11px]">
+                  <p className="font-black text-ink-800">{lv}</p>
+                  <p>تاريخ: {cells.hist.title}</p>
+                  <p>جغرافيا: {cells.geo.title}</p>
+                  <p>مدنية: {cells.civ.title}</p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <div className="space-y-4">
@@ -223,7 +223,8 @@ export default async function PacePage() {
                     })()}
                   </p>
                   <p className="mt-0.5 text-[11px] text-ink-500">
-                    المفروض: {pace.expectedDone} وضعيات · أنجزت: {pace.actualDone}
+                    المفروض حسب التدرج: {pace.expectedDone} · أنجزت: {pace.actualDone}
+                    {pace.officialTitle ? ` · هذا الأسبوع: ${pace.officialTitle}` : ""}
                   </p>
                 </div>
                 <span
@@ -314,7 +315,7 @@ export default async function PacePage() {
       )}
 
       <p className="text-center text-[10px] leading-relaxed text-ink-400">
-        الميزان يقارن دروسك الفعلية بالمخطط السنوي الرسمي (32 أسبوعًا × ~2.5 أسبوع للوضعية) — تقديري لا رسمي.
+        الميزان يقارن دروسك بتدرج ورقلة المقاطعة الأولى 2026/2027 (خانة الأسبوع لا معدّل 2.5 أسبوع للوضعية).
       </p>
     </div>
   );
