@@ -245,6 +245,7 @@ export type FillableExamQuestion = {
   subject?: string;
   type?: string;
   part?: number;
+  bloom?: string;
   sources?: { label?: string; text?: string; origin?: string }[];
   answerTable?: { headers?: string[]; rows?: string[][] };
 };
