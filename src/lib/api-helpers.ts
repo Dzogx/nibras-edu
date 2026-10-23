@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import { ZodError, type ZodType } from "zod";
-import { UnauthorizedError } from "@/lib/auth/session";
+import { UnauthorizedError, BadRequestError } from "@/lib/http-errors";
 import { RateLimitExceededError } from "@/services/ai";
 import { AIError } from "@/lib/ai";
 import { logger } from "@/lib/logger";
+
+export { BadRequestError, UnauthorizedError } from "@/lib/http-errors";
 
 /* ============================================================
  * مساعدات واجهات API — استجابات موحدة وأخطاء عربية واضحة
@@ -15,13 +17,6 @@ export function ok<T>(data: T, init?: ResponseInit): NextResponse {
 
 export function fail(message: string, code = "INTERNAL_ERROR", status = 500): NextResponse {
   return NextResponse.json({ error: message, code }, { status });
-}
-
-export class BadRequestError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "BadRequestError";
-  }
 }
 
 /** خطأ «الجدول غير موجود» من Postgres/PostgREST (جدول لم تُهيّأ بعد) */
