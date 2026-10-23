@@ -111,8 +111,8 @@ export default async function PacePage() {
     const actualDone = segmentData.reduce((a, s) => a + s.completedCount, 0);
     const gap = actualDone - expectedDone;
 
-    let currentSegment = official?.cell?.segment || segmentData[0]?.name || "";
-    let currentSituation = official?.cell?.title || segmentData[0]?.situations[0] || "";
+    const currentSegment = official?.cell?.segment || segmentData[0]?.name || "";
+    const currentSituation = official?.cell?.title || segmentData[0]?.situations[0] || "";
     let nextUp = official?.nextTitle || "";
     let nextUpSeg = official?.nextSegment || "";
 
