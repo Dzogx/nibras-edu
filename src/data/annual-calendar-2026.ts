@@ -151,3 +151,52 @@ export function thisWeekCells(level: LevelCal, now = new Date()) {
 export function thisWeekForSubject(level: LevelCal, subject: SubjectCal, now = new Date()) {
   return thisWeekCells(level, now)?.[subject] ?? null;
 }
+
+function schoolYearWeekKeys(level: LevelCal): string[] {
+  const keys = Object.keys(ANNUAL_CALENDAR_2026[level] ?? {});
+  const rank = (k: string) => {
+    const [m, w] = k.split(".").map(Number);
+    const month = m ?? 0;
+    const week = w ?? 0;
+    const yearPart = month >= 9 ? month : month + 12;
+    return yearPart * 10 + week;
+  };
+  return keys.sort((a, b) => rank(a) - rank(b));
+}
+
+const LEARN_KINDS = new Set<CalendarKind>(["learn", "integration"]);
+
+/** تقدم التدرج حتى هذا الأسبوع: خانة اليوم + عدد عناوين التعلم المتراكمة + التالية. */
+export function calendarProgress(level: LevelCal, subject: SubjectCal, now = new Date()) {
+  const keys = schoolYearWeekKeys(level);
+  const nowKey = calendarKey(now);
+  let idx = keys.indexOf(nowKey);
+  if (idx < 0) {
+    idx = keys.findIndex((k) => k >= nowKey);
+    if (idx < 0) idx = keys.length - 1;
+  }
+  const seen = new Set<string>();
+  let nextTitle = "";
+  let nextSegment = "";
+  for (let i = 0; i < keys.length; i++) {
+    const cell = ANNUAL_CALENDAR_2026[level]?.[keys[i]!]?.[subject];
+    if (!cell || !LEARN_KINDS.has(cell.kind)) continue;
+    if (i <= idx && !seen.has(cell.title)) seen.add(cell.title);
+    if (i > idx && !nextTitle) {
+      nextTitle = cell.title;
+      nextSegment = cell.segment;
+    }
+  }
+  const cell = ANNUAL_CALENDAR_2026[level]?.[nowKey]?.[subject] ?? null;
+  if (cell && LEARN_KINDS.has(cell.kind)) {
+    nextTitle = cell.title;
+    nextSegment = cell.segment;
+  }
+  return {
+    cell,
+    expectedDone: seen.size,
+    nextTitle,
+    nextSegment,
+    weekKey: nowKey,
+  };
+}

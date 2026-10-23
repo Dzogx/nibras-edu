@@ -1413,10 +1413,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     : [];
   const otherSeg = otherSegName || "مقطع المادة الموازية";
   const otherT = otherSituations[0]?.title ?? "الوضعية المدروسة في المقطع";
-  const otherSecond = otherSituations[1]?.title ?? otherT;
   /* معطيات جزء التاريخ وجزء الجغرافيا حسب مادة الدرس الحالي */
   let histT = isGeoLesson ? otherT : t;
-  let histSecond = isGeoLesson ? otherSecond : secondTerm;
   let histSeg = isGeoLesson ? otherSeg : segLabel;
   let geoT = isGeoLesson ? t : otherT;
   let geoSeg = isGeoLesson ? segLabel : otherSeg;
@@ -1430,7 +1428,6 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     const histSits = (SITUATIONS[levelId]?.["sub-hist"]?.[histSegName] ?? []).filter((s) => !s.integration);
     const geoSits = (SITUATIONS[levelId]?.["sub-geo"]?.[geoSegName] ?? []).filter((s) => !s.integration);
     histT = histSits.find((s) => s.title === t)?.title ?? histSits[0]?.title ?? t;
-    histSecond = histSits.find((s) => s.title !== histT)?.title ?? histT;
     histSeg = histSegName || segLabel;
     geoT = geoSits[0]?.title ?? geoT;
     geoSeg = geoSegName || geoSeg;

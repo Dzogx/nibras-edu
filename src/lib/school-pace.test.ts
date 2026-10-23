@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { suggestedSituationIndex, officialThisWeek } from "./school-pace";
+import { calendarProgress } from "@/data/annual-calendar-2026";
 
 describe("اقتراح الوضعية حسب ما دُرّس والأسبوع", () => {
   it("إن وُجدت دروس ينتقل للتالية", () => {
@@ -11,5 +12,13 @@ describe("اقتراح الوضعية حسب ما دُرّس والأسبوع", 
   it("21 أكتوبر 2026 — 1م تاريخ حسب تدرج ورقلة", () => {
     const c = officialThisWeek("1AM", "sub-hist", new Date("2026-10-21"));
     expect(c?.title).toContain("الآثار");
+  });
+});
+
+describe("ميزان التدرج لا المعدّل التقريبي", () => {
+  it("أكتوبر أسبوع 3 — 4م تاريخ = نداء نوفمبر وليس الوضعية الأولى", () => {
+    const p = calendarProgress("4AM", "hist", new Date("2026-10-21"));
+    expect(p.cell?.title).toMatch(/نوفمبر/);
+    expect(p.expectedDone).toBeGreaterThanOrEqual(1);
   });
 });
