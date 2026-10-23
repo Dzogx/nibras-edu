@@ -7,12 +7,17 @@ import type { DataRepository } from "./types";
 /**
  * حل المستودع الحالي: Supabase عند توفر الإعدادات، وإلا المستودع المحلي.
  */
+let localSeeded = false;
+
 export async function getRepository(): Promise<DataRepository> {
   if (isSupabaseConfigured()) {
     const client = await createServerClient();
     if (client) return createSupabaseRepository(client);
   }
-  await ensureSeed();
+  if (!localSeeded) {
+    await ensureSeed();
+    localSeeded = true;
+  }
   return localRepository;
 }
 

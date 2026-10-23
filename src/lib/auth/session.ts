@@ -1,8 +1,9 @@
 import { cookies, headers } from "next/headers";
 import { isSupabaseConfigured, createServerClient } from "@/lib/data/supabase/client";
 import { localAuthProvider, SESSION_COOKIE } from "./providers/local";
-import { createSupabaseAuthProvider } from "./providers/supabase";
-import { getRepository } from "@/lib/data";
+import { UnauthorizedError } from "@/lib/http-errors";
+
+export { UnauthorizedError } from "@/lib/http-errors";
 
 /**
  * طبقة المصادقة الموحدة — Supabase عند التهيئة، وإلا مصادقة محلية (تطوير).
@@ -40,13 +41,12 @@ export async function getSessionUser(bearerToken?: string | null): Promise<Sessi
     if (!client) return null;
     const { data } = await client.auth.getUser();
     if (!data.user) return null;
-    const repo = await getRepository();
-    const profile = await repo.getProfile(data.user.id).catch(() => null);
+    /* الاسم والمستويات من metadata الجلسة — بلا getRepository في كل طلب API */
     const meta = (data.user.user_metadata ?? {}) as Record<string, unknown>;
     return {
       id: data.user.id,
       email: data.user.email ?? null,
-      fullName: profile?.fullName ?? (meta.full_name as string | undefined) ?? "",
+      fullName: (meta.full_name as string | undefined) ?? "",
       firstName: (meta.first_name as string | undefined) ?? undefined,
       lastName: (meta.last_name as string | undefined) ?? undefined,
       gender: meta.gender === "f" ? "f" : meta.gender === "m" ? "m" : undefined,
@@ -74,13 +74,6 @@ export async function getSessionUserFromRequest(request: Request): Promise<Sessi
   return getSessionUser(bearer);
 }
 
-export class UnauthorizedError extends Error {
-  constructor() {
-    super("الجلسة منتهية — سجّل الدخول من جديد.");
-    this.name = "UnauthorizedError";
-  }
-}
-
 export async function requireUser(request?: Request): Promise<SessionUser> {
   const user = request ? await getSessionUserFromRequest(request) : await getSessionUser();
   if (!user) throw new UnauthorizedError();
@@ -92,7 +85,9 @@ export const localAuth = localAuthProvider;
 export async function getSupabaseAuth() {
   if (!isSupabaseConfigured()) return null;
   const client = await createServerClient();
-  return client ? createSupabaseAuthProvider(client) : null;
+  if (!client) return null;
+  const { createSupabaseAuthProvider } = await import("./providers/supabase");
+  return createSupabaseAuthProvider(client);
 }
 
 /** أصل الطلب الحالي (لتوجيه روابط إعادة التعيين) */

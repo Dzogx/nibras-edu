@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BadRequestError } from "@/lib/api-helpers";
+import { BadRequestError } from "@/lib/http-errors";
 
 /**
  * مزود المصادقة عبر Supabase Auth — يُستعمل عندما تكون الإعدادات مضبوطة.
