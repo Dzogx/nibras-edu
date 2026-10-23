@@ -4,8 +4,11 @@ import { resolveAIProvider, AIError } from "@/lib/ai";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { getRepository } from "@/lib/data";
 import { logger } from "@/lib/logger";
+import { RateLimitExceededError } from "@/lib/http-errors";
 import type { AITask, AIResult } from "@/lib/ai/provider";
 import type { PromptSpec } from "@/prompts/base";
+
+export { RateLimitExceededError };
 
 /* ============================================================
  * خدمة الذكاء الاصطناعي: تحديد المعدل + التوليد + التسجيل
@@ -22,14 +25,6 @@ export interface GenerateOptions<T> {
   /** صور مرفقة (data URLs) — للمزودات متعددة الوسائط */
   images?: string[];
   maxOutputTokens?: number;
-}
-
-export class RateLimitExceededError extends Error {
-  code = "RATE_LIMIT_EXCEEDED";
-  constructor(message: string) {
-    super(message);
-    this.name = "RateLimitExceededError";
-  }
 }
 
 export async function generateStructured<T>(
