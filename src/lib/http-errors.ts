@@ -16,3 +16,23 @@ export class BadRequestError extends Error {
     this.name = "BadRequestError";
   }
 }
+
+export class RateLimitExceededError extends Error {
+  code = "RATE_LIMIT_EXCEEDED";
+  constructor(message: string) {
+    super(message);
+    this.name = "RateLimitExceededError";
+  }
+}
+
+export function errorCode(error: unknown): string | undefined {
+  if (error && typeof error === "object" && "code" in error && typeof (error as { code: unknown }).code === "string") {
+    return (error as { code: string }).code;
+  }
+  return undefined;
+}
+
+export function isAIRouteError(error: unknown): error is Error & { code: string } {
+  const code = errorCode(error);
+  return Boolean(code?.startsWith("AI_")) || (error instanceof Error && /^AI/.test(error.name));
+}

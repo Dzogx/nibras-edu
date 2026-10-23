@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { ZodError, type ZodType } from "zod";
-import { UnauthorizedError, BadRequestError } from "@/lib/http-errors";
-import { RateLimitExceededError } from "@/services/ai";
-import { AIError } from "@/lib/ai";
+import {
+  UnauthorizedError,
+  BadRequestError,
+  RateLimitExceededError,
+  errorCode,
+  isAIRouteError,
+} from "@/lib/http-errors";
 import { logger } from "@/lib/logger";
 
 export { BadRequestError, UnauthorizedError } from "@/lib/http-errors";
@@ -37,7 +41,7 @@ export async function handleRoute<T>(fn: () => Promise<NextResponse<T>>): Promis
       return fail("الجلسة منتهية — سجّل الدخول من جديد.", "UNAUTHORIZED", 401);
     }
     if (error instanceof RateLimitExceededError) {
-      return fail(error.message, "RATE_LIMIT_EXCEEDED", 429);
+      return fail(error.message, error.code, 429);
     }
     if (error instanceof ZodError) {
       const first = error.issues[0];
@@ -50,15 +54,16 @@ export async function handleRoute<T>(fn: () => Promise<NextResponse<T>>): Promis
     if (error instanceof BadRequestError) {
       return fail(error.message, "BAD_REQUEST", 400);
     }
-    if (error instanceof AIError) {
-      logger.error("AI error in route", { code: error.code, message: error.message });
+    if (isAIRouteError(error)) {
+      const code = errorCode(error) ?? "AI_ERROR";
+      logger.error("AI error in route", { code, message: error.message });
       const message =
-        error.code === "AI_AUTH_ERROR"
+        code === "AI_AUTH_ERROR"
           ? "مفتاح مزود الذكاء الاصطناعي غير صالح. راجع إعدادات الخادم."
-          : error.code === "AI_TIMEOUT"
+          : code === "AI_TIMEOUT"
             ? "استغرق التوليد وقتًا أطول من المتوقع. أعد المحاولة."
             : `تعذّر إنشاء المورد: ${error.message}`;
-      return fail(message, error.code, 502);
+      return fail(message, code, 502);
     }
     const message = error instanceof Error ? error.message : "خطأ غير متوقع.";
     logger.error("route error", { message, stack: error instanceof Error ? error.stack : undefined });

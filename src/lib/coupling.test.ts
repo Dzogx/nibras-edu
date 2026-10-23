@@ -12,8 +12,10 @@ function importsOf(rel: string): string[] {
 }
 
 describe("كسر دورة المصادقة/المساعدات", () => {
-  it("api-helpers لا يستورد session", () => {
-    expect(importsOf("src/lib/api-helpers.ts").some((s) => s.includes("auth/session"))).toBe(false);
+  it("api-helpers لا يستورد session ولا محرك الذكاء", () => {
+    const imps = importsOf("src/lib/api-helpers.ts");
+    expect(imps.some((s) => s.includes("auth/session"))).toBe(false);
+    expect(imps.some((s) => s.includes("services/ai") || s === "@/lib/ai")).toBe(false);
   });
   it("مزود supabase لا يستورد api-helpers", () => {
     expect(importsOf("src/lib/auth/providers/supabase.ts").some((s) => s.includes("api-helpers"))).toBe(false);
