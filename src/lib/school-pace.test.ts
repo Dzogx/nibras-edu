@@ -20,5 +20,7 @@ describe("ميزان التدرج لا المعدّل التقريبي", () => {
     const p = calendarProgress("4AM", "hist", new Date("2026-10-21"));
     expect(p.cell?.title).toMatch(/نوفمبر/);
     expect(p.expectedDone).toBeGreaterThanOrEqual(1);
+    expect(p.nextTitle).not.toMatch(/نوفمبر/);
+    expect(p.nextTitle.length).toBeGreaterThan(0);
   });
 });
