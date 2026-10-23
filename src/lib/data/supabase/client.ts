@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 
@@ -9,8 +10,8 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 }
 
-/** عميل خادم يحمل كوكيز المستخدم (RLS يعمل على هويته) */
-export async function createServerClient(): Promise<SupabaseClient | null> {
+/** عميل خادم يحمل كوكيز المستخدم (RLS يعمل على هويته) — مرة واحدة في الطلب */
+export const createServerClient = cache(async (): Promise<SupabaseClient | null> => {
   if (!isSupabaseConfigured()) return null;
   const { createServerClient: createSSR } = await import("@supabase/ssr");
   const cookieStore = await cookies();
@@ -34,7 +35,7 @@ export async function createServerClient(): Promise<SupabaseClient | null> {
       },
     },
   );
-}
+});
 
 /** عميل إداري (service role) — للبذور والاستيراد فقط، لا يُمرَّر للمستخدم */
 export function createAdminClient(): SupabaseClient | null {
