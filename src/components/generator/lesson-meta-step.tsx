@@ -23,7 +23,7 @@ import { REGIONS } from "@/data/regions";
 import { FOCUSED_COUNTRY, FOCUSED_CYCLE, FOCUSED_SUBJECTS } from "@/data/curriculum";
 import { getSituations, SITUATIONS } from "@/data/situations";
 import { getCompetencyData } from "@/data/competencies";
-import { officialThisWeek, schoolWeek, suggestedSituationIndex } from "@/lib/school-pace";
+import { officialThisWeek, schoolWeek, suggestedSituationIndex, matchOfficialSituation } from "@/lib/school-pace";
 
 /** المرحلة 1: معلومات الدرس — مع التوليد السريع */
 export function LessonMetaStep() {
@@ -105,10 +105,14 @@ export function LessonMetaStep() {
   const official = officialThisWeek(levelShort, subjectShort);
   const taughtInUnit = learningSits.filter((s) => taughtTitles.includes(s.title)).length;
   const suggestIdx = suggestedSituationIndex({ total: learningSits.length, taughtCount: taughtInUnit, week });
-  const matchOfficial = official
-    ? situations.find((s) => s.title === official.title || official.title.includes(s.title) || s.title.includes(official.title.replace(/^ال/, "")))
-    : undefined;
-  const suggested = matchOfficial ?? learningSits[suggestIdx];
+  const matchOfficial = matchOfficialSituation(official?.title, situations);
+  /* عند وجود خانة رسمية لا نرجع للوضعية الأولى بالتقدير الأسبوعي */
+  const suggested = matchOfficial ?? (official ? undefined : learningSits[suggestIdx]);
+
+  React.useEffect(() => {
+    if (!official?.segment || input.meta?.unit) return;
+    setMeta({ unit: official.segment });
+  }, [official?.segment, input.meta?.unit, setMeta]);
 
   React.useEffect(() => {
     if (!suggested || !input.meta?.unit) return;
