@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ExamPaperDocument } from "./exam-paper-document";
 import JSZip from "jszip";
+import mammoth from "mammoth";
 import { assessmentToDocx, docxToBuffer } from "@/lib/export/docx";
 import { assessmentContentSchema, assessmentPaperSettingsSchema } from "@/schemas/assessment";
 
@@ -70,6 +71,10 @@ describe("تصدير Word لورقة الاختبار", () => {
   it("ملف OOXML سليم، A4 وRTL، بلا مفتاح الإجابة افتراضيًا", async () => {
     const buffer = await docxToBuffer(assessmentToDocx(content));
     expect(buffer.subarray(0, 4).toString("hex")).toBe("504b0304");
+    const opened = await mammoth.extractRawText({ buffer });
+    expect(opened.value).toContain("التقويم التحصيلي الثاني في مادة: التاريخ والجغرافيا");
+    expect(opened.value).toContain("اذكر حدثًا من الثورة التحريرية.");
+    expect(opened.value).not.toContain("مفتاح-سري-لا-يطبع");
     const zip = await JSZip.loadAsync(buffer);
     const documentXml = await zip.file("word/document.xml")!.async("string");
     const footerXml = await zip.file("word/footer1.xml")!.async("string");

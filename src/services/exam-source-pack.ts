@@ -304,7 +304,13 @@ export function fillQuestionsFromPacks(
     else if (bloom === "understand") q.instruction = `اشرح «${a}» اعتمادًا على المعطى فقط.`;
     else if (bloom === "apply") q.instruction = `وظّف «${a}» في مثال من محيطك مرتبط بالمعطى.`;
     else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» انطلاقًا من المعطى.`;
-    q.text = given.length > 12 ? given : `إليك المعطى الآتي عن «${a}».`;
+    const text = (q.text ?? "").trim();
+    if (!text || /(?:…+|\.{3,})/.test(text)) {
+      let placeholderIndex = 0;
+      q.text = text
+        ? text.replace(/(?:…+|\.{3,})/g, () => `«${placeholderIndex++ === 0 ? a : b}»`)
+        : `إليك المعطى الآتي عن «${a}».`;
+    }
     if (!q.answer || q.answer.length < 80) q.answer = `عناصر من المورد: ${a}${b !== a ? `؛ ${b}` : ""}.`;
   });
 }

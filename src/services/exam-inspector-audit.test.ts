@@ -39,14 +39,14 @@ describe("شبكة المفتش للتقويم التحصيلي", () => {
   });
 
   it("يسم بلوم بعد التوليد ليصبح 12/8 دون تغيير النقاط", () => {
-    const questions = [
+    const questions: Parameters<typeof stampBloomForInspector>[0] = [
       { text: "أ", points: 6, part: 1, type: "short" },
       { text: "ب", points: 6, part: 1, type: "short" },
       { text: "ج", points: 8, part: 2, type: "integration" },
     ];
     stampBloomForInspector(questions);
     expect(questions[2]?.bloom).toBe("synthesize");
-    expect(questions.reduce((n, q) => n + q.points, 0)).toBe(20);
+    expect(questions.reduce((n, q) => n + (q.points ?? 0), 0)).toBe(20);
     const split = bloomPointSplit(questions);
     expect(split.lower).toBe(12);
     expect(split.higher).toBe(8);

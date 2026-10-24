@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
-import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack } from "./exam-source-pack";
+import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack, type FillableExamQuestion } from "./exam-source-pack";
 
 describe("فهرس الوضعيات للاختيار", () => {
   it("يعرض مقاطع ووضعيات وعناصر السنة الرابعة مدنية", () => {
@@ -81,13 +81,14 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
       subject: "التربية المدنية",
       title: "الصلح والوساطة الاجتماعية",
     });
-    const questions = [
-      { subject: "التربية المدنية", part: 1, type: "short", bloom: "remember", text: "عرّف المصطلحين: …… و ……" },
+    const questions: FillableExamQuestion[] = [
+      { subject: "التربية المدنية", part: 1, type: "short", bloom: "remember", text: "عرّف المصطلحين في «الصلح والوساطة الاجتماعية»: …… و ……" },
       { subject: "التربية المدنية", part: 2, type: "integration", text: "حرر فقرة", sources: [{ label: "1", text: "", origin: "" }] },
     ];
     fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
     expect(questions[0]!.instruction).toMatch(/سمِّ|اشرح|وظّف|بيّن/);
     expect(questions[0]!.document).toBeTruthy();
+    expect(questions[0]!.text).toContain("الصلح والوساطة الاجتماعية");
     expect(questions[0]!.text).not.toMatch(/……/);
   });
 });

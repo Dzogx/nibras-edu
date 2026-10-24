@@ -9,6 +9,7 @@ import { Input, Select, Textarea } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import { ExamPaperDocument, type ExamPaperTeacher } from "@/components/export/exam-paper-document";
 import { api } from "@/lib/api-client";
+import { assessmentPaperExportUrl, type AssessmentPaperExportFormat } from "@/lib/export/assessment-paper-links";
 import { deriveDocumentStatus } from "@/lib/document-lifecycle";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import {
@@ -199,31 +200,47 @@ export function ExamPaperEditor({
     }
   }
 
+  function exportUrl(format: AssessmentPaperExportFormat) {
+    return assessmentPaperExportUrl(format, resource.id, {
+      // Saving edits invalidates a prior approval, so request the explicitly marked draft path.
+      draft: dirty || content.approval?.status !== "approved",
+      includeAnswerKey,
+    });
+  }
+
   async function openPrint() {
+    const url = exportUrl("pdf");
     if (dirty && !(await save())) return;
-    const params = new URLSearchParams();
-    if (content.approval?.status !== "approved") params.set("draft", "1");
-    if (includeAnswerKey) params.set("answerKey", "1");
-    const query = params.toString();
-    window.location.assign(`/api/export/pdf/assessment/${resource.id}${query ? `?${query}` : ""}`);
+    window.location.assign(url);
+  }
+
+  async function openPrintTab() {
+    // Open synchronously during the click gesture so browsers do not block the tab
+    // after the asynchronous save. The PDF route redirects to the real print preview.
+    const printTab = window.open("about:blank", "_blank");
+    if (!printTab) {
+      push({ tone: "error", title: "تعذّر فتح المعاينة", description: "اسمح بفتح نافذة جديدة لعرض صفحات الطباعة." });
+      return;
+    }
+    printTab.opener = null;
+    const url = exportUrl("pdf");
+    if (dirty && !(await save())) {
+      printTab.close();
+      return;
+    }
+    printTab.location.assign(new URL(url, window.location.origin).toString());
   }
 
   async function downloadDocx() {
+    const url = exportUrl("docx");
     if (dirty && !(await save())) return;
-    const params = new URLSearchParams();
-    if (content.approval?.status !== "approved") params.set("draft", "1");
-    if (includeAnswerKey) params.set("answerKey", "1");
-    const query = params.toString();
-    window.location.assign(`/api/export/docx/assessment/${resource.id}${query ? `?${query}` : ""}`);
+    window.location.assign(url);
   }
 
   async function downloadTex() {
+    const url = exportUrl("tex");
     if (dirty && !(await save())) return;
-    const params = new URLSearchParams();
-    if (content.approval?.status !== "approved") params.set("draft", "1");
-    if (includeAnswerKey) params.set("answerKey", "1");
-    const query = params.toString();
-    window.location.assign(`/api/export/tex/assessment/${resource.id}${query ? `?${query}` : ""}`);
+    window.location.assign(url);
   }
 
   const examMeta = (content as AssessmentContent & { examMeta?: { subject?: string; level?: string } }).examMeta;
@@ -246,14 +263,8 @@ export function ExamPaperEditor({
           <Button variant="outline" onClick={() => void openPrint()}>
             <Download className="size-4" aria-hidden /> تنزيل PDF
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => {
-              if (dirty) void save().then((ok) => { if (ok) window.open(`/print/assessment/${resource.id}`, "_blank"); });
-              else window.open(`/print/assessment/${resource.id}`, "_blank");
-            }}
-          >
-            <Printer className="size-4" aria-hidden /> طباعة A4
+          <Button variant="outline" onClick={() => void openPrintTab()}>
+            <Printer className="size-4" aria-hidden /> معاينة صفحات A4 / طباعة
           </Button>
           <Button variant="outline" onClick={() => void downloadDocx()}>
             <Download className="size-4" aria-hidden /> تحميل Word
