@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
-import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack } from "./exam-source-pack";
+import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack, type FillableExamQuestion } from "./exam-source-pack";
 
 describe("فهرس الوضعيات للاختيار", () => {
   it("يعرض مقاطع ووضعيات وعناصر السنة الرابعة مدنية", () => {
@@ -75,19 +75,45 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     expect(formatExamSourcePackForPrompt(withObjectives)).toContain("أهداف المذكرة");
   });
 
-  it("يملأ السؤال من عناصر الحزمة لا من عنوان فارغ", () => {
+  it("يملأ الفراغات من الحزمة لا من عنوان فارغ", () => {
     const pack = buildExamSourcePack({
       level: "السنة الرابعة متوسط",
       subject: "التربية المدنية",
       title: "الصلح والوساطة الاجتماعية",
     });
-    const questions = [
-      { subject: "التربية المدنية", part: 1, type: "short", bloom: "remember", text: "عرّف المصطلحين: …… و ……" },
+    const questions: FillableExamQuestion[] = [
+      { subject: "التربية المدنية", part: 1, type: "short", bloom: "remember", text: "عرّف المصطلحين في «الصلح والوساطة الاجتماعية»: …… و ……" },
       { subject: "التربية المدنية", part: 2, type: "integration", text: "حرر فقرة", sources: [{ label: "1", text: "", origin: "" }] },
     ];
     fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
     expect(questions[0]!.instruction).toMatch(/سمِّ|اشرح|وظّف|بيّن/);
     expect(questions[0]!.document).toBeTruthy();
+    expect(questions[0]!.text).toContain("الصلح والوساطة الاجتماعية");
     expect(questions[0]!.text).not.toMatch(/……/);
+  });
+
+  it("لا يستبدل التعليمة أو الإجابة أو السند المكتمل بملء آلي", () => {
+    const pack = buildExamSourcePack({ level: "السنة الرابعة متوسط", subject: "التربية المدنية", title: "الصلح والوساطة الاجتماعية" });
+    const questions: FillableExamQuestion[] = [
+      {
+        subject: "التربية المدنية", part: 1, type: "short", bloom: "analyze",
+        text: "تعرض الوثيقة حالات صلح ووساطة.",
+        document: "وثيقة الأستاذ حول نزاع محلي محدد.",
+        instruction: "حلّل الوثيقة واستخرج مراحل التسوية.",
+        answer: "إجابة الأستاذ: تبدأ التسوية بالاستماع للطرفين ثم اقتراح حل توافقي.",
+      },
+      {
+        subject: "التربية المدنية", part: 2, type: "integration",
+        text: "وضعية نزاع بين جارين.",
+        context: "خلاف بين جارين حول استعمال مرفق مشترك في الحي.",
+        instruction: "اعتمادًا على السندين، حرّر فقرة تقترح حلًا معللًا.",
+        answer: "إجابة الأستاذ المبنية على الصلح والحوار والوساطة.",
+        sources: [{ label: "السند 1", text: "مقتطف موثق عن الصلح.", origin: "كتاب الأستاذ، ص 12" }],
+      },
+    ];
+    const before = questions.map((q) => ({ ...q, sources: q.sources?.map((s) => ({ ...s })) }));
+    fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
+    expect(questions[0]).toEqual(before[0]);
+    expect(questions[1]).toEqual(before[1]);
   });
 });

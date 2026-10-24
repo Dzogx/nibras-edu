@@ -413,7 +413,7 @@ export interface ValidationResult {
 
 /** التحقق من التقويم: مجموع النقاط، البنية، البلوم، النطاق */
 export function validateAssessment(
-  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string; part?: number; context?: string; instruction?: string; sources?: { text?: string }[] }[]; totalPoints?: number; durationMin?: number },
+  content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string; instruction?: string; part?: number; context?: string; sources?: { text?: string }[] }[]; totalPoints?: number; durationMin?: number },
   spec: DocumentSpec,
   extra: ValidationExtra = {},
 ): ValidationResult {
@@ -466,7 +466,11 @@ export function validateAssessment(
   for (const [i, q] of qs.entries()) {
     const text = (q.text ?? "").trim();
     if (!text) continue;
-    const cmp = compareBloom(q.bloom ?? "understand", text, q.type);
+    const instruction = (q.instruction ?? "").trim();
+    /* بعض الأسئلة تحفظ السياق/المعطى في text وتفصل الإجراء المطلوب في instruction؛
+       بلوم يصف المهمة كاملة، لذلك لا يجوز تجاهل التعليمة المنفصلة. */
+    const bloomTask = instruction ? `${text} ${instruction}` : text;
+    const cmp = compareBloom(q.bloom ?? "understand", bloomTask, q.type);
     if (cmp.verdict === "match") {
       bloomAudit.push({ questionIndex: i, verdict: "match", ai: q.bloom ?? "understand", heuristic: cmp.heuristic.level, note: cmp.note });
       continue;

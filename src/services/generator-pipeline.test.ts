@@ -80,6 +80,7 @@ import { assessmentContentSchema } from "@/schemas/assessment";
 import { activeCardContentSchema } from "@/schemas/active-learning";
 import { mindMapContentSchema } from "@/schemas/mind-map";
 import { rubricContentSchema } from "@/schemas/rubric";
+import { assessmentDemo } from "@/lib/ai/demo-engine";
 import { activitiesContentSchema } from "@/schemas/activities";
 
 const ANCHOR = {
@@ -321,6 +322,33 @@ describe("عقد التوليد الموحد — الوحدة", () => {
       validationExtra: { maxPoints: 20 },
     });
     expect(providerMock.calls.at(-1)!.images).toEqual(["data:image/png;base64,xxx"]);
+  });
+
+  it("يحفظ وسم بلوم المخالف كما هو ويُبقي المخالفة ظاهرة للتحقق", async () => {
+    const assessment = assessmentDemo({
+      meta: {
+        country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الرابعة متوسط",
+        subject: "التاريخ", unit: "المقطع الأول", sequence: "وضعية تاريخية",
+        domain: "", title: "وضعية تاريخية", durationMin: 90, learnerCount: 32,
+      },
+      options: { kind: "exam", questionCount: 8, totalPoints: 20, difficulty: "medium", durationMin: 90, bloom: "understand", types: [] },
+    });
+    const target = assessment.questions.find((q) => /ما تقييمك/.test(q.instruction ?? ""));
+    expect(target).toBeDefined();
+    target!.bloom = "analyze";
+    providerMock.setResponder(() => assessment);
+    const run = await runDocumentGenerator({
+      task: "assessment",
+      documentType: "exam",
+      prompt: { system: "s", user: "u", version: "bloom-audit-v1" },
+      schema: assessmentContentSchema,
+      userId: "t1",
+      anchor: ANCHOR,
+      validationExtra: { expectedPoints: 20 },
+    });
+    expect(run.validation.passed).toBe(false);
+    expect(run.validation.issues.some((issue) => issue.includes("بلوم"))).toBe(true);
+    expect((run.data as { questions: { bloom?: string }[] }).questions.find((q) => q.bloom === "analyze")).toBeDefined();
   });
 
   it("postProcess الحتمي يعمل داخل العقد قبل التحقق", async () => {

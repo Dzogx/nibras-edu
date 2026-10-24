@@ -97,9 +97,9 @@ describe("التكامل مع تحقق التقويم — بلوم المستق�
   const base = (bloom: string, text: string) => ({
     kind: "formative",
     questions: [
-      { type: "short", text, answer: "جواب نموذجي وافٍ", points: 4, bloom, subject: "التاريخ" },
-      { type: "short", text: "اذكر نتيجتين من نتائج مؤتمر برلين.", answer: "جواب وافٍ هنا", points: 3, bloom: "remember" },
-      { type: "short", text: "وضّح المقصود بسياسة الاستيعاب.", answer: "جواب وافٍ ثالث هنا", points: 3, bloom: "understand" },
+      { type: "short", text, instruction: "", answer: "جواب نموذجي وافٍ", points: 4, bloom, subject: "التاريخ" },
+      { type: "short", text: "اذكر نتيجتين من نتائج مؤتمر برلين.", instruction: "", answer: "جواب وافٍ هنا", points: 3, bloom: "remember" },
+      { type: "short", text: "وضّح المقصود بسياسة الاستيعاب.", instruction: "", answer: "جواب وافٍ ثالث هنا", points: 3, bloom: "understand" },
     ],
     totalPoints: 10,
   });
@@ -108,6 +108,15 @@ describe("التكامل مع تحقق التقويم — بلوم المستق�
     const v = validateDocument("formative", base("analyze", "قارن بين سياسة الاستيعاب وسياسة الإبادة."), { expectedPoints: 10 });
     expect(v.passed, JSON.stringify(v.issues)).toBe(true);
     expect(v.bloomAudit?.every((b) => b.verdict === "match")).toBe(true);
+  });
+
+  it("يفحص فعل المهمة في instruction حين يكون text وصفًا للسند فقط", () => {
+    const content = base("analyze", "يعرض الجدول معطيات عن سياسة الاستيعاب وسياسة الإبادة.");
+    content.questions[0]!.instruction = "المطلوب: قارن بين السياستين من حيث الأهداف والنتائج.";
+    const v = validateDocument("formative", content, { expectedPoints: 10 });
+    expect(v.passed, JSON.stringify(v.issues)).toBe(true);
+    expect(v.bloomAudit?.[0]?.verdict).toBe("match");
+    expect(v.bloomAudit?.[0]?.heuristic).toBe("analyze");
   });
 
   it("تقويم فيه وسم متعمد الخطأ → يرفض مع قضية بلوم صريحة", () => {

@@ -264,7 +264,12 @@ function takeTerm(terms: string[], i: number): string {
   return terms[i % Math.max(terms.length, 1)] ?? "";
 }
 
-/** يملأ فراغات السؤال من موارد الحزمة ويذكر عنصرًا مسمّى — بلا تغيير النقاط. */
+function isPackPlaceholder(value?: string): boolean {
+  const text = (value ?? "").trim();
+  return !text || /^(?:\[[\s\S]*\]|…+|\.{3,}|_{2,})$/.test(text);
+}
+
+/** يملأ الحقول الفارغة/النائبة فقط؛ لا يعيد صياغة سؤال أو إجابة ولّدها النموذج. */
 export function fillQuestionsFromPacks(
   questions: FillableExamQuestion[],
   packs: { subject: string; pack: ExamSourcePack }[],
@@ -282,29 +287,42 @@ export function fillQuestionsFromPacks(
       pack.instructions[0]?.supports ||
       pack.learningElements[0] ||
       a;
-    const origin = pack.sourceLabels[0] || pack.sourceRef || "الكتاب المدرسي";
+    const origin = pack.sourceLabels[0] || pack.sourceRef || "غير متوفر في المرجع المستخدم";
+
     if (q.type === "integration" || q.part === 2) {
-      q.context = q.context && !/التقويم التحصيلي/.test(q.context)
-        ? q.context
-        : `في محيطك ظهرت مسألة تتصل بـ«${a}» و«${b}».`;
-      q.instruction = `اعتمادًا على السندات ومكتسباتك القبلية، وظّف «${a}» و«${b}» في فقرة من 6 إلى 8 أسطر.`;
-      if (!q.sources?.length) q.sources = [{ label: "السند 1", text: "", origin: "" }];
-      q.sources[0]!.text = pack.supportTexts[0] || pack.instructions[0]?.knowledge || given;
-      q.sources[0]!.origin = origin;
-      if (q.sources[1]) {
-        q.sources[1].text = pack.supportTexts[1] || pack.instructions[1]?.knowledge || b;
-        q.sources[1].origin = origin;
+      if (isPackPlaceholder(q.context)) {
+        q.context = pack.problemSituation || `في محيطك ظهرت مسألة تتصل بـ«${a}» و«${b}».`;
       }
+      if (isPackPlaceholder(q.instruction)) {
+        q.instruction = `اعتمادًا على السندات ومكتسباتك القبلية، وظّف «${a}» و«${b}» في فقرة من 6 إلى 8 أسطر.`;
+      }
+      if (!q.sources?.length) q.sources = [{ label: "السند 1", text: "", origin: "" }];
+      q.sources.forEach((source, index) => {
+        if (isPackPlaceholder(source.text)) {
+          source.text = pack.supportTexts[index] || pack.instructions[index]?.knowledge || (index === 0 ? given : b);
+        }
+        if (isPackPlaceholder(source.origin)) source.origin = origin;
+      });
       return;
     }
-    /* وضعية بسيطة = معطى واحد + تعليمة واحدة + مورد مسمّى */
-    q.document = `${given} (${origin})`;
-    const bloom = String(q.bloom ?? "understand");
-    if (bloom === "remember") q.instruction = `سمِّ المقصود بـ«${a}» كما ورد في المعطى.`;
-    else if (bloom === "understand") q.instruction = `اشرح «${a}» اعتمادًا على المعطى فقط.`;
-    else if (bloom === "apply") q.instruction = `وظّف «${a}» في مثال من محيطك مرتبط بالمعطى.`;
-    else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» انطلاقًا من المعطى.`;
-    q.text = given.length > 12 ? given : `إليك المعطى الآتي عن «${a}».`;
-    if (!q.answer || q.answer.length < 80) q.answer = `عناصر من المورد: ${a}${b !== a ? `؛ ${b}` : ""}.`;
+
+    /* الوضعية البسيطة: الحزمة تسند السؤال، لكنها لا تستبدل سؤاله أو إجابته. */
+    if (isPackPlaceholder(q.document)) q.document = `${given} (${origin})`;
+    if (isPackPlaceholder(q.instruction)) {
+      const bloom = String(q.bloom ?? "understand");
+      if (bloom === "remember") q.instruction = `سمِّ المقصود بـ«${a}» كما ورد في المعطى.`;
+      else if (bloom === "understand") q.instruction = `اشرح «${a}» اعتمادًا على المعطى فقط.`;
+      else if (bloom === "apply") q.instruction = `وظّف «${a}» في مثال من محيطك مرتبط بالمعطى.`;
+      else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» انطلاقًا من المعطى.`;
+    }
+    const text = (q.text ?? "").trim();
+    const fillableText = /(?:\[[^\]]*\]|…{2,}|\.{3,}|_{2,})/g;
+    if (!text || isPackPlaceholder(text)) {
+      q.text = `إليك المعطى الآتي عن «${a}».`;
+    } else if (fillableText.test(text)) {
+      let placeholderIndex = 0;
+      q.text = text.replace(fillableText, () => `«${placeholderIndex++ === 0 ? a : b}»`);
+    }
+    if (isPackPlaceholder(q.answer)) q.answer = `عناصر من المورد: ${a}${b !== a ? `؛ ${b}` : ""}.`;
   });
 }

@@ -52,9 +52,12 @@ function simpleSlots(level: string, name: string, _part1Points: number): { point
     { points: 3, bloom: "apply" },
     { points: 1, bloom: "analyze" },
   ];
+  /* تاريخ 4AM: ثلاث وضعيات بسيطة كما تفرض القاعدة (الحد الأدنى 3)،
+     ومجموعها 9ن؛ مع جغرافيا 4ن والإدماجين يصبح توزيع بلوم 12/8 بلا إعادة وسم لاحقة. */
   return [
     { points: 4, bloom: "remember" },
-    { points: 5, bloom: "understand" },
+    { points: 3, bloom: "understand" },
+    { points: 2, bloom: "apply" },
   ];
 }
 
