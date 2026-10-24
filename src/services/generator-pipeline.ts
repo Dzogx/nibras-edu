@@ -206,39 +206,7 @@ export async function runDocumentGenerator<T>(
       }
     : typeValidation;
 
-  /* 6.5) Phase 5-6: Validator Graph + Targeted Repair (لا إعادة كاملة) + Observability */
-  try {
-    const questions = (data as { questions?: { text?: string; bloom?: string; type?: string; answer?: string }[] })?.questions;
-    if (questions && validation.passed === false) {
-      // شغل Validator Graph على المحتوى لتحديد العقدة المتأثرة
-      const { runValidatorGraph: runVGraph } = await import("@/graph/validator");
-      const vRes = await runVGraph(["BloomValidator", "PedagogicalValidator"], {
-        content: data as never,
-        level: validationExtra.level,
-        subject: validationExtra.subject,
-      });
-      if (!vRes.passed && vRes.affectedNodeIds.length > 0) {
-        // إصلاح موجّه: صحح وسم بلوم للسؤال المتأثر فقط (لا إعادة توليد)
-        const target = vRes.affectedNodeIds[0] ?? "";
-        const idx = Number(target.split(":")[1] ?? 0) - 1;
-        if (questions[idx]) {
-          const { analyzeBloomText } = await import("@/services/bloom-validator");
-          const heur = analyzeBloomText(questions[idx]!.text ?? "", questions[idx]!.type);
-          if (heur.level) {
-            (questions[idx] as { bloom?: string }).bloom = heur.level;
-            // أعد التحقق بعد الإصلاح الموجّه — للـ observability فقط، لا نغيّر النتيجة النهائية التي يراها الاختبار
-            // (الإصلاح الحقيقي سيكون خلف feature flag في Phase 5-مكرر)
-            const _revalidated = options.validate
-              ? options.validate(data, ctx)
-              : validateDocument(options.documentType, data, validationExtra);
-            void _revalidated;
-          }
-        }
-      }
-    }
-  } catch {
-    // لا يفشل Pipeline بسبب Graph — تجاهل
-  }
+  /* لا نصلح المحتوى بعد التحقق: أي نقص في الوسوم/المحتوى يبقى ظاهرًا للمراجعة. */
   logStep(trace, { task: "Validation", validation: validation as unknown as never, decision: validation.passed ? "passed" : "failed" });
 
   /* 7) المصدر (Provenance) — يرافق الوثيقة أينما حُفظت */

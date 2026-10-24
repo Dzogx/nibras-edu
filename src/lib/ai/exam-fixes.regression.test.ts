@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { assessmentDemo } from "@/lib/ai/demo-engine";
-import { stampBloomForInspector } from "@/services/exam-inspector-audit";
 import { fillQuestionsFromPacks, buildExamSourcePack } from "@/services/exam-source-pack";
 
 describe("تحقق إصلاحات ورقة التحصيلي", () => {
@@ -28,7 +27,6 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
         types: [],
       },
     });
-    stampBloomForInspector(content.questions);
     expect(content.instructions).not.toMatch(/دفترك/);
     expect(content.questions.some((q) => /التقويم التحصيلي/.test(q.text))).toBe(false);
     const geo = content.questions.filter((q) => q.subject === "الجغرافيا");

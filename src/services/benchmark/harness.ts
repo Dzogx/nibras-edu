@@ -170,14 +170,16 @@ function semesterExamFixture(meta: LessonMeta, rawTitles: unknown): AssessmentCo
       ? rule.blueprint.part1MinQuestions
       : Math.min(3, rule.blueprint.part1MaxQuestions);
     const simplePoints = distribute(rule.blueprint.part1Points, simpleCount);
-    simplePoints.forEach((points) => questions.push(questionSchema.parse({
+    simplePoints.forEach((points, questionIndex) => questions.push(questionSchema.parse({
       type: "short",
-      text: `اذكر معطى صحيحًا من وضعية «${topic}» في مادة ${name}.`,
+      text: questionIndex === 0
+        ? `اذكر معطى صحيحًا من وضعية «${topic}» في مادة ${name}.`
+        : `وضّح معطى صحيحًا من وضعية «${topic}» في مادة ${name}.`,
       answer: `إجابة نموذجية مرتبطة بمحتوى وضعية «${topic}» في ${name}.`,
       points,
       subject: name,
       part: 1,
-      bloom: "remember",
+      bloom: questionIndex === 0 ? "remember" : "understand",
     })));
     questions.push(questionSchema.parse({
       type: "integration",
