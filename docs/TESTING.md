@@ -31,6 +31,10 @@ use that server instead of starting another one:
 PLAYWRIGHT_BASE_URL=https://preview.example npm run test:e2e
 ```
 
+When the browser is installed outside Playwright's default cache, its executable
+can be selected with `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`; optional extra launch
+arguments can be supplied through `PLAYWRIGHT_CHROMIUM_ARGS`.
+
 The Playwright config deliberately restricts discovery to `e2e/**/*.spec.ts`.
 Vitest tests under `src/` and `scripts/` must not be collected by Playwright.
 The full command list is suitable for local verification or a CI job; currently

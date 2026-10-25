@@ -2,6 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = process.env.PLAYWRIGHT_BASE_URL ?? "http://127.0.0.1:3000";
 const useExternalServer = Boolean(process.env.PLAYWRIGHT_BASE_URL);
+const chromiumExecutable = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+const chromiumArgs = process.env.PLAYWRIGHT_CHROMIUM_ARGS?.split(/\s+/).filter(Boolean);
 
 export default defineConfig({
   testDir: "./e2e",
@@ -14,6 +16,14 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL,
     trace: "retain-on-failure",
+    ...(chromiumExecutable
+      ? {
+          launchOptions: {
+            executablePath: chromiumExecutable,
+            args: chromiumArgs ?? ["--no-sandbox"],
+          },
+        }
+      : {}),
   },
   ...(useExternalServer
     ? {}

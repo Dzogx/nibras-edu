@@ -56,7 +56,7 @@ export default async function RootLayout({
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir}>
+    <html lang={locale} dir={dir} suppressHydrationWarning>
       <body className="min-h-screen font-sans">
         {/* تفعيل الوضع الداكن + شخصية «الدفتر» قبل أول رسم — بلا وميض */}
         <script
