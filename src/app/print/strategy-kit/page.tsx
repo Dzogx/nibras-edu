@@ -12,9 +12,7 @@ import {
   type StrategyKit,
 } from "@/services/strategy-kit";
 import type { Metadata } from "next";
-import { Amiri } from "next/font/google";
 
-const amiri = Amiri({ subsets: ["arabic", "latin"], weight: ["400", "700"], display: "swap", variable: "--font-amiri" });
 
 export const metadata: Metadata = { title: "عدة الاستراتيجية" };
 
@@ -593,7 +591,7 @@ export default async function StrategyKitPage({
   const pocketReady = kit.pocket.dates.length + kit.pocket.definitions.length + kit.pocket.warnings.length > 0;
 
   return (
-    <div data-paper className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
+    <div data-paper className={`min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
         <PrintTrigger className="mb-4" title={`عدة ${kit.strategyName} — ${kit.lesson.title}`} />
 

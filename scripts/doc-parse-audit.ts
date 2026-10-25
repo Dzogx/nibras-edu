@@ -83,9 +83,7 @@ async function main(): Promise<void> {
       const err = res.error as z.ZodError;
       const key = `${table}: ${err.issues
         .slice(0, 2)
-        .map((i) => `${i.path.join(".") || "(root)"} ← ${i.code}${
-          i.code === "invalid_enum_value" ? ` [${(i as z.ZodInvalidEnumValueIssue).options?.join("|")}]` : ""
-        }`)
+        .map((i) => `${i.path.join(".") || "(root)"} ← ${i.code}`)
         .join(" ; ")}`;
       byPath.set(key, (byPath.get(key) ?? 0) + 1);
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import { lessonPlanContentSchema, type LessonPlanContent } from "@/schemas/lesson";
 import { StrategyCardSheet } from "@/components/export/strategy-card-sheet";
 import type { LessonMeta } from "@/schemas/lesson";
@@ -87,7 +88,7 @@ export function PrintDocument({
       {children}
       {qrDataUrl ? (
         <div className="avoid-break" style={{ display: "flex", alignItems: "center", gap: "3mm", marginTop: "6mm" }}>
-          <img src={qrDataUrl} alt="رمز التتبع الرقمي للورقة" style={{ width: "19mm", height: "19mm", border: "0.4mm solid #e5dfd2", borderRadius: "2mm" }} />
+          <Image src={qrDataUrl} alt="رمز التتبع الرقمي للورقة" width={76} height={76} unoptimized style={{ width: "19mm", height: "19mm", border: "0.4mm solid #e5dfd2", borderRadius: "2mm" }} />
           <span style={{ fontSize: "8pt", color: theme.muted }}>
             تتبّع هذه الورقة رقميًا في منصة نبراس
           </span>

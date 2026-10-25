@@ -185,8 +185,16 @@ describe("المخطط — علم lazy", () => {
 
   it("22. بقية المخطط لم يتأثر (توافق رجعي)", () => {
     const p = lessonPackageInputSchema.parse({ meta: baseMeta });
-    expect(p.resources.lessonPlan).toBe(true);
-    expect(p.resources.rubric).toBe(true);
+    expect(p.resources).toEqual({
+      lessonPlan: true,
+      activeCard: true,
+      mindMap: true,
+      activities: true,
+      formative: true,
+      exam: true,
+      rubric: true,
+      summaryKeyTerms: true,
+    });
     expect(p.objectivesMode).toBe("auto");
   });
 });
