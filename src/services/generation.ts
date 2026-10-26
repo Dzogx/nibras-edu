@@ -603,7 +603,10 @@ export async function generateLessonPackage(
           input: { meta: parsed.meta, objectives, competency: parsed.competency, strategy },
           userId,
           anchor: anchorFromMeta(parsed.meta),
-          validationExtra: { durationMin: parsed.meta.durationMin },
+          validationExtra: {
+            durationMin: parsed.meta.durationMin,
+            singleInstructionExpected: parsed.meta.situationType === "integration",
+          },
           /* التعزيز الحتمي داخل العقد قبل التحقق: سندات المذكرة والبنك والدرجات */
           postProcess: (raw) => {
             const plan = raw as LessonPlanContent;
@@ -769,7 +772,12 @@ export async function generateLessonPackage(
         async () => {
         const activitiesPrompt = buildActivitiesPrompt({
           meta: parsed.meta,
-          options: activitiesInputSchema.parse({}),
+          options: activitiesInputSchema.parse({
+            count: 4,
+            difficulty: "medium",
+            durationMin: parsed.meta.durationMin,
+            learnerCount: parsed.meta.learnerCount ?? 30,
+          }),
         });
         if (reference) activitiesPrompt.user += reference;
         if (bankSection) activitiesPrompt.user += bankSection;
@@ -781,6 +789,7 @@ export async function generateLessonPackage(
           input: { meta: parsed.meta, objectives, options: { count: 4, difficulty: "medium" } },
           userId,
           anchor: anchorFromMeta(parsed.meta),
+          validationExtra: { durationMin: parsed.meta.durationMin },
         });
         await repo.createResource(userId, {
           id: randomUUID(),
@@ -1197,6 +1206,7 @@ export async function generateSingleResource(
       input: { anchor, options },
       userId,
       anchor,
+      validationExtra: { durationMin: (options.durationMin as number) ?? 30 },
     });
     content = applyPipelineMeta(run.data as Record<string, unknown>, run);
     kind = "learning_situation";

@@ -7,14 +7,7 @@ import { PrintTeacher } from "@/components/export/formal-sheet";
 import type { LessonMetaInfo } from "@/components/export/formal-sheet";
 import type { Metadata } from "next";
 
-import { Amiri } from "next/font/google";
 
-const amiri = Amiri({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  variable: "--font-amiri",
-});
 
 function pdfFileName(raw: string): string {
   return raw
@@ -100,7 +93,7 @@ export default async function PrintSegmentPage({
   if (valid.length === 0) notFound();
 
   return (
-    <div data-paper className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
+    <div data-paper className={`min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
         <PrintTrigger className="mb-4" title="سلسلة المقطع" />
         {valid.map((lesson, i) => (

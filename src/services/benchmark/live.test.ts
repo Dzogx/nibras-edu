@@ -238,6 +238,6 @@ describe.skipIf(process.env.BENCHMARK_LIVE !== "1")("P3 — Live Benchmark (ال
     console.log("===== END P3 LIVE SUMMARY =====");
 
     expect(records.length).toBe(selected.length * RUNS);
-    expect(BENCHMARK_VERSION).toBe("nibras-pedagogical-bench-v2");
+    expect(BENCHMARK_VERSION).toBe("nibras-pedagogical-bench-v3");
   });
 });

@@ -49,18 +49,11 @@ export async function generateMetadata({
   };
 }
 
-import { Amiri } from "next/font/google";
 import QRCode from "qrcode";
 
 /* ذاكرة مثيل دافئة: QR لكل درس (ثابت) — توفير ~200-400ms لكل فتح */
 const QR_CACHE = new Map<string, string>();
 
-const amiri = Amiri({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  variable: "--font-amiri",
-});
 
 /** صفحة طباعة A4 — تُفتح في تبويب جديد ثم window.print() → PDF */
 export default async function PrintPage({
@@ -129,7 +122,7 @@ export default async function PrintPage({
         lessonId={resource.lessonId}
         issues={planParsed.error.issues.slice(0, 4).map((i) => {
           const where = i.path.length ? i.path.join(" ← ") : "المحتوى";
-          return `${where}: ${i.code === "invalid_enum_value" ? "قيمة غير معروفة" : i.code === "invalid_type" ? "بنية غير متوقعة" : i.message}`;
+          return `${where}: ${i.code === "invalid_value" ? "قيمة غير معروفة" : i.code === "invalid_type" ? "بنية غير متوقعة" : i.message}`;
         })}
       />
     );
@@ -137,7 +130,7 @@ export default async function PrintPage({
   const planContent = planParsed?.success ? planParsed.data : null;
 
   return (
-    <div data-paper className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
+    <div data-paper className={`min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`} dir="rtl">
       <div className="mx-auto max-w-[820px] px-4 print:max-w-none print:px-0">
         <PrintTrigger className="mb-4" />
         {isExamPaper ? (

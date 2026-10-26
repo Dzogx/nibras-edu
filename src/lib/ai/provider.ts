@@ -1,4 +1,4 @@
-import type { ZodType, ZodTypeDef } from "zod";
+import type { ZodType } from "zod";
 import { aiConfig } from "@/config/ai";
 
 /* ============================================================
@@ -27,7 +27,7 @@ export interface AIRequest<T> {
   task: AITask;
   system: string;
   user: string;
-  schema: ZodType<T, ZodTypeDef, unknown>;
+  schema: ZodType<T, unknown>;
   /** المدخلات المهيكلة (يستخدمها المزود التجريبي مباشرة) */
   input?: unknown;
   temperature?: number;
@@ -162,7 +162,7 @@ export function formatZodIssues(error: { issues: { path: PropertyKey[]; message:
 }
 
 /** تحقق وإرجاع البيانات أو خطأ واضح */
-export function safeValidateOrThrow<T>(schema: ZodType<T, ZodTypeDef, unknown>, data: unknown): T {
+export function safeValidateOrThrow<T>(schema: ZodType<T, unknown>, data: unknown): T {
   const parsed = schema.safeParse(data);
   if (!parsed.success) {
     throw new AIValidationError(

@@ -1,4 +1,4 @@
-import type { ZodType, ZodTypeDef } from "zod";
+import type { ZodType } from "zod";
 import { generateStructured } from "./ai";
 import type { AITask } from "@/lib/ai/provider";
 import type { PromptSpec } from "@/prompts/base";
@@ -54,7 +54,7 @@ export interface DocumentGeneratorOptions<T> {
   /** الموجّه الأساسي من طبقة القوالب — يُسبق بالسياق والمواصفة هنا */
   prompt: PromptSpec;
   /** مخطط المخرج — يتحقق منه المزود قبل أي معالجة */
-  schema: ZodType<T, ZodTypeDef, unknown>;
+  schema: ZodType<T, unknown>;
   userId: string;
   input?: unknown;
   anchor: PedagogicalAnchor;

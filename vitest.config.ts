@@ -4,7 +4,7 @@ import path from "node:path";
 export default defineConfig({
   /* اختبارات المكوّنات (official-memo-sheet.test.tsx) تُصرف JSX بالمحوّل
      التلقائي — بلا هذا كان «React is not defined» في بيئة node. */
-  esbuild: { jsx: "automatic" },
+  oxc: { jsx: { runtime: "automatic" } },
   test: {
     environment: "node",
     include: [

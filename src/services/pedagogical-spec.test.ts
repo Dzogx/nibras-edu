@@ -189,7 +189,7 @@ describe("Validation Engine — التقويمات", () => {
           { points: 5, type: "short", answer: "جواب", bloom: "remember" },
           { points: 5, type: "mcq", answer: "جواب", bloom: "understand" },
           { points: 5, type: "fill_blank", answer: "جواب", bloom: "understand" },
-          { points: 5, type: "short", answer: "جواب", bloom: "apply" },
+          { points: 5, type: "short", answer: "جواب", bloom: "analyze" },
         ],
       },
       DOCUMENT_SPECS.exam!,
@@ -243,8 +243,8 @@ describe("Validation Engine — المذكرات", () => {
         dailyMemo: {
           entrySituation: "وضعية انطلاقية كاملة بموقف حياتي ينتهي بطلب مساعدة من المتعلم",
           instructions: [
-            { sources: "الكتاب ص 10", knowledge: "محتوى" },
-            { sources: "الكتاب ص 12", knowledge: "محتوى" },
+            { text: "التعليمة الأولى", sources: "الكتاب ص 10", knowledge: "محتوى أول" },
+            { text: "التعليمة الثانية", sources: "الكتاب ص 12", knowledge: "محتوى ثانٍ" },
           ],
         },
       },
@@ -268,40 +268,85 @@ describe("Spec Prompt Injection", () => {
 /* ═══════════ محركات التحقق الجديدة — سلبية وإيجابية ═══════════ */
 
 describe("Validation Engine — البطاقة والخريطة والأنشطة والشبكة والتحدي", () => {
+  const activeContext = {
+    level: "السنة الرابعة متوسط",
+    subject: "التاريخ",
+    lessonTitle: "الثورة التحريرية",
+    segment: "التاريخ الوطني",
+  };
   const validCard = {
-    strategy: "التعلم التعاوني", objective: "هدف", durationMin: 30,
-    teacherInstructions: ["أ", "ب"], learnerInstructions: ["ج"],
+    strategy: "التعلم التعاوني",
+    objective: "تحليل سندات الثورة التحريرية تعاونيًا",
+    durationMin: 30,
+    teacherInstructions: ["وزّع السندات على المجموعات", "تابع عمل المتعلمين"],
+    learnerInstructions: ["حللوا السندات واستخرجوا مراحل الثورة التحريرية"],
     steps: [{ title: "1", description: "", durationMin: 10 }, { title: "2", description: "", durationMin: 10 }, { title: "3", description: "", durationMin: 10 }],
     assessment: "تقويم ختامي",
+    whyThisLesson: "تناسب استراتيجية التعلم التعاوني درس الثورة التحريرية لتعدد مراحله وسنداته.",
+    lessonApplication: "توزع وثائق الثورة التحريرية على المجموعات لتحليلها ثم تركيب نتائجها ومناقشتها.",
   };
-  it("بطاقة سليمة تقبل وبطاقة بلا تقويم ترفض", () => {
-    expect(validateActiveCard(validCard).passed).toBe(true);
+  it("بطاقة سليمة مرتبطة بالدرس تقبل وبطاقة بلا تقويم ترفض", () => {
+    expect(validateActiveCard(validCard, activeContext).passed).toBe(true);
     const bad = { ...validCard, assessment: "", steps: validCard.steps.slice(0, 1) };
-    const r = validateActiveCard(bad);
+    const r = validateActiveCard(bad, activeContext);
     expect(r.passed).toBe(false);
     expect(r.issues.some((i) => i.includes("3"))).toBe(true);
     expect(r.issues.some((i) => i.includes("التقويم"))).toBe(true);
   });
 
   it("خريطة هرمية سليمة تقبل ومحاور ناقصة ترفض", () => {
-    const ok = validateMindMap({ root: "الثورة", branches: [
-      { title: "الأسباب", children: ["أ", "ب"] },
-      { title: "المراحل", children: ["أ"] },
-      { title: "النتائج", children: ["أ"] },
+    const ok = validateMindMap({ root: "الثورة التحريرية", branches: [
+      { title: "الأسباب", children: ["سبب سياسي", "سبب اجتماعي"] },
+      { title: "المراحل", children: ["المرحلة الأولى", "المرحلة الثانية"] },
+      { title: "النتائج", children: ["نتيجة وطنية", "نتيجة دولية"] },
+      { title: "الشخصيات", children: ["قادة الثورة", "مساندو الثورة"] },
     ] });
     expect(ok.passed).toBe(true);
     const bad = validateMindMap({ root: "", branches: [{ title: "وحيد", children: [] }] });
     expect(bad.passed).toBe(false);
     expect(bad.issues.some((i) => i.includes("مركزي"))).toBe(true);
+    const longRoot = validateMindMap({
+      root: "هذا مفهوم مركزي طويل جدًا يتجاوز حد الكلمات",
+      branches: [
+        { title: "محور أول", children: ["فكرة أولى"] },
+        { title: "محور ثانٍ", children: ["فكرة ثانية"] },
+        { title: "محور ثالث", children: ["فكرة ثالثة"] },
+      ],
+    });
+    expect(longRoot.passed).toBe(false);
+    expect(longRoot.issues.some((issue) => issue.includes("تتجاوز 6 كلمات"))).toBe(true);
   });
 
   it("أنشطة بتعليمات قابلة للتوزيع تقبل وقصيرة ترفض", () => {
     const long = "تعليمات كاملة قابلة للتوزيع على المتعلمين بخطوات واضحة ومحددة المعالم تمامًا";
+    const activity = (title: string, objective: string) => ({
+      title,
+      objective,
+      materials: ["وثيقة الدرس"],
+      instructions: long,
+      expectedOutput: "منتوج واضح يقدمه المتعلم في نهاية النشاط.",
+      successCriteria: ["يوظف مفهوم الدرس", "ينظم الإجابة بوضوح"],
+      durationMin: 15,
+    });
+    const activityContext = {
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      lessonTitle: "الثورة التحريرية",
+      segment: "التاريخ الوطني",
+    };
     const ok = validateActivities({ items: [
-      { title: "نشاط 1", objective: "هدف واضح", instructions: long, durationMin: 15 },
-      { title: "نشاط 2", objective: "هدف ثانٍ", instructions: long, durationMin: 15 },
-    ] });
+      activity("نشاط حول الثورة التحريرية", "هدف واضح حول الثورة التحريرية"),
+      activity("نشاط ثانٍ حول الثورة التحريرية", "هدف ثانٍ حول الثورة التحريرية"),
+    ] }, undefined, activityContext);
     expect(ok.passed).toBe(true);
+    const missingSuccessCriteria = validateActivities({
+      items: [
+        { ...activity("نشاط 1 حول الثورة التحريرية", "هدف واضح حول الثورة التحريرية"), successCriteria: [] },
+        activity("نشاط 2 حول الثورة التحريرية", "هدف ثانٍ حول الثورة التحريرية"),
+      ],
+    }, undefined, activityContext);
+    expect(missingSuccessCriteria.passed).toBe(false);
+    expect(missingSuccessCriteria.issues.some((issue) => issue.includes("معيارَي نجاح"))).toBe(true);
     const bad = validateActivities({ items: [{ title: "نشاط", objective: "هدف", instructions: "قصيرة", durationMin: 15 }] });
     expect(bad.passed).toBe(false);
   });
@@ -313,17 +358,131 @@ describe("Validation Engine — البطاقة والخريطة والأنشطة
     const bad = validateRubric({ criteria: [mk("معيار أول"), mk("معيار ثانٍ"), mk("معيار ثالث")] });
     expect(bad.passed).toBe(false);
     expect(bad.issues.some((i) => i.includes("المعايير الرسمية"))).toBe(true);
+
+    const missingOfficialCriterion = validateRubric({ criteria: [
+      mk("الملاءمة مع الوضعية"),
+      mk("الاستعمال السليم لأدوات المادة"),
+      mk("الانسجام"),
+      mk("معيار إضافي"),
+    ] });
+    expect(missingOfficialCriterion.passed).toBe(false);
+    expect(missingOfficialCriterion.issues.some((i) => i.includes("3 من 4"))).toBe(true);
+  });
+
+  it("التقويم التكويني يرفض الوضعية الإدماجية حتى مع صحة العلامات والإجابات", () => {
+    const result = validateDocument("formative", {
+      totalPoints: 20,
+      durationMin: 30,
+      questions: [
+        { type: "short", text: "اذكر مفهومًا من الدرس.", answer: "إجابة نموذجية واضحة", points: 5, bloom: "remember" },
+        { type: "short", text: "اشرح فكرة من الدرس.", answer: "إجابة نموذجية واضحة", points: 5, bloom: "understand" },
+        { type: "integration", text: "حرر فقرة اعتمادًا على السندات.", context: "سياق واقعي مرتبط بموضوع الدرس ومناسب لمستوى المتعلم.", sources: [{ text: "سند موثق من مصدر تعليمي معروف." }], instruction: "حرر فقرة من ستة أسطر.", answer: "إجابة نموذجية واضحة", points: 10, bloom: "synthesize" },
+      ],
+    });
+    expect(result.passed).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("التقويم التكويني يتضمن"))).toBe(true);
+  });
+
+  it("وضعية التعلم لا تجتاز بالحقول غير الفارغة فقط إذا خالفت عنوان الدرس أو النطاق", () => {
+    const result = validateDocument("learning_situation", {
+      title: "عنوان مخترع من السياق",
+      context: "سياق طويل بما يكفي لكنه يتحدث عن بؤر التوتر في العالم.",
+      problem: "مشكلة واقعية تحتاج إلى معالجة من المتعلمين.",
+      instruction: "تحدث عن الموضوع كما تعرفه.",
+      expectedOutput: "إنتاج كتابي منظم ومناسب للدرس.",
+    }, {
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      lessonTitle: "الثورة التحريرية",
+      segment: "التاريخ الوطني",
+    });
+    expect(result.passed).toBe(false);
+    expect(result.issues.some((issue) => /عنوان|نطاق|إجرائي/.test(issue))).toBe(true);
+  });
+
+  it("وضعية تعلم صحيحة بعنوان الدرس وسياقه وتعليمتها تجتاز الفحص", () => {
+    const result = validateDocument("learning_situation", {
+      title: "الثورة التحريرية",
+      context: "في ذكرى اندلاع الثورة التحريرية بثت القناة الأرضية شريطًا وثائقيًا حولها.",
+      problem: "طلب منك زميلك تفسير الظروف التي سبقت اندلاع الثورة التحريرية.",
+      instruction: "حلل الظروف التي مهدت لاندلاع الثورة التحريرية.",
+      expectedOutput: "فقرة تحليلية منظمة تجيب عن المشكلة وتستند إلى الدرس.",
+      productElements: ["تحديد ظروف اندلاع الثورة التحريرية", "دليلان من وثائق الدرس"],
+      successCriteria: ["يربط الظروف بأسباب موثقة", "يسند الإجابة إلى دليلين"],
+      durationMin: 25,
+    }, {
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      lessonTitle: "الثورة التحريرية",
+      segment: "التاريخ الوطني",
+      durationMin: 30,
+    });
+    expect(result.passed, JSON.stringify(result.issues)).toBe(true);
+
+    const overTime = validateDocument("learning_situation", {
+      title: "الثورة التحريرية",
+      context: "في ذكرى اندلاع الثورة التحريرية بثت القناة الأرضية شريطًا وثائقيًا حولها.",
+      problem: "طلب منك زميلك تفسير الظروف التي سبقت اندلاع الثورة التحريرية.",
+      instruction: "حلل الظروف التي مهدت لاندلاع الثورة التحريرية.",
+      expectedOutput: "فقرة تحليلية منظمة تجيب عن المشكلة وتستند إلى الدرس.",
+      productElements: ["تحديد ظروف اندلاع الثورة التحريرية", "دليلان من وثائق الدرس"],
+      successCriteria: ["يربط الظروف بأسباب موثقة", "يسند الإجابة إلى دليلين"],
+      durationMin: 40,
+    }, {
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      lessonTitle: "الثورة التحريرية",
+      segment: "التاريخ الوطني",
+      durationMin: 30,
+    });
+    expect(overTime.passed).toBe(false);
+    expect(overTime.issues.some((issue) => issue.includes("يتجاوز زمن الحصة"))).toBe(true);
+  });
+
+  it("نوع له مواصفة بلا مدقق خاص لا يحصل على ختم تحقق", () => {
+    const result = validateDocument("answer_key", {
+      answers: ["إجابة نموذجية"],
+      scoringRubric: ["توزيع النقاط"],
+      commonErrors: ["خلط مفهومين"],
+    });
+    expect(result.passed).toBe(false);
+    expect(result.issues.some((issue) => issue.includes("لا توجد قواعد تحقق دلالي مكتملة"))).toBe(true);
   });
 
   it("تحدٍ سليم البنية يقبل وتحدٍ بلا مؤشر صحيح يرفض", () => {
-    const ok = validateChallenge({
-      situation: "وضعية تحدٍ من واقع التلميذ تتطلب توظيف مكتسبات الدرس كاملة بذكاء",
+    const challengeAnchor = {
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      lessonTitle: "الثورة التحريرية",
+      segment: "التاريخ الوطني",
+    };
+    const challenge = {
+      situation: "وضعية تحدٍ من واقع التلميذ حول الثورة التحريرية تتطلب توظيف مكتسبات الدرس كاملة بذكاء",
       questions: [
-        { type: "mcq", text: "سؤال", options: ["أ", "ب", "ج"], correctIndex: 0 },
-        { type: "open", text: "سؤال مفتوح", answer: "إجابة نموذجية" },
+        { type: "mcq", text: "سؤال حول الثورة التحريرية", options: ["أ", "ب", "ج"], correctIndex: 0 },
+        { type: "open", text: "سؤال مفتوح حول الثورة التحريرية", answer: "إجابة نموذجية" },
       ],
-    });
+    };
+    const ok = validateChallenge(challenge, challengeAnchor);
     expect(ok.passed).toBe(true);
+    const twoOptions = validateChallenge({
+      ...challenge,
+      questions: [
+        { ...challenge.questions[0]!, options: ["أ", "ب"] },
+        challenge.questions[1]!,
+      ],
+    }, challengeAnchor);
+    expect(twoOptions.passed).toBe(false);
+    expect(twoOptions.issues.some((issue) => issue.includes("ثلاثة خيارات"))).toBe(true);
+    const oneOffTopicQuestion = validateChallenge({
+      ...challenge,
+      questions: [
+        { type: "mcq", text: "اذكر أهم بؤر التوتر في العالم", options: ["أ", "ب", "ج"], correctIndex: 0 },
+        challenge.questions[1]!,
+      ],
+    }, challengeAnchor);
+    expect(oneOffTopicQuestion.passed).toBe(false);
+    expect(oneOffTopicQuestion.issues.some((issue) => issue.includes("السؤال 1"))).toBe(true);
     const bad = validateChallenge({ situation: "قصير", questions: [{ type: "mcq", text: "س", options: ["أ"], correctIndex: 5 }] });
     expect(bad.passed).toBe(false);
   });
@@ -366,7 +525,13 @@ describe("الحسابات الحتمية — النقاط لا تُترك لل�
   it("موزّع التحقق: remediation بلا مرحلة تقويم يرفض — وlesson_plan العادي لا", () => {
     const plan = {
       phases: [{ title: "تقديم", durationMin: 20 }, { title: "بناء", durationMin: 20 }, { title: "خلاصة", durationMin: 15 }],
-      dailyMemo: { entrySituation: "وضعية انطلاق طويلة بما يكفي للاختبار هنا", instructions: [{ sources: "سند", knowledge: "مضمون" }, { sources: "سند 2", knowledge: "مضمون 2" }] },
+      dailyMemo: {
+        entrySituation: "وضعية انطلاق طويلة بما يكفي للاختبار هنا",
+        instructions: [
+          { text: "التعليمة الأولى", sources: "سند", knowledge: "مضمون" },
+          { text: "التعليمة الثانية", sources: "سند 2", knowledge: "مضمون 2" },
+        ],
+      },
     };
     expect(validateDocument("lesson_plan", plan, { durationMin: 55 }).passed).toBe(true);
     const rem = validateDocument("remediation", plan, { durationMin: 55 });

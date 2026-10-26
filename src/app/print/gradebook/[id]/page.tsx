@@ -7,14 +7,7 @@ import { MonthlyPrintSheet } from "@/components/export/monthly-print-sheet";
 import { normalizeGradebookContent, parseMonthKey } from "@/schemas/gradebook";
 import type { Metadata } from "next";
 
-import { Amiri } from "next/font/google";
 
-const amiri = Amiri({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  variable: "--font-amiri",
-});
 
 /** اسم ملف PDF نظيف بلا رموز يرفضها نظام الملفات — اسم الوثيقة نفسها */
 function pdfFileName(raw: string): string {
@@ -77,7 +70,7 @@ export default async function PrintGradebookPage({
 
   return (
     <div
-      data-paper className={`${amiri.variable} min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`}
+      data-paper className={`min-h-screen bg-sand-100 py-6 print:bg-white print:py-0`}
       dir="rtl"
     >
       <style>{`@media print { @page { size: A4 ${monthValid ? "portrait" : "landscape"}; margin: ${monthValid ? "18mm 14mm" : "10mm"}; } }`}</style>

@@ -119,6 +119,7 @@ const LS_FIXTURE = {
   problem: "اختلفت آراء الزملاء حول هوية بناة الموقع والفترة التي يعود إليها، وطلب منكم الأستاذ التوصل إلى إجابة موثقة.",
   instruction: "استخرج من السندات ما يثبت قدم الحضارات المحلية وقدم تقريرًا مصورًا من خمسة أسطر.",
   expectedOutput: "تقرير من خمسة أسطر يستعمل مصطلحي الأثر والحضارة مع دليلين من السندات",
+  productElements: ["تحديد المجال على خريطة شمال إفريقيا", "دليلان من مفتاح الخريطة"],
   objectives: ["أن يستثمر المتعلم السندات الأثرية في إثبات قدم الحضارات المحلية"],
   competency: "يستثمر المصادر التاريخية لإبراز خصوصية الحضارات المحلية القديمة",
   durationMin: 30,
@@ -174,12 +175,14 @@ function semesterExamFixture(meta: LessonMeta, rawTitles: unknown): AssessmentCo
       type: "short",
       text: questionIndex === 0
         ? `اذكر معطى صحيحًا من وضعية «${topic}» في مادة ${name}.`
-        : `وضّح معطى صحيحًا من وضعية «${topic}» في مادة ${name}.`,
+        : questionIndex === 1
+          ? `حلّل معطيات وضعية «${topic}» في مادة ${name} واستنتج العلاقة بينها.`
+          : `وضّح معطى صحيحًا من وضعية «${topic}» في مادة ${name}.`,
       answer: `إجابة نموذجية مرتبطة بمحتوى وضعية «${topic}» في ${name}.`,
       points,
       subject: name,
       part: 1,
-      bloom: questionIndex === 0 ? "remember" : "understand",
+      bloom: questionIndex === 0 ? "remember" : questionIndex === 1 ? "analyze" : "understand",
     })));
     questions.push(questionSchema.parse({
       type: "integration",
@@ -332,7 +335,16 @@ export function responderForCase(kase: BenchmarkCase): (req: { task: string; inp
           objective: (input.objective as string) ?? "",
         });
       case "learning_situation":
-        return { ...LS_FIXTURE, title: `وضعية حول ${meta.title}` };
+        return {
+          ...LS_FIXTURE,
+          title: meta.title,
+          context: `في درس «${meta.title}» يدرس القسم خريطة شمال إفريقيا ومجال الممالك الأمازيغية، ويلاحظ اختلاف مواقع هذه الممالك واتساع أقاليمها.`,
+          problem: `اختلف المتعلمون حول المجال الجغرافي للممالك الأمازيغية وكيفية تحديد مواقعها على خريطة شمال إفريقيا، فطلب منهم التحقق من ذلك بالاستناد إلى سند الدرس.`,
+          instruction: `حلل خريطة «${meta.title}»، وحدد مواقع الممالك الأمازيغية، ثم أنجز تقريرًا موجزًا من خمسة أسطر مدعمًا بمعطيات السند.`,
+          expectedOutput: "تقرير من خمسة أسطر يحدد موقع مملكتين أمازيغيتين ويستند إلى دليلين من الخريطة.",
+          objectives: [`أن يستثمر المتعلم خريطة «${meta.title}» لتحديد المجال الجغرافي للممالك الأمازيغية`],
+          competency: `يستثمر خريطة شمال إفريقيا لتحديد المجال الجغرافي للممالك الأمازيغية في درس «${meta.title}»`,
+        };
       case "correction":
         /* سلسلة المعالجة: مهمة assessment = تصحيح، مهمة lesson_plan = معالجة */
         if (req.task === "lesson_plan") {

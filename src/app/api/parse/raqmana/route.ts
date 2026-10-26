@@ -1,5 +1,6 @@
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
+import { isDeclaredContentLengthOverLimit } from "@/lib/request-body-limit";
 import {
   parseRaqmanaPages,
   parseRaqmanaSheet,
@@ -8,7 +9,7 @@ import {
 } from "@/lib/raqmana";
 import { extractPdfPages } from "@/lib/raqmana-pdf";
 import { extractRoster } from "@/lib/parse-roster";
-import * as XLSX from "xlsx";
+import * as XLSX from "@e965/xlsx";
 
 /**
  * تحليل ملفات الرقمنة (كل أقسام الأستاذ) — يقبل عدة ملفات دفعة واحدة:
@@ -21,10 +22,15 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const MAX_TOTAL_BYTES = 30_000_000;
+const MAX_REQUEST_BYTES = MAX_TOTAL_BYTES + 512 * 1024;
 
 export async function POST(request: Request) {
   return handleRoute(async () => {
     await requireUser(request);
+
+    if (isDeclaredContentLengthOverLimit(request.headers, MAX_REQUEST_BYTES)) {
+      return fail("حجم الطلب أكبر من الحد المسموح به للملفات.", "BAD_REQUEST", 413);
+    }
 
     const form = await request.formData().catch(() => null);
     const files = [...(form?.getAll("file") ?? []), ...(form?.getAll("files") ?? [])].filter(

@@ -428,7 +428,7 @@ export default function CorrectPage() {
               })}
             </div>
 
-            {result.result.feedback ? (
+            {typeof result.result.feedback === "string" && result.result.feedback ? (
               <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm leading-relaxed text-ink-800">
                 <b className="text-emerald-900">💬 ملاحظة للتلميذ:</b> {result.result.feedback}
               </div>
@@ -438,13 +438,13 @@ export default function CorrectPage() {
               <div className="rounded-xl bg-teal-50 border border-teal-200 p-3">
                 <p className="text-xs font-bold text-teal-900">✓ نقاط القوة</p>
                 <ul className="mt-1 space-y-0.5 text-[11.5px] text-ink-700">
-                  {(result.result.strengths ?? []).map((s, i) => <li key={i}>• {s}</li>)}
+                  {(result.result.strengths ?? []).map((s, i) => <li key={i}>• {String(s)}</li>)}
                 </ul>
               </div>
               <div className="rounded-xl bg-amber-50 border border-amber-200 p-3">
                 <p className="text-xs font-bold text-amber-900">↑ للتحسين</p>
                 <ul className="mt-1 space-y-0.5 text-[11.5px] text-ink-700">
-                  {(result.result.improvements ?? []).map((s, i) => <li key={i}>• {s}</li>)}
+                  {(result.result.improvements ?? []).map((s, i) => <li key={i}>• {String(s)}</li>)}
                 </ul>
               </div>
             </div>

@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ZodType, ZodTypeDef } from "zod";
+import type { ZodType } from "zod";
 import { api } from "@/lib/api-client";
 import { useToast } from "@/components/ui/toast";
 import type { ResourceInfo } from "./lesson-view";
@@ -11,7 +11,7 @@ import type { ResourceInfo } from "./lesson-view";
 /**
  * Hook مشترك لمحررات الموارد: حالة محلية + تتبع التعديل + الحفظ عبر PATCH.
  */
-export function useResourceEditor<T>(resource: ResourceInfo, schema: ZodType<T, ZodTypeDef, unknown>) {
+export function useResourceEditor<T>(resource: ResourceInfo, schema: ZodType<T, unknown>) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { push } = useToast();

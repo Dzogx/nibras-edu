@@ -59,10 +59,11 @@ export function LessonMetaStep() {
     input.meta?.subject === "التاريخ" ? "sub-hist" :
     input.meta?.subject === "الجغرافيا" ? "sub-geo" :
     input.meta?.subject === "التربية المدنية" ? "sub-civ" : "";
-  const situations = input.meta?.unit
-    ? getSituations(levelShort, subjectShort, input.meta.unit)
-    : [];
-  const learningSits = situations.filter((s) => !s.integration);
+  const situations = React.useMemo(
+    () => (input.meta?.unit ? getSituations(levelShort, subjectShort, input.meta.unit) : []),
+    [levelShort, subjectShort, input.meta?.unit],
+  );
+  const learningSits = React.useMemo(() => situations.filter((s) => !s.integration), [situations]);
   const [taughtTitles, setTaughtTitles] = React.useState<string[]>([]);
   React.useEffect(() => {
     const level = input.meta?.level ?? "";
@@ -118,7 +119,7 @@ export function LessonMetaStep() {
     const sit = situations.find((s) => s.title === suggested.title);
     if (!sit) return;
     setMeta({ sequence: sit.title, title: sit.title, situationType: sit.integration ? "integration" : "learning" });
-  }, [suggested?.title, input.meta?.unit, taughtTitles.join("|")]);
+  }, [suggested, input.meta?.sequence, input.meta?.unit, taughtTitles, situations, setMeta]);
 
   // تركيز المنتج: الاجتماعيات — التعليم المتوسط — الجزائر
   const curriculum = data?.curriculum;

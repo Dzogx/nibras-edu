@@ -1,5 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo, Tajawal, Amiri } from "next/font/google";
+import "@fontsource-variable/cairo";
+import "@fontsource/tajawal/arabic-400.css";
+import "@fontsource/tajawal/arabic-500.css";
+import "@fontsource/tajawal/arabic-700.css";
+import "@fontsource/tajawal/latin-400.css";
+import "@fontsource/tajawal/latin-500.css";
+import "@fontsource/tajawal/latin-700.css";
+import "@fontsource/amiri/arabic-400.css";
+import "@fontsource/amiri/arabic-700.css";
+import "@fontsource/amiri/latin-400.css";
+import "@fontsource/amiri/latin-700.css";
 import { cookies } from "next/headers";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
@@ -8,25 +18,7 @@ import { I18nProvider } from "@/i18n/i18n-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { Toaster } from "@/components/ui/toast";
 
-/* نظام الخطوط v2 «التحرير والتذهيب»: الأميري للعناوين الكبرى (روح المخطوط) · Cairo للعناوين · Tajawal للنصوص */
-const cairo = Cairo({
-  subsets: ["arabic", "latin"],
-  variable: "--font-cairo",
-  display: "swap",
-});
-const tajawal = Tajawal({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-tajawal",
-  display: "swap",
-});
-const amiri = Amiri({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "700"],
-  variable: "--font-amiri",
-  display: "swap",
-});
-
+/* خطوط Cairo وTajawal وAmiri محلية عبر @fontsource؛ لا اتصال خارجي أثناء البناء. */
 export const metadata: Metadata = {
   title: {
     default: `${siteConfig.nameAr} | ${siteConfig.name}`,
@@ -64,7 +56,7 @@ export default async function RootLayout({
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
-    <html lang={locale} dir={dir} className={`${cairo.variable} ${tajawal.variable} ${amiri.variable}`}>
+    <html lang={locale} dir={dir} suppressHydrationWarning>
       <body className="min-h-screen font-sans">
         {/* تفعيل الوضع الداكن + شخصية «الدفتر» قبل أول رسم — بلا وميض */}
         <script

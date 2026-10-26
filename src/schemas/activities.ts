@@ -48,6 +48,10 @@ export const activitySchema = z.object({
   grouping: z.string().default(""),
   materials: z.array(z.string()).default([]),
   instructions: z.string().default(""),
+  /** المنتوج المنتظر من المتعلم (اختياري للبيانات القديمة، مطلوب في التوليد الجديد) */
+  expectedOutput: z.string().optional(),
+  /** معايير نجاح قابلة للملاحظة لكل نشاط */
+  successCriteria: z.array(z.string()).optional(),
   answerKey: z.string().default(""),
 });
 export type Activity = z.infer<typeof activitySchema>;

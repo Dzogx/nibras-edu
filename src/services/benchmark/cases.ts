@@ -16,9 +16,11 @@ import type { BloomLevel } from "@/schemas/common";
 /**
  * v1: كشف P2.2 فجوتين (إدماج 1-3AM + سؤال خارج الدرس) — false negatives.
  * v2: أُغلقت الفجوتان في P2.2.1 (قاعدة OUT_OF_LEVEL_INTEGRATION + فحص النطاق
- *      الحتمي) — الحالتان الآن تُكتشفان، والقيود الأخرى دون تغيير.
+ *      الحتمي).
+ * v3: تحديث نتيجة المرجع بعد تشديد توزيع Bloom، ومدد الأنشطة، وربط الوضعية
+ *      التعليمية بعنوان الدرس وسياقه؛ أمثلة الـfixtures موافقة لمعايير التحقق الجديدة.
  */
-export const BENCHMARK_VERSION = "nibras-pedagogical-bench-v2";
+export const BENCHMARK_VERSION = "nibras-pedagogical-bench-v3";
 
 export type BenchSubject = "history" | "geography" | "civics";
 export type BenchGrade = "1AM" | "2AM" | "3AM" | "4AM";

@@ -14,6 +14,7 @@ import { compareBloom } from "./bloom-validator";
 import { prepareScopeCheck, checkQuestionScope } from "./scope-checker";
 import { levelShortFromName } from "./teacher-context";
 import { getCombinedExamStructure } from "@/data/assessment-rules";
+import { normalizeAr } from "@/lib/arabic";
 
 /* ═══════════════ نموذج الوثيقة الموحد ═══════════════ */
 
@@ -118,9 +119,10 @@ export const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     ],
     requiredFields: ["name", "steps", "teacherRole", "learnerRole", "assessment"],
     validationRules: [
-      "≥ 3 خطوات تنفيذ",
-      "دور الأستاذ ≠ دور المتعلم",
-      "الزمن المقدر ≤ مدة الحصة",
+      "≥ 3 خطوات تنفيذ ضمن الزمن المحدد",
+      "هدف صريح وتفسير لماذا تناسب الاستراتيجية هذا الدرس تحديدًا",
+      "مثال تطبيقي من محتوى الدرس يثبت ملاءمة البطاقة للمستوى والمادة",
+      "دور الأستاذ ≠ دور المتعلم، والتقويم جزء من النشاط",
     ],
     subjectSpecific: true,
   },
@@ -136,9 +138,9 @@ export const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     ],
     requiredFields: ["centralIdea", "branches"],
     validationRules: [
-      "مركز واحد",
-      "≥ 3 محاور",
-      "كل عقدة ≤ 6 كلمات",
+      "مركز واحد و4-6 محاور",
+      "كل محور يحمل 2-4 أفكار فرعية",
+      "كل عقدة بين كلمة و6 كلمات",
     ],
     subjectSpecific: true,
   },
@@ -260,9 +262,10 @@ export const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
     ],
     requiredFields: ["context", "problem", "instruction", "expectedOutput"],
     validationRules: [
-      "السياق ≤ 5 أسطر",
-      "التعليمة بفعل إجرائي",
-      "الإنتاج المنتظر محدد",
+      "العنوان يطابق عنوان الدرس والسياق ≤ 5 أسطر",
+      "التعليمة بفعل إجرائي واضح",
+      "2-4 عناصر منتوج قابلة للتقويم ومعيارا نجاح على الأقل",
+      "مدة الوضعية لا تتجاوز الزمن المتاح",
     ],
     subjectSpecific: true,
   },
@@ -312,10 +315,18 @@ export const DOCUMENT_SPECS: Record<DocumentType, DocumentSpec> = {
       "إنتاج متعلم محدد",
       "معايير نجاح",
     ],
-    requiredFields: ["objective", "instructions", "expectedOutput", "successCriteria"],
+    requiredFields: [
+      "items",
+      "items[].objective",
+      "items[].materials",
+      "items[].instructions",
+      "items[].expectedOutput",
+      "items[].successCriteria",
+    ],
     validationRules: [
       "الهدف مرتبط بالكفاءة",
       "التعليمات قابلة للتنفيذ",
+      "لكل نشاط سند/مادة ومنتوج منتظر ومعايير نجاح قابلة للملاحظة",
     ],
     subjectSpecific: true,
   },
@@ -462,6 +473,20 @@ export function validateAssessment(
     bloomCount[b] = (bloomCount[b] ?? 0) + 1;
   }
 
+  /* تحقق توزيع بلوم المطلوب في المواصفة (هامش سؤال واحد بسبب الأعداد الصغيرة). */
+  if (spec.bloomTarget && qs.length > 0) {
+    const lowerCount = qs.filter((q) =>
+      ["remember", "understand", "apply"].includes(q.bloom ?? "understand"),
+    ).length;
+    const targetLowerCount = spec.bloomTarget.lower * qs.length;
+    if (Math.abs(lowerCount - targetLowerCount) > 1) {
+      issues.push(
+        `توزيع بلوم خارج الهدف: ${lowerCount}/${qs.length} سؤالًا بمستوى أدنى، والهدف ${Math.round(spec.bloomTarget.lower * 100)}% (مع سماح سؤال واحد للأعداد الصغيرة)`,
+      );
+      score -= 10;
+    }
+  }
+
   /* ═══ تدقيق بلوم المستقل (P2.1-A) ═══ */
   for (const [i, q] of qs.entries()) {
     const text = (q.text ?? "").trim();
@@ -535,6 +560,15 @@ export function validateAssessment(
         `زمن التقويم (${declaredDuration}د) أقل من الحد الأدنى المعقول لمكوناته (${minimalPlausible}د: ${qs.map((q) => `${q.type}≥${TYPE_MIN_MINUTES[q.type] ?? 2}د`).join("، ")}) [TIME_PLAUSIBILITY_GUARD — heuristic لا official_rule]`,
       );
       score -= 15;
+    }
+  }
+
+  /* التقويم التكويني مباشر — لا يحتوي على وضعية إدماجية حسب المواصفة. */
+  if (spec.type === "formative") {
+    const integrations = qs.filter((q) => q.type === "integration").length;
+    if (integrations > 0) {
+      issues.push(`التقويم التكويني يتضمن ${integrations} وضعية إدماجية؛ هذا النوع مباشر ولا يقبل الإدماج`);
+      score -= 25;
     }
   }
 
@@ -659,7 +693,7 @@ export function validateAssessment(
 export function validateLessonPlanDoc(
   content: {
     phases?: { durationMin: number }[];
-    dailyMemo?: { entrySituation?: string; instructions?: { sources?: string; knowledge?: string }[] };
+    dailyMemo?: { entrySituation?: string; instructions?: { text?: string; sources?: string; knowledge?: string }[] };
   },
   durationMin: number,
   opts: { singleInstructionExpected?: boolean } = {},
@@ -670,8 +704,11 @@ export function validateLessonPlanDoc(
 
   const phases = content.phases ?? [];
   const phaseSum = phases.reduce((n, p) => n + (p.durationMin ?? 0), 0);
-  if (phases.length > 0 && Math.abs(phaseSum - durationMin) > 5) {
-    issues.push(`مجموع أزمنة المراحل (${phaseSum}د) ≠ مدة الحصة (${durationMin}د)`);
+  if (phases.length === 0) {
+    issues.push("مراحل الحصة غائبة");
+    score -= 20;
+  } else if (Math.abs(phaseSum - durationMin) > 0.01) {
+    issues.push(`مجموع أزمنة المراحل (${phaseSum}د) ≠ مدة الحصة (${durationMin}د) — يجب أن يتطابقا`);
     score -= 15;
   }
 
@@ -688,10 +725,15 @@ export function validateLessonPlanDoc(
     issues.push("أقل من تعليمتين");
     score -= 15;
   }
-  const withSources = insts.filter((i) => (i.sources ?? "").trim().length > 0).length;
-  if (insts.length > 0 && withSources < Math.ceil(insts.length / 2)) {
-    issues.push(`معظم التعليمات بلا سندات (${withSources}/${insts.length})`);
-    score -= 10;
+  const incompleteInstructions = insts.filter(
+    (i) =>
+      !(i.text ?? "").trim() ||
+      !(i.sources ?? "").trim() ||
+      !(i.knowledge ?? "").trim(),
+  ).length;
+  if (incompleteInstructions > 0) {
+    issues.push(`${incompleteInstructions} تعليمة تفتقر إلى نص واضح أو سند أو مضمون معرفي`);
+    score -= Math.min(20, incompleteInstructions * 5);
   }
 
   if (issues.length === 0) suggestions.push("المذكرة مطابقة للبنية الرسمية");
@@ -735,14 +777,53 @@ export function validateActiveCard(
   content: {
     steps?: { title?: string; description?: string; durationMin?: number }[];
     durationMin?: number;
+    objective?: string;
     teacherInstructions?: string[];
     learnerInstructions?: string[];
     assessment?: string;
+    whyThisLesson?: string;
+    lessonApplication?: string;
   },
+  extra: ValidationExtra = {},
 ): ValidationResult {
   const issues: string[] = [];
   const suggestions: string[] = [];
   let score = 100;
+
+  if ((content.objective ?? "").trim().length < 8) {
+    issues.push("هدف الاستراتيجية غائب أو غير محدد");
+    score -= 10;
+  }
+  if ((content.whyThisLesson ?? "").trim().length < 20) {
+    issues.push("لا يوضح لماذا تناسب الاستراتيجية هذا الدرس تحديدًا");
+    score -= 10;
+  }
+  if ((content.lessonApplication ?? "").trim().length < 25) {
+    issues.push("لا يشرح تطبيق الاستراتيجية على محتوى الدرس بمثال ملموس");
+    score -= 10;
+  }
+  if (extra.level && extra.subject && extra.lessonTitle) {
+    const prepared = prepareScopeCheck({
+      level: extra.level,
+      subject: extra.subject,
+      lessonTitle: extra.lessonTitle,
+      segment: extra.segment,
+    });
+    const scope = checkQuestionScope(
+      { text: [content.whyThisLesson, content.lessonApplication].filter(Boolean).join(" "), subject: extra.subject },
+      prepared.ctx,
+      prepared.pool,
+      prepared.index,
+      prepared.cross,
+    );
+    if (scope.verdict !== "in_scope") {
+      issues.push(`لا يمكن إثبات ملاءمة الاستراتيجية للدرس: ${scope.message} [${scope.code ?? "OUT_OF_SCOPE_UNCERTAIN"}]`);
+      score -= 15;
+    }
+  } else {
+    issues.push("تعذّر التحقق من ارتباط الاستراتيجية بالمستوى والمادة والدرس");
+    score -= 15;
+  }
 
   const steps = content.steps ?? [];
   if (steps.length < 3) {
@@ -752,8 +833,11 @@ export function validateActiveCard(
 
   const total = (content.durationMin ?? 30) as number;
   const stepsSum = steps.reduce((n, s) => n + (s.durationMin ?? 0), 0);
-  if (steps.length > 0 && stepsSum > 0 && Math.abs(stepsSum - total) > 10) {
-    issues.push(`مجموع أزمنة الخطوات (${stepsSum}د) بعيد عن زمن النشاط (${total}د)`);
+  if (steps.length > 0 && stepsSum === 0) {
+    issues.push("أزمنة خطوات التنفيذ غير محددة");
+    score -= 10;
+  } else if (stepsSum > total) {
+    issues.push(`مجموع أزمنة الخطوات (${stepsSum}د) يتجاوز زمن النشاط (${total}د)`);
     score -= 10;
   }
 
@@ -763,6 +847,12 @@ export function validateActiveCard(
   }
   if ((content.learnerInstructions ?? []).length < 1) {
     issues.push("لا تعليمات للمتعلم");
+    score -= 10;
+  }
+  const teacherRole = normalizeAr((content.teacherInstructions ?? []).join(" "));
+  const learnerRole = normalizeAr((content.learnerInstructions ?? []).join(" "));
+  if (teacherRole && learnerRole && teacherRole === learnerRole) {
+    issues.push("دور الأستاذ مطابق لدور المتعلم — يجب تمييز المهمتين");
     score -= 10;
   }
   if ((content.assessment ?? "").trim().length < 5) {
@@ -788,26 +878,28 @@ export function validateMindMap(
   }
 
   const branches = content.branches ?? [];
-  if (branches.length < 3) {
-    issues.push(`عدد المحاور ${branches.length} — المطلوب 3 على الأقل`);
+  if (branches.length < 4 || branches.length > 6) {
+    issues.push(`عدد المحاور ${branches.length} — المطلوب من 4 إلى 6`);
     score -= 15;
   }
 
   const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
-  const longNodes: string[] = [];
-  for (const b of branches) {
-    if (wordCount(b.title) > 6) longNodes.push(b.title);
-    for (const c of b.children) if (wordCount(c) > 6) longNodes.push(c);
+  const nodes = [content.root ?? "", ...branches.flatMap((branch) => [branch.title, ...(branch.children ?? [])])];
+  const emptyNodes = nodes.filter((node) => !node.trim()).length;
+  if (emptyNodes > 0) {
+    issues.push(`${emptyNodes} عقدة بلا نص`);
+    score -= Math.min(15, emptyNodes * 5);
   }
+  const longNodes = nodes.filter((node) => node.trim() && wordCount(node) > 6);
   if (longNodes.length > 0) {
     issues.push(`${longNodes.length} عقدة تتجاوز 6 كلمات (مثال: «${longNodes[0]}»)`);
     score -= Math.min(15, longNodes.length * 5);
   }
 
-  const emptyBranches = branches.filter((b) => (b.children ?? []).length === 0).length;
-  if (emptyBranches > 0) {
-    issues.push(`${emptyBranches} محور بلا أفكار فرعية`);
-    score -= Math.min(10, emptyBranches * 5);
+  const malformedBranches = branches.filter((branch) => (branch.children ?? []).length < 2 || (branch.children ?? []).length > 4).length;
+  if (malformedBranches > 0) {
+    issues.push(`${malformedBranches} محور خارج نطاق 2-4 أفكار فرعية`);
+    score -= Math.min(15, malformedBranches * 5);
   }
 
   if (issues.length === 0) suggestions.push("الخريطة هرمية بعقد قصيرة");
@@ -816,8 +908,19 @@ export function validateMindMap(
 
 /** الأنشطة: هدف وتعليمات قابلة للتوزيع وأزمنة معقولة */
 export function validateActivities(
-  content: { items?: { title?: string; objective?: string; instructions?: string; durationMin?: number }[] },
+  content: {
+    items?: {
+      title?: string;
+      objective?: string;
+      instructions?: string;
+      materials?: string[];
+      expectedOutput?: string;
+      successCriteria?: string[];
+      durationMin?: number;
+    }[];
+  },
   totalDurationMin?: number,
+  extra: ValidationExtra = {},
 ): ValidationResult {
   const issues: string[] = [];
   const suggestions: string[] = [];
@@ -835,6 +938,26 @@ export function validateActivities(
     score -= Math.min(15, noObjective * 8);
   }
 
+  const noMaterials = items.filter((a) => !(a.materials ?? []).some((m) => m.trim())).length;
+  if (noMaterials > 0) {
+    issues.push(`${noMaterials} نشاط بلا سند أو مادة عمل`);
+    score -= Math.min(15, noMaterials * 8);
+  }
+
+  const noExpectedOutput = items.filter((a) => (a.expectedOutput ?? "").trim().length < 10).length;
+  if (noExpectedOutput > 0) {
+    issues.push(`${noExpectedOutput} نشاط بلا منتوج متعلم محدد`);
+    score -= Math.min(15, noExpectedOutput * 8);
+  }
+
+  const insufficientCriteria = items.filter(
+    (a) => (a.successCriteria ?? []).filter((criterion) => criterion.trim().length >= 5).length < 2,
+  ).length;
+  if (insufficientCriteria > 0) {
+    issues.push(`${insufficientCriteria} نشاط بلا معيارَي نجاح قابلين للفحص على الأقل`);
+    score -= Math.min(15, insufficientCriteria * 8);
+  }
+
   const thinInstructions = items.filter((a) => (a.instructions ?? "").trim().length < 40).length;
   if (thinInstructions > 0) {
     issues.push(`${thinInstructions} نشاط بتعليمات قصيرة جدًا (غير قابلة للتوزيع)`);
@@ -842,9 +965,37 @@ export function validateActivities(
   }
 
   const sum = items.reduce((n, a) => n + (a.durationMin ?? 0), 0);
-  if (totalDurationMin && sum > totalDurationMin + 15) {
-    issues.push(`مجموع أزمنة الأنشطة (${sum}د) يتجاوز زمن الحصة (${totalDurationMin}د) بلا مبرر`);
+  if (totalDurationMin && sum > totalDurationMin) {
+    issues.push(`مجموع أزمنة الأنشطة (${sum}د) يتجاوز زمن الحصة المتاح (${totalDurationMin}د)`);
     score -= 10;
+  }
+
+  if (extra.level && extra.subject && extra.lessonTitle) {
+    const prepared = prepareScopeCheck({
+      level: extra.level,
+      subject: extra.subject,
+      lessonTitle: extra.lessonTitle,
+      segment: extra.segment,
+    });
+    for (const [i, item] of items.entries()) {
+      const scope = checkQuestionScope(
+        {
+          text: [item.title, item.objective, item.instructions, item.expectedOutput].filter(Boolean).join(" "),
+          subject: extra.subject,
+        },
+        prepared.ctx,
+        prepared.pool,
+        prepared.index,
+        prepared.cross,
+      );
+      if (scope.verdict !== "in_scope") {
+        issues.push(`النشاط ${i + 1} — ${scope.message} [${scope.code ?? "OUT_OF_SCOPE_UNCERTAIN"}]`);
+        score -= 10;
+      }
+    }
+  } else {
+    issues.push("تعذّر التحقق من ارتباط الأنشطة بالمستوى والمادة والدرس");
+    score -= 15;
   }
 
   if (issues.length === 0) suggestions.push("الأنشطة مرتبطة بالدرس وقابلة للتنفيذ");
@@ -861,30 +1012,41 @@ export function validateRubric(
   let score = 100;
 
   const criteria = content.criteria ?? [];
-  const minCount = Math.max(3, Math.min(expectedCount ?? 4, 4));
-  if (criteria.length < minCount) {
-    issues.push(`عدد المعايير ${criteria.length} — المطلوب ${minCount} على الأقل`);
+  const requiredCount = Math.max(4, expectedCount ?? 4);
+  if (criteria.length < 4) {
+    issues.push(`عدد المعايير ${criteria.length} — لا بد من المعايير الرسمية الأربعة على الأقل`);
     score -= 15;
+  }
+  if (expectedCount !== undefined && criteria.length !== requiredCount) {
+    issues.push(`عدد المعايير ${criteria.length} لا يطابق العدد المطلوب (${requiredCount})`);
+    score -= 10;
   }
 
   const officialKeys = ["ملاءمة", "استعمال", "انسجام", "إتقان"];
   const officialPresent = officialKeys.filter((k) =>
     criteria.some((c) => c.name.includes(k)),
   ).length;
-  /* فحص المعايير الرسمية من الحد الأدنى المطلق (3) — الشبكة التي تجهل
-     الملاءمة/الانسجام/الإتقان مختلقة مهما كان عددها المطلوب */
-  if (criteria.length >= 3 && officialPresent < 3) {
-    issues.push(`المعايير الرسمية الأربعة غائبة (حُضر ${officialPresent} من 4) — الملاءمة، الاستعمال السليم، الانسجام، الإتقان`);
+  /* الشبكة لا تُقبل ما لم تتضمن المعايير الرسمية الأربعة كلها. */
+  if (officialPresent !== officialKeys.length) {
+    issues.push(`المعايير الرسمية الأربعة غير مكتملة (حُضر ${officialPresent} من 4) — الملاءمة، الاستعمال السليم، الانسجام، الإتقان`);
     score -= 15;
   }
 
   const levelKeys = ["excellent", "very_good", "good", "needs_improvement"];
-  const thinLevels = criteria.filter(
-    (c) => levelKeys.filter((k) => ((c.levels ?? {})[k] ?? "").trim().length >= 5).length < 4,
+  const incompleteLevels = criteria.filter(
+    (criterion) => levelKeys.some((key) => ((criterion.levels ?? {})[key] ?? "").trim().length < 20),
   ).length;
-  if (thinLevels > 0) {
-    issues.push(`${thinLevels} معيار بمستويات ناقصة أو فارغة`);
-    score -= Math.min(20, thinLevels * 10);
+  if (incompleteLevels > 0) {
+    issues.push(`${incompleteLevels} معيار فيه وصف مستوى أقصر من 20 حرفًا أو غائب`);
+    score -= Math.min(20, incompleteLevels * 10);
+  }
+  const duplicateLevelDescriptions = criteria.filter((criterion) => {
+    const descriptions = levelKeys.map((key) => normalizeAr((criterion.levels ?? {})[key] ?? ""));
+    return new Set(descriptions).size !== descriptions.length;
+  }).length;
+  if (duplicateLevelDescriptions > 0) {
+    issues.push(`${duplicateLevelDescriptions} معيار يكرر الوصف نفسه عبر مستويات مختلفة`);
+    score -= Math.min(15, duplicateLevelDescriptions * 5);
   }
 
   const names = criteria.map((c) => c.name.trim());
@@ -909,6 +1071,7 @@ export function validateChallenge(
     situation?: string;
     questions?: { type?: string; text?: string; options?: string[]; correctIndex?: number; answer?: string }[];
   },
+  extra: ValidationExtra = {},
 ): ValidationResult {
   const issues: string[] = [];
   const suggestions: string[] = [];
@@ -916,6 +1079,38 @@ export function validateChallenge(
 
   if ((content.situation ?? "").trim().length < 40) {
     issues.push("وضعية التحدي قصيرة جدًا (أقل من 40 حرفًا)");
+    score -= 15;
+  }
+
+  if (extra.level && extra.subject && extra.lessonTitle) {
+    const prepared = prepareScopeCheck({
+      level: extra.level,
+      subject: extra.subject,
+      lessonTitle: extra.lessonTitle,
+      segment: extra.segment,
+    });
+    const scopeTexts = [
+      { label: "سياق التحدي", text: content.situation ?? "" },
+      ...(content.questions ?? []).map((question, index) => ({
+        label: `السؤال ${index + 1}`,
+        text: question.text ?? "",
+      })),
+    ];
+    for (const entry of scopeTexts) {
+      const scope = checkQuestionScope(
+        { text: entry.text, subject: extra.subject },
+        prepared.ctx,
+        prepared.pool,
+        prepared.index,
+        prepared.cross,
+      );
+      if (scope.verdict !== "in_scope") {
+        issues.push(`${entry.label} — ${scope.message} [${scope.code ?? "OUT_OF_SCOPE_UNCERTAIN"}]`);
+        score -= 15;
+      }
+    }
+  } else {
+    issues.push("تعذّر التحقق من ارتباط التحدي بالمستوى والمادة والدرس");
     score -= 15;
   }
 
@@ -927,8 +1122,8 @@ export function validateChallenge(
 
   for (const [i, q] of questions.entries()) {
     if (q.type === "mcq") {
-      if ((q.options ?? []).length < 2) {
-        issues.push(`السؤال ${i + 1}: خيارات MCQ ناقصة`);
+      if ((q.options ?? []).length !== 3) {
+        issues.push(`السؤال ${i + 1}: يجب أن يحتوي MCQ على ثلاثة خيارات بالضبط`);
         score -= 10;
       }
       if (q.correctIndex === undefined || q.correctIndex < 0 || q.correctIndex >= (q.options ?? []).length) {
@@ -943,6 +1138,89 @@ export function validateChallenge(
 
   if (issues.length === 0) suggestions.push("التحدي سليم البنية وقابل للتصحيح الذاتي");
   return { passed: issues.length === 0, score: Math.max(0, score), issues, suggestions };
+}
+
+/** وضعية التعلم: فحص العنوان والبنية وإثبات صلتها بالدرس */
+export function validateLearningSituation(
+  content: {
+    title?: string;
+    context?: string;
+    problem?: string;
+    instruction?: string;
+    expectedOutput?: string;
+    productElements?: string[];
+    successCriteria?: string[];
+    durationMin?: number;
+  },
+  extra: ValidationExtra = {},
+): ValidationResult {
+  const issues: string[] = [];
+  const title = (content.title ?? "").trim();
+  const context = (content.context ?? "").trim();
+  const problem = (content.problem ?? "").trim();
+  const instruction = (content.instruction ?? "").trim();
+  const expectedOutput = (content.expectedOutput ?? "").trim();
+
+  if (!title || !context || !problem || !instruction || !expectedOutput) {
+    issues.push("الوضعية تفتقر إلى العنوان أو السياق أو المشكلة أو التعليمة أو الإنتاج المنتظر");
+  }
+  const productElements = (content.productElements ?? []).filter((element) => element.trim().length >= 5);
+  if (productElements.length < 2 || productElements.length > 4) {
+    issues.push(`عناصر المنتوج المقترح ${productElements.length} — المطلوب من 2 إلى 4 عناصر قابلة للتقويم`);
+  }
+  const successCriteria = (content.successCriteria ?? []).filter((criterion) => criterion.trim().length >= 5);
+  if (successCriteria.length < 2) {
+    issues.push("الوضعية بلا معيارَي نجاح قابلين للملاحظة على الأقل");
+  }
+  const duration = Number(content.durationMin ?? 0);
+  if (!Number.isFinite(duration) || duration <= 0) {
+    issues.push("زمن إنجاز الوضعية غير محدد");
+  } else if (extra.durationMin && duration > extra.durationMin) {
+    issues.push(`زمن الوضعية (${duration}د) يتجاوز زمن الحصة المتاح (${extra.durationMin}د)`);
+  }
+  if (extra.lessonTitle) {
+    if (normalizeAr(title) !== normalizeAr(extra.lessonTitle)) {
+      issues.push(`عنوان الوضعية لا يطابق عنوان الدرس الرسمي «${extra.lessonTitle}»`);
+    }
+  } else {
+    issues.push("تعذّر التحقق من مطابقة عنوان الوضعية لعنوان الدرس الرسمي");
+  }
+  if (context.replace(/\r\n/g, "\n").split("\n").length > 5) {
+    issues.push("سياق الوضعية يتجاوز خمسة أسطر");
+  }
+
+  const normalizedInstruction = normalizeAr(instruction);
+  if (!/(اذكر|حدد|اشرح|فسر|حلل|قارن|استخرج|استنتج|علل|وظف|طبق|اكتب|حرر|انجز|ارسم|صنف|رتب|ناقش|اقترح|قيم|بين|وضح|اعتمد|استعمل|استخدم|احسب|صمم)/u.test(normalizedInstruction)) {
+    issues.push("تعليمة الوضعية لا تتضمن فعلًا إجرائيًا واضحًا");
+  }
+
+  if (extra.level && extra.subject && extra.lessonTitle) {
+    const prepared = prepareScopeCheck({
+      level: extra.level,
+      subject: extra.subject,
+      lessonTitle: extra.lessonTitle,
+      segment: extra.segment,
+    });
+    const scope = checkQuestionScope(
+      { text: [context, problem, instruction].filter(Boolean).join(" "), subject: extra.subject },
+      prepared.ctx,
+      prepared.pool,
+      prepared.index,
+      prepared.cross,
+    );
+    if (scope.verdict !== "in_scope") {
+      issues.push(`${scope.message} [${scope.code ?? "OUT_OF_SCOPE_UNCERTAIN"}]`);
+    }
+  } else {
+    issues.push("تعذّر التحقق من ارتباط الوضعية بالمستوى والمادة والدرس");
+  }
+
+  return {
+    passed: issues.length === 0,
+    score: Math.max(0, 100 - issues.length * 15),
+    issues,
+    suggestions: issues.length === 0 ? ["الوضعية مستوفية لبنيتها ومرتبطة بالدرس"] : [],
+  };
 }
 
 /* ═══════════════ الحسابات الحتمية — لا تُترك للنموذج ═══════════════ */
@@ -1057,6 +1335,8 @@ export interface ValidationExtra {
   segment?: string;
   /** هل زُوّد المولّد بنصوص السندات الموثقة، أم بعناوين الوضعيات فقط؟ */
   sourceAvailability?: "verified" | "titles_only" | "not_provided";
+  /** مذكرة إدماج كلي تسمح بتعليمة شاملة واحدة وفق قرار الأستاذ */
+  singleInstructionExpected?: boolean;
 }
 
 /** تحقق عام لكل الأنواع غير المولدة حاليًا: الحقول المطلوبة حاضرة فعلًا */
@@ -1095,7 +1375,9 @@ export function validateDocument(
   switch (type) {
     case "lesson_plan":
     case "remediation": {
-      const base = validateLessonPlanDoc(content as never, extra.durationMin ?? 55);
+      const base = validateLessonPlanDoc(content as never, extra.durationMin ?? 55, {
+        singleInstructionExpected: extra.singleInstructionExpected,
+      });
       if (type === "remediation") {
         const phases = ((content as { phases?: { title?: string; assessment?: string }[] })?.phases ?? []);
         const hasVerification = phases.some(
@@ -1123,15 +1405,17 @@ export function validateDocument(
       return validateAssessment(content as never, effSpec, extra);
     }
     case "active_learning_strategy":
-      return validateActiveCard(content as never);
+      return validateActiveCard(content as never, extra);
     case "mind_map":
       return validateMindMap(content as never);
     case "activity":
-      return validateActivities(content as never, extra.durationMin);
+      return validateActivities(content as never, extra.durationMin, extra);
     case "rubric":
       return validateRubric(content as never, extra.criteriaCount);
     case "challenge":
-      return validateChallenge(content as never);
+      return validateChallenge(content as never, extra);
+    case "learning_situation":
+      return validateLearningSituation(content as never, extra);
     case "correction": {
       const c = content as {
         relevanceScore: number; toolsScore: number; coherenceScore: number;
@@ -1154,8 +1438,19 @@ export function validateDocument(
         suggestions: issues.length === 0 ? ["العلامات ضمن حدودها ومجموعها سليم"] : [],
       };
     }
-    default:
-      return validateRequiredFields(content, spec);
+    default: {
+      const presence = validateRequiredFields(content, spec);
+      return {
+        ...presence,
+        passed: false,
+        score: Math.min(presence.score, 50),
+        issues: [
+          ...presence.issues,
+          `لا توجد قواعد تحقق دلالي مكتملة لنوع الوثيقة «${spec.label}»؛ لا تُصنّف متحققة حتى يُنفّذ مدققها الخاص`,
+        ],
+        suggestions: ["أكمل مدقق هذا النوع واختبر حالات صحيحة وفاسدة قبل الاعتماد"],
+      };
+    }
   }
 }
 

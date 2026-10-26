@@ -366,6 +366,8 @@ export function differentiateDemo(
               difficulty: "hard",
               description: "ابحث في الكتاب أو مصدر موثوق عن معطى إضافي حول الموضوع واستعمله في مهمة إبداعية من تصميمك.",
               instructions: ["حدد المصدر", "استخرج ثلاث معطيات", "وظفها في منتج من اختيارك (فقرة، خطاطة، عرض)"],
+              expectedOutput: "منتج إبداعي موثق يوظف معطيات صحيحة حول الموضوع.",
+              successCriteria: ["يذكر مصدرًا موثوقًا", "يوظف ثلاث معطيات في منتج منظم"],
               materials: ["الكتاب المدرسي", "مصدر موثوق"],
             },
           ];
@@ -1058,7 +1060,7 @@ export function mindMapDemo(input: { meta: LessonMeta; objectives?: ObjectivesSe
   const t = input.meta.title;
   return {
     title: `خريطة ذهنية: ${t}`,
-    root: t,
+    root: t.trim().split(/\s+/).slice(0, 6).join(" "),
     branches: [
       {
         title: "التعريف",
@@ -1109,6 +1111,8 @@ export function activitiesDemo(input: {
       grouping: "فردي",
       materials: ["الكتاب المدرسي", "الدفتر"],
       instructions: `ينجز المتعلم التمرين رقم 1 المتعلق بـ«${t}» فرديًا، مع تعليل كل خطوة من خطوات الحل. يصحّح الأستاذ عينة من الأجوبة علنًا.`,
+      expectedOutput: `إجابة مكتوبة عن التمرين مع تعليل خطوات الحل حول «${t}».`,
+      successCriteria: ["يحدد المطلوب بدقة", "يوظف مفهومًا صحيحًا ويعلل الإجابة"],
       answerKey: "عناصر الإجابة: تحديد المطلوب، توظيف المفهوم، صياغة الجواب المعلّل.",
     },
     {
@@ -1121,6 +1125,8 @@ export function activitiesDemo(input: {
       grouping: "ثنائي",
       materials: ["بطاقة السؤال"],
       instructions: `يجيب كل متعلم فرديًا عن السؤال: «كيف تشرح «${t}» لزميلك بجملة واحدة؟» ثم يتناقشان ويصوغان جوابًا مشتركًا يُعرض على القسم.`,
+      expectedOutput: `جملة مشتركة تشرح مفهوم «${t}» بوضوح.`,
+      successCriteria: ["يشارك كل متعلم بفكرة", "تتضمن الجملة المفهوم الصحيح وتكون واضحة"],
       answerKey: "",
     },
     {
@@ -1133,18 +1139,22 @@ export function activitiesDemo(input: {
       grouping: "مجموعات من 4",
       materials: ["أوراق كبيرة", "أقلام ملونة", "وثائق الدرس"],
       instructions: `تستخرج كل مجموعة الأفكار الأساسية حول «${t}» من الوثائق المعطاة وتنظمها في جدول أو خريطة، ثم تعرضها أمام القسم.`,
+      expectedOutput: `جدول أو خريطة منظمة تعرض الأفكار الأساسية حول «${t}».`,
+      successCriteria: ["يستند المنتوج إلى وثائق الدرس", "يصنف الأفكار بوضوح ودون خلط"],
       answerKey: "",
     },
     {
       id: rid(),
       type: "oral",
       title: "عرض شفهي قصير",
-      objective: "تنمية التواصل الشفهي",
+      objective: `تنمية التواصل الشفهي حول «${t}»`,
       difficulty,
       durationMin: 7,
       grouping: "عارض من كل مجموعة",
       materials: ["منتجات المجموعات"],
-      instructions: "يعرض مقرر كل مجموعة النتائج في دقيقة واحدة، ويجيب عن سؤالين من الزملاء.",
+      instructions: `يعرض مقرر كل مجموعة نتائجها حول «${t}» في دقيقة واحدة، ويجيب عن سؤالين من الزملاء.`,
+      expectedOutput: `عرض شفهي موجز لنتائج المجموعة حول «${t}» يتبعه جوابان عن أسئلة الزملاء.`,
+      successCriteria: ["يعرض الفكرة الرئيسة بوضوح", "يجيب عن سؤالين مستندًا إلى نتائج المجموعة"],
       answerKey: "",
     },
     {
@@ -1157,6 +1167,8 @@ export function activitiesDemo(input: {
       grouping: "فردي خارج القسم",
       materials: ["مصادر المنزل/المكتبة"],
       instructions: `يبحث المتعلم عن مثال واقعي واحد لتطبيق «${t}» في محيطه ويعرضه في ثلاث جمل.`,
+      expectedOutput: `ثلاث جمل تتضمن مثالًا واقعيًا موثقًا على «${t}».`,
+      successCriteria: ["يقدم مثالًا مرتبطًا بالدرس", "يذكر مصدر المعلومة ويعرضها بلغة واضحة"],
       answerKey: "",
     },
     {
@@ -1169,15 +1181,30 @@ export function activitiesDemo(input: {
       grouping: "ثنائي",
       materials: ["بطاقة الوضعية"],
       instructions: `تواجه المتعلمين وضعية من محيطهم تتطلب توظيف «${t}» لحلها، ويقترحون حلًا معلّلًا ثم يقارن مع الحلول الأخرى.`,
+      expectedOutput: `حل مقترح للمشكلة مدعوم بتعليل يستعمل «${t}».`,
+      successCriteria: ["يرتبط الحل بمشكلة الوضعية", "يسند المتعلم اقتراحه إلى مفهوم من الدرس"],
       answerKey: "تقبل كل الحلول المعلّلة المنطقية مع تعليل.",
     },
   ];
-  const items = base.slice(0, count).map((a) => ({
-    ...a,
-    type: (input.options?.types?.length && input.options.types.includes(a.type as ActivityType)
-      ? a.type
-      : a.type) as ActivityType,
-  }));
+  const selected = base.slice(0, count);
+  const requestedDuration = input.options?.durationMin ?? selected.reduce((sum, item) => sum + item.durationMin, 0);
+  const totalDuration = Math.max(selected.length * 5, requestedDuration);
+  const extraMinutes = totalDuration - selected.length * 5;
+  const rawDurationSum = selected.reduce((sum, item) => sum + item.durationMin, 0);
+  let allocatedExtra = 0;
+  const items = selected.map((activity, index) => {
+    const share = index === selected.length - 1
+      ? extraMinutes - allocatedExtra
+      : Math.floor(extraMinutes * activity.durationMin / rawDurationSum);
+    allocatedExtra += share;
+    return {
+      ...activity,
+      durationMin: 5 + share,
+      type: (input.options?.types?.length && input.options.types.includes(activity.type as ActivityType)
+        ? activity.type
+        : activity.type) as ActivityType,
+    };
+  });
   return {
     items,
     meta_info: {
@@ -1573,7 +1600,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       },
       answer: "إكمال الجدول بمضامين الوضعية من الكتاب المدرسي فقط.",
       points: isBem ? 4 : 2,
-      bloom: "understand",
+      bloom: "apply",
       difficulty: "medium",
     }),
     q({
@@ -1622,13 +1649,13 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "analytical",
       subject: "الجغرافيا",
-      text: `إليك جدولا يمثل تطورًا مرتبطًا بـ«${geoT}».`,
-      answerTable: { headers: ["السنة", "المعطى"], rows: [["……", "……"], ["……", "……"]] },
-      instruction: "المطلوب: حلّل الجدول، واستخرج الاتجاه العام مفسّرًا أسباب هذا التطور.",
+      text: `إليك جدولًا يضم معطيات مرتبطة بـ«${geoT}».`,
+      answerTable: { headers: ["السنة", "المؤشر الجغرافي ووحدته"], rows: [["……", "……"], ["……", "……"]] },
+      instruction: "طبّق خطوات قراءة الجدول بتحديد نوع المؤشر ووحدته كما يظهران في عنوانه.",
       document: "السند: جدول إحصائي من الكتاب المدرسي (العنوان والوحدة) — لا تختلق أرقامًا.",
-      answer: "تعليق على الاتجاه العام + سبب جغرافي من المقطع.",
+      answer: "تحديد نوع المؤشر ووحدته كما يظهران في عنوان الجدول، دون اختلاق بيانات غير معروضة.",
       points: geoBp.part1Points / 2,
-      bloom: "analyze",
+      bloom: "apply",
       difficulty: "medium",
     }),
   ];
