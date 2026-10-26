@@ -5,7 +5,7 @@ import { generateSingleResource, type SingleResourceType } from "@/services/gene
 
 const bodySchema = z.object({
   lessonId: z.string().optional(),
-  options: z.record(z.unknown()).default({}),
+  options: z.record(z.string(), z.unknown()).default({}),
 });
 
 const allowed: SingleResourceType[] = ["active_card", "mind_map", "activities", "assessment", "rubric", "learning_situation"];

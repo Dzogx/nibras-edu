@@ -88,7 +88,7 @@ ${noMixRuleText(input.meta)}
     { "title": "محور رئيسي", "children": ["فكرة فرعية", "فكرة فرعية", "فكرة فرعية"] }
   ]
 }
-اجعل عدد الفروع من 4 إلى 6، وكل فرع يحمل من 2 إلى 4 أفكار فرعية قصيرة (3-8 كلمات).`,
+اجعل عدد الفروع من 4 إلى 6، وكل فرع يحمل من 2 إلى 4 أفكار فرعية قصيرة لا تتجاوز 6 كلمات.`,
   };
 }
 
@@ -100,7 +100,7 @@ export function buildActivitiesPrompt(input: {
 }): PromptSpec {
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "activities-v3",
+    version: "activities-v4",
     user: `أنشئ ${input.options.count} أنشطة صفية.
 
 الدرس:
@@ -122,10 +122,14 @@ ${input.options.objective ? `الهدف المستهدف: ${input.options.object
   "difficulty": "easy|medium|hard",
   "durationMin": 15,
   "grouping": "طريقة التجميع",
-  "materials": ["..."],
+  "materials": ["السند أو الأدوات اللازمة"],
   "instructions": "تعليمات النشاط كاملة قابلة للتوزيع",
+  "expectedOutput": "منتوج محدد ينتجه المتعلم ويمكن فحصه",
+  "successCriteria": ["مؤشر نجاح قابل للملاحظة 1", "مؤشر نجاح قابل للملاحظة 2"],
   "answerKey": "عناصر الإجابة أو فارغ"
-}] }`,
+}] }
+
+لكل نشاط: لا تترك expectedOutput أو successCriteria فارغين؛ اجعل معايير النجاح قابلة للملاحظة ومتصلة بالهدف، لا عبارات عامة.`,
   };
 }
 

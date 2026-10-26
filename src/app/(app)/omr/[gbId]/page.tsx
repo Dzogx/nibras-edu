@@ -93,7 +93,12 @@ export default function OmrPage() {
   const calRef = React.useRef<{ dx: number; dy: number; affine?: boolean; affineFn?: (u: number, v: number) => Pt }>({ dx: 0, dy: 0 });
   const readsRef = React.useRef<BubbleRead[] | null>(null);
 
-  const spec: OmrSheetSpec | null = draft ? { questions: draft.questions, students: students.length, ...DEFAULT_SHEET } : null;
+  const draftQuestions = draft?.questions;
+  const studentCount = students.length;
+  const spec = React.useMemo<OmrSheetSpec | null>(
+    () => (draftQuestions !== undefined ? { questions: draftQuestions, students: studentCount, ...DEFAULT_SHEET } : null),
+    [draftQuestions, studentCount],
+  );
 
   function grayFrom(imgEl: HTMLImageElement) {
     const c = document.createElement("canvas");
@@ -248,7 +253,7 @@ export default function OmrPage() {
     );
   }
 
-  function drawOverlay(imgEl: HTMLImageElement, cs: Pt[], r: BubbleRead[]) {
+  const drawOverlay = React.useCallback((imgEl: HTMLImageElement, cs: Pt[], r: BubbleRead[]) => {
     const cv = canvasRef.current;
     if (!cv || !spec) return;
     cv.width = imgEl.naturalWidth;
@@ -286,12 +291,12 @@ export default function OmrPage() {
       ctx.lineWidth = 4;
       ctx.stroke();
     }
-  }
+  }, [spec]);
 
   /* المعاينة تُرسم بعد وجود الـcanvas في DOM (لا داخل onload سابقًا للأوان) */
   React.useEffect(() => {
     if (img && corners && readsRef.current) drawOverlay(img, corners, readsRef.current);
-  }, [img, corners]);
+  }, [img, corners, drawOverlay]);
 
   function onFile(f: File) {
     const url = URL.createObjectURL(f);

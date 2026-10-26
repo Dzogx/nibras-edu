@@ -74,8 +74,8 @@ describe("السيناريوهات العشرون — سياقات واقعية"
   it("5. نشاط تحليل وثيقة تاريخية: قيد مرتبط بالوثيقة", () => {
     const spec = DOCUMENT_SPECS.activity!;
     expect(spec.constraints.join(" ")).toContain("مرتبط بالدرس");
-    expect(spec.requiredFields).toContain("objective");
-    expect(spec.requiredFields).toContain("expectedOutput");
+    expect(spec.requiredFields).toContain("items[].objective");
+    expect(spec.requiredFields).toContain("items[].expectedOutput");
   });
 
   it("6. نشاط دراسة خريطة: يختلف عن تحليل وثيقة", () => {
@@ -264,7 +264,7 @@ describe("القيود السلبية — هل يرفض النظام الوثا�
     expect(result.issues.some((i) => i.includes("تعليمتين"))).toBe(true);
   });
 
-  it("N7. معظم التعليمات بلا سندات: يرفض", () => {
+  it("N7. تعليمة بلا نص أو سند أو مضمون: يرفض", () => {
     const result = validateLessonPlanDoc(
       {
         phases: [{ durationMin: 55 }],
@@ -279,7 +279,7 @@ describe("القيود السلبية — هل يرفض النظام الوثا�
       },
       55,
     );
-    expect(result.issues.some((i) => i.includes("بلا سندات"))).toBe(true);
+    expect(result.issues.some((i) => i.includes("تفتقر إلى نص واضح أو سند"))).toBe(true);
   });
 
   it("N8. تقويم تحصيلي بلا وضعية إدماجية: يرفض", () => {
@@ -340,18 +340,22 @@ describe("القيود السلبية — هل يرفض النظام الوثا�
     expect(result.score).toBe(100);
   });
 
-  it("N13. زمن 59 ≠ 60: يقبل (تسامح ±5)", () => {
+  it("N13. زمن 59 ≠ 60: يرفض لأن مجموع المراحل يجب أن يطابق زمن الحصة", () => {
     const result = validateLessonPlanDoc(
       {
         phases: [{ durationMin: 59 }],
         dailyMemo: {
           entrySituation: "وضعية انطلاقية كاملة بموقف حياتي جزائري ينتهي بطلب مساعدة من المتعلم",
-          instructions: [{ sources: "الكتاب ص 10", knowledge: "م" }, { sources: "الكتاب ص 12", knowledge: "م" }],
+          instructions: [
+            { text: "التعليمة الأولى", sources: "الكتاب ص 10", knowledge: "مضمون أول" },
+            { text: "التعليمة الثانية", sources: "الكتاب ص 12", knowledge: "مضمون ثانٍ" },
+          ],
         },
       },
       60,
     );
-    expect(result.issues.some((i) => i.includes("59"))).toBe(false);
+    expect(result.issues.some((i) => i.includes("59"))).toBe(true);
+    expect(result.passed).toBe(false);
   });
 
   it("N14. زمن 65 ≠ 60: يرفض (خارج التسامح)", () => {

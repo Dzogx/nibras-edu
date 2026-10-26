@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+:root {
+  --font-cairo: "Cairo Variable";
+  --font-tajawal: "Tajawal";
+  --font-amiri: "Amiri";
+}
+
 @theme {
   /* ═══ لوحة «نبراس» الخاصة — حبر زمردي عميق وذهب الإضاءة ═══
      لا ألوان افتراضية: كل درجة مصوغة يدويًا حول هوية النون المنيرة */

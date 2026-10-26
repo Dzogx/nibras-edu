@@ -338,7 +338,16 @@ export const lessonPackageInputSchema = z.object({
       rubric: z.boolean().default(true),
       summaryKeyTerms: z.boolean().default(true),
     })
-    .default({}),
+    .default({
+      lessonPlan: true,
+      activeCard: true,
+      mindMap: true,
+      activities: true,
+      formative: true,
+      exam: true,
+      rubric: true,
+      summaryKeyTerms: true,
+    }),
 });
 export type LessonPackageInput = z.infer<typeof lessonPackageInputSchema>;
 

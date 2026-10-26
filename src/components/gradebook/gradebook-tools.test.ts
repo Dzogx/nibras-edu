@@ -142,7 +142,7 @@ describe("تصدير Excel", () => {
     expect(buffer.subarray(0, 2).toString()).toBe("PK");
 
     /* التحقق من المحتوى: فك الضغط والبحث في الأوراق */
-    const XLSX = await import("xlsx");
+    const XLSX = await import("@e965/xlsx");
     const wb = XLSX.read(buffer, { type: "buffer" });
     expect(wb.SheetNames).toContain("كشف النقاط");
     expect(wb.SheetNames).toContain("الاستيفائي الشهري");

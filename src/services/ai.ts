@@ -1,4 +1,4 @@
-import { z, type ZodType, type ZodTypeDef } from "zod";
+import { z, type ZodType } from "zod";
 import { aiConfig } from "@/config/ai";
 import { resolveAIProvider, AIError } from "@/lib/ai";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -18,7 +18,7 @@ export { RateLimitExceededError };
 export interface GenerateOptions<T> {
   task: AITask;
   prompt: PromptSpec;
-  schema: ZodType<T, ZodTypeDef, unknown>;
+  schema: ZodType<T, unknown>;
   input?: unknown;
   userId: string;
   temperature?: number;

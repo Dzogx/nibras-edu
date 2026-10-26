@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 const bodySchema = z.object({
-  options: z.record(z.unknown()).default({}),
+  options: z.record(z.string(), z.unknown()).default({}),
 });
 
 export async function POST(

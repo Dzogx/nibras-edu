@@ -260,14 +260,15 @@ describe("عقد التوليد الموحد — الوحدة", () => {
     });
     expect(run.validation.passed).toBe(false);
     expect(run.validation.issues.some((i) => i.includes("6 كلمات"))).toBe(true);
-    expect(run.validation.issues.some((i) => i.includes("محور بلا أفكار"))).toBe(true);
+    expect(run.validation.issues.some((i) => i.includes("محور خارج نطاق 2-4 أفكار فرعية"))).toBe(true);
 
     providerMock.setResponder(() => ({
       title: "خريطة", root: "الثورة التحريرية",
       branches: [
         { title: "الأسباب", children: ["الاستعمار", "التجريد"] },
         { title: "المراحل", children: ["1954", "1962"] },
-        { title: "النتائج", children: ["الاستقلال"] },
+        { title: "النتائج", children: ["الاستقلال", "بناء الدولة"] },
+        { title: "الشخصيات", children: ["قادة الثورة", "المجاهدون"] },
       ],
       meta_info: {},
     }));
