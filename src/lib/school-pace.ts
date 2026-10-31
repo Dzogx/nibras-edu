@@ -31,3 +31,16 @@ export function officialThisWeek(level: string, subjectCode: string, now = new D
   if (!lv || !sj) return null;
   return thisWeekForSubject(lv, sj, now);
 }
+
+/** مطابقة عنوان خانة التدرج مع قائمة وضعيات المقطع. */
+export function matchOfficialSituation<T extends { title: string }>(
+  officialTitle: string | undefined,
+  situations: T[],
+): T | undefined {
+  if (!officialTitle) return undefined;
+  const exact = situations.find((s) => s.title === officialTitle);
+  if (exact) return exact;
+  return situations.find(
+    (s) => officialTitle.includes(s.title) || s.title.includes(officialTitle.replace(/^ال/, "")),
+  );
+}

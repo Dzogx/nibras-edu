@@ -175,20 +175,21 @@ export function calendarProgress(level: LevelCal, subject: SubjectCal, now = new
     idx = keys.findIndex((k) => k >= nowKey);
     if (idx < 0) idx = keys.length - 1;
   }
+  const cell = ANNUAL_CALENDAR_2026[level]?.[nowKey]?.[subject] ?? null;
   const seen = new Set<string>();
   let nextTitle = "";
   let nextSegment = "";
   for (let i = 0; i < keys.length; i++) {
-    const cell = ANNUAL_CALENDAR_2026[level]?.[keys[i]!]?.[subject];
-    if (!cell || !LEARN_KINDS.has(cell.kind)) continue;
-    if (i <= idx && !seen.has(cell.title)) seen.add(cell.title);
-    if (i > idx && !nextTitle) {
-      nextTitle = cell.title;
-      nextSegment = cell.segment;
+    const weekCell = ANNUAL_CALENDAR_2026[level]?.[keys[i]!]?.[subject];
+    if (!weekCell || !LEARN_KINDS.has(weekCell.kind)) continue;
+    if (i <= idx && !seen.has(weekCell.title)) seen.add(weekCell.title);
+    if (i > idx && !nextTitle && weekCell.title !== cell?.title) {
+      nextTitle = weekCell.title;
+      nextSegment = weekCell.segment;
     }
   }
-  const cell = ANNUAL_CALENDAR_2026[level]?.[nowKey]?.[subject] ?? null;
-  if (cell && LEARN_KINDS.has(cell.kind)) {
+  /* التالية = أول تعلّم بعد هذا الأسبوع، لا تكرار عنوان اليوم */
+  if (!nextTitle && cell && LEARN_KINDS.has(cell.kind)) {
     nextTitle = cell.title;
     nextSegment = cell.segment;
   }

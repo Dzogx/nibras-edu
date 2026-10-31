@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { suggestedSituationIndex, officialThisWeek } from "./school-pace";
+import { suggestedSituationIndex, officialThisWeek, matchOfficialSituation } from "./school-pace";
 import { calendarProgress } from "@/data/annual-calendar-2026";
 
 describe("اقتراح الوضعية حسب ما دُرّس والأسبوع", () => {
@@ -20,5 +20,17 @@ describe("ميزان التدرج لا المعدّل التقريبي", () => {
     const p = calendarProgress("4AM", "hist", new Date("2026-10-21"));
     expect(p.cell?.title).toMatch(/نوفمبر/);
     expect(p.expectedDone).toBeGreaterThanOrEqual(1);
+    expect(p.nextTitle).not.toMatch(/نوفمبر/);
+    expect(p.nextTitle.length).toBeGreaterThan(0);
+  });
+  it("مولّد التحضير يطابق نوفمبر لا الوضعية الأولى في المقطع", () => {
+    const official = officialThisWeek("4AM", "sub-hist", new Date("2026-10-21"));
+    const sits = [
+      { title: "خطوات دراسة الوثيقة التاريخية" },
+      { title: "دراسة رسالة بولينياك" },
+      { title: "نداء أول نوفمبر واستنتاج دلالاته" },
+    ];
+    const hit = matchOfficialSituation(official?.title, sits);
+    expect(hit?.title).toMatch(/نوفمبر/);
   });
 });

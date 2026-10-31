@@ -35,3 +35,6 @@ tsconfig.tsbuildinfo
 curriculum-map/*.bak
 # lockfile دخيل: المشروع يعتمد yarn عبر bootstrap بلا lockfile مُلتزم
 package-lock.json
+
+# مخرجات Graphify المحلية — لا تُرفع
+graphify-out/
