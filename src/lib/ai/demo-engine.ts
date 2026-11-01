@@ -20,6 +20,7 @@ import type { AssessmentContent, AssessmentInput, Question } from "@/schemas/ass
 import type { RubricContent, RubricInput } from "@/schemas/rubric";
 import { strategyLabels, type TeachingStrategy } from "@/data/strategies";
 import { teacherGlossaryDefinition } from "@/data/teacher-glossary";
+import { OFFICIAL_GLOSSARY_4AM, officialGlossary4am } from "@/data/official-glossary-4am";
 import { strategyDisplayName } from "@/data/strategy-labels";
 import { isSocialStudies } from "@/data/subject-families";
 import {
@@ -29,7 +30,6 @@ import {
 import { referenceSituationsForTopic } from "@/data/reference-situations";
 import { bemExamplesForTopic } from "@/data/bem-exams";
 import { suggestedBankResources, bankCategoryLabels } from "@/data/resource-bank";
-import { getRegion } from "@/data/regions";
 import { SITUATIONS, getSituations } from "@/data/situations";
 import { getCompetencyData } from "@/data/competencies";
 import { getCurriculumSituationForMeta } from "@/data/curriculum-map-lookup";
@@ -519,21 +519,30 @@ function dailyMemoDemoRaw(meta: LessonMeta, strategy: string): DailyMemoContent 
         : undefined;
   const partial = partialRef?.text;
   const t = meta.title;
+  const stratAr = strategyDisplayName(strategy) || strategy.replace(/_/g, " ");
+  const noBankNote = `لا سند مكتوب في بنك نبراس لوضعية «${t}». انسخ فقرة الوثيقة من الكتاب المدرسي إلى خانة الوضعية قبل الحصة — لا تعتمد هذا القالب وحده.`;
   return {
-    competencyComponent: `يتمرس على أدوات مادة ${meta.subject} من خلال وضعية «${t}» وفق استراتيجية ${strategy}.`,
+    competencyComponent: `يتمرس على أدوات مادة ${meta.subject} من خلال وضعية «${t}» وفق استراتيجية ${stratAr}.`,
     product: "أثر كتابي: إجابة منظمة عن التعليمات في الدفتر (تعريفات، تصنيف في جدول، استنتاج).",
     /* الأولوية: الوضعية الحقيقية من مذكرات الأساتذة ← ثم المحيط ← ثم البنية العامة */
     entrySituation:
       (example && example.length > 40)
         ? example
-        : meta.region
-          ? `بمناسبة دراسة «${t}»، لاحظتم في محيطكم بولاية ${meta.region}${meta.regionNotes ? ` (${meta.regionNotes.slice(0, 110)})` : ` (${getRegion(meta.region)?.context.slice(0, 90) ?? ""}…)`} ظاهرةً لها صلة بالموضوع، فطلب منكم الأستاذ دراستها من واقع محيطكم للتوصل إلى تفسير علمي مقنع.`
-          : meta.regionNotes
-            ? `في محيط مؤسستكم (${meta.regionNotes.slice(0, 120)}…) ظهرت مناقشات حول «${t}» أثارت فضولكم، فطلب منكم الأستاذ دراسة الموضوع من واقع محيطكم للتوصل إلى تفسير علمي.`
-            : `في نقاش حول «${t}» مع زملائك ظهر اختلاف في الآراء حول أهم جوانبه، فطلب منكم الأستاذ دراسة الموضوع من خلال سندات الكتاب لإيجاد تفسير مقنع.`,
+        : noBankNote,
     partialSituations: partial ? [partial] : [],
     /* التعليمات من الوضعية الحقيقية إن وُجدت — بنك المذكرات المرجعية */
-    instructions: extractInstructions(example ?? "", partial, t),
+    instructions:
+      example && example.length > 40
+        ? extractInstructions(example, partial, t)
+        : [
+            {
+              text: noBankNote,
+              sources: "الكتاب المدرسي للوضعية",
+              knowledge: t,
+              concepts: [t],
+              indicators: "يلصق سند الكتاب قبل الاعتماد الصفّي",
+            },
+          ],
     /* وضعية الإدماج: وضعية BEM حقيقية لنفس الموضوع (4AM فقط) — وإلا وضعية
        إدماج جزئي مبنية على موارد الدرس نفسه (لا تُقحم مواضيع مستوى آخر) */
     integrationSituation: (() => {
@@ -544,7 +553,9 @@ function dailyMemoDemoRaw(meta: LessonMeta, strategy: string): DailyMemoContent 
           return `وضعية إدماج (من دورة BEM ${b.year} — موضوعها «${b.topics.join("، ")}»): ${b.context.slice(0, 120)}… — ${b.instruction.slice(0, 100)}`;
         }
       }
-      return `وضعية إدماج جزئي: بعد معالجة وضعية «${t}»، غاب أحد زملائك عن الحصة فطلب منك الأستاذ مساعدته — أعدّ منتوجًا مركبًا (فقرة موجزة أو خطاطة أو جدول) تلخص فيه أهم المفاهيم والمعطيات المستخلصة من «${t}» موظفًا السندات المدروسة، ليكون مرجعًا لزميلك عند عودته.`;
+      return example && example.length > 40
+        ? `وضعية إدماج جزئي: بعد «${t}»، حرّر فقرة توظّف سند الكتاب والمصطلحات المدروسة دون اختراع وثيقة.`
+        : noBankNote;
     })(),
   };
 }
@@ -775,30 +786,24 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
 
 export function keyTermsDemo(meta: LessonMeta): { term: string; definition: string }[] {
   const t = meta.title;
-  /* مصطلحات الوضعية نفسها فقط — عنوانها + المصطلحات المنهجية للمقاربة
-     (لا تُدرج عناوين الوضعيات الشقيقة: كل وضعية درس مستقل بمصطلحاته) */
+  const hay = `${meta.title} ${meta.sequence ?? ""} ${meta.unit ?? ""}`;
+  const fromBank: { term: string; definition: string }[] = [];
+  for (const term of Object.keys(OFFICIAL_GLOSSARY_4AM)) {
+    const words = term.split(/\s+/).filter((w) => w.length >= 4);
+    if (hay.includes(term) || words.some((w) => hay.includes(w))) {
+      const definition = officialGlossary4am(term, meta.subject) ?? OFFICIAL_GLOSSARY_4AM[term]!;
+      if (!fromBank.some((x) => x.term === term)) fromBank.push({ term, definition });
+    }
+    if (fromBank.length >= 6) break;
+  }
+  if (fromBank.length > 0) return fromBank;
+  const own = teacherGlossaryDefinition(t, meta.subject);
   return [
     {
       term: t,
       definition:
-        teacherGlossaryDefinition(t, meta.subject) ??
-        `المفهوم المحوري في وضعية «${t}» — راجع تعريفه الدقيق في الكتاب المدرسي وأتمِله بأمثلة من سندات الوضعية.`,
-    },
-    {
-      term: "الوضعية-المشكلة",
-      definition: "موقف دال من محيط المتعلم يُثير مشكلة تدفعه للبحث عن الحل باستثمار سنداته ومكتسباته القبلية.",
-    },
-    {
-      term: "السند",
-      definition: "كل وثيقة تخدم التعلم (نص، صورة، خريطة، جدول، مبيان، أثر مادي) ترافق الوضعية وتسند تعليماتها.",
-    },
-    {
-      term: "وضعية الإدماج",
-      definition: "وضعية مركّبة تُوظَّف فيها موارد متعددة لحل مشكلة ذات دلالة، وتُقوَّم بالمعايير الأربعة الرسمية.",
-    },
-    {
-      term: "الكفاءة الختامية للمقطع",
-      definition: "القدرة المستهدفة في نهاية المقطع، تُبنى تدريجيًا عبر وضعياته التعليمية المتكاملة.",
+        own ??
+        `لا تعريف في بنك المصطلحات لـ«${t}» — انقله من الكتاب المدرسي، لا من مصطلحات المقاربة بالكفاءات.`,
     },
   ];
 }
@@ -1002,9 +1007,15 @@ export function activeCardDemo(input: {
   /** جملة الوضعية المقتبسة من وثيقة الدرس (تصميم 2026-10-10) */
   situationRef?: string;
 }): ActiveCardContent {
-  const strat = input.strategy in strategyCards ? input.strategy : "cooperative_learning";
+  const stratKey =
+    input.strategy in strategyCards
+      ? input.strategy
+      : input.strategy === "document_analysis"
+        ? "case_study"
+        : "cooperative_learning";
+  const strat = stratKey;
   const card = strategyCards[strat]!;
-  const label = strategyDisplayName(strat) || strat;
+  const label = strategyDisplayName(input.strategy) || strategyDisplayName(strat) || strat;
   const durationMin = Math.min(45, Math.max(15, Math.round(input.meta.durationMin * 0.4 / 5) * 5));
   /* الخطوات تُقاس على المدة المعلنة حتميًا — البطاقة النموذجية تحترم
      القاعدة التي نطلبها من النماذج: مجموع أزمنة الخطوات = زمن النشاط */
@@ -1230,11 +1241,14 @@ export function assessmentDemo(input: {
   }
 
   const combined = isExam ? getCombinedExamStructure(meta.level, meta.subject) : null;
-  const examTitle = combined
-    ? combined.isCombined
-      ? `اختبار في مادة التاريخ والجغرافيا — «${t}»`
-      : `اختبار في مادة التربية المدنية — «${t}»`
-    : `اختبار في مادة ${meta.subject} — «${t}»`;
+  const officialHeader = (meta.title ?? "").trim();
+  const examTitle = /تقويم تحصيلي في مادة/.test(officialHeader)
+    ? officialHeader.replace(/^.*?(التقويم التحصيلي)/, "التقويم التحصيلي")
+    : combined?.isCombined
+      ? "التقويم التحصيلي في مادة: التاريخ والجغرافيا"
+      : /مدني/.test(meta.subject)
+        ? "التقويم التحصيلي في مادة: التربية المدنية"
+        : `التقويم التحصيلي في مادة: ${meta.subject}`;
 
   return {
     kind: options.kind,

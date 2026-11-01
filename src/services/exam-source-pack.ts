@@ -264,6 +264,28 @@ function takeTerm(terms: string[], i: number): string {
   return terms[i % Math.max(terms.length, 1)] ?? "";
 }
 
+function isThinSupport(text: string): boolean {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (t.length < 24) return true;
+  if (/^(النصوص?\s*ص|ص\s*\d+)/.test(t)) return true;
+  if (/^نص وثيقة/.test(t) && t.length < 48) return true;
+  return false;
+}
+
+/** معطى للورقة: نص تعلّم لا إحالة صفحة وحدها. */
+function packGivenText(pack: ExamSourcePack, fallback: string): string {
+  const cands = [
+    ...pack.supportTexts,
+    pack.problemSituation,
+    ...pack.learningElements,
+    pack.instructions[0]?.knowledge,
+    pack.instructions[0]?.text,
+    pack.instructions[0]?.supports,
+    fallback,
+  ].filter((x): x is string => Boolean(x && String(x).trim()));
+  return cands.find((t) => !isThinSupport(t)) ?? cands[0] ?? fallback;
+}
+
 /** يملأ فراغات السؤال من موارد الحزمة ويذكر عنصرًا مسمّى — بلا تغيير النقاط. */
 export function fillQuestionsFromPacks(
   questions: FillableExamQuestion[],
@@ -276,12 +298,7 @@ export function fillQuestionsFromPacks(
     if (!terms.length) return;
     const a = takeTerm(terms, qi);
     const b = takeTerm(terms, qi + 1) || a;
-    const given =
-      pack.supportTexts[0] ||
-      pack.instructions[0]?.knowledge ||
-      pack.instructions[0]?.supports ||
-      pack.learningElements[0] ||
-      a;
+    const given = packGivenText(pack, a);
     const origin = pack.sourceLabels[0] || pack.sourceRef || "الكتاب المدرسي";
     if (q.type === "integration" || q.part === 2) {
       q.context = q.context && !/التقويم التحصيلي/.test(q.context)
@@ -289,7 +306,7 @@ export function fillQuestionsFromPacks(
         : `في محيطك ظهرت مسألة تتصل بـ«${a}» و«${b}».`;
       q.instruction = `اعتمادًا على السندات ومكتسباتك القبلية، وظّف «${a}» و«${b}» في فقرة من 6 إلى 8 أسطر.`;
       if (!q.sources?.length) q.sources = [{ label: "السند 1", text: "", origin: "" }];
-      q.sources[0]!.text = pack.supportTexts[0] || pack.instructions[0]?.knowledge || given;
+      q.sources[0]!.text = packGivenText(pack, given);
       q.sources[0]!.origin = origin;
       if (q.sources[1]) {
         q.sources[1].text = pack.supportTexts[1] || pack.instructions[1]?.knowledge || b;
@@ -304,7 +321,12 @@ export function fillQuestionsFromPacks(
     else if (bloom === "understand") q.instruction = `اشرح «${a}» اعتمادًا على المعطى فقط.`;
     else if (bloom === "apply") q.instruction = `وظّف «${a}» في مثال من محيطك مرتبط بالمعطى.`;
     else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» انطلاقًا من المعطى.`;
-    q.text = given.length > 12 ? given : `إليك المعطى الآتي عن «${a}».`;
+    if (/……/.test(q.text ?? "")) {
+      q.text = (q.text ?? "").replace("……", a).replace("……", b);
+    } else if (!q.text || isThinSupport(q.text) || q.text.length < 16) {
+      const stem = pack.learningElements[0] && pack.learningElements[0].length > 8 ? pack.learningElements[0] : given;
+      q.text = !isThinSupport(stem) && stem.length > 12 ? stem : `إليك المعطى الآتي عن «${a}».`;
+    }
     if (!q.answer || q.answer.length < 80) q.answer = `عناصر من المورد: ${a}${b !== a ? `؛ ${b}` : ""}.`;
   });
 }
