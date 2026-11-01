@@ -113,7 +113,20 @@ export function buildExamSourcePack(meta: {
   const title = (meta.sequence || meta.title).trim();
   const ext = getExtendedSituationForMeta(meta);
   const sit = getCurriculumSituationForMeta({ ...meta, title: meta.title || title });
-  return packFromExtended(title, ext, sit?.provenance);
+  const pack = packFromExtended(title, ext, sit?.provenance);
+  return {
+    ...pack,
+    supportTexts: pack.supportTexts.filter((text) => !supportConflictsLesson(title, text)),
+  };
+}
+
+/** نداء نوفمبر ≠ وثيقة 1830/دي بورمون داخل نفس السؤال. */
+export function supportConflictsLesson(title: string, text: string): boolean {
+  const nov = /نوفمبر|جبهة التحرير|جيش التحرير/;
+  const occupy = /بورمون|بولينياك|1830|دي بورمون/;
+  if (nov.test(title) && occupy.test(text)) return true;
+  if (occupy.test(title) && nov.test(text)) return true;
+  return false;
 }
 
 /** يلحق نصوصًا من مذكرة الأستاذ المحفوظة دون أن تستبدل المرجع الرسمي. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
-import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack } from "./exam-source-pack";
+import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack, supportConflictsLesson } from "./exam-source-pack";
 
 describe("فهرس الوضعيات للاختيار", () => {
   it("يعرض مقاطع ووضعيات وعناصر السنة الرابعة مدنية", () => {
@@ -13,6 +13,11 @@ describe("فهرس الوضعيات للاختيار", () => {
 });
 
 describe("حزمة سندات الاختبار من الخريطة الرسمية", () => {
+  it("لا يخلط نداء نوفمبر بوثيقة دي بورمون", () => {
+    expect(supportConflictsLesson("نداء أول نوفمبر واستنتاج دلالاته", "نص وثيقة نداء دي بورمون 1830")).toBe(true);
+    expect(supportConflictsLesson("نداء أول نوفمبر واستنتاج دلالاته", "بيان أول نوفمبر 1954")).toBe(false);
+  });
+
   it("يجلب سندات ومراجع وضعية مدنية موثّقة لا عناوين فارغة", () => {
     const pack = buildExamSourcePack({
       level: "السنة الرابعة متوسط",

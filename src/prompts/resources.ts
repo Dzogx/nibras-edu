@@ -5,7 +5,7 @@ import type { LessonMeta } from "@/schemas/lesson";
 import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessment-rules";
 import { getCompetencyData } from "@/data/competencies";
 import { levelShortFromName } from "@/lib/strategies/recommend";
-import { bemExamplesFor, bemExamplesForTopic, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
+import { bemExamplesForTopic, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
 import { verifiedFactsPromptSection, knowledgeGrounding } from "@/data/verified-facts";
 import { curriculumContentPrompt } from "@/data/curriculum-content";
 import type { ActivitiesInput } from "@/schemas/activities";
@@ -154,10 +154,7 @@ export async function buildAssessmentPrompt(input: {
     // وضع BEM: للسنة الرابعة نحقن وضعيات الشهادة الحقيقية (نفس الموضوع أولًا) والبنية الرسمية
     const isBemLevel = /الرابعة|4/.test(input.meta.level ?? "");
     const bemExamples = isBemLevel
-      ? [
-          ...bemExamplesForTopic(input.meta.subject, input.meta.sequence || input.meta.title, 2),
-          ...bemExamplesFor(input.meta.subject, 2),
-        ].filter((b, i, arr) => arr.findIndex((x) => x.year === b.year && x.subject === b.subject) === i)
+      ? bemExamplesForTopic(input.meta.subject, input.meta.sequence || input.meta.title, 2)
       : [];
     const bemText =
       bemExamples.length > 0
@@ -170,8 +167,8 @@ export async function buildAssessmentPrompt(input: {
         : "";
     const isBemLevel2 = /الرابعة|4/.test(input.meta.level ?? "");
     const examTitle = combined.isCombined
-      ? `الفرض الكتابي في مادة التاريخ والجغرافيا — ${input.meta.unit || input.meta.title}`
-      : `الفرض الكتابي في مادة التربية المدنية — ${input.meta.unit || input.meta.title}`;
+      ? "التقويم التحصيلي في مادة: التاريخ والجغرافيا"
+      : "التقويم التحصيلي في مادة: التربية المدنية";
     const memoContent = curriculumContentPrompt({
       topic: input.meta.sequence || input.meta.title,
       subject: input.meta.subject,
@@ -190,7 +187,8 @@ export async function buildAssessmentPrompt(input: {
       system: PEDAGOGUE_SYSTEM,
       version: "assessment-v7-pipeline",
       user: `${memoContent}\n${groundingText}\n${factsText}
-أنشئ **الفرض الكتابي** (يُعطى قبل التقويم التحصيلي بأسبوع أو أسبوعين — وثيقة أقصر وأبسط).
+${noMixRuleText(input.meta)}
+أنشئ **التقويم التحصيلي** بعنوان الميدان فقط (مادة بلا مقطع وبلا عنوان درس بين علامات اقتباس).
 
 الدرس:
 ${lessonContextText(input.meta)}
