@@ -46,6 +46,20 @@ export const DEMO_NOTE =
 
 const rid = () => Math.random().toString(36).slice(2, 10);
 
+function officialTermsNear(meta: LessonMeta, max = 6): { term: string; definition: string }[] {
+  const hay = `${meta.title} ${meta.sequence ?? ""} ${meta.unit ?? ""}`;
+  const fromBank: { term: string; definition: string }[] = [];
+  for (const term of Object.keys(OFFICIAL_GLOSSARY_4AM)) {
+    const words = term.split(/\s+/).filter((w) => w.length >= 4);
+    if (hay.includes(term) || words.some((w) => hay.includes(w))) {
+      const definition = officialGlossary4am(term, meta.subject) ?? OFFICIAL_GLOSSARY_4AM[term]!;
+      if (!fromBank.some((x) => x.term === term)) fromBank.push({ term, definition });
+    }
+    if (fromBank.length >= max) break;
+  }
+  return fromBank;
+}
+
 /* ============================================================
  * مساعدات عامة
  * ============================================================ */
@@ -569,6 +583,11 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
   if (isSocialStudies(meta.subject)) {
     const integration = meta.situationType === "integration";
     const segLabel = meta.unit || "المقطع";
+    const cur = getCurriculumSituationForMeta(meta);
+    const terms = officialTermsNear(meta, 4);
+    const term0 = terms[0]?.term ?? t;
+    const le0 = cur?.learningElements[0];
+    const res0 = cur?.resources[0] ?? cur?.sources[0];
     const socialTitles = integration
       ? ["تقديم وضعية الإدماج والتعليمات", "تنشيط الموارد وتوظيفها", "إنجاز المهمة المركبة", "التقويم بالمعايير", "الخلاصة"]
       : ["تقديم الوضعية وإثارة المشكلة", "بناء التعلمات باستثمار السندات", "التركيب والخلاصة", "التقويم والمعالجة"];
@@ -600,14 +619,24 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
               ? "يبني الخطاطة/الخلاصة بأسلوبه ويكتبها في دفتره."
               : "يجيب عن أسئلة التقويم ويشارك في التصحيح الجماعي.",
       activity: integration
-        ? `إنجاز مهمة إدماجية حول «${t}»: توظيف موارد ${segLabel} في وضعية ذات دلالة مع تقويم محكي بالمعايير.`
+        ? cur
+          ? `إنجاز إدماج: ${cur.activity} — موارد: ${(cur.resources.slice(0, 3) || []).join("، ")}.`
+          : `إدماج «${t}»: لا مهمة مكتوبة في البنك — صغ المهمة من الكتاب لا من هذا السطر وحده.`
         : title.includes("تقديم")
-          ? `وضعية انطلاق من ${support} حول «${t}».`
+          ? cur && res0
+            ? `انطلاق من السند: ${res0}${le0 ? ` — المطلوب: ${le0}` : ""}.`
+            : `لا سند في بنك نبراس لـ«${t}» — افتح الكتاب على الوضعية قبل إثارة المشكلة.`
           : title.includes("بناء")
-            ? `استثمار السندات: قراءة وتحليل وتنظيم المعطيات في جدول أو خطاطة حول «${t}».`
+            ? cur
+              ? `استثمار: ${(cur.learningElements.slice(0, 2) || [term0]).join("؛ ")}.`
+              : `بناء حول «${term0}» من سند الكتاب فقط — لا تختلق وثيقة.`
             : title.includes("تركيب")
-              ? "بناء خلاصة تركيبية (خطاطة ذهنية مبسطة على السبورة)."
-              : "تمارين تقويمية شفهية وكتابية قصيرة.",
+              ? terms.length
+                ? `خطاطة على السبورة: ${terms.map((x) => x.term).join("، ")}.`
+                : "خلاصة من مصطلحات الكتاب لا من قالب عام."
+              : terms[0]
+                ? `تقويم شفهي: ما المقصود بـ«${term0}»؟`
+                : "تقويم من أسئلة الكتاب لا من قالب فارغ.",
       tools: ["السندات والوثائق", "السبورة", "الكتاب المدرسي", "دفتر المتعلم"],
       assessment: title.includes("التقويم")
         ? "تقويم مرحلي بأسئلة مباشرة وفهم، مع معالجة فورية."
@@ -786,16 +815,7 @@ export function lessonPlanDemo(input: LessonPlanDemoInput): LessonPlanContent {
 
 export function keyTermsDemo(meta: LessonMeta): { term: string; definition: string }[] {
   const t = meta.title;
-  const hay = `${meta.title} ${meta.sequence ?? ""} ${meta.unit ?? ""}`;
-  const fromBank: { term: string; definition: string }[] = [];
-  for (const term of Object.keys(OFFICIAL_GLOSSARY_4AM)) {
-    const words = term.split(/\s+/).filter((w) => w.length >= 4);
-    if (hay.includes(term) || words.some((w) => hay.includes(w))) {
-      const definition = officialGlossary4am(term, meta.subject) ?? OFFICIAL_GLOSSARY_4AM[term]!;
-      if (!fromBank.some((x) => x.term === term)) fromBank.push({ term, definition });
-    }
-    if (fromBank.length >= 6) break;
-  }
+  const fromBank = officialTermsNear(meta, 6);
   if (fromBank.length > 0) return fromBank;
   const own = teacherGlossaryDefinition(t, meta.subject);
   return [
@@ -1067,27 +1087,20 @@ export function activeCardDemo(input: {
 
 export function mindMapDemo(input: { meta: LessonMeta; objectives?: ObjectivesSet }): MindMapContent {
   const t = input.meta.title;
+  const terms = officialTermsNear(input.meta, 8);
+  const termNames = terms.map((x) => x.term);
+  const defs = terms.map((x) => `${x.term}: ${x.definition.slice(0, 80)}`);
+  const gap = [`لا فرع معلّب لـ«${t}»`, "أتمّ من الكتاب المدرسي"];
+  const branches = [
+    { title: "مصطلحات المادة", children: termNames.length ? termNames.slice(0, 4) : gap },
+    { title: "تعريفات موجزة", children: defs.length ? defs.slice(0, 4) : gap },
+    { title: "من السند", children: termNames.slice(4, 8).length ? termNames.slice(4, 8) : gap },
+    { title: "للتثبيت", children: gap },
+  ];
   return {
     title: `خريطة ذهنية: ${t}`,
     root: t,
-    branches: [
-      {
-        title: "التعريف",
-        children: [`المفهوم كما يُقدَّم في ${input.meta.subject}`, "العناصر المكونة له", "المصطلحات المرادفة"],
-      },
-      {
-        title: "الخصائص",
-        children: ["الخصائص الأساسية", "ما يميزه عن غيره", "شروط توظيفه"],
-      },
-      {
-        title: "الأهمية",
-        children: ["في حياة المتعلم", `في مادة ${input.meta.subject}`, "في المقطع الدراسي"],
-      },
-      {
-        title: "أمثلة وتطبيقات",
-        children: ["مثال من المحيط", "وضعية تطبيقية", "تمرين إدماجي"],
-      },
-    ],
+    branches,
     meta_info: {
       provider: "demo",
       model: "template-engine-v1",
@@ -1109,18 +1122,27 @@ export function activitiesDemo(input: {
   const t = input.meta.title;
   const count = Math.min(6, Math.max(2, input.options?.count ?? 4));
   const difficulty = input.options?.difficulty ?? "medium";
+  const terms = officialTermsNear(input.meta, 4);
+  const cur = getCurriculumSituationForMeta(input.meta);
+  const term0 = terms[0]?.term ?? t;
+  const def0 = terms[0]?.definition ?? "";
+  const le0 = cur?.learningElements[0];
   const base: Activity[] = [
     {
       id: rid(),
       type: "individual",
-      title: `تمرين تطبيقي فردي حول «${t}»`,
-      objective: input.objectives?.cognitive[0]?.text ?? `توظيف «${t}» في وضعية بسيطة`,
+      title: terms[0] ? `عرّف «${term0}» من سند الكتاب` : `تمرين من الكتاب — «${t}»`,
+      objective: input.objectives?.cognitive[0]?.text ?? (def0 ? `ضبط مفهوم «${term0}»` : `لا هدف معلّب — خذه من الكتاب لـ«${t}»`),
       difficulty,
       durationMin: 10,
       grouping: "فردي",
       materials: ["الكتاب المدرسي", "الدفتر"],
-      instructions: `ينجز المتعلم التمرين رقم 1 المتعلق بـ«${t}» فرديًا، مع تعليل كل خطوة من خطوات الحل. يصحّح الأستاذ عينة من الأجوبة علنًا.`,
-      answerKey: "عناصر الإجابة: تحديد المطلوب، توظيف المفهوم، صياغة الجواب المعلّل.",
+      instructions: le0
+        ? `فرديًا: ${le0}`
+        : def0
+          ? `اقرأ سند الكتاب ثم اكتب تعريف «${term0}» دون حفظ القالب.`
+          : `لا تمرين مرقّم في البنك لـ«${t}» — استخدم تمرين الصفحة في الكتاب.`,
+      answerKey: def0 || "الإجابة من تعريف الكتاب لا من جملة عامة.",
     },
     {
       id: rid(),

@@ -79,5 +79,7 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
     const terms = keyTermsDemo(meta).map((x) => x.term).join(" ");
     expect(terms).not.toMatch(/الوضعية-المشكلة/);
     expect(terms).toMatch(/نوفمبر|جبهة|جيش|تحرير/);
+    expect(plan.phases.some((p) => /لا سند في بنك|انطلاق من السند/.test(p.activity))).toBe(true);
+    expect(plan.phases.map((p) => p.activity).join(" ")).not.toMatch(/سند مناسب للموضوع \(نص\/وثيقة/);
   });
 });
