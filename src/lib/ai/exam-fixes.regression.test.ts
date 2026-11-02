@@ -133,3 +133,35 @@ describe("مرحلة 1 — جودة الورقة (الزمن الرسمي + لا
     expect(cells.filter((c) => /^(?:…+|\.{3,}|……)$/.test(c)).length).toBe(0);
   });
 });
+
+describe("تنويع القوالب — ثابت بالعنوان لا بالزمن", () => {
+  const metaFor = (title: string) => ({
+    country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الرابعة متوسط",
+    subject: "التاريخ", unit: "الوثائق التاريخية", sequence: title,
+    domain: "", title, durationMin: 90, learnerCount: 32,
+  });
+  const opts = {
+    kind: "exam", questionCount: 8, totalPoints: 20, durationMin: 90,
+    support: "ورقة", difficulty: "medium", useDialectAlgerian: false,
+    pronunciationGuide: false, model: "demo",
+  } as never;
+  const textsOf = (title: string): string[] => {
+    const paper = assessmentDemo({ meta: metaFor(title), options: opts } as never) as {
+      questions: { text: string; instruction?: string; context?: string }[];
+    };
+    return paper.questions.map((q) => `${q.text} | ${q.instruction ?? ""} | ${q.context ?? ""}`);
+  };
+
+  it("نفس العنوان يعيد نفس الصيغة — وعنوان مختلف يغيّر صيغة واحدة على الأقل", () => {
+    const a1 = textsOf("الوثيقة التاريخية");
+    const a2 = textsOf("الوثيقة التاريخية");
+    const b = textsOf("الاستعمار الفرنسي للجزائر ومقاومته");
+    expect(a1).toEqual(a2);
+    expect(a1).not.toEqual(b);
+    /* لا سؤال فارغ ولا اقتباس مزدوج بعد التنويع */
+    for (const line of [...a1, ...b]) {
+      expect(line).not.toContain("««");
+      expect(line.trim().split(" ")[0]!.length).toBeGreaterThan(0);
+    }
+  });
+});

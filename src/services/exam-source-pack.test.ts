@@ -212,3 +212,48 @@ describe("السؤال لا يحمل إجابته — قواعد الملء", ()
     expect(`${q.text} ${q.instruction}`).not.toMatch(/«[^»]{2,90}[:：][^»]{2,}»/);
   });
 });
+
+describe("السند الوثيقي — لا قوائم مصطلحات", () => {
+  const MIXED_PACK: ExamSourcePack = {
+    title: "دراسة الآثار",
+    resources: [],
+    bloomTags: [],
+    memoObjectives: [],
+    learningElements: [
+      "المفاهيم: عالم الآثار، التزمين، التنقيب، المتحف",
+      "تعريف الآثار: مجموع مخلفات الإنسان القديم الباقية في المواقع الأثرية والمتاحف",
+      "تعريف التنقيب: كشف طبقات الأرض عن البقايا الأثرية بأساليب علمية مدروسة",
+      "طرق التزمين: كربون 14، حلقات الأشجار، التحليل الطب الشرعي",
+    ],
+    sourceLabels: ["الكتاب المدرسي ص10-21"],
+    supportTexts: [],
+    instructions: [],
+    hasVerifiedText: true,
+  };
+
+  it("مصدر الإدماج من نص معرفي بصيغة جملة — لا من قائمة أسماء", () => {
+    const questions: FillableExamQuestion[] = [
+      { subject: "التاريخ", part: 2, type: "integration", text: "حرر فقرة", sources: [{ label: "1", text: "", origin: "" }] },
+    ];
+    fillQuestionsFromPacks(questions, [{ subject: "التاريخ", pack: MIXED_PACK }]);
+    const srcs = questions[0]!.sources!;
+    expect(srcs.length).toBe(2);
+    for (const s of srcs) {
+      expect(s.text).not.toContain("المفاهيم:");
+      expect(s.text.split(/\s+/).length).toBeGreaterThanOrEqual(4);
+    }
+    expect(srcs[0]!.text).toContain("مجموع مخلفات الإنسان القديم");
+    expect(srcs[0]!.origin).toContain("الكتاب المدرسي");
+  });
+
+  it("الترتيب يقدّم التعريفات على القوائم في أهداف الأسئلة", () => {
+    const questions: FillableExamQuestion[] = [
+      { subject: "التاريخ", part: 1, type: "short", bloom: "remember", text: "", instruction: "", answer: "", document: "" },
+    ];
+    fillQuestionsFromPacks(questions, [{ subject: "التاريخ", pack: MIXED_PACK }]);
+    const q = questions[0]!;
+    expect(q.instruction).toContain("الآثار");
+    expect(q.instruction).not.toContain("المفاهيم");
+    expect(q.answer).toContain("مجموع مخلفات الإنسان القديم");
+  });
+});
