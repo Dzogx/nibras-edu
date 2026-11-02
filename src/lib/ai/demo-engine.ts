@@ -1085,12 +1085,19 @@ export function activeCardDemo(input: {
  * الخريطة الذهنية
  * ============================================================ */
 
+/** عقدة الخريطة الذهنية قصيرة ≤ 6 كلمات (قاعدة المواصفة: عقد قصيرة لا فقرات). */
+function node6(s: string): string {
+  const words = s.replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+  if (words.length <= 6) return words.join(" ");
+  return `${words.slice(0, 6).join(" ")}…`;
+}
+
 export function mindMapDemo(input: { meta: LessonMeta; objectives?: ObjectivesSet }): MindMapContent {
   const t = input.meta.title;
   const terms = officialTermsNear(input.meta, 8);
-  const termNames = terms.map((x) => x.term);
-  const defs = terms.map((x) => `${x.term}: ${x.definition.slice(0, 80)}`);
-  const gap = [`لا فرع معلّب لـ«${t}»`, "أتمّ من الكتاب المدرسي"];
+  const termNames = terms.map((x) => node6(x.term));
+  const defs = terms.map((x) => node6(`${x.term}: ${x.definition.slice(0, 80)}`));
+  const gap = ["لا فرع معلّب", "أتمّ من الكتاب"];
   const branches = [
     { title: "مصطلحات المادة", children: termNames.length ? termNames.slice(0, 4) : gap },
     { title: "تعريفات موجزة", children: defs.length ? defs.slice(0, 4) : gap },
@@ -1556,7 +1563,6 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         subject: "التربية المدنية",
         part: 2,
         text: `الوضعية الإدماجية: شاهدتَ في نشرة إخبارية موقفًا من محيطك له صلة بموضوع «${t}»، فطلب منك أستاذك تحرير فقرة من ثمانية أسطر تبين فيها موقفك معللًا بما درسته في مقطع «${segLabel}».`,
-        document: "السند: مادة من الدستور أو نص قانوني له صلة بـ«t» (أرفق نصّه عند الطباعة من الكتاب المدرسي).",
         answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
         points: p2,
         bloom: "synthesize",
@@ -1617,7 +1623,6 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       subject: "التاريخ",
       text: `عبّر المتعلمون عن موقف من «${histT}» في مقطع «${histSeg}».`,
       instruction: "المطلوب: ما تقييمك لذلك، معللا إجابتك؟",
-      document: `السند: مقتطف من الكتاب المدرسي له صلة بـ«${histT}» — أرفق المصدر عند الطباعة ولا تختلق جريدة.`,
       answer: "تقييم معلل بمورد واحد على الأقل من موارد الوضعية.",
       points: isBem ? 3 : 2,
       bloom: "evaluate",
@@ -1630,14 +1635,9 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     type: "integration",
     subject: "التاريخ",
     part: 2,
-    text: "اعتمادًا على السياق والسندات، أجب عن التعليمة.",
+    text: "اعتمادًا على السياق والسندين ومكتسباتك القبلية، أجب عن التعليمة.",
     context: `في حصة حول «${histT}» من مقطع «${histSeg}» اختلفت الآراء حول دلالة الحدث.`,
-    sources: [
-      { label: "السند 1", text: `مقتطف من الكتاب المدرسي عن «${histT}».`, origin: "الكتاب المدرسي — الصفحة إن وُجدت في الحزمة" },
-      { label: "السند 2", text: "وثيقة أو مبيان من موارد المقطع نفسه.", origin: "غير متوفر في المرجع المستخدم إن لم تُذكر صفحة" },
-    ],
-    instruction: "اعتمادًا على السندات ومكتسباتك القبلية، حرّر فقرة من 8 أسطر.",
-    document: `السند 1: مقتطف ذو صلة بـ«${histT}» من الكتاب المدرسي. السند 2: وثيقة المقطع.`,
+    instruction: "اعتمادًا على السندين ومكتسباتك القبلية، حرّر فقرة من 8 أسطر.",
     answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
     points: histBp.part2Points,
     bloom: "synthesize",
@@ -1661,7 +1661,6 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       text: `إليك جدولا يمثل تطورًا مرتبطًا بـ«${geoT}».`,
       answerTable: { headers: ["السنة", "المعطى"], rows: [["……", "……"], ["……", "……"]] },
       instruction: "المطلوب: حلّل الجدول، واستخرج الاتجاه العام مفسّرًا أسباب هذا التطور.",
-      document: "السند: جدول إحصائي من الكتاب المدرسي (العنوان والوحدة) — لا تختلق أرقامًا.",
       answer: "تعليق على الاتجاه العام + سبب جغرافي من المقطع.",
       points: geoBp.part1Points / 2,
       bloom: "analyze",
@@ -1672,14 +1671,9 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     type: "integration",
     subject: "الجغرافيا",
     part: 2,
-    text: "اعتمادًا على السياق والسندات، أجب عن التعليمة.",
+    text: "اعتمادًا على السياق والسندين ومكتسباتك القبلية، أجب عن التعليمة.",
     context: `جاء في تقرير ظاهرة لها صلة بـ«${geoT}» في مقطع «${geoSeg}».`,
-    sources: [
-      { label: "السند 1", text: "معطى جغرافي من الكتاب أو جدول المقطع.", origin: "الكتاب المدرسي" },
-      { label: "السند 2", text: "جهد الدولة أو تنظيم مرتبط بالمقطع إن ورد في الحزمة.", origin: "غير متوفر في المرجع المستخدم إن غاب النص" },
-    ],
-    instruction: "اعتمادًا على السندات ومكتسباتك القبلية، اكتب فقرة من 6 أسطر.",
-    document: "السند 1: جدول أو خريطة من الكتاب. السند 2: نص المقطع.",
+    instruction: "اعتمادًا على السندين ومكتسباتك القبلية، اكتب فقرة من 6 أسطر.",
     answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
     points: geoBp.part2Points,
     bloom: "synthesize",

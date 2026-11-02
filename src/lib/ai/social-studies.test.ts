@@ -77,16 +77,16 @@ describe("تكييف المنصة لمواد الاجتماعيات", () => {
     expect(plan.phases[0]!.title).toBe("وضعية الانطلاق");
   });
 
-  it("يولّد اختبار اجتماعيات بأسئلة مسندة (وثيقة + تعليمات)", () => {
+  it("يولّد اختبار اجتماعيات بوضعية إدماجية كاملة (سياق + تعليمة) بلا سند من الدرس", () => {
     const exam = assessmentContentSchema.parse(
       assessmentDemo({
         meta: socialMeta,
         options: { kind: "exam", questionCount: 8, totalPoints: 20, difficulty: "medium", durationMin: 60, bloom: "understand", types: [] },
       }),
     );
-    const withDoc = exam.questions.filter((q) => q.document);
-    expect(withDoc.length).toBeGreaterThanOrEqual(2);
-    expect(withDoc.some((q) => q.type === "integration")).toBe(true);
+    /* التقويم لا يُسند من الحزمة أو المذكرة: الجزء الأول بلا سند — والإدماج بسياق وتعليمة */
+    expect(exam.questions.every((q) => !(q.document ?? "").trim())).toBe(true);
+    expect(exam.questions.some((q) => q.type === "integration" && (q.instruction ?? "").length > 8 && (q.context ?? "").length > 8)).toBe(true);
     expect(exam.questions.reduce((a, q) => a + q.points, 0)).toBe(exam.totalPoints);
   });
 
