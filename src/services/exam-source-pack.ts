@@ -384,8 +384,11 @@ export function fillQuestionsFromPacks(
     const entry = packs.find((p) => p.subject === q.subject) ?? packs[0];
     if (!entry) return;
     const pack = entry.pack;
-    /* القوائم في آخر الترتيب: أهداف الأسئلة تُؤخذ من النصوص والتعريفات أولًا */
-    const terms = [...termsOf(pack)].sort((x, y) => Number(isNameList(x)) - Number(isNameList(y)));
+    /* القوائم والأسماء ذات الضمائر الملتصقة («مظاهره») في آخر الترتيب:
+       أهداف الأسئلة تُؤخذ من النصوص والتعريفات الكاملة أولًا */
+    const targetRank = (t: string): number =>
+      Number(isNameList(t)) + Number(/(?:ه|ها|هم|هن)$/.test(splitTerm(t).name));
+    const terms = [...termsOf(pack)].sort((x, y) => targetRank(x) - targetRank(y));
     const searched = findExamSupports({ level: meta?.level, subject: entry.subject, title: pack.title });
     if (!terms.length && !searched.length) return;
     const a = takeTerm(terms, qi) || searched[0]?.text || "";
