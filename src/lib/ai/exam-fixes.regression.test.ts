@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assessmentDemo } from "@/lib/ai/demo-engine";
+import { assessmentDemo, lessonPlanDemo, objectivesDemo, competencyDemo, keyTermsDemo } from "@/lib/ai/demo-engine";
 import { fillQuestionsFromPacks, buildExamSourcePack } from "@/services/exam-source-pack";
 
 describe("تحقق إصلاحات ورقة التحصيلي", () => {
@@ -37,6 +37,9 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
     expect(hist.reduce((n, q) => n + q.points, 0)).toBe(13);
     expect(geo.reduce((n, q) => n + q.points, 0)).toBe(7);
     expect(content.questions.filter((q) => q.part === 1).every((q) => (q.instruction ?? "").length > 8)).toBe(true);
+    expect(content.title).toMatch(/^التقويم التحصيلي/);
+    expect(content.title).not.toMatch(/«التقويم التحصيلي/);
+    expect(content.questions.every((q) => !/^النصوص ص\d/.test(q.text ?? ""))).toBe(true);
   });
 
   it("يملأ عرّف …… من عناصر الصلح", () => {
@@ -49,5 +52,33 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
     fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
     expect(questions[0]!.text).not.toMatch(/……/);
     expect(questions[0]!.text).toMatch(/صلح|وساط|حوار|نزاع/);
+  });
+
+  it("مذكرة نوفمبر لا تغلف نقاش الزملاء ولا مفاتيح إنجليزية ولا مصطلحات المقاربة", () => {
+    const meta = {
+      country: "الجزائر",
+      cycle: "التعليم المتوسط",
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      unit: "الوثائق التاريخية",
+      sequence: "نداء أول نوفمبر واستنتاج دلالاته",
+      title: "نداء أول نوفمبر واستنتاج دلالاته",
+      durationMin: 55,
+      learnerCount: 32,
+      situationType: "learning" as const,
+    };
+    const plan = lessonPlanDemo({
+      meta,
+      objectives: objectivesDemo(meta),
+      competency: competencyDemo(meta),
+      strategy: "document_analysis",
+    });
+    expect(plan.dailyMemo!.competencyComponent).not.toMatch(/document_analysis/);
+    expect(plan.dailyMemo!.entrySituation).not.toMatch(/زملائك/);
+    const terms = keyTermsDemo(meta).map((x) => x.term).join(" ");
+    expect(terms).not.toMatch(/الوضعية-المشكلة/);
+    expect(terms).toMatch(/نوفمبر|جبهة|جيش|تحرير/);
+    expect(plan.phases.some((p) => /لا سند في بنك|انطلاق من السند/.test(p.activity))).toBe(true);
+    expect(plan.phases.map((p) => p.activity).join(" ")).not.toMatch(/سند مناسب للموضوع \(نص\/وثيقة/);
   });
 });

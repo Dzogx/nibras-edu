@@ -113,7 +113,20 @@ export function buildExamSourcePack(meta: {
   const title = (meta.sequence || meta.title).trim();
   const ext = getExtendedSituationForMeta(meta);
   const sit = getCurriculumSituationForMeta({ ...meta, title: meta.title || title });
-  return packFromExtended(title, ext, sit?.provenance);
+  const pack = packFromExtended(title, ext, sit?.provenance);
+  return {
+    ...pack,
+    supportTexts: pack.supportTexts.filter((text) => !supportConflictsLesson(title, text)),
+  };
+}
+
+/** نداء نوفمبر ≠ وثيقة 1830/دي بورمون داخل نفس السؤال. */
+export function supportConflictsLesson(title: string, text: string): boolean {
+  const nov = /نوفمبر|جبهة التحرير|جيش التحرير/;
+  const occupy = /بورمون|بولينياك|1830|دي بورمون/;
+  if (nov.test(title) && occupy.test(text)) return true;
+  if (occupy.test(title) && nov.test(text)) return true;
+  return false;
 }
 
 /** يلحق نصوصًا من مذكرة الأستاذ المحفوظة دون أن تستبدل المرجع الرسمي. */
@@ -264,12 +277,33 @@ function takeTerm(terms: string[], i: number): string {
   return terms[i % Math.max(terms.length, 1)] ?? "";
 }
 
+function isThinSupport(text: string): boolean {
+  const s = text.replace(/\s+/g, " ").trim();
+  if (s.length < 24) return true;
+  if (/^(النصوص?\s*ص|ص\s*\d+)/.test(s)) return true;
+  if (/^نص وثيقة/.test(s) && s.length < 48) return true;
+  return false;
+}
+
+function packGivenText(pack: ExamSourcePack, fallback: string): string {
+  const cands = [
+    ...pack.supportTexts,
+    pack.problemSituation,
+    ...pack.learningElements,
+    pack.instructions[0]?.knowledge,
+    pack.instructions[0]?.text,
+    pack.instructions[0]?.supports,
+    fallback,
+  ].filter((x): x is string => Boolean(x && String(x).trim()));
+  return cands.find((x) => !isThinSupport(x)) ?? cands[0] ?? fallback;
+}
+
 function isPackPlaceholder(value?: string): boolean {
   const text = (value ?? "").trim();
   return !text || /^(?:\[[\s\S]*\]|…+|\.{3,}|_{2,})$/.test(text);
 }
 
-/** يملأ الحقول الفارغة/النائبة فقط؛ لا يعيد صياغة سؤال أو إجابة ولّدها النموذج. */
+/** يملأ الحقول الفارغة/النائبة فقط؛ لا يعيد صياغة سؤال ولّده النموذج إلا إن كان هزيلاً. */
 export function fillQuestionsFromPacks(
   questions: FillableExamQuestion[],
   packs: { subject: string; pack: ExamSourcePack }[],
@@ -281,16 +315,11 @@ export function fillQuestionsFromPacks(
     if (!terms.length) return;
     const a = takeTerm(terms, qi);
     const b = takeTerm(terms, qi + 1) || a;
-    const given =
-      pack.supportTexts[0] ||
-      pack.instructions[0]?.knowledge ||
-      pack.instructions[0]?.supports ||
-      pack.learningElements[0] ||
-      a;
-    const origin = pack.sourceLabels[0] || pack.sourceRef || "غير متوفر في المرجع المستخدم";
+    const given = packGivenText(pack, a);
+    const origin = pack.sourceLabels[0] || pack.sourceRef || "الكتاب المدرسي";
 
     if (q.type === "integration" || q.part === 2) {
-      if (isPackPlaceholder(q.context)) {
+      if (isPackPlaceholder(q.context) || /التقويم التحصيلي/.test(q.context ?? "")) {
         q.context = pack.problemSituation || `في محيطك ظهرت مسألة تتصل بـ«${a}» و«${b}».`;
       }
       if (isPackPlaceholder(q.instruction)) {
@@ -306,7 +335,6 @@ export function fillQuestionsFromPacks(
       return;
     }
 
-    /* الوضعية البسيطة: الحزمة تسند السؤال، لكنها لا تستبدل سؤاله أو إجابته. */
     if (isPackPlaceholder(q.document)) q.document = `${given} (${origin})`;
     if (isPackPlaceholder(q.instruction)) {
       const bloom = String(q.bloom ?? "understand");
@@ -316,9 +344,10 @@ export function fillQuestionsFromPacks(
       else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» انطلاقًا من المعطى.`;
     }
     const text = (q.text ?? "").trim();
-    const fillableText = /(?:\[[^\]]*\]|…{2,}|\.{3,}|_{2,})/g;
+    const fillableText = /(?:\[[^\]]*\]|…{2,}|\.{3,}|_{2,}|……)/g;
     if (!text || isPackPlaceholder(text)) {
-      q.text = `إليك المعطى الآتي عن «${a}».`;
+      const stem = pack.learningElements[0] && pack.learningElements[0].length > 8 ? pack.learningElements[0] : given;
+      q.text = !isThinSupport(stem) && stem.length > 12 ? stem : `إليك المعطى الآتي عن «${a}».`;
     } else if (fillableText.test(text)) {
       let placeholderIndex = 0;
       q.text = text.replace(fillableText, () => `«${placeholderIndex++ === 0 ? a : b}»`);

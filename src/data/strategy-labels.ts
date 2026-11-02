@@ -39,6 +39,7 @@ export const legacyStrategyLabels: Record<string, string> = {
   flipped_classroom: "الصف المقلوب (Flipped Classroom)",
   storytelling: "السرد القصصي",
   debate: "المناظرة المنظمة",
+  document_analysis: "تحليل الوثائق والسندات",
   ai_choice: "اقترح المحرك أفضل استراتيجية",
 };
 
