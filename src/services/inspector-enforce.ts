@@ -6,6 +6,7 @@ import { levelShortFromName } from "@/data/strategy-labels";
 import { REFERENCE_SITUATIONS } from "@/data/reference-situations";
 import { getSituations } from "@/data/situations";
 import { OFFICIAL_GLOSSARY_4AM, officialGlossary4am } from "@/data/official-glossary-4am";
+import { getExtendedSituationForMeta } from "@/data/curriculum-map-lookup";
 
 /* ============================================================
  * فرض معيار المفتش حتميًا على المخرَج (مسارا AI والمحلي):
@@ -80,6 +81,22 @@ function glossaryNear(meta: LessonMeta, max = 4): { term: string; definition: st
 
 export function honestDocumentGap(meta: LessonMeta): string {
   const t = (meta.sequence || meta.title).trim();
+  const ext = getExtendedSituationForMeta({
+    level: meta.level,
+    subject: meta.subject,
+    unit: meta.unit,
+    title: meta.title,
+    sequence: meta.sequence,
+  });
+  const bookSit = ext?.problemSituation?.partial || ext?.problemSituation?.global || "";
+  const pageHint = [
+    ...(ext?.supports?.texts ?? []),
+    ...((ext as { resources?: string[] } | null)?.resources ?? []),
+  ].find((x) => /ص\s*\d/.test(String(x)));
+  if (bookSit.trim()) {
+    const page = pageHint ? `\nافتح الكتاب: ${pageHint}.` : "\nافتح الكتاب المدرسي على نص النداء.";
+    return `${bookSit.trim()}${page}`;
+  }
   const terms = glossaryNear(meta);
   const head = `لا سند نصّي كامل في بنك نبراس لوضعية «${t}».`;
   if (!terms.length) {
@@ -94,7 +111,7 @@ export function repairHollowLessonPlan(plan: LessonPlanContent, meta: LessonMeta
   const memo = plan.dailyMemo;
   if (!memo) return;
   const needsGap = (text: string) =>
-    HOLLOW_SITUATION.test(text) || (/لا سند/.test(text) && !/سند المصطلحات المعتمدة/.test(text));
+    HOLLOW_SITUATION.test(text) || /لا سند/.test(text) || /سند المصطلحات المعتمدة/.test(text);
   if (needsGap(memo.entrySituation ?? "")) memo.entrySituation = gap;
   if (needsGap(memo.integrationSituation ?? "")) memo.integrationSituation = gap;
   for (const phase of plan.phases ?? []) {

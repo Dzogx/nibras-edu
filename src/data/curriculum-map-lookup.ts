@@ -141,7 +141,17 @@ export function getCurriculumSituationByQuadruple(
   };
 }
 
-/** جلب وضعية بعنوان المقطع والوضعية — مطابقة تامة (لا includes) */
+/** نداء/بيان نوفمبر بعنوان الأستاذ ≈ دراسة المقتطف في الخريطة (ص82-83). */
+export function situationTitleMatches(wanted: string, official: string): boolean {
+  const a = wanted.trim();
+  const b = official.trim();
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const novemberCall = (s: string) => /نوفمبر/.test(s) && /بيان|نداء/.test(s);
+  return novemberCall(a) && novemberCall(b);
+}
+
+/** جلب وضعية بعنوان المقطع والوضعية — مطابقة تامة أو نداء نوفمبر↔بيان الخريطة */
 export function getCurriculumSituationByTitles(
   levelNameAr: string,
   subjectNameAr: string,
@@ -156,7 +166,7 @@ export function getCurriculumSituationByTitles(
   for (const u of levelData.units) {
     if (u.unitTitle === cleanUnit) {
       for (const s of u.situations) {
-        if (s.situationTitle === situationTitle.trim()) {
+        if (situationTitleMatches(situationTitle, s.situationTitle)) {
           return getCurriculumSituationByQuadruple(levelCode, subjectCode, u.unitNumber, s.situationNumber);
         }
       }
@@ -182,7 +192,7 @@ export function getCurriculumSituationForMeta(meta: {
     if (!levelData) return null;
     for (const u of levelData.units) {
       for (const s of u.situations) {
-        if (s.situationTitle === situationTitle) {
+        if (situationTitleMatches(situationTitle, s.situationTitle)) {
           const lc = levelMap[levelNameAr] ?? "1AM";
           const sc = subjMap[subjectNameAr] ?? "sub-hist";
           return getCurriculumSituationByQuadruple(lc, sc, u.unitNumber, s.situationNumber);
@@ -282,7 +292,7 @@ export function getExtendedSituationForMeta(meta: {
   if (!levelData) return null;
   for (const u of levelData.units) {
     for (const s of u.situations) {
-      if (s.situationTitle.trim() === wanted) {
+      if (situationTitleMatches(wanted, s.situationTitle)) {
         const parsed = situationExtendedSchema.safeParse(s);
         return parsed.success ? parsed.data : null;
       }

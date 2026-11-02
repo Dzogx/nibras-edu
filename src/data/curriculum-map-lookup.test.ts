@@ -270,6 +270,19 @@ describe("getCurriculumSituationForMeta — الفروع الدفاعية", () =
     expect(r!.concepts).toContain("الحصار البحري");
   });
 
+  it("عنوان الأستاذ «نداء أول نوفمبر» يطابق دراسة المقتطف ص82", () => {
+    const r = getExtendedSituationForMeta({
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      unit: "التاريخ الوطني",
+      title: "نداء أول نوفمبر واستنتاج دلالاته",
+      sequence: "نداء أول نوفمبر واستنتاج دلالاته",
+    });
+    expect(r).not.toBeNull();
+    expect(r!.situationTitle).toMatch(/بيان أول نوفمبر|نداء/);
+    expect(JSON.stringify(r!.supports)).toMatch(/ص\s*82/);
+  });
+
   it("مادة مجهولة تمامًا → null بلا استثناء", () => {
     expect(getExtendedSituationForMeta({ level: "4AM", subject: "الفلسفة", title: "الاحتلال الفرنسي ومقاومته" })).toBeNull();
     expect(getCurriculumSituationForMeta({ level: "4AM", subject: "الفلسفة", title: "الاحتلال الفرنسي ومقاومته" })).toBeNull();

@@ -26,9 +26,9 @@ describe("إصلاح القوالب الجوفاء بعد النموذج", () =>
       phases: [{ title: "انطلاق", durationMin: 10, activity: "وضعية انطلاق من سند مناسب للموضوع (نص/وثيقة)" }],
     } as unknown as LessonPlanContent;
     repairHollowLessonPlan(plan, meta);
-    expect(plan.dailyMemo!.entrySituation).toMatch(/لا سند/);
-    expect(plan.dailyMemo!.entrySituation).toMatch(/بيان أول نوفمبر|جبهة التحرير|نوفمبر/);
-    expect(plan.dailyMemo!.integrationSituation).toMatch(/لا سند/);
+    expect(plan.dailyMemo!.entrySituation).toMatch(/بيان|نوفمبر/);
+    expect(plan.dailyMemo!.entrySituation).toMatch(/ص\s*82/);
+    expect(plan.dailyMemo!.integrationSituation).toMatch(/ص\s*82|بيان|نوفمبر/);
     expect(plan.phases[0]!.activity).not.toMatch(/سند مناسب/);
   });
 
@@ -41,8 +41,7 @@ describe("إصلاح القوالب الجوفاء بعد النموذج", () =>
       phases: [],
     } as unknown as LessonPlanContent;
     repairHollowLessonPlan(plan, meta);
-    expect(plan.dailyMemo!.entrySituation).toMatch(/سند المصطلحات المعتمدة/);
-    expect(plan.dailyMemo!.entrySituation).toMatch(/بيان أول نوفمبر/);
+    expect(plan.dailyMemo!.entrySituation).toMatch(/ص\s*82|بيان أول نوفمبر/);
   });
 
   it("لا يزرع زميلك في الإطلاقية عند غياب النص الرسمي", () => {
