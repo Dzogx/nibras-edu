@@ -182,11 +182,11 @@ export function situationTitleMatches(wanted: string, official: string): boolean
   return scoreSituationTitles(wanted, official) >= 2;
 }
 
-function pickBestSituation<T extends { situationTitle: string; isIntegration?: boolean }>(
+function pickBestSituation<T extends { situationTitle: string; situationNumber: number; unitNumber: number; isIntegration?: boolean }>(
   wanted: string,
   sits: T[],
 ): T | null {
-  let ranked = sits
+  const ranked = sits
     .map((s) => ({ s, n: scoreSituationTitles(wanted, s.situationTitle) }))
     .filter((x) => x.n >= 2)
     .sort((a, b) => b.n - a.n);
