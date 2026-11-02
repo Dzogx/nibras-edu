@@ -23,6 +23,8 @@ import { teacherGlossaryDefinition } from "@/data/teacher-glossary";
 import { OFFICIAL_GLOSSARY_4AM, officialGlossary4am } from "@/data/official-glossary-4am";
 import { strategyDisplayName } from "@/data/strategy-labels";
 import { isSocialStudies } from "@/data/subject-families";
+import { POPULATION_SERIES_TABLE } from "@/data/verified-facts";
+import { findExamSupports } from "@/services/exam-support-search";
 import {
   topStrategyForMeta,
   buildStrategyProfileContent,
@@ -1287,7 +1289,15 @@ export function assessmentDemo(input: {
       : "أجب عن الأسئلة في دفترك ثم شارك في التصحيح الجماعي.",
     questions,
     totalPoints: Math.round(questions.reduce((a, q) => a + q.points, 0) * 2) / 2,
-    durationMin: options.durationMin,
+    /* الزمن الرسمي حتمي للامتحان: 90د للورقة المشتركة و60د للمدنية
+       (المصادر الرسمية: زمن الاختبار الكلي فقط) — لا يُترك للخيار. */
+    durationMin: isExam
+      ? combined?.isCombined
+        ? 90
+        : /مدني/.test(meta.subject)
+          ? 60
+          : options.durationMin
+      : options.durationMin,
     meta_info: {
       provider: "demo",
       model: "template-engine-v1",
@@ -1663,10 +1673,41 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "analytical",
       subject: "الجغرافيا",
-      text: `إليك جدولا يمثل تطورًا مرتبطًا بـ«${geoT}».`,
-      answerTable: { headers: ["السنة", "المعطى"], rows: [["……", "……"], ["……", "……"]] },
-      instruction: "المطلوب: حلّل الجدول، واستخرج الاتجاه العام مفسّرًا أسباب هذا التطور.",
-      answer: "تعليق على الاتجاه العام + سبب جغرافي من المقطع.",
+      /* بيانات حقيقية دائمًا — طراز PDF الميدان (الوضعية الثانية: جدول السكان):
+         لا جدول فارغ في سؤال تحليل أبدًا؛ وإن غابت البيانات تُحذف مهمة التحليل. */
+      ...(() => {
+        const isPop = /سكان|ديموغراف|الموارد البشرية/.test(geoT);
+        if (isPop) {
+          return {
+            text: "إليك جدولًا يمثل تطور عدد السكان في الجزائر:",
+            answerTable: {
+              headers: ["السنة", "عدد السكان (مليون ن)"],
+              rows: POPULATION_SERIES_TABLE.years.map((y, i) => [y, POPULATION_SERIES_TABLE.values[i]!]),
+            },
+            instruction: "المطلوب: وضّح الجدول، وعلّل أسباب هذا التطور.",
+            answer: `اتجاه عام: ارتفاع عدد السكان من ${POPULATION_SERIES_TABLE.values[0]} مليون نسمة (${POPULATION_SERIES_TABLE.years[0]}) إلى ${POPULATION_SERIES_TABLE.values.at(-1)} مليونًا (${POPULATION_SERIES_TABLE.years.at(-1)}). التعليل من مكتسبات الدرس (${POPULATION_SERIES_TABLE.origin}).`,
+          };
+        }
+        const facts = findExamSupports({ level: meta.level, subject: "الجغرافيا", title: geoT }).slice(0, 3);
+        if (facts.length >= 2) {
+          return {
+            text: `إليك جدولًا بمعطيات حقيقية مرتبطة بـ«${geoT}»:`,
+            answerTable: {
+              headers: ["المؤشر", "القيمة"],
+              rows: facts.map((f) => {
+                const [val, ...rest] = f.text.split(/:\s*/);
+                return [rest.join(": ") || val!, val!];
+              }),
+            },
+            instruction: "المطلوب: استنتج من الجدول خاصية واحدة، معللًا استنتاجك.",
+            answer: "استنتاج صحيح مدعوم بمعطيات الجدول.",
+          };
+        }
+        return {
+          text: `بيّن أهم خاصية جغرافية مرتبطة بـ«${geoT}»، معللًا إجابتك.`,
+          answer: "خاصية صحيحة من الدرس مع التعليل.",
+        };
+      })(),
       points: geoBp.part1Points / 2,
       bloom: "analyze",
       difficulty: "medium",

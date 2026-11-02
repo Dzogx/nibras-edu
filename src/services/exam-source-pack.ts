@@ -313,19 +313,45 @@ function isPageRefOnly(text: string): boolean {
 
 /** تنظيف المعرفة قبل عرضها كسند: بلا تعليقات تحريرية وبإيجاز معقول. */
 function cleanKnowledge(text: string): string {
-  return text
+  const cleaned = text
     .replace(/\(صححت[^)]*\)/g, "")
     .replace(/\s+/g, " ")
-    .trim()
-    .split(" ")
-    .slice(0, 14)
-    .join(" ");
+    .trim();
+  /* القص على حدود الجمل أولًا — لا تُقطع الجملة في منتصفها؛
+     وما يستحيل اكتماله في الحد يُقطع بكلمات وينتهي بعلامة حذف صريحة. */
+  const sentences = cleaned.split(/(?<=[.؟!؛:])\s+/);
+  let out = "";
+  for (const s of sentences) {
+    const candidate = out ? `${out} ${s}` : s;
+    if (candidate.split(" ").length > 16) break;
+    out = candidate;
+  }
+  if (out) return out;
+  const words = cleaned.split(" ");
+  return words.length <= 16 ? cleaned : `${words.slice(0, 16).join(" ")}…`;
 }
 
 function isPackPlaceholder(value?: string): boolean {
   const text = (value ?? "").trim();
   return !text || /^(?:\[[\s\S]*\]|…+|\.{3,}|_{2,})$/.test(text);
 }
+
+/** «العنوان: المحتوى» — الاسم يُسأل عنه، والمضمون يُجعل إجابة؛
+ *  السؤال لا يحمل تعريفه أبدًا (مبدأ التقويم: لا إجابة داخل السؤال). */
+export function splitTerm(term: string): { name: string; payload: string } {
+  const t = (term ?? "").trim();
+  const i = t.indexOf(":");
+  if (i <= 0 || i >= t.length - 1) {
+    return { name: t.replace(/^تعريف\s+/, "").replace(/[:：]+$/, "").trim(), payload: "" };
+  }
+  return {
+    name: t.slice(0, i).trim().replace(/^تعريف\s+/, "").trim(),
+    payload: t.slice(i + 1).trim(),
+  };
+}
+
+/** أسماء حاوية لقوائم («المفاهيم: …») — معناها في المحتوى لا في العنوان. */
+const CONTAINER_NAME = /^(?:المفاهيم|المصطلحات|الموارد|العناصر|المظاهر|الخصائص|الأسباب|النتائج|الطرق|أنواع|المجالات|المكونات)\b/;
 
 /** يملأ الحقول الفارغة/النائبة فقط؛ لا يعيد صياغة سؤال ولّده النموذج إلا إن كان هزيلاً.
  * قاعدة التقويم: السند ليس من الحزمة ولا المذكرة — يُبحث عنه في بنوك السندات
@@ -344,13 +370,20 @@ export function fillQuestionsFromPacks(
     if (!terms.length && !searched.length) return;
     const a = takeTerm(terms, qi) || searched[0]?.text || "";
     const b = takeTerm(terms, qi + 1) || searched[1]?.text || searched[0]?.text || a;
+    /* الاسم للسؤال (بلا تعريف) والمضمون للإجابة — والقوائم تبقى مكتملة في المعطى */
+    const termA = splitTerm(a);
+    const termB = splitTerm(b);
+    const aIsList = CONTAINER_NAME.test(termA.name) || (termA.payload.includes("،") && !/[.؟!؛]/.test(termA.payload));
+    const bIsList = CONTAINER_NAME.test(termB.name) || (termB.payload.includes("،") && !/[.؟!؛]/.test(termB.payload));
+    const qa = aIsList ? a : termA.name;
+    const qb = bIsList ? b : termB.name;
 
     if (q.type === "integration" || q.part === 2) {
       if (isPackPlaceholder(q.context) || /التقويم التحصيلي/.test(q.context ?? "")) {
-        q.context = `في موقف واقعي من محيطك يتصل بـ«${a}» و«${b}».`;
+        q.context = `في موقف واقعي من محيطك يتصل بـ«${qa}» و«${qb}».`;
       }
       if (isPackPlaceholder(q.instruction)) {
-        q.instruction = `اعتمادًا على السندين ومكتسباتك القبلية، أنتج فقرة من 6 إلى 8 أسطر توظّف فيها «${a}» و«${b}».`;
+        q.instruction = `اعتمادًا على السندين ومكتسباتك القبلية، أنتج فقرة من 6 إلى 8 أسطر توظّف فيها «${qa}» و«${qb}».`;
       }
       const hasOwnSource = (q.sources ?? []).some((s) => !isPackPlaceholder(s.text));
       if (!hasOwnSource) {
@@ -367,21 +400,41 @@ export function fillQuestionsFromPacks(
 
     if (isPackPlaceholder(q.document)) q.document = "";
     if (isPackPlaceholder(q.instruction)) {
+      /* العائلة الفعلية للتعليمة تتبع وسم البلوم حرفيًا — لا تُحدث تعارضًا
+         مع فعل نص السؤال (التباعد > مستويين = صياغة مشوشة تُسقط الورقة). */
       const bloom = String(q.bloom ?? "understand");
-      if (bloom === "remember") q.instruction = `سمِّ المقصود بـ«${a}» من مكتسباتك.`;
-      else if (bloom === "understand") q.instruction = `اشرح «${a}» بأسلوبك.`;
-      else if (bloom === "apply") q.instruction = `وظّف «${a}» في مثال من محيطك.`;
-      else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» معللًا.`;
+      if (aIsList) {
+        if (bloom === "remember") q.instruction = "سمِّ مصطلحين واردين في المعطى والمقصود بهما من مكتسباتك.";
+        else if (bloom === "understand") q.instruction = "اشرح مصطلحين واردين في المعطى بأسلوبك.";
+        else if (bloom === "apply") q.instruction = "وظّف مصطلحين واردين في المعطى في مثال من محيطك.";
+        else q.instruction = "بيّن العلاقة بين مصطلحين واردين في المعطى معللًا.";
+      } else {
+        if (bloom === "remember") q.instruction = `سمِّ المقصود بـ«${qa}» من مكتسباتك.`;
+        else if (bloom === "understand") q.instruction = `اشرح «${qa}» ب.styleableك.`;
+        else if (bloom === "apply") q.instruction = `وظّف «${qa}» و«${qb}» في مثال من محيطك.`;
+        else q.instruction = `بيّن العلاقة بين «${qa}» و«${qb}» معللًا.`;
+      }
     }
     const text = (q.text ?? "").trim();
     const fillableText = /(?:\[[^\]]*\]|…{2,}|\.{3,}|_{2,}|……)/g;
     if (!text || isPackPlaceholder(text)) {
       const stem = pack.learningElements.find((el) => el.length > 8);
-      q.text = stem && !isThinSupport(stem) ? stem : `المورد المسمّى: «${a}».`;
+      q.text = stem && !isThinSupport(stem) ? stem : `المعطى: «${qa}».`;
     } else if (fillableText.test(text)) {
+      /* اللف داخل «…» قائم أصلًا لا يُضاعَف: «……» ← «الاسم» لا ««الاسم»» */
       let placeholderIndex = 0;
-      q.text = text.replace(fillableText, () => `«${placeholderIndex++ === 0 ? a : b}»`);
+      q.text = text.replace(
+        /«\s*(?:…{2,}|\.{3,}|_{2,}|……)\s*»|(…{2,}|\.{3,}|_{2,}|……)/g,
+        (_m, bare: string | undefined) => {
+          const value = placeholderIndex++ === 0 ? qa : qb;
+          return bare ? `«${value}»` : value;
+        },
+      );
     }
-    if (isPackPlaceholder(q.answer)) q.answer = `عناصر من المورد: ${a}${b !== a ? `؛ ${b}` : ""}.`;
+    if (isPackPlaceholder(q.answer)) {
+      /* عناصر الإجابة الحقيقية: المضمون المعرفي للمورد (تعريفه/حدثه) — لا عبارة عامة */
+      if (aIsList) q.answer = "أي مصطلحين صحيحين من المعطى.";
+      else q.answer = termA.payload || a;
+    }
   });
 }

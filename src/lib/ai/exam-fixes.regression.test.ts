@@ -82,3 +82,54 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
     expect(plan.phases.map((p) => p.activity).join(" ")).not.toMatch(/سند مناسب للموضوع \(نص\/وثيقة/);
   });
 });
+
+describe("مرحلة 1 — جودة الورقة (الزمن الرسمي + لا جدول فارغ)", () => {
+  const opts = {
+    kind: "exam", questionCount: 8, totalPoints: 20, durationMin: 90,
+    support: "ورقة", difficulty: "medium", useDialectAlgerian: false,
+    pronunciationGuide: false, model: "demo",
+  } as never;
+
+  it("المدة الرسمية حتمية: 90 للورقة المشتركة و60 للمدنية مهما اختير", () => {
+    const combined = assessmentDemo({
+      meta: {
+        country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الرابعة متوسط",
+        subject: "التاريخ", unit: "الوثائق التاريخية", sequence: "الوثيقة التاريخية",
+        domain: "", title: "الوثيقة التاريخية", durationMin: 90, learnerCount: 32,
+      },
+      options: opts,
+    } as never) as { durationMin: number };
+    expect(combined.durationMin).toBe(90);
+
+    const civics = assessmentDemo({
+      meta: {
+        country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الرابعة متوسط",
+        subject: "التربية المدنية", unit: "السلوك المدني", sequence: "السلوك المدني",
+        domain: "", title: "السلوك المدني", durationMin: 90, learnerCount: 32,
+      },
+      options: opts,
+    } as never) as { durationMin: number };
+    expect(civics.durationMin).toBe(60);
+  });
+
+  it("جدول التحليل يحمل بيانات حقيقية — طراز جدول PDF الميدان للسكان", () => {
+    const paper = assessmentDemo({
+      meta: {
+        country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الرابعة متوسط",
+        subject: "الجغرافيا", unit: "السكان", sequence: "السكان والموارد البشرية",
+        domain: "", title: "السكان والموارد البشرية", durationMin: 90, learnerCount: 32,
+      },
+      options: opts,
+    } as never) as {
+      questions: { instruction?: string; answerTable?: { headers: string[]; rows: string[][] } }[];
+    };
+    const tableQ = paper.questions.find((q) => /وضّح الجدول|استنتج من الجدول|حلّل الجدول/.test(q.instruction ?? ""));
+    expect(tableQ).toBeDefined();
+    const rows = tableQ!.answerTable!.rows;
+    const cells = rows.flat().map((c) => c.trim());
+    expect(cells).toContain("42.7");
+    expect(cells).toContain("2023");
+    /* لا خانات منقوطة في جدول التحليل — المعطى يُعطى كاملًا كما في النموذج الميداني */
+    expect(cells.filter((c) => /^(?:…+|\.{3,}|……)$/.test(c)).length).toBe(0);
+  });
+});

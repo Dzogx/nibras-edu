@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
-import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack, repairExamPaper, supportConflictsLesson, type FillableExamQuestion } from "./exam-source-pack";
+import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack, repairExamPaper, splitTerm, supportConflictsLesson, type ExamSourcePack, type FillableExamQuestion } from "./exam-source-pack";
 
 describe("فهرس الوضعيات للاختيار", () => {
   it("يعرض مقاطع ووضعيات وعناصر السنة الرابعة مدنية", () => {
@@ -158,5 +158,57 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
     expect(questions[0]).toEqual(before[0]);
     expect(questions[1]).toEqual(before[1]);
+  });
+});
+
+describe("السؤال لا يحمل إجابته — قواعد الملء", () => {
+  it("splitTerm يفصل الاسم عن المضمون ويجرّد «تعريف»", () => {
+    expect(splitTerm("تعريف الآثار: مجموع مخلفات الإنسان القديم")).toEqual({
+      name: "الآثار",
+      payload: "مجموع مخلفات الإنسان القديم",
+    });
+    expect(splitTerm("1914-1918: الحرب العالمية الأولى")).toEqual({
+      name: "1914-1918",
+      payload: "الحرب العالمية الأولى",
+    });
+    expect(splitTerm("بلا نقطتين")).toEqual({ name: "بلا نقطتين", payload: "" });
+  });
+
+  it("الملء يسأل بالاسم ويضع التعريف في الإجابة — لا «:» داخل اقتباس السؤال", () => {
+    const pack: ExamSourcePack = {
+      title: "دراسة الآثار",
+      resources: [],
+      bloomTags: [],
+      memoObjectives: [],
+      learningElements: ["تعريف الآثار: مجموع مخلفات الإنسان القديم"],
+      sourceLabels: ["الكتاب المدرسي ص10-21"],
+      supportTexts: [],
+      instructions: [],
+      hasVerifiedText: true,
+    };
+    const questions: FillableExamQuestion[] = [
+      { subject: "التاريخ", part: 1, type: "short", bloom: "remember", text: "", instruction: "", answer: "", document: "…" },
+    ];
+    fillQuestionsFromPacks(questions, [{ subject: "التاريخ", pack }]);
+    const q = questions[0]!;
+    expect(q.instruction).toContain("الآثار");
+    expect(q.instruction).not.toContain("مجموع مخلفات");
+    expect(q.answer).toBe("مجموع مخلفات الإنسان القديم");
+    expect(`${q.text} ${q.instruction}`).not.toMatch(/«[^»]{2,90}[:：][^»]{2,}»/);
+  });
+
+  it("التعريفات والمعطيات في السنَد كاملة — والسؤال لا ينسخها", () => {
+    const pack = buildExamSourcePack({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      title: "الصلح والوساطة الاجتماعية",
+    });
+    const questions: FillableExamQuestion[] = [
+      { subject: "التربية المدنية", part: 1, type: "short", bloom: "remember", text: "", instruction: "", answer: "", document: "" },
+    ];
+    fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
+    const q = questions[0]!;
+    expect(q.instruction).toMatch(/سمِّ|اشرح|وظّف|بيّن/);
+    expect(`${q.text} ${q.instruction}`).not.toMatch(/«[^»]{2,90}[:：][^»]{2,}»/);
   });
 });
