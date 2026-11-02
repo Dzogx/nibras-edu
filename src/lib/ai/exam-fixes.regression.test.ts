@@ -165,3 +165,30 @@ describe("تنويع القوالب — ثابت بالعنوان لا بالز�
     }
   });
 });
+
+describe("محتوى الأسئلة: المكتسبات (القسم/الكراس) لا الكتاب", () => {
+  it("لا سؤال ولا إجابة يُحيلان على «الكتاب» كمرجع للإجابة — والصيغ أفعال مباشرة", () => {
+    const opts = {
+      kind: "exam", questionCount: 8, totalPoints: 20, durationMin: 90,
+      support: "ورقة", difficulty: "medium", useDialectAlgerian: false,
+      pronunciationGuide: false, model: "demo",
+    } as never;
+    const paper = assessmentDemo({
+      meta: {
+        country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الرابعة متوسط",
+        subject: "التاريخ", unit: "الوثائق التاريخية", sequence: "الوثيقة التاريخية",
+        domain: "", title: "الوثيقة التاريخية", durationMin: 90, learnerCount: 32,
+      },
+      options: opts,
+    } as never) as {
+      questions: { text: string; instruction?: string; answer?: string; sources?: { text: string; origin?: string }[] }[];
+    };
+    for (const q of paper.questions) {
+      const visible = `${q.text} ${q.instruction ?? ""} ${q.answer ?? ""}`;
+      expect(visible, `سؤال يحيل على الكتاب: ${q.text}`).not.toMatch(/من الكتاب|كما (في|ورد(ا|ت)) الكتاب|بمضامين الوضعية من الكتاب/);
+    }
+    /* أصل السند يبقى معلنًا (هذا مصدر لا مرجع إجابة) */
+    const withOrigin = paper.questions.flatMap((q) => q.sources ?? []).filter((s) => s.origin);
+    expect(withOrigin.length).toBeGreaterThan(0);
+  });
+});

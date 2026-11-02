@@ -333,9 +333,9 @@ describe("عقد التوليد الموحد — الوحدة", () => {
       },
       options: { kind: "exam", questionCount: 8, totalPoints: 20, difficulty: "medium", durationMin: 90, bloom: "understand", types: [] },
     });
-    const target = assessment.questions.find((q) => q.bloom === "evaluate");
+    const target = assessment.questions.filter((q) => q.type !== "integration").at(-1);
     expect(target).toBeDefined();
-    target!.bloom = "analyze";
+    target!.bloom = "synthesize";
     providerMock.setResponder(() => assessment);
     const run = await runDocumentGenerator({
       task: "assessment",
@@ -348,7 +348,7 @@ describe("عقد التوليد الموحد — الوحدة", () => {
     });
     expect(run.validation.passed).toBe(false);
     expect(run.validation.issues.some((issue) => issue.includes("بلوم"))).toBe(true);
-    expect((run.data as { questions: { bloom?: string }[] }).questions.find((q) => q.bloom === "analyze")).toBeDefined();
+    expect((run.data as { questions: { bloom?: string }[] }).questions.find((q) => q.bloom === "synthesize")).toBeDefined();
   });
 
   it("postProcess الحتمي يعمل داخل العقد قبل التحقق", async () => {
