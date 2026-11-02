@@ -428,3 +428,33 @@ describe("6ب — استثناء بطاقة الإدماج الكلي (تعلي�
     expect(result.issues.some((i) => i.includes("أقل من تعليمتين"))).toBe(true);
   });
 });
+
+describe("مبدأ التقويم: السؤال لا يحمل إجابته", () => {
+  it("سؤال يحوي «اسم: تعريف» داخل الاقتباس → ANSWER_IN_QUESTION مرة واحدة لا أكثر", () => {
+    const result = validateAssessment(
+      {
+        questions: [
+          { points: 10, type: "short", answer: "جواب", text: "سمِّ المقصود بـ«تعريف الآثار: مجموع مخلفات الإنسان القديم» من مكتسباتك." },
+          { points: 10, type: "short", answer: "جواب", text: "اشرح «الآثار» بأسلوبك." },
+        ],
+      },
+      DOCUMENT_SPECS.exam!,
+    );
+    const hits = result.issues.filter((i) => i.includes("ANSWER_IN_QUESTION"));
+    expect(hits.length).toBe(1);
+  });
+
+  it("اقتباس بلا نقطتين لا يُنبّه — والعناوين ذات النقطتين أسماء صحيحة لا إجابات", () => {
+    const result = validateAssessment(
+      {
+        questions: [
+          { points: 10, type: "short", answer: "جواب", text: "سمِّ المقصود بـ«الآثار» من مكتسباتك." },
+          { points: 10, type: "short", answer: "جواب", text: "اشرح «إدماج كلي: الصلح والوساطة وأجهزة القضاء» بأسلوبك." },
+          { points: 10, type: "short", answer: "جواب", text: "علّل أهمية «المفاهيم: العدالة، الأمن، الاستقرار» في محيطك." },
+        ],
+      },
+      DOCUMENT_SPECS.exam!,
+    );
+    expect(result.issues.filter((i) => i.includes("ANSWER_IN_QUESTION")).length).toBe(0);
+  });
+});

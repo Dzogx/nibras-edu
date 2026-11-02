@@ -516,6 +516,25 @@ export function validateAssessment(
     if (scopePenalty > 0) score -= Math.min(25, scopePenalty);
   }
 
+  /* ═══ مبدأ التقويم: السؤال لا يحمل إجابته ═══
+     الأشكال المبلغ عنها فقط: «تعريف أ: ب» كامل، أو بيانات بعد نقطتين (أرقام)،
+     أو واقعة زمنية معرَّفة («1914-1918: …»). العناوين ذات النقطتين («إدماج كلي:
+     الصلح والوساطة…») أسماء وضعيات صحيحة — لا تُمسّ. */
+  const ANSWER_IN_QUESTION: RegExp[] = [
+    /«\s*تعريف\s+[^»]{0,60}[:：]/,
+    /«[^»]{1,40}[:：]\s*\d/,
+    /«[^»]{0,30}\d[^»]{0,30}[:：]/,
+  ];
+  for (const [i, q] of qs.entries()) {
+    const visible = `${q.text ?? ""} ${q.instruction ?? ""}`;
+    if (ANSWER_IN_QUESTION.some((re) => re.test(visible))) {
+      issues.push(
+        `الوضعية ${i + 1} — السؤال يحمل إجابته داخله (تعريف أو بيانات بعد نقطتين في الاقتباس)؛ اجعل التعريف في عناصر الإجابة [ANSWER_IN_QUESTION]`,
+      );
+      score -= 10;
+    }
+  }
+
   /* ═══ F2 (P3.1): [heuristic / plausibility guard — NOT official_rule] ═══
      التصنيف الصريح: هذه العتبات **heuristic استدلالية لاكتشاف التناقضات
      الزمنية الواضحة فقط** — لا تمثل زمنًا تربويًا رسميًا موصى به، ولا
