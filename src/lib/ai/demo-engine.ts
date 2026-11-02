@@ -1617,9 +1617,10 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
           ["……", "........................", "........................"],
         ],
       },
+      instruction: `المطلوب: أكمل الجدول انطلاقًا من معطيات «${histT}».`,
       answer: "إكمال الجدول بمضامين الوضعية من الكتاب المدرسي فقط.",
       points: isBem ? 4 : 2,
-      bloom: "understand",
+      bloom: "remember",
       difficulty: "medium",
     }),
     q({
