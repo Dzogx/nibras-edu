@@ -5,6 +5,7 @@ import { getCompetencyData } from "@/data/competencies";
 import { levelShortFromName } from "@/data/strategy-labels";
 import { REFERENCE_SITUATIONS } from "@/data/reference-situations";
 import { getSituations } from "@/data/situations";
+import { OFFICIAL_GLOSSARY_4AM, officialGlossary4am } from "@/data/official-glossary-4am";
 
 /* ============================================================
  * فرض معيار المفتش حتميًا على المخرَج (مسارا AI والمحلي):
@@ -61,11 +62,31 @@ function where2(meta: LessonMeta): string {
 
 /** قوالب أجوف يمنعها المفتش حتى لو ولّدها النموذج. */
 const HOLLOW_SITUATION =
-  /زملائك|زملاءك|زميلك|غاب أحد|نقاش مع الزملاء|سند مناسب للموضوع|غاب زميلك/;
+  /زملائك|زملاءك|زميلك|غاب أحد|نقاش مع الزملاء|سند مناسب للموضوع|غاب زميلك|متحف الولاية|معرض تاريخي|شريطًا وثائقي/;
+
+function glossaryNear(meta: LessonMeta, max = 4): { term: string; definition: string }[] {
+  const hay = `${meta.title} ${meta.sequence ?? ""} ${meta.unit ?? ""}`;
+  const out: { term: string; definition: string }[] = [];
+  for (const term of Object.keys(OFFICIAL_GLOSSARY_4AM)) {
+    const words = term.split(/\s+/).filter((w) => w.length >= 4);
+    if (hay.includes(term) || words.some((w) => hay.includes(w))) {
+      const definition = officialGlossary4am(term, meta.subject) ?? OFFICIAL_GLOSSARY_4AM[term]!;
+      if (!out.some((x) => x.term === term)) out.push({ term, definition });
+    }
+    if (out.length >= max) break;
+  }
+  return out;
+}
 
 export function honestDocumentGap(meta: LessonMeta): string {
   const t = (meta.sequence || meta.title).trim();
-  return `لا سند مكتوب في بنك نبراس لوضعية «${t}». انسخ فقرة الوثيقة من الكتاب المدرسي إلى خانة الوضعية قبل الحصة — لا تعتمد هذا القالب وحده.`;
+  const terms = glossaryNear(meta);
+  const head = `لا سند نصّي كامل في بنك نبراس لوضعية «${t}».`;
+  if (!terms.length) {
+    return `${head} انسخ فقرة الوثيقة من الكتاب المدرسي إلى خانة الوضعية قبل الحصة — لا تعتمد هذا القالب وحده.`;
+  }
+  const lines = terms.map((x) => `• ${x.term}: ${x.definition}`).join("\n");
+  return `${head}\nسند المصطلحات المعتمدة (4م):\n${lines}\nاقرأ المصطلحات ثم حدّد المخاطَب والهدف. لنسخ نص البيان استخدم الكتاب — لا تختلق متحفًا أو حوار زملاء.`;
 }
 
 export function repairHollowLessonPlan(plan: LessonPlanContent, meta: LessonMeta): void {
@@ -126,7 +147,7 @@ export function enforceInspectorStandard(
     plan.evaluation = {
       formative: (plan.dailyMemo?.instructions ?? []).slice(0, 2).map((i) =>
         i.knowledge
-          ? `ما المقصود بـ«${firstTerm(i.knowledge)}»؟ اشرح بأسلوبك كما لو تعلمه لزميلك.`
+          ? `ما المقصود بـ«${firstTerm(i.knowledge)}»؟ اشرح بأسلوبك من السند.`
           : `كيف تلخّص بأسلوبك مضمون تعليمة: «${i.text}»؟`,
       ).filter(Boolean),
       summative: plan.evaluation?.summative ?? [],
