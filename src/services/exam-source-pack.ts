@@ -3,6 +3,7 @@ import {
   getExtendedSituationForMeta,
 } from "@/data/curriculum-map-lookup";
 import type { InstructionItem, SituationExtended } from "@/schemas/curriculum";
+import { findExamSupports, supportConflictsLesson as conflictsLessonSupport } from "./exam-support-search";
 
 /** حزمة سندات موثّقة تُحقن في مولّد الاختبار — ليست تلخيصًا حرًا للنموذج. */
 export interface ExamSourcePack {
@@ -142,11 +143,7 @@ export function repairExamPaper(
 }
 
 export function supportConflictsLesson(title: string, text: string): boolean {
-  const nov = /نوفمبر|جبهة التحرير|جيش التحرير/;
-  const occupy = /بورمون|بولينياك|1830|دي بورمون/;
-  if (nov.test(title) && occupy.test(text)) return true;
-  if (occupy.test(title) && nov.test(text)) return true;
-  return false;
+  return conflictsLessonSupport(title, text);
 }
 
 /** يلحق نصوصًا من مذكرة الأستاذ المحفوظة دون أن تستبدل المرجع الرسمي. */
@@ -308,19 +305,22 @@ function isPackPlaceholder(value?: string): boolean {
 }
 
 /** يملأ الحقول الفارغة/النائبة فقط؛ لا يعيد صياغة سؤال ولّده النموذج إلا إن كان هزيلاً.
- * قاعدة التقويم: السند ليس من الحزمة ولا المذكرة — الورقة بلا نص وثيقة درس؛
- * سندا الإدماج معطيان معرفيان من المكتسبات المقررة لا نسخة من مادة الدرس. */
+ * قاعدة التقويم: السند ليس من الحزمة ولا المذكرة — يُبحث عنه في بنوك السندات
+ * الحقيقية (الحقائق الموثقة + مختبر الوثائق) وإلا فمن المضامين المقررة. */
 export function fillQuestionsFromPacks(
   questions: FillableExamQuestion[],
   packs: { subject: string; pack: ExamSourcePack }[],
+  meta?: { level?: string },
 ): void {
   questions.forEach((q, qi) => {
-    const pack = packs.find((p) => p.subject === q.subject)?.pack ?? packs[0]?.pack;
-    if (!pack) return;
+    const entry = packs.find((p) => p.subject === q.subject) ?? packs[0];
+    if (!entry) return;
+    const pack = entry.pack;
     const terms = termsOf(pack);
-    if (!terms.length) return;
-    const a = takeTerm(terms, qi);
-    const b = takeTerm(terms, qi + 1) || a;
+    const searched = findExamSupports({ level: meta?.level, subject: entry.subject, title: pack.title });
+    if (!terms.length && !searched.length) return;
+    const a = takeTerm(terms, qi) || searched[0]?.text || "";
+    const b = takeTerm(terms, qi + 1) || searched[1]?.text || searched[0]?.text || a;
 
     if (q.type === "integration" || q.part === 2) {
       if (isPackPlaceholder(q.context) || /التقويم التحصيلي/.test(q.context ?? "")) {
@@ -331,10 +331,12 @@ export function fillQuestionsFromPacks(
       }
       const hasOwnSource = (q.sources ?? []).some((s) => !isPackPlaceholder(s.text));
       if (!hasOwnSource) {
-        const origin = pack.sourceLabels[0] || "الكتاب المدرسي";
+        const fallbackOrigin = pack.sourceLabels[0] || "الكتاب المدرسي";
+        const s1 = searched[0] ?? { text: a, origin: fallbackOrigin };
+        const s2 = searched[1] ?? { text: b !== a ? b : terms[2] ?? a, origin: fallbackOrigin };
         q.sources = [
-          { label: "السند 1", text: a, origin },
-          { label: "السند 2", text: b !== a ? b : terms[2] ?? a, origin },
+          { label: "السند 1", text: s1.text, origin: s1.origin },
+          { label: "السند 2", text: s2.text, origin: s2.origin },
         ];
       }
       return;

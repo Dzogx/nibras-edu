@@ -38,7 +38,7 @@ describe("حارس صحة ورقة الاختبار", () => {
     expect(issues).toEqual([]);
   });
 
-  it("يوسم تاريخًا وسندًا بلا أصل", () => {
+  it("يوسم تاريخًا مخترعًا وسندًا بلا أصل", () => {
     const corpus = packCorpus([
       pack({
         title: "الصلح",
@@ -49,14 +49,26 @@ describe("حارس صحة ورقة الاختبار", () => {
     const issues = auditExamGrounding(
       [
         {
-          text: "متى كان 1954؟",
+          text: "متى كان 1876؟",
           sources: [{ label: "السند 1", text: "جريدة الخبر", origin: "" }],
         },
       ],
       corpus,
     );
-    expect(issues.some((x) => x.includes("1954"))).toBe(true);
+    expect(issues.some((x) => x.includes("1876"))).toBe(true);
     expect(issues.some((x) => x.includes("بلا أصل"))).toBe(true);
+  });
+
+  it("يقبل تواريخ بنك الحقائق الموثقة ولو غابت عن الحزمة", () => {
+    const corpus = packCorpus([
+      pack({
+        title: "الصلح",
+        learningElements: ["تعريف الصلح"],
+        sourceLabels: ["الكتاب ص10"],
+      }),
+    ]);
+    const issues = auditExamGrounding([{ text: "اندلاع الثورة التحريرية سنة 1954", sources: [] }], corpus);
+    expect(issues).toEqual([]);
   });
 
   it("يوسم سؤالاً بلا مورد من الحزمة وبلا بلوم، ويقبل إدماجاً بعنصرين", () => {
