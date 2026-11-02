@@ -59,11 +59,34 @@ function where2(meta: LessonMeta): string {
   return meta.region ? `من ولاية ${meta.region}` : "من محيطك";
 }
 
+/** قوالب أجوف يمنعها المفتش حتى لو ولّدها النموذج. */
+const HOLLOW_SITUATION =
+  /زملائك|زملاءك|زميلك|غاب أحد|نقاش مع الزملاء|سند مناسب للموضوع|غاب زميلك/;
+
+export function honestDocumentGap(meta: LessonMeta): string {
+  const t = (meta.sequence || meta.title).trim();
+  return `لا سند مكتوب في بنك نبراس لوضعية «${t}». انسخ فقرة الوثيقة من الكتاب المدرسي إلى خانة الوضعية قبل الحصة — لا تعتمد هذا القالب وحده.`;
+}
+
+export function repairHollowLessonPlan(plan: LessonPlanContent, meta: LessonMeta): void {
+  const gap = honestDocumentGap(meta);
+  const memo = plan.dailyMemo;
+  if (!memo) return;
+  if (HOLLOW_SITUATION.test(memo.entrySituation ?? "")) memo.entrySituation = gap;
+  if (HOLLOW_SITUATION.test(memo.integrationSituation ?? "")) memo.integrationSituation = gap;
+  for (const phase of plan.phases ?? []) {
+    if (HOLLOW_SITUATION.test(phase.activity ?? "")) {
+      phase.activity = `انطلاق من سند الكتاب لـ«${meta.sequence || meta.title}» — إن غاب السند في البنك انسخ الفقرة من الكتاب قبل الحصة.`;
+    }
+  }
+}
+
 export function enforceInspectorStandard(
   plan: LessonPlanContent,
   meta: LessonMeta,
   officialLaunch?: string,
 ): void {
+  repairHollowLessonPlan(plan, meta);
   const profile = methodologyProfileFor(meta.subject);
   if (profile) {
     if (!plan.methodologyTable?.steps?.length) {
@@ -84,9 +107,8 @@ export function enforceInspectorStandard(
     const c2 = c[1] ?? "المفهوم الثاني للمقطع";
     const where = meta.region ? `بولاية ${meta.region}` : "في محيط مؤسستك";
     plan.segmentLaunchSituation =
-      `وضعية إطلاقية للمقطع${officialLaunch ? "" : " (مولّدة معياريًا)"}: بينما كنتَ ${where} تتابع مع أسرتك خبرًا يتعلق بـ«${c1}»، ` +
-      `ثار نقاش حول أثر «${c2}» في حياتكم اليومية، فاختلفتَ مع زميلك: أيّهما أهمّ لمجتمعكم؟ وأيهما يستحق أن نفهمه أولًا؟ ` +
-      `هذه الإشكالية الكبرى للمقطع «${meta.unit}» تُحل تدريجيًا عبر وضعياته التعلمية، ومنها وضعية درسنا الحالي.`;
+      `وضعية إطلاقية للوحدة «${meta.unit}»${officialLaunch ? "" : " (مولّدة معياريًا)"}: من محيطك ${where} تظهر مسألة تتصل بـ«${c1}» و«${c2}». ` +
+      `ادرس السند في الكتاب ثم فسّر العلاقة بينهما — دون اختلاق متحف أو حوار زملاء.`;
   }
   if (!plan.summaryDiagram) {
     /* خطاطة هرمية باتجاه واضح (↓) لا سلسلة صناديق (قرار المفتش) */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
-import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack, supportConflictsLesson, type FillableExamQuestion } from "./exam-source-pack";
+import { buildExamSourcePack, fillQuestionsFromPacks, filterPackElements, formatExamSourcePackForPrompt, mergeLessonPlanIntoPack, repairExamPaper, supportConflictsLesson, type FillableExamQuestion } from "./exam-source-pack";
 
 describe("فهرس الوضعيات للاختيار", () => {
   it("يعرض مقاطع ووضعيات وعناصر السنة الرابعة مدنية", () => {
@@ -13,6 +13,13 @@ describe("فهرس الوضعيات للاختيار", () => {
 });
 
 describe("حزمة سندات الاختبار من الخريطة الرسمية", () => {
+  it("يصلح عنوان الفرض إلى عنوان الميدان", () => {
+    const paper = { title: "الفرض الكتابي في مادة التاريخ والجغرافيا — التاريخ الوطني", questions: [{ text: "عبّر في مقطع «التاريخ الوطني»." }] };
+    repairExamPaper(paper, "التاريخ والجغرافيا");
+    expect(paper.title).toBe("التقويم التحصيلي في مادة: التاريخ والجغرافيا");
+    expect(paper.questions[0]!.text).not.toMatch(/مقطع/);
+  });
+
   it("لا يخلط نداء نوفمبر بوثيقة دي بورمون", () => {
     expect(supportConflictsLesson("نداء أول نوفمبر واستنتاج دلالاته", "نص وثيقة نداء دي بورمون 1830")).toBe(true);
     expect(supportConflictsLesson("نداء أول نوفمبر واستنتاج دلالاته", "بيان أول نوفمبر 1954")).toBe(false);

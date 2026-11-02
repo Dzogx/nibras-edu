@@ -4,6 +4,7 @@ import { logger } from "@/lib/logger";
 import { generateStructured } from "./ai";
 import { methodologyProfileFor, levelDifferentiationNote } from "@/data/methodology-profiles";
 import { enforceInspectorStandard } from "./inspector-enforce";
+import { fieldExamTitle, repairExamPaper } from "./exam-source-pack";
 import { officialDefinitionFromLearningElements, officialSentenceForTerm } from "./kb-memo";
 import { CONCEPT_DEFINITIONS } from "@/data/concept-definitions";
 import { teacherGlossaryDefinition } from "@/data/teacher-glossary";
@@ -952,13 +953,14 @@ export async function generateLessonPackage(
                 { ...(run.data as Record<string, unknown>), kind: "exam" },
                 run,
               );
+              repairExamPaper(examData as { title?: string; questions?: { text?: string; document?: string }[] }, parsed.meta.subject);
               await repo.createResource(userId, {
                 id: randomUUID(),
                 lessonId: lesson.id,
                 userId,
                 type: "assessment",
                 kind: "exam",
-                title: `الفرض الكتابي: ${parsed.meta.title}`,
+                title: fieldExamTitle(parsed.meta.subject),
                 content: asDraft(examData),
                 isFavorite: false,
                 tags: [],
@@ -1282,6 +1284,9 @@ export async function generateSingleResource(
       maxOutputTokens: 32000,
     });
     content = applyPipelineMeta({ ...(run.data as Record<string, unknown>), kind: options.kind }, run);
+    if (options.kind === "exam") {
+      repairExamPaper(content as { title?: string; questions?: { text?: string; document?: string }[] }, meta?.subject ?? "");
+    }
   } else if (type === "rubric") {
     const options = rubricInputSchema.parse(body.options ?? {});
     const run = await runDocumentGenerator({

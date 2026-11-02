@@ -121,6 +121,26 @@ export function buildExamSourcePack(meta: {
 }
 
 /** نداء نوفمبر ≠ وثيقة 1830/دي بورمون داخل نفس السؤال. */
+export function fieldExamTitle(subject: string): string {
+  if (/مدني/.test(subject)) return "التقويم التحصيلي في مادة: التربية المدنية";
+  return "التقويم التحصيلي في مادة: التاريخ والجغرافيا";
+}
+
+/** عنوان الميدان فقط؛ يزيل «فرض كتابي» وعلامات الدرس والمقطع. */
+export function repairExamPaper(
+  content: { title?: string; questions?: { text?: string; document?: string }[] },
+  subject: string,
+): void {
+  const next = fieldExamTitle(subject);
+  if (!content.title || /فرض|مقطع|«/.test(content.title)) content.title = next;
+  for (const q of content.questions ?? []) {
+    if (q.text) q.text = q.text.replace(/\s*في مقطع «[^»]+»/g, "");
+    if (q.document && /ص\s*\d{1,3}-\d{1,3}/.test(q.document) && /إحداثي/.test(q.document)) {
+      q.document = q.document.replace(/ص\s*\d{1,3}-\d{1,3}/g, "من الكتاب المدرسي");
+    }
+  }
+}
+
 export function supportConflictsLesson(title: string, text: string): boolean {
   const nov = /نوفمبر|جبهة التحرير|جيش التحرير/;
   const occupy = /بورمون|بولينياك|1830|دي بورمون/;
