@@ -333,7 +333,7 @@ describe("عقد التوليد الموحد — الوحدة", () => {
       },
       options: { kind: "exam", questionCount: 8, totalPoints: 20, difficulty: "medium", durationMin: 90, bloom: "understand", types: [] },
     });
-    const target = assessment.questions.find((q) => /ما تقييمك/.test(q.instruction ?? ""));
+    const target = assessment.questions.find((q) => q.bloom === "evaluate");
     expect(target).toBeDefined();
     target!.bloom = "analyze";
     providerMock.setResponder(() => assessment);

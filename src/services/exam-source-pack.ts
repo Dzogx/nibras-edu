@@ -353,6 +353,25 @@ export function splitTerm(term: string): { name: string; payload: string } {
 /** أسماء حاوية لقوائم («المفاهيم: …») — معناها في المحتوى لا في العنوان. */
 const CONTAINER_NAME = /^(?:المفاهيم|المصطلحات|الموارد|العناصر|المظاهر|الخصائص|الأسباب|النتائج|الطرق|أنواع|المجالات|المكونات)\b/;
 
+/** قائمة أسماء مفصولة بفواصل («المفاهيم: أ، ب، ج») — ليست وثيقة. */
+function isNameList(term: string): boolean {
+  const { payload } = splitTerm(term);
+  const parts = payload.split("،").map((p) => p.trim()).filter(Boolean);
+  return parts.length >= 2 && parts.every((p) => p.split(/\s+/).length <= 3);
+}
+
+/** نص بصيغة وثيقة (جملة/فقرة/تعريف) يصلح سندًا — لا قوائم أسماء ولا أسماء عارية. */
+function documentLike(text: string): boolean {
+  if (text.trim().split(/\s+/).length < 4) return false;
+  if (CONTAINER_NAME.test(splitTerm(text).name)) return false;
+  return !isNameList(text);
+}
+
+/** درجة فوضى النص (شظايا OCR وعلامات معلقة) — كلما قلّت تقدّم السند. */
+function garbleScore(text: string): number {
+  return (text.match(/[—-]/g) ?? []).length + 2 * (text.match(/(?:^|\s)\d\s+\D/g) ?? []).length;
+}
+
 /** يملأ الحقول الفارغة/النائبة فقط؛ لا يعيد صياغة سؤال ولّده النموذج إلا إن كان هزيلاً.
  * قاعدة التقويم: السند ليس من الحزمة ولا المذكرة — يُبحث عنه في بنوك السندات
  * الحقيقية (الحقائق الموثقة + مختبر الوثائق) وإلا فمن المضامين المقررة. */
@@ -365,7 +384,8 @@ export function fillQuestionsFromPacks(
     const entry = packs.find((p) => p.subject === q.subject) ?? packs[0];
     if (!entry) return;
     const pack = entry.pack;
-    const terms = termsOf(pack);
+    /* القوائم في آخر الترتيب: أهداف الأسئلة تُؤخذ من النصوص والتعريفات أولًا */
+    const terms = [...termsOf(pack)].sort((x, y) => Number(isNameList(x)) - Number(isNameList(y)));
     const searched = findExamSupports({ level: meta?.level, subject: entry.subject, title: pack.title });
     if (!terms.length && !searched.length) return;
     const a = takeTerm(terms, qi) || searched[0]?.text || "";
@@ -388,8 +408,21 @@ export function fillQuestionsFromPacks(
       const hasOwnSource = (q.sources ?? []).some((s) => !isPackPlaceholder(s.text));
       if (!hasOwnSource) {
         const fallbackOrigin = pack.sourceLabels[0] || "الكتاب المدرسي";
-        const s1 = searched[0] ?? { text: a, origin: fallbackOrigin };
-        const s2 = searched[1] ?? { text: b !== a ? b : terms[2] ?? a, origin: fallbackOrigin };
+        /* الوثائق أولًا: نصوص معرفية بصيغة جملة من المكتسبات المقررة —
+           لا قوائم مصطلحات ما دام في المستطاع؛ والبنوك الحقيقية تبقى المصدر الأول. */
+        const docTexts = [...pack.learningElements, ...pack.instructions.map((x) => x.knowledge ?? "")]
+          .map((t) => cleanKnowledge(t))
+          .filter((t) => documentLike(t))
+          .sort((x, y) => garbleScore(x) - garbleScore(y));
+        const fallbacks = [...docTexts, ...terms.filter((t) => !isNameList(t))].filter(
+          (t, i, arr) => arr.indexOf(t) === i,
+        );
+        while (fallbacks.length < 2) fallbacks.push(fallbacks[0] ?? a ?? b);
+        const s1 = searched[0] ?? { text: fallbacks[0]!, origin: fallbackOrigin };
+        const s2 = searched[1] ?? {
+          text: fallbacks.find((t) => t !== s1.text) ?? fallbacks[1]!,
+          origin: fallbackOrigin,
+        };
         q.sources = [
           { label: "السند 1", text: s1.text, origin: s1.origin },
           { label: "السند 2", text: s2.text, origin: s2.origin },

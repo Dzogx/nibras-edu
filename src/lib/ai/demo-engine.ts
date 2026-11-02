@@ -1428,6 +1428,13 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
   return [directQuestion, ...refQuestions, ...ordered].slice(0, count);
 }
 
+/** اختيار ثابت من متغيرات — يتغير بالعنوان لا بالزمن (تكرارية الاختبارات مضمونة). */
+function pickBy<T>(seed: string, variants: readonly T[]): T {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.codePointAt(0)!) % 1000003;
+  return variants[Math.abs(h) % variants.length]!;
+}
+
 function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const t = pedagogicalTopicTitle(meta);
   const rule = getAssessmentRule(meta.level, meta.subject);
@@ -1610,7 +1617,11 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "short",
       subject: "التاريخ",
-      text: `حدد أحداث التواريخ التالية المرتبطة بـ«${histT}» (من الكتاب، بلا اختراع تاريخ).`,
+      text: pickBy(`${histT}#hq1`, [
+        `حدد أحداث التواريخ التالية المرتبطة بـ«${histT}» (من الكتاب، بلا اختراع تاريخ).`,
+        `أرّخ الأحداث الآتية المرتبطة بـ«${histT}» بالتواريخ الصحيحة كما في الكتاب المدرسي.`,
+        `اذكر أحداث «${histT}» مقرنة بالتواريخ التي وقعت فيها كما وردت في الكتاب.`,
+      ] as const),
       answer: "الأحداث الصحيحة المقترنة بالتواريخ كما في الكتاب المدرسي.",
       points: 2,
       bloom: "remember",
@@ -1627,7 +1638,10 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
           ["……", "........................", "........................"],
         ],
       },
-      instruction: `المطلوب: أكمل الجدول انطلاقًا من معطيات «${histT}».`,
+      instruction: pickBy(`${histT}#hq2`, [
+        `المطلوب: أكمل الجدول انطلاقًا من معطيات «${histT}».`,
+        `المطلوب: أكمل فراغات الجدول بمعطيات «${histT}» من مكتسباتك.`,
+      ] as const),
       answer: "إكمال الجدول بمضامين الوضعية من الكتاب المدرسي فقط.",
       points: isBem ? 4 : 2,
       bloom: "remember",
@@ -1636,8 +1650,20 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "analytical",
       subject: "التاريخ",
-      text: `عبّر المتعلمون عن موقف من «${histT}» في مقطع «${histSeg}».`,
-      instruction: "المطلوب: ما تقييمك لذلك، معللا إجابتك؟",
+      ...pickBy(`${histT}#hq3`, [
+        {
+          text: `عبّر المتعلمون عن موقف من «${histT}» في مقطع «${histSeg}».`,
+          instruction: "المطلوب: ما تقييمك لذلك، معللا إجابتك؟",
+        },
+        {
+          text: `قيّم أثر «${histT}» في مسار «${histSeg}».`,
+          instruction: "المطلوب: قيّم بمورد واحد على الأقل من موارد الوضعية.",
+        },
+        {
+          text: `انتقد بالدليل موقفًا معاصرًا يمس «${histT}» فيما درسته في «${histSeg}».`,
+          instruction: "المطلوب: برّر موقفك معللًا بدليل من مكتسباتك.",
+        },
+      ] as const),
       answer: "تقييم معلل بمورد واحد على الأقل من موارد الوضعية.",
       points: isBem ? 3 : 2,
       bloom: "evaluate",
@@ -1645,13 +1671,22 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     }),
   ];
 
-  /* — الجزء الثاني: وضعية الإدماج في التاريخ — */
+  /* — الجزء الثاني: وضعية الإدماج في التاريخ —
+     السياق أولًا من مادة BEM الحقيقية (طراز الميدان) ثم قوالب متنوعة ثابتة */
+  const bemHistCtx = (bemExamplesForTopic("التاريخ", histT, 1)[0]?.context ?? "").replace(/\s+/g, " ").trim();
   const histIntegration = q({
     type: "integration",
     subject: "التاريخ",
     part: 2,
     text: "اعتمادًا على السياق والسندين ومكتسباتك القبلية، أجب عن التعليمة.",
-    context: `في حصة حول «${histT}» من مقطع «${histSeg}» اختلفت الآراء حول دلالة الحدث.`,
+    context:
+      bemHistCtx.length > 80
+        ? bemHistCtx.slice(0, 320)
+        : pickBy(`${histT}#hctx`, [
+            `في حصة حول «${histT}» من مقطع «${histSeg}» اختلفت الآراء حول دلالة الحدث.`,
+            `في تقرير حول «${histT}» من مقطع «${histSeg}» وردت معطيات تستوجب التحليل.`,
+            `في نشرة إخبارية تناولت «${histT}» من مقطع «${histSeg}» طُرح موقف مختلف.`,
+          ] as const),
     instruction: "اعتمادًا على السندين ومكتسباتك القبلية، حرّر فقرة من 8 أسطر.",
     answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
     points: histBp.part2Points,
@@ -1664,7 +1699,11 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "short",
       subject: "الجغرافيا",
-      text: `عرّف مصطلحين فقط مما يلي مما درسته في «${geoT}».`,
+      text: pickBy(`${geoT}#gq1`, [
+        `عرّف مصطلحين فقط مما يلي مما درسته في «${geoT}».`,
+        `اشرح بأسلوبك المقصود بمصطلحين من مصطلحات «${geoT}».`,
+        `وضّح دلالة مصطلحين درستهما في «${geoT}».`,
+      ] as const),
       answer: "التعريفان كما في الكتاب المدرسي.",
       points: geoBp.part1Points / 2,
       bloom: "understand",
@@ -1718,7 +1757,14 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     subject: "الجغرافيا",
     part: 2,
     text: "اعتمادًا على السياق والسندين ومكتسباتك القبلية، أجب عن التعليمة.",
-    context: `جاء في تقرير ظاهرة لها صلة بـ«${geoT}» في مقطع «${geoSeg}».`,
+    context:
+      (bemExamplesForTopic("الجغرافيا", geoT, 1)[0]?.context ?? "").replace(/\s+/g, " ").trim().length > 80
+        ? (bemExamplesForTopic("الجغرافيا", geoT, 1)[0]!.context ?? "").replace(/\s+/g, " ").trim().slice(0, 320)
+        : pickBy(`${geoT}#gctx`, [
+            `جاء في تقرير ظاهرة لها صلة بـ«${geoT}» في مقطع «${geoSeg}».`,
+            `في زيارة ميدانية اطّلع التلاميذ على معطيات تتعلق بـ«${geoT}» من مقطع «${geoSeg}».`,
+            `ناقش متعلمون في نادٍ بيئي ظاهرة مرتبطة بـ«${geoT}» في مقطع «${geoSeg}».`,
+          ] as const),
     instruction: "اعتمادًا على السندين ومكتسباتك القبلية، اكتب فقرة من 6 أسطر.",
     answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
     points: geoBp.part2Points,
