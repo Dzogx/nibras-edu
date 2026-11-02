@@ -281,13 +281,19 @@ export type FillableExamQuestion = {
 };
 
 function termsOf(pack: ExamSourcePack): string[] {
-  /* معرفة مقررة فقط — لا أهداف مذكرة ولا نصوص وثائق */
+  /* معرفة مقررة فقط — لا أهداف مذكرة ولا نصوص وثائق ولا وصف صفحات */
   const raw = [
     ...(pack.learningElements ?? []),
     ...(pack.resources ?? []),
     ...(pack.instructions ?? []).map((i) => i.knowledge).filter(Boolean) as string[],
   ];
-  return [...new Set(raw.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t.length >= 3))];
+  return [...new Set(
+    raw
+      .map((t) => t.replace(/\s+/g, " ").trim())
+      .filter((t) => t.length >= 3 && !isPageRefOnly(t))
+      .map(cleanKnowledge)
+      .filter((t) => t.length >= 3),
+  )];
 }
 
 function takeTerm(terms: string[], i: number): string {
@@ -297,6 +303,23 @@ function takeTerm(terms: string[], i: number): string {
 function isThinSupport(text: string): boolean {
   const s = text.replace(/\s+/g, " ").trim();
   return s.length < 12;
+}
+
+/** وصف مرجع صفحات («السندات ص10-20») لا يصلح سندًا مطبوعًا في الورقة. */
+function isPageRefOnly(text: string): boolean {
+  const s = text.replace(/\s+/g, " ").trim();
+  return /^(السندات?|النصوص?|الصور?|الخرائط?|الرسوم?)?\s*ص\s*[\d\s،,\-–]+$/u.test(s) || (s.length <= 18 && /ص\s*\d/.test(s));
+}
+
+/** تنظيف المعرفة قبل عرضها كسند: بلا تعليقات تحريرية وبإيجاز معقول. */
+function cleanKnowledge(text: string): string {
+  return text
+    .replace(/\(صححت[^)]*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(" ")
+    .slice(0, 14)
+    .join(" ");
 }
 
 function isPackPlaceholder(value?: string): boolean {

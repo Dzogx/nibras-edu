@@ -28,6 +28,15 @@ describe("باحث السندات الملائمة للتقويم", () => {
     expect(s.map((x) => x.text).join(" ")).toMatch(/2020|1963/);
   });
 
+  it("يجد حقائق الجغرافيا الاقتصادية والقانون المضافة من المصادر الرسمية", () => {
+    const dams = findExamSupports({ level: "السنة الثانية متوسط", subject: "الجغرافيا", title: "السدود والموارد المائية في الجزائر" });
+    expect(dams.map((x) => x.text).join(" ")).toMatch(/110/);
+    const law = findExamSupports({ level: "السنة الرابعة متوسط", subject: "التربية المدنية", title: "القانون ودرجاته" });
+    expect(law.map((x) => x.text).join(" ")).toMatch(/6 درجات/);
+    const pop = findExamSupports({ level: "السنة الرابعة متوسط", subject: "الجغرافيا", title: "السكان وتوزيعهم في الجزائر" });
+    expect(pop.map((x) => x.text).join(" ")).toMatch(/46 مليون|48 ولاية/);
+  });
+
   it("لا يخلط نداء نوفمبر بوثائق 1830", () => {
     const s = findExamSupports({ level: "السنة الرابعة متوسط", subject: "التاريخ", title: "نداء أول نوفمبر واستنتاج دلالاته" });
     expect(s.map((x) => x.text).join(" ")).not.toMatch(/1830|بورمون/);
