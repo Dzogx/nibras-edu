@@ -14,9 +14,9 @@ import { SITUATIONS } from "@/data/situations";
 import { buildCoverageGraph } from "@/graph/teacher/coverage";
 import { buildBlueprint, blueprintToPromptConstraints, validateBlueprintInvariant } from "@/graph/assessment/blueprint";
 import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "@/lib/exam-segments";
-import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestionsFromPacks, mergeLessonPlanIntoPack } from "@/services/exam-source-pack";
+import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestionsFromPacks, mergeLessonPlanIntoPack, type FillableExamQuestion } from "@/services/exam-source-pack";
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
-import { auditExamInspector, stampBloomForInspector } from "@/services/exam-inspector-audit";
+import { auditExamInspector } from "@/services/exam-inspector-audit";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -421,6 +421,17 @@ export async function POST(request: Request) {
         },
         /* F7 (P3.1): سقف أعلى لأكبر وثيقة تقويم (كان 8000) */
         maxOutputTokens: 32000,
+        /* تُملأ الفراغات من حزم المصادر قبل التطبيع والتحقق؛ لا تُستبدل إجابات النموذج. */
+        postProcess: (data) => {
+          const questions = (data as unknown as { questions?: FillableExamQuestion[] }).questions ?? [];
+          fillQuestionsFromPacks(
+            questions,
+            situations
+              .filter((s) => s.sourcePack)
+              .map((s) => ({ subject: s.subject, pack: s.sourcePack! })),
+          );
+          return data;
+        },
       });
 
       const examId = randomUUID();
@@ -455,14 +466,9 @@ export async function POST(request: Request) {
       };
       const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));
       const examQuestions = ((content as { questions?: unknown[] }).questions ?? []) as never;
-      if (includeIntegration) stampBloomForInspector(examQuestions);
-      fillQuestionsFromPacks(
-        examQuestions,
-        situations
-          .filter((s) => s.sourcePack)
-          .map((s) => ({ subject: s.subject, pack: s.sourcePack! })),
+      const leakedTitle = (examQuestions as { text?: string; context?: string }[]).some((q) =>
+        /التقويم التحصيلي/.test(`${q.text ?? ""} ${q.context ?? ""}`),
       );
-      const leakedTitle = (examQuestions as { text?: string }[]).some((q) => /التقويم التحصيلي/.test(q.text ?? ""));
       if (leakedTitle) {
         (content as { needsReview?: boolean; validationIssues?: string[] }).needsReview = true;
         const prev = (content as { validationIssues?: string[] }).validationIssues ?? [];

@@ -78,6 +78,10 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(sumBySubject(json.questions)).toEqual({ التاريخ: 13, الجغرافيا: 7 });
     expect(prompt.user).toContain("التاريخ: 9ن بسيط + 4ن إدماج");
     expect(prompt.user).toContain("الجغرافيا: 4ن بسيط + 3ن إدماج");
+    const historySimple = json.questions.filter((q) => q.subject === "التاريخ" && q.part === 1);
+    expect(historySimple.length).toBeGreaterThanOrEqual(3);
+    expect(historySimple.length).toBeLessThanOrEqual(4);
+    expect(historySimple.reduce((n, q) => n + q.points, 0)).toBe(9);
     const lower = json.questions.filter((q) => ["remember", "understand", "apply"].includes(q.bloom ?? "")).reduce((n, q) => n + q.points, 0);
     const higher = json.questions.filter((q) => ["analyze", "evaluate", "synthesize"].includes(q.bloom ?? "")).reduce((n, q) => n + q.points, 0);
     expect(lower).toBe(12);

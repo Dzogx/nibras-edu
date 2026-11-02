@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { assessmentDemo, lessonPlanDemo, objectivesDemo, competencyDemo, keyTermsDemo } from "@/lib/ai/demo-engine";
-import { stampBloomForInspector } from "@/services/exam-inspector-audit";
 import { fillQuestionsFromPacks, buildExamSourcePack } from "@/services/exam-source-pack";
 
 describe("تحقق إصلاحات ورقة التحصيلي", () => {
@@ -13,6 +12,7 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
         subject: "التاريخ والجغرافيا",
         unit: "الوثائق التاريخية",
         sequence: "الوثيقة التاريخية",
+        domain: "",
         title: "التقويم التحصيلي الأول في مادة: التاريخ والجغرافيا",
         durationMin: 90,
         learnerCount: 32,
@@ -27,7 +27,6 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
         types: [],
       },
     });
-    stampBloomForInspector(content.questions);
     expect(content.instructions).not.toMatch(/دفترك/);
     expect(content.questions.some((q) => /التقويم التحصيلي/.test(q.text))).toBe(false);
     const geo = content.questions.filter((q) => q.subject === "الجغرافيا");

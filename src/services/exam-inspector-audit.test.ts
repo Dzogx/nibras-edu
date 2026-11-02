@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditExamInspector, bloomPointSplit, stampBloomForInspector } from "./exam-inspector-audit";
+import { auditExamInspector, bloomPointSplit } from "./exam-inspector-audit";
 import type { ExamSourcePack } from "./exam-source-pack";
 
 const pack: ExamSourcePack = {
@@ -38,17 +38,34 @@ describe("شبكة المفتش للتقويم التحصيلي", () => {
     expect(r.checks.find((c) => c.id === "taught")?.pass).toBe(true);
   });
 
-  it("يسم بلوم بعد التوليد ليصبح 12/8 دون تغيير النقاط", () => {
+  it("يقبل توزيع BEM الرسمي 13+7 دون وسم 60/40 مفروض", () => {
     const questions = [
-      { text: "أ", points: 6, part: 1, type: "short" },
-      { text: "ب", points: 6, part: 1, type: "short" },
-      { text: "ج", points: 8, part: 2, type: "integration" },
+      { text: "عرّف المورد الأول من الصلح", points: 4, bloom: "remember", type: "short", part: 1 },
+      { text: "اشرح المورد الثاني من الصلح", points: 5, bloom: "understand", type: "short", part: 1 },
+      { text: "وظّف الوساطة في مثال", points: 4, bloom: "apply", type: "short", part: 1 },
+      {
+        text: "حرر فقرة عن الصلح", context: "نزاع محلي", instruction: "اقترح حلًا معللًا",
+        sources: [{ label: "1", text: "نص", origin: "الكتاب ص10" }],
+        answer: "عناصر: الصلح والحوار والوساطة في فقرة مترابطة.",
+        points: 7, bloom: "synthesize", type: "integration", part: 2,
+      },
     ];
-    stampBloomForInspector(questions);
-    expect(questions[2]?.bloom).toBe("synthesize");
-    expect(questions.reduce((n, q) => n + q.points, 0)).toBe(20);
+    const result = auditExamInspector(questions, [pack], { durationMin: 90, totalPoints: 20, isBem: true });
+    expect(result.checks.find((c) => c.id === "ratio")?.pass).toBe(true);
+    expect(result.issues.some((issue) => issue.includes("نسبة بلوم"))).toBe(false);
+  });
+
+  it("يكشف الوسوم الناقصة بدل تخمينها أو إعادة وسم السؤال", () => {
+    const questions = [
+      { text: "عرّف المصطلح", points: 6, part: 1, type: "short" },
+      { text: "اشرح العلاقة", points: 6, part: 1, type: "short" },
+      { text: "حرر فقرة", points: 8, part: 2, type: "integration" },
+    ];
+    const before = questions.map((q) => ({ ...q }));
     const split = bloomPointSplit(questions);
-    expect(split.lower).toBe(12);
-    expect(split.higher).toBe(8);
+    const result = auditExamInspector(questions, [pack], { durationMin: 60, totalPoints: 20 });
+    expect(questions).toEqual(before);
+    expect(split).toEqual({ lower: 0, higher: 0, unknown: 20, total: 20 });
+    expect(result.checks.find((c) => c.id === "bloom")?.pass).toBe(false);
   });
 });

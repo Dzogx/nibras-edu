@@ -88,6 +88,20 @@ describe("محرك القوالب (المزود التجريبي)", () => {
     expect(JSON.stringify(map)).not.toContain("<");
   });
 
+  it("يحافظ fallback على مجموع نقاط التاريخ والجغرافيا في المستويات 1–3", () => {
+    for (const level of ["السنة الأولى متوسط", "السنة الثانية متوسط", "السنة الثالثة متوسط"]) {
+      const exam = assessmentContentSchema.parse(
+        assessmentDemo({
+          meta: { ...meta, subject: "التاريخ", level, unit: "المقطع الأول", sequence: "وضعية تاريخية", title: "وضعية تاريخية", domain: "" },
+          options: { kind: "exam", questionCount: 8, totalPoints: 20, difficulty: "medium", durationMin: 90, bloom: "understand", types: [] },
+        }),
+      );
+      const historySimple = exam.questions.filter((q) => q.subject === "التاريخ" && q.part === 1);
+      expect(historySimple.reduce((sum, q) => sum + q.points, 0), level).toBe(6);
+      expect(exam.questions.reduce((sum, q) => sum + q.points, 0), level).toBe(20);
+    }
+  });
+
   it("يولّد اختبارًا اجتماعيات بالبنية الرسمية (سندات + جزءان + وضعية إدماجية)", () => {
     const exam = assessmentContentSchema.parse(
       assessmentDemo({

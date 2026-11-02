@@ -51,7 +51,7 @@ vi.mock("@/lib/export/latex", () => ({
 import { GET as docxExport } from "@/app/api/export/docx/[type]/[id]/route";
 import { GET as pdfExport } from "@/app/api/export/pdf/[type]/[id]/route";
 import { GET as texExport } from "@/app/api/export/tex/[type]/[id]/route";
-import { PATCH as resourcePatch } from "@/app/api/resources/[type]/[id]/route";
+import { GET as resourceGet, PATCH as resourcePatch } from "@/app/api/resources/[type]/[id]/route";
 
 const VALIDATED_ASSESSMENT = {
   kind: "formative",
@@ -186,6 +186,40 @@ describe("بوابة التصدير — مسار LaTeX", () => {
 
 describe("انتقال الحالات — التعديل يُبطل التحقق السابق", () => {
   beforeEach(() => repoMock.reset());
+
+  it("إعدادات ورقة الاختبار تبقى بعد PATCH ثم GET (حفظ وإعادة تحميل)", async () => {
+    seed(VALIDATED_ASSESSMENT);
+    const paperSettings = {
+      directorate: "مديرية التربية لولاية الجزائر",
+      institution: "متوسطة الاختبار",
+      level: "السنة الرابعة متوسط",
+      className: "4م2",
+      subject: "التاريخ والجغرافيا",
+      examTitle: "اختبار الفصل الثاني",
+      examDate: "15/03/2026",
+      marginsMm: 14,
+      fontSizePt: 12,
+      pageNumbers: true,
+      showStudentFields: false,
+    };
+    const savedResponse = await resourcePatch(
+      new Request("https://app/api/resources/assessment/res-1", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ content: { ...VALIDATED_ASSESSMENT, paperSettings } }),
+      }),
+      { params: Promise.resolve({ type: "assessment", id: "res-1" }) } as never,
+    );
+    expect(savedResponse.status).toBe(200);
+
+    const reloadedResponse = await resourceGet(
+      new Request("https://app/api/resources/assessment/res-1"),
+      { params: Promise.resolve({ type: "assessment", id: "res-1" }) } as never,
+    );
+    expect(reloadedResponse.status).toBe(200);
+    const body = (await reloadedResponse.json()) as { resource: { content: { paperSettings: typeof paperSettings } } };
+    expect(body.resource.content.paperSettings).toEqual(paperSettings);
+  });
 
   it("PATCH محتوى على وثيقة متحققة → validation تعود draft والإشارات القديمة تُمسح", async () => {
     seed(VALIDATED_ASSESSMENT);

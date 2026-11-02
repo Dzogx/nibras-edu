@@ -127,36 +127,5 @@ export function auditExamInspector(
   for (const c of checks) {
     if (c.pass === false) issues.push(`معيار المفتش — ${c.label}: ${c.note}`);
   }
-  if (!ratioOk && bemOk) {
-    issues.push("معيار المفتش — نسبة بلوم: ورقة 4م تتبع 13+7؛ شبكة 60/40 اختيارية هنا.");
-  }
   return { checks, issues: issues.slice(0, 10), lower: split.lower, higher: split.higher };
-}
-
-/** يسم بلوم على الأسئلة بعد التوليد لتحقق 12/8 دون تغيير النقاط الرسمية. */
-export function stampBloomForInspector(questions: InspectorQuestion[]): void {
-  const ints = questions.filter(isIntegration);
-  const simples = questions.filter((q) => !isIntegration(q));
-  const intPts = ints.reduce((a, q) => a + pts(q), 0);
-  const higherCycle = ["synthesize", "evaluate", "analyze"] as const;
-  ints.forEach((q, i) => {
-    q.bloom = higherCycle[i % higherCycle.length];
-  });
-  let higherNeed = Math.max(0, 8 - intPts);
-  const buckets: { bloom: string; remain: number }[] = [
-    { bloom: "remember", remain: 4 },
-    { bloom: "understand", remain: 5 },
-    { bloom: "apply", remain: 3 },
-  ];
-  for (const q of simples) {
-    const p = pts(q);
-    if (higherNeed >= p && p > 0) {
-      q.bloom = "analyze";
-      higherNeed -= p;
-      continue;
-    }
-    const slot = buckets.find((s) => s.remain >= p) ?? buckets.find((s) => s.remain > 0) ?? buckets[2]!;
-    q.bloom = slot.bloom;
-    slot.remain = Math.max(0, slot.remain - p);
-  }
 }
