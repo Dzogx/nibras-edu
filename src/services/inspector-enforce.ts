@@ -93,8 +93,10 @@ export function repairHollowLessonPlan(plan: LessonPlanContent, meta: LessonMeta
   const gap = honestDocumentGap(meta);
   const memo = plan.dailyMemo;
   if (!memo) return;
-  if (HOLLOW_SITUATION.test(memo.entrySituation ?? "")) memo.entrySituation = gap;
-  if (HOLLOW_SITUATION.test(memo.integrationSituation ?? "")) memo.integrationSituation = gap;
+  const needsGap = (text: string) =>
+    HOLLOW_SITUATION.test(text) || (/لا سند/.test(text) && !/سند المصطلحات المعتمدة/.test(text));
+  if (needsGap(memo.entrySituation ?? "")) memo.entrySituation = gap;
+  if (needsGap(memo.integrationSituation ?? "")) memo.integrationSituation = gap;
   for (const phase of plan.phases ?? []) {
     if (HOLLOW_SITUATION.test(phase.activity ?? "")) {
       phase.activity = `انطلاق من سند الكتاب لـ«${meta.sequence || meta.title}» — إن غاب السند في البنك انسخ الفقرة من الكتاب قبل الحصة.`;

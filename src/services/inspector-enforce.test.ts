@@ -32,6 +32,19 @@ describe("إصلاح القوالب الجوفاء بعد النموذج", () =>
     expect(plan.phases[0]!.activity).not.toMatch(/سند مناسب/);
   });
 
+  it("يرقّي فجوة «لا سند مكتوب» إلى مصطلحات 4م", () => {
+    const plan = {
+      dailyMemo: {
+        entrySituation: "لا سند مكتوب في بنك نبراس لوضعية «نداء أول نوفمبر واستنتاج دلالاته». انسخ فقرة الوثيقة من الكتاب.",
+        integrationSituation: "لا سند مكتوب في بنك نبراس لوضعية «نداء أول نوفمبر واستنتاج دلالاته».",
+      },
+      phases: [],
+    } as unknown as LessonPlanContent;
+    repairHollowLessonPlan(plan, meta);
+    expect(plan.dailyMemo!.entrySituation).toMatch(/سند المصطلحات المعتمدة/);
+    expect(plan.dailyMemo!.entrySituation).toMatch(/بيان أول نوفمبر/);
+  });
+
   it("لا يزرع زميلك في الإطلاقية عند غياب النص الرسمي", () => {
     const plan = { dailyMemo: { entrySituation: "اقرأ بيان نوفمبر" } } as unknown as LessonPlanContent;
     enforceInspectorStandard(plan, meta);
