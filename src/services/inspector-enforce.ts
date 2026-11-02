@@ -7,6 +7,7 @@ import { REFERENCE_SITUATIONS } from "@/data/reference-situations";
 import { getSituations } from "@/data/situations";
 import { OFFICIAL_GLOSSARY_4AM, officialGlossary4am } from "@/data/official-glossary-4am";
 import { getExtendedSituationForMeta } from "@/data/curriculum-map-lookup";
+import { findBestCurriculumMemo } from "@/data/curriculum-content";
 
 /* ============================================================
  * فرض معيار المفتش حتميًا على المخرَج (مسارا AI والمحلي):
@@ -94,8 +95,15 @@ export function honestDocumentGap(meta: LessonMeta): string {
     ...((ext as { resources?: string[] } | null)?.resources ?? []),
   ].find((x) => /ص\s*\d/.test(String(x)));
   if (bookSit.trim()) {
-    const page = pageHint ? `\nافتح الكتاب: ${pageHint}.` : "\nافتح الكتاب المدرسي على نص النداء.";
+    const page = pageHint ? `\nافتح الكتاب: ${pageHint}.` : "\nافتح الكتاب المدرسي على سند الوضعية.";
     return `${bookSit.trim()}${page}`;
+  }
+  const memo = findBestCurriculumMemo(t, meta.subject, meta.level);
+  if (memo) {
+    const pages = [...new Set((memo.pages ?? []).flat().filter((p) => p && p !== "1" && p !== "11"))];
+    const excerpt = memo.fullText.replace(/\s+/g, " ").trim().slice(0, 520);
+    const pageLine = pages.length ? `\nصفحات المذكرة المرجعية: ص ${pages.join("، ")}.` : "";
+    return `من مذكرة الأستاذ رقم ${memo.memoNum} (${memo.subject} — ${memo.level}):\n${excerpt}${pageLine}`;
   }
   const terms = glossaryNear(meta);
   const head = `لا سند نصّي كامل في بنك نبراس لوضعية «${t}».`;

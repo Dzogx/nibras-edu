@@ -168,23 +168,40 @@ export const CURRICULUM_CONTENT: CurriculumContentEntry[] = [
 
 import { contentWords, normalizeAr } from "@/lib/arabic";
 
-export function findCurriculumContent(topic: string, subject: string, level: string): CurriculumContentEntry[] {
-  const words = contentWords(topic);
-  if (words.length === 0) return [];
-  const levelShort =
-    /أولى|1/.test(level) ? "1AM" :
+function levelShortOf(level: string): string {
+  return /أولى|1/.test(level) ? "1AM" :
     /ثانية|2/.test(level) ? "2AM" :
     /ثالثة|3/.test(level) ? "3AM" :
     /الرابعة|4/.test(level) ? "4AM" : "";
+}
 
-  return CURRICULUM_CONTENT
-    .filter((c) => {
-      if (c.level !== levelShort) return false;
-      if (subject && !c.subject.includes(subject.replace("التربية ", ""))) return false;
-      const text = normalizeAr(c.fullText);
-      return words.some((w) => text.includes(w));
-    })
-    .slice(0, 3);
+function sameMemoSubject(entrySubject: string, metaSubject: string): boolean {
+  const e = entrySubject.replace(/^ال/, "");
+  const m = metaSubject.replace("التربية ", "").replace(/^ال/, "");
+  if (!e || !m) return true;
+  return e.includes(m.slice(0, 4)) || m.includes(e.slice(0, 4));
+}
+
+function memoTopicScore(topic: string, text: string): number {
+  const words = contentWords(topic).filter((w) => w.length >= 4);
+  if (!words.length) return 0;
+  const head = normalizeAr(text.slice(0, 800));
+  return words.reduce((n, w) => n + (head.includes(normalizeAr(w)) ? (w.length >= 6 ? 3 : 1) : 0), 0);
+}
+
+export function findCurriculumContent(topic: string, subject: string, level: string): CurriculumContentEntry[] {
+  const levelShort = levelShortOf(level);
+  const ranked = CURRICULUM_CONTENT
+    .filter((c) => c.level === levelShort && sameMemoSubject(c.subject, subject))
+    .map((c) => ({ c, n: memoTopicScore(topic, c.fullText) }))
+    .filter((x) => x.n >= 2)
+    .sort((a, b) => b.n - a.n);
+  const best = ranked[0]?.n ?? 0;
+  return ranked.filter((x) => x.n >= best - 1).slice(0, 2).map((x) => x.c);
+}
+
+export function findBestCurriculumMemo(topic: string, subject: string, level: string): CurriculumContentEntry | null {
+  return findCurriculumContent(topic, subject, level)[0] ?? null;
 }
 
 export function curriculumContentPrompt(input: {
