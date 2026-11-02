@@ -26,8 +26,9 @@ describe("إصلاح القوالب الجوفاء بعد النموذج", () =>
       phases: [{ title: "انطلاق", durationMin: 10, activity: "وضعية انطلاق من سند مناسب للموضوع (نص/وثيقة)" }],
     } as unknown as LessonPlanContent;
     repairHollowLessonPlan(plan, meta);
-    expect(plan.dailyMemo!.entrySituation).toMatch(/لا سند مكتوب/);
-    expect(plan.dailyMemo!.integrationSituation).toMatch(/لا سند مكتوب/);
+    expect(plan.dailyMemo!.entrySituation).toMatch(/لا سند/);
+    expect(plan.dailyMemo!.entrySituation).toMatch(/بيان أول نوفمبر|جبهة التحرير|نوفمبر/);
+    expect(plan.dailyMemo!.integrationSituation).toMatch(/لا سند/);
     expect(plan.phases[0]!.activity).not.toMatch(/سند مناسب/);
   });
 
