@@ -1569,18 +1569,22 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         difficulty: "hard",
       }),
     ];
-    fillQuestionsFromPacks(civicsQs, [
-      {
-        subject: "التربية المدنية",
-        pack: buildExamSourcePack({
-          level: meta.level,
+    fillQuestionsFromPacks(
+      civicsQs,
+      [
+        {
           subject: "التربية المدنية",
-          unit: meta.unit,
-          title: t,
-          sequence: t,
-        }),
-      },
-    ]);
+          pack: buildExamSourcePack({
+            level: meta.level,
+            subject: "التربية المدنية",
+            unit: meta.unit,
+            title: t,
+            sequence: t,
+          }),
+        },
+      ],
+      { level: meta.level },
+    );
     return civicsQs;
   }
 
@@ -1681,28 +1685,32 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   });
 
   const paper = [...histPart1, histIntegration, ...geoPart1, geoIntegration];
-  fillQuestionsFromPacks(paper, [
-    {
-      subject: "التاريخ",
-      pack: buildExamSourcePack({
-        level: meta.level,
+  fillQuestionsFromPacks(
+    paper,
+    [
+      {
         subject: "التاريخ",
-        unit: histSeg,
-        title: histT,
-        sequence: histT,
-      }),
-    },
-    {
-      subject: "الجغرافيا",
-      pack: buildExamSourcePack({
-        level: meta.level,
+        pack: buildExamSourcePack({
+          level: meta.level,
+          subject: "التاريخ",
+          unit: histSeg,
+          title: histT,
+          sequence: histT,
+        }),
+      },
+      {
         subject: "الجغرافيا",
-        unit: geoSeg,
-        title: geoT,
-        sequence: geoT,
-      }),
-    },
-  ]);
+        pack: buildExamSourcePack({
+          level: meta.level,
+          subject: "الجغرافيا",
+          unit: geoSeg,
+          title: geoT,
+          sequence: geoT,
+        }),
+      },
+    ],
+    { level: meta.level },
+  );
   return paper;
 }
 

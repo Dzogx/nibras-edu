@@ -123,6 +123,18 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     expect(questions[0]!.text.length).toBeGreaterThan(4);
   });
 
+  it("سندات الإدماج تُبحث من بنوك السندات الحقيقية حين توجد مطابقة", () => {
+    const pack = buildExamSourcePack({ level: "السنة الرابعة متوسط", subject: "التاريخ", title: "الاحتلال الفرنسي للجزائر ومقاومته" });
+    const questions: FillableExamQuestion[] = [
+      { subject: "التاريخ", part: 2, type: "integration", text: "حرر فقرة" },
+    ];
+    fillQuestionsFromPacks(questions, [{ subject: "التاريخ", pack }], { level: "السنة الرابعة متوسط" });
+    const src = questions[0]!.sources ?? [];
+    expect(src.length).toBe(2);
+    expect(src[0]!.text).toMatch(/1830/);
+    expect(src[0]!.origin).toContain("بنك الحقائق");
+  });
+
   it("لا يستبدل التعليمة أو الإجابة أو السند المكتمل بملء آلي", () => {
     const pack = buildExamSourcePack({ level: "السنة الرابعة متوسط", subject: "التربية المدنية", title: "الصلح والوساطة الاجتماعية" });
     const questions: FillableExamQuestion[] = [

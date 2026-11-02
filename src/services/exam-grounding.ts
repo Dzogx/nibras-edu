@@ -1,3 +1,5 @@
+import { VERIFIED_FACTS } from "@/data/verified-facts";
+import { LAB_SETS } from "@/data/lab-documents";
 import type { ExamSourcePack } from "@/services/exam-source-pack";
 
 export interface GroundableQuestion {
@@ -49,6 +51,11 @@ export function auditExamGrounding(questions: GroundableQuestion[], corpus = "")
   const issues: string[] = [];
   const pack = corpus.replace(/\s+/g, " ");
   const hasPack = pack.replace(/\s/g, "").length > 12;
+  /* تواريخ بنوك السندات الحقيقية مقبولة بذاتها — لا تُوسم كتاريخ مخترع */
+  const verified = [
+    ...VERIFIED_FACTS.map((f) => `${f.value} ${f.event}`),
+    ...LAB_SETS.flatMap((s) => s.events.map((e) => `${e.year} ${e.label}`)),
+  ].join(" ");
 
   questions.forEach((q, i) => {
     const n = i + 1;
@@ -66,7 +73,7 @@ export function auditExamGrounding(questions: GroundableQuestion[], corpus = "")
     const years = local.match(YEAR_RE) ?? [];
     const dates = local.match(DATE_RE) ?? [];
     for (const token of [...new Set([...years, ...dates])]) {
-      if (!pack.includes(token)) {
+      if (!pack.includes(token) && !verified.includes(token)) {
         issues.push(`الوضعية ${n}: التاريخ «${token}» غير وارد في حزمة السندات.`);
       }
     }

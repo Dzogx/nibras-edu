@@ -429,6 +429,7 @@ export async function POST(request: Request) {
             situations
               .filter((s) => s.sourcePack)
               .map((s) => ({ subject: s.subject, pack: s.sourcePack! })),
+            { level: body.level },
           );
           return data;
         },
