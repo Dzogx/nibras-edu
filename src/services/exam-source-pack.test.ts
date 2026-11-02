@@ -87,7 +87,7 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     expect(formatExamSourcePackForPrompt(withObjectives)).toContain("أهداف المذكرة");
   });
 
-  it("يملأ الفراغات من الحزمة لا من عنوان فارغ", () => {
+  it("يملأ الفراغات من المكتسبات لا من نصوص الدرس", () => {
     const pack = buildExamSourcePack({
       level: "السنة الرابعة متوسط",
       subject: "التربية المدنية",
@@ -99,9 +99,28 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     ];
     fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
     expect(questions[0]!.instruction).toMatch(/سمِّ|اشرح|وظّف|بيّن/);
-    expect(questions[0]!.document).toBeTruthy();
+    expect(questions[0]!.document ?? "").toBe("");
     expect(questions[0]!.text).toContain("الصلح والوساطة الاجتماعية");
     expect(questions[0]!.text).not.toMatch(/……/);
+    expect(questions[1]!.sources?.length).toBe(2);
+    const paperText = questions.map((q) => `${q.text ?? ""} ${q.document ?? ""} ${(q.sources ?? []).map((s) => s.text).join(" ")}`).join(" ");
+    for (const support of pack.supportTexts) {
+      if (support.trim().length > 12) expect(paperText).not.toContain(support.trim().slice(0, 30));
+    }
+    for (const ins of pack.instructions) {
+      if (ins.supports && ins.supports.trim().length > 12) expect(paperText).not.toContain(ins.supports.trim().slice(0, 30));
+    }
+  });
+
+  it("الوضعيات البسيطة بلا سند — والمعطى من المكتسبات لا من الحزمة", () => {
+    const pack = buildExamSourcePack({ level: "السنة الرابعة متوسط", subject: "التربية المدنية", title: "الصلح والوساطة الاجتماعية" });
+    const questions: FillableExamQuestion[] = [
+      { subject: "التربية المدنية", part: 1, type: "short", text: "[معطى واحد من سندات/مضامين الحزمة — لا عنوان الوضعية ولا نقاط فارغة]", document: "[مصدر الكتاب أو السند كما في الحزمة]" },
+    ];
+    fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
+    expect(questions[0]!.document).toBe("");
+    expect(questions[0]!.text).not.toMatch(/\[|سندات\/مضامين/);
+    expect(questions[0]!.text.length).toBeGreaterThan(4);
   });
 
   it("لا يستبدل التعليمة أو الإجابة أو السند المكتمل بملء آلي", () => {

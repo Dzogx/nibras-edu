@@ -102,7 +102,7 @@ describe("محرك القوالب (المزود التجريبي)", () => {
     }
   });
 
-  it("يولّد اختبارًا اجتماعيات بالبنية الرسمية (سندات + جزءان + وضعية إدماجية)", () => {
+  it("يولّد اختبار اجتماعيات بالبنية الرسمية (جزءان + وضعية إدماجية بلا سند من الدرس)", () => {
     const exam = assessmentContentSchema.parse(
       assessmentDemo({
         meta: {
@@ -123,10 +123,12 @@ describe("محرك القوالب (المزود التجريبي)", () => {
     const subjects = new Set(exam.questions.map((q) => q.subject));
     expect(subjects.has("التاريخ")).toBe(true);
     expect(subjects.has("الجغرافيا")).toBe(true);
-    /* جزءان لكل مادة + سندات + وضعية إدماجية لكل مادة */
+    /* جزءان لكل مادة + وضعية إدماجية — والتقويم بلا سند من الحزمة أو المذكرة */
     expect(exam.questions.some((q) => q.type === "integration" && q.subject === "التاريخ")).toBe(true);
     expect(exam.questions.some((q) => q.type === "integration" && q.subject === "الجغرافيا")).toBe(true);
-    expect(exam.questions.some((q) => (q.document ?? "").length > 5)).toBe(true);
+    expect(exam.questions.every((q) => !(q.document ?? "").trim())).toBe(true);
+    const integrations = exam.questions.filter((q) => q.type === "integration");
+    expect(integrations.every((q) => (q.context ?? "").length > 8 && (q.instruction ?? "").length > 8)).toBe(true);
     expect(exam.questions.every((q) => q.part === 1 || q.part === 2)).toBe(true);
   });
 

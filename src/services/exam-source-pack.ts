@@ -212,7 +212,7 @@ export function mergeLessonPlanIntoPack(
 }
 
 export function formatExamSourcePackForPrompt(pack: ExamSourcePack): string {
-  const lines = [`#### «${pack.title}»`];
+  const lines = [`#### «${pack.title}» — مرجع لك وحدك`, `**هذه المرجعية تُستعمل لمعرفة ما درسه القسم فقط: «سندات/وثائق» و«تعليمات المذكرة» لا تُنقل إلى ورقة التقويم إطلاقًا؛ البنود تُصاغ من المفاهيم والمضامين المعرفية.**`];
   if (pack.sourceRef) lines.push(`- مرجع المذكرة: ${pack.sourceRef}`);
   if (pack.verifiedFrom) lines.push(`- التحقق: ${pack.verifiedFrom}`);
   if (pack.provenance) lines.push(`- حالة المصدر: ${pack.provenance}`);
@@ -230,7 +230,7 @@ export function formatExamSourcePackForPrompt(pack: ExamSourcePack): string {
   }
   if (pack.sourceLabels.length) lines.push(`- مصادر مذكورة: ${pack.sourceLabels.join("؛ ")}`);
   if (pack.supportTexts.length) {
-    lines.push("- سندات/وثائق:");
+    lines.push("- نصوص الدرس — مرجع للمضمون (ممنوع نقلها إلى الورقة):");
     pack.supportTexts.forEach((t, i) => lines.push(`  ${i + 1}. ${t}`));
   }
   if (pack.learningElements.length) {
@@ -238,7 +238,7 @@ export function formatExamSourcePackForPrompt(pack: ExamSourcePack): string {
     pack.learningElements.forEach((t) => lines.push(`  • ${t}`));
   }
   if (pack.instructions.length) {
-    lines.push("- تعليمات المذكرة:");
+    lines.push("- تعليمات المذكرة (المرجع لا يُنقل حرفيًا):");
     pack.instructions.forEach((ins, i) => {
       lines.push(`  ${i + 1}. ${ins.text}${ins.supports ? ` — سند: ${ins.supports}` : ""}${ins.knowledge ? ` — مضمون: ${ins.knowledge}` : ""}`);
     });
@@ -284,10 +284,10 @@ export type FillableExamQuestion = {
 };
 
 function termsOf(pack: ExamSourcePack): string[] {
+  /* معرفة مقررة فقط — لا أهداف مذكرة ولا نصوص وثائق */
   const raw = [
     ...(pack.learningElements ?? []),
     ...(pack.resources ?? []),
-    ...(pack.memoObjectives ?? []).map((t) => t.replace(/\([^)]*\)/g, "").trim()),
     ...(pack.instructions ?? []).map((i) => i.knowledge).filter(Boolean) as string[],
   ];
   return [...new Set(raw.map((t) => t.replace(/\s+/g, " ").trim()).filter((t) => t.length >= 3))];
@@ -299,23 +299,7 @@ function takeTerm(terms: string[], i: number): string {
 
 function isThinSupport(text: string): boolean {
   const s = text.replace(/\s+/g, " ").trim();
-  if (s.length < 24) return true;
-  if (/^(النصوص?\s*ص|ص\s*\d+)/.test(s)) return true;
-  if (/^نص وثيقة/.test(s) && s.length < 48) return true;
-  return false;
-}
-
-function packGivenText(pack: ExamSourcePack, fallback: string): string {
-  const cands = [
-    ...pack.supportTexts,
-    pack.problemSituation,
-    ...pack.learningElements,
-    pack.instructions[0]?.knowledge,
-    pack.instructions[0]?.text,
-    pack.instructions[0]?.supports,
-    fallback,
-  ].filter((x): x is string => Boolean(x && String(x).trim()));
-  return cands.find((x) => !isThinSupport(x)) ?? cands[0] ?? fallback;
+  return s.length < 12;
 }
 
 function isPackPlaceholder(value?: string): boolean {
@@ -323,7 +307,9 @@ function isPackPlaceholder(value?: string): boolean {
   return !text || /^(?:\[[\s\S]*\]|…+|\.{3,}|_{2,})$/.test(text);
 }
 
-/** يملأ الحقول الفارغة/النائبة فقط؛ لا يعيد صياغة سؤال ولّده النموذج إلا إن كان هزيلاً. */
+/** يملأ الحقول الفارغة/النائبة فقط؛ لا يعيد صياغة سؤال ولّده النموذج إلا إن كان هزيلاً.
+ * قاعدة التقويم: السند ليس من الحزمة ولا المذكرة — الورقة بلا نص وثيقة درس؛
+ * سندا الإدماج معطيان معرفيان من المكتسبات المقررة لا نسخة من مادة الدرس. */
 export function fillQuestionsFromPacks(
   questions: FillableExamQuestion[],
   packs: { subject: string; pack: ExamSourcePack }[],
@@ -335,39 +321,38 @@ export function fillQuestionsFromPacks(
     if (!terms.length) return;
     const a = takeTerm(terms, qi);
     const b = takeTerm(terms, qi + 1) || a;
-    const given = packGivenText(pack, a);
-    const origin = pack.sourceLabels[0] || pack.sourceRef || "الكتاب المدرسي";
 
     if (q.type === "integration" || q.part === 2) {
       if (isPackPlaceholder(q.context) || /التقويم التحصيلي/.test(q.context ?? "")) {
-        q.context = pack.problemSituation || `في محيطك ظهرت مسألة تتصل بـ«${a}» و«${b}».`;
+        q.context = `في موقف واقعي من محيطك يتصل بـ«${a}» و«${b}».`;
       }
       if (isPackPlaceholder(q.instruction)) {
-        q.instruction = `اعتمادًا على السندات ومكتسباتك القبلية، وظّف «${a}» و«${b}» في فقرة من 6 إلى 8 أسطر.`;
+        q.instruction = `اعتمادًا على السندين ومكتسباتك القبلية، أنتج فقرة من 6 إلى 8 أسطر توظّف فيها «${a}» و«${b}».`;
       }
-      if (!q.sources?.length) q.sources = [{ label: "السند 1", text: "", origin: "" }];
-      q.sources.forEach((source, index) => {
-        if (isPackPlaceholder(source.text)) {
-          source.text = pack.supportTexts[index] || pack.instructions[index]?.knowledge || (index === 0 ? given : b);
-        }
-        if (isPackPlaceholder(source.origin)) source.origin = origin;
-      });
+      const hasOwnSource = (q.sources ?? []).some((s) => !isPackPlaceholder(s.text));
+      if (!hasOwnSource) {
+        const origin = pack.sourceLabels[0] || "الكتاب المدرسي";
+        q.sources = [
+          { label: "السند 1", text: a, origin },
+          { label: "السند 2", text: b !== a ? b : terms[2] ?? a, origin },
+        ];
+      }
       return;
     }
 
-    if (isPackPlaceholder(q.document)) q.document = `${given} (${origin})`;
+    if (isPackPlaceholder(q.document)) q.document = "";
     if (isPackPlaceholder(q.instruction)) {
       const bloom = String(q.bloom ?? "understand");
-      if (bloom === "remember") q.instruction = `سمِّ المقصود بـ«${a}» كما ورد في المعطى.`;
-      else if (bloom === "understand") q.instruction = `اشرح «${a}» اعتمادًا على المعطى فقط.`;
-      else if (bloom === "apply") q.instruction = `وظّف «${a}» في مثال من محيطك مرتبط بالمعطى.`;
-      else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» انطلاقًا من المعطى.`;
+      if (bloom === "remember") q.instruction = `سمِّ المقصود بـ«${a}» من مكتسباتك.`;
+      else if (bloom === "understand") q.instruction = `اشرح «${a}» بأسلوبك.`;
+      else if (bloom === "apply") q.instruction = `وظّف «${a}» في مثال من محيطك.`;
+      else q.instruction = `بيّن العلاقة بين «${a}» و«${b}» معللًا.`;
     }
     const text = (q.text ?? "").trim();
     const fillableText = /(?:\[[^\]]*\]|…{2,}|\.{3,}|_{2,}|……)/g;
     if (!text || isPackPlaceholder(text)) {
-      const stem = pack.learningElements[0] && pack.learningElements[0].length > 8 ? pack.learningElements[0] : given;
-      q.text = !isThinSupport(stem) && stem.length > 12 ? stem : `إليك المعطى الآتي عن «${a}».`;
+      const stem = pack.learningElements.find((el) => el.length > 8);
+      q.text = stem && !isThinSupport(stem) ? stem : `المورد المسمّى: «${a}».`;
     } else if (fillableText.test(text)) {
       let placeholderIndex = 0;
       q.text = text.replace(fillableText, () => `«${placeholderIndex++ === 0 ? a : b}»`);

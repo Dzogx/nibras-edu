@@ -101,7 +101,7 @@ describe("مسار التقويم الكامل — لا يختفي أي جزء",
       meta: META,
       options: { kind: "exam", questionCount: 6, totalPoints: 20, durationMin: 90, difficulty: "medium", bloom: "understand", types: [] } as never,
     });
-    expect(exam.user).toContain("الفرض الكتابي");
+    expect(exam.user).toContain("التقويم التحصيلي");
     expect(exam.user).toContain("20");
     /* التأريض المعرفي حاضر في مسار الفرض */
     expect(exam.version).toContain("assessment-v");
