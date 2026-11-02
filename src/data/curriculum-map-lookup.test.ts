@@ -270,6 +270,27 @@ describe("getCurriculumSituationForMeta — الفروع الدفاعية", () =
     expect(r!.concepts).toContain("الحصار البحري");
   });
 
+  it("عنوان مختصر يطابق الوضعية الرسمية في الجغرافيا والمدنية", () => {
+    const geo = getExtendedSituationForMeta({
+      level: "السنة الرابعة متوسط",
+      subject: "الجغرافيا",
+      title: "موقع الجزائر",
+    });
+    expect(geo?.situationTitle).toMatch(/موقع الجزائر/);
+    const civ = getExtendedSituationForMeta({
+      level: "السنة الرابعة متوسط",
+      subject: "التربية المدنية",
+      title: "الصلح والوساطة",
+    });
+    expect(civ?.situationTitle).toMatch(/الصلح والوساطة/);
+    const poli = getExtendedSituationForMeta({
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ",
+      title: "رسالة بولينياك",
+    });
+    expect(poli?.situationTitle).toMatch(/بولينياك/);
+  });
+
   it("عنوان الأستاذ «نداء أول نوفمبر» يطابق دراسة المقتطف ص82", () => {
     const r = getExtendedSituationForMeta({
       level: "السنة الرابعة متوسط",

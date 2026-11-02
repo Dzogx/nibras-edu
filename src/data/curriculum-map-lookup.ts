@@ -141,17 +141,65 @@ export function getCurriculumSituationByQuadruple(
   };
 }
 
-/** نداء/بيان نوفمبر بعنوان الأستاذ ≈ دراسة المقتطف في الخريطة (ص82-83). */
-export function situationTitleMatches(wanted: string, official: string): boolean {
-  const a = wanted.trim();
-  const b = official.trim();
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const novemberCall = (s: string) => /نوفمبر/.test(s) && /بيان|نداء/.test(s);
-  return novemberCall(a) && novemberCall(b);
+const TITLE_STOP = new Set([
+  "من", "في", "إلى", "على", "عن", "مع", "أو", "و",
+  "دراسة", "مقتطف", "وضعية", "إدماج", "كلي", "تحليل",
+  "واستنتاج", "استنتاج", "دلالاته", "دلالات",
+]);
+
+export function contentTitleTokens(title: string): string[] {
+  return title
+    .replace(/[«»:،]/g, " ")
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter((w) => w.length >= 3 && !TITLE_STOP.has(w));
 }
 
-/** جلب وضعية بعنوان المقطع والوضعية — مطابقة تامة أو نداء نوفمبر↔بيان الخريطة */
+/** درجة تشابه عنوان الأستاذ بعنوان الخريطة — ليست انتماء مقطع بـ includes. */
+export function scoreSituationTitles(wanted: string, official: string): number {
+  const a = wanted.trim();
+  const b = official.trim();
+  if (!a || !b) return 0;
+  if (a === b) return 100;
+  /* عنوان أطول بإضافة ذيل على الرسمي → رفض (لا includes). الأقصر بادئة للرسمي → اختصار مقبول. */
+  if (a.startsWith(b) && a.length > b.length) return 0;
+  const A0 = contentTitleTokens(a);
+  if (b.startsWith(a) && A0.length >= 2) return 40;
+  const A = contentTitleTokens(a);
+  const B = contentTitleTokens(b);
+  if (!A.length || !B.length) return 0;
+  /* عنوان كلمة واحدة غير المطابق حرفيًا يبقى غامضًا (لا «الاحتلال» ≈ كل المقاومة). */
+  if (A.length < 2 && a !== b) return 0;
+  let score = 0;
+  for (const w of A) {
+    if (B.includes(w)) score += w.length >= 6 ? 3 : 1;
+    else if (B.some((x) => x.includes(w) || w.includes(x))) score += 1;
+  }
+  return score;
+}
+
+export function situationTitleMatches(wanted: string, official: string): boolean {
+  return scoreSituationTitles(wanted, official) >= 2;
+}
+
+function pickBestSituation<T extends { situationTitle: string; isIntegration?: boolean }>(
+  wanted: string,
+  sits: T[],
+): T | null {
+  let ranked = sits
+    .map((s) => ({ s, n: scoreSituationTitles(wanted, s.situationTitle) }))
+    .filter((x) => x.n >= 2)
+    .sort((a, b) => b.n - a.n);
+  if (!ranked.length) return null;
+  if (ranked.length > 1 && ranked[0]!.n === ranked[1]!.n) {
+    const learning = ranked.filter((x) => x.n === ranked[0]!.n && !x.s.isIntegration);
+    if (learning.length === 1) return learning[0]!.s;
+    return null;
+  }
+  return ranked[0]!.s;
+}
+
+/** جلب وضعية بعنوان المقطع والوضعية — تطابق تام أو أفضل عنوان مميّز في المقطع */
 export function getCurriculumSituationByTitles(
   levelNameAr: string,
   subjectNameAr: string,
@@ -163,16 +211,15 @@ export function getCurriculumSituationByTitles(
   const cleanUnit = cleanSegment(unitTitle);
   const levelData = (curriculumMap as any)[levelNameAr as string]?.[subjectNameAr as string];
   if (!levelData) return null;
-  for (const u of levelData.units) {
-    if (u.unitTitle === cleanUnit) {
-      for (const s of u.situations) {
-        if (situationTitleMatches(situationTitle, s.situationTitle)) {
-          return getCurriculumSituationByQuadruple(levelCode, subjectCode, u.unitNumber, s.situationNumber);
-        }
-      }
-    }
-  }
-  return null;
+  const inUnit = levelData.units.find((u: { unitTitle: string }) => u.unitTitle === cleanUnit);
+  const unitPool = inUnit?.situations ?? [];
+  const best = pickBestSituation(situationTitle, unitPool);
+  if (!best) return null;
+  const owner = levelData.units.find((u: { situations: { situationTitle: string }[] }) =>
+    u.situations.some((s: { situationTitle: string }) => s.situationTitle === best.situationTitle),
+  );
+  if (!owner) return null;
+  return getCurriculumSituationByQuadruple(levelCode, subjectCode, owner.unitNumber, best.situationNumber);
 }
 
 /** جلب وضعية من LessonMeta — يحاول المطابقة التامة بعنوان الوضعية والمقطع */
@@ -190,18 +237,18 @@ export function getCurriculumSituationForMeta(meta: {
   if (!unitTitle) {
     const levelData = (curriculumMap as any)[levelNameAr as string]?.[subjectNameAr as string];
     if (!levelData) return null;
-    for (const u of levelData.units) {
-      for (const s of u.situations) {
-        if (situationTitleMatches(situationTitle, s.situationTitle)) {
-          const lc = levelMap[levelNameAr] ?? "1AM";
-          const sc = subjMap[subjectNameAr] ?? "sub-hist";
-          return getCurriculumSituationByQuadruple(lc, sc, u.unitNumber, s.situationNumber);
-        }
-      }
-    }
-    return null;
+    const pool = levelData.units.flatMap((u: { situations: { situationTitle: string; situationNumber: number }[]; unitNumber: number }) =>
+      u.situations.map((s: { situationTitle: string; situationNumber: number }) => ({ ...s, unitNumber: u.unitNumber })),
+    );
+    const best = pickBestSituation(situationTitle, pool);
+    if (!best) return null;
+    const lc = levelMap[levelNameAr] ?? "1AM";
+    const sc = subjMap[subjectNameAr] ?? "sub-hist";
+    return getCurriculumSituationByQuadruple(lc, sc, best.unitNumber, best.situationNumber);
   }
-  return getCurriculumSituationByTitles(levelNameAr, subjectNameAr, unitTitle, situationTitle);
+  const inSegment = getCurriculumSituationByTitles(levelNameAr, subjectNameAr, unitTitle, situationTitle);
+  if (inSegment) return inSegment;
+  return getCurriculumSituationForMeta({ ...meta, unit: undefined });
 }
 
 /** هل الوضعية موجودة بخرائطنا؟ — للتحقق قبل التوليد */
@@ -275,7 +322,7 @@ export function getSiblingSituations(
     .map((r) => (r as { success: true; data: SituationExtended }).data);
 }
 
-/** جلب الوضعية الموسعة من سياق الأستاذ (عنوان مطابق تمامًا) */
+/** جلب الوضعية الموسعة: تطابق تام أو أعلى درجة عنوان داخل المستوى والمادة */
 export function getExtendedSituationForMeta(meta: {
   level: string;
   subject: string;
@@ -290,15 +337,11 @@ export function getExtendedSituationForMeta(meta: {
     subjectNameAr as string
   ];
   if (!levelData) return null;
-  for (const u of levelData.units) {
-    for (const s of u.situations) {
-      if (situationTitleMatches(wanted, s.situationTitle)) {
-        const parsed = situationExtendedSchema.safeParse(s);
-        return parsed.success ? parsed.data : null;
-      }
-    }
-  }
-  return null;
+  const pool = levelData.units.flatMap((u: { situations: { situationTitle: string }[] }) => u.situations);
+  const best = pickBestSituation(wanted, pool);
+  if (!best) return null;
+  const parsed = situationExtendedSchema.safeParse(best);
+  return parsed.success ? parsed.data : null;
 }
 
 export interface CurriculumCatalogItem {
