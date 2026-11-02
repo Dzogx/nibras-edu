@@ -111,7 +111,11 @@ export function repairHollowLessonPlan(plan: LessonPlanContent, meta: LessonMeta
   const memo = plan.dailyMemo;
   if (!memo) return;
   const needsGap = (text: string) =>
+<<<<<<< HEAD
     HOLLOW_SITUATION.test(text) || /لا سند/.test(text) || /سند المصطلحات المعتمدة/.test(text);
+=======
+    HOLLOW_SITUATION.test(text) || (/لا سند/.test(text) && !/سند المصطلحات المعتمدة/.test(text));
+>>>>>>> origin/main
   if (needsGap(memo.entrySituation ?? "")) memo.entrySituation = gap;
   if (needsGap(memo.integrationSituation ?? "")) memo.integrationSituation = gap;
   for (const phase of plan.phases ?? []) {

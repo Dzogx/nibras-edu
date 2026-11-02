@@ -41,7 +41,12 @@ describe("إصلاح القوالب الجوفاء بعد النموذج", () =>
       phases: [],
     } as unknown as LessonPlanContent;
     repairHollowLessonPlan(plan, meta);
+<<<<<<< HEAD
     expect(plan.dailyMemo!.entrySituation).toMatch(/ص\s*82|بيان أول نوفمبر/);
+=======
+    expect(plan.dailyMemo!.entrySituation).toMatch(/سند المصطلحات المعتمدة/);
+    expect(plan.dailyMemo!.entrySituation).toMatch(/بيان أول نوفمبر/);
+>>>>>>> origin/main
   });
 
   it("لا يزرع زميلك في الإطلاقية عند غياب النص الرسمي", () => {
