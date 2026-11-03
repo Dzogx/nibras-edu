@@ -85,6 +85,8 @@ export const questionSchema = z.object({
     headers: z.array(z.string().max(120)).max(8).default([]),
     rows: z.array(z.array(z.string().max(240)).max(8)).max(24).default([]),
   }).optional(),
+  /** وسوم وصفية للعرض (بيئة/السند/فعل التعليمات/تنبيهات المراجعة) — لا تغيّر التقويم */
+  meta: z.record(z.string(), z.unknown()).optional(),
 })
   /** استرجاع الخيار الصحيح: إن أرسل النموذج خيارات بلا isCorrect نستدله من الجواب */
   .transform((q) => {

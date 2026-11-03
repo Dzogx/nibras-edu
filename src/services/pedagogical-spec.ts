@@ -10,6 +10,7 @@ import { z } from "zod";
  * ============================================================ */
 
 import { teacherContextSchema, provenanceSchema, type TeacherContext } from "./teacher-context";
+import { verbBloomSpan } from "./verb-taxonomy";
 import { compareBloom } from "./bloom-validator";
 import { prepareScopeCheck, checkQuestionScope } from "./scope-checker";
 import { levelShortFromName } from "./teacher-context";
@@ -532,6 +533,26 @@ export function validateAssessment(
         `الوضعية ${i + 1} — السؤال يحمل إجابته داخله (تعريف أو بيانات بعد نقطتين في الاقتباس)؛ اجعل التعريف في عناصر الإجابة [ANSWER_IN_QUESTION]`,
       );
       score -= 10;
+    }
+  }
+
+  /* ═══ التصنيف الرسمي للأفعال: فعل التعليمات يوافق مستوى بلوم (فارق ≤2) ═══
+     المصدر: «تصنيف المستويات الخاصة بالإتقان» (مادة الاجتماعيات) —
+     عرّف/اذكر/سمِّ/حدّد تواريخ → معرفة · فسّر/وضّح/ناقش → فهم ·
+     استعمل/وظّف/حوّل → تطبيق · حلّل/صنّف/علّل → تحليل ·
+     أنشئ/ابتكر/حرّر/اعتمدًا على → تركيب · قيّم/برّر/انتقد/دقّق → تقويم. */
+  for (const [i, q] of qs.entries()) {
+    const span = verbBloomSpan(q.instruction || q.text || "", String(q.bloom ?? "understand"));
+    if (!span.family) {
+      issues.push(
+        `الوضعية ${i + 1} — لا فعل إجرائي معتمد في تصنيف المستويات (عرّف/صنّف/حدّد/علّل/قيّم…) [VERB_TAXONOMY]`,
+      );
+      score -= 5;
+    } else if (!span.ok) {
+      issues.push(
+        `الوضعية ${i + 1} — ${span.note}؛ لا يوافق تصنيف بلوم المعلن (فارق ${span.gap} مستويات) [VERB_TAXONOMY]`,
+      );
+      score -= 5;
     }
   }
 

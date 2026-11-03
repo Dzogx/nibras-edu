@@ -41,6 +41,7 @@ import {
   INTEGRATION_RUBRIC,
 } from "@/data/assessment-rules";
 import { buildExamSourcePack, fillQuestionsFromPacks } from "@/services/exam-source-pack";
+import { evalVerb, VERB_FAMILY_LABEL } from "@/services/verb-taxonomy";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 
 export const DEMO_NOTE =
@@ -1803,7 +1804,25 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     ],
     { level: meta.level },
   );
-  return paper;
+
+  /* — وسوم العرض الوصفية: البيئة/السند/فعل التعليمات (لا تغيّر التقويم) — */
+  const tagged = paper.map((qq) => {
+    const isGeo = qq.subject === "الجغرافيا";
+    const vv = evalVerb(qq.instruction || qq.text || "");
+    const prev = (qq.meta ?? {}) as Record<string, unknown>;
+    return {
+      ...qq,
+      meta: {
+        ...prev,
+        envTag: (isGeo ? geoT : histT).slice(0, 90),
+        sourcePackId: (prev.sourcePackId as string | undefined) ?? (isGeo ? geoT : histT),
+        verbBloom: vv.family ? VERB_FAMILY_LABEL[vv.family] : undefined,
+        instructionVerbs: vv.verbs,
+        fieldsAdded: ["بيئة", "السند", "فعل التعليمات"],
+      },
+    };
+  });
+  return tagged;
 }
 
 
@@ -1975,3 +1994,42 @@ export function generateDemoData(task: AITask, input: unknown): unknown {
 
 /** اسم بديل للاستعمال في خدمة التوليد */
 export const dailyMemoFallback = dailyMemoDemo;
+
+/**
+ * مدخل العيّنة المسطّح — ورقة التقويم الكاملة كما يراها التلميذ.
+ * يُستعمل من سكربتات العيّنة ومسار العرض التجريبي.
+ */
+export function generateDemoEvaluation(input: {
+  subject?: string;
+  level?: string;
+  theme?: string;
+  branch?: string;
+  period?: string;
+  questionCount?: number;
+  durationMinutes?: number;
+  sourceDocument?: string;
+  seed?: string;
+}): AssessmentContent {
+  const subject = input.subject ?? "التاريخ والجغرافيا";
+  const theme = input.theme ?? "التقويم التحصيلي الثاني";
+  const meta: LessonMeta = {
+    country: "الجزائر",
+    subject,
+    level: input.level ?? "السنة الرابعة متوسط",
+    unit: theme,
+    sequence: input.period ?? theme,
+    title: input.sourceDocument ?? `التقويم التحصيلي الثاني في مادة: ${subject}`,
+  } as LessonMeta;
+  return assessmentDemo({
+    meta,
+    options: {
+      kind: "exam",
+      questionCount: input.questionCount ?? 6,
+      totalPoints: 20,
+      difficulty: "medium",
+      durationMin: input.durationMinutes ?? 90,
+      bloom: "understand",
+      types: [],
+    },
+  });
+}

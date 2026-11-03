@@ -400,6 +400,13 @@ export function fillQuestionsFromPacks(
     const bIsList = CONTAINER_NAME.test(termB.name) || (termB.payload.includes("،") && !/[.؟!؛]/.test(termB.payload));
     const qa = aIsList ? a : termA.name;
     const qb = bIsList ? b : termB.name;
+    /* وسم العرض: السند الفعلي الذي احتُذي منه السؤال (لا يغيّر التقويم) */
+    const qMeta = q as { meta?: Record<string, unknown> };
+    qMeta.meta = {
+      ...(qMeta.meta ?? {}),
+      sourcePackId: termA.name.slice(0, 90),
+      worksVia: qa.slice(0, 90),
+    };
 
     if (q.type === "integration" || q.part === 2) {
       if (isPackPlaceholder(q.context) || /التقويم التحصيلي/.test(q.context ?? "")) {
