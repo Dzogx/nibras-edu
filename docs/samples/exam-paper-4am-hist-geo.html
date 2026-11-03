@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: "NotoNaskh";
+    src: url("file:///home/user/.fonts/NotoNaskhArabic-Regular.ttf");
+  }
+  @page {
+    size: A4;
+    margin: 12mm 12mm 14mm 12mm;
+    @bottom-center {
+      content: "بالتوفيق والنجاح — صفحة " counter(page) " من " counter(pages);
+      font-family: "NotoNaskh";
+      font-size: 8.5pt;
+      color: #444;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "NotoNaskh", serif;
+    font-size: 11pt;
+    line-height: 1.72;
+    color: #111;
+    margin: 0;
+  }
+  .head-box {
+    border: 2.2px solid #111;
+    padding: 8px 12px 6px;
+    text-align: center;
+  }
+  .head-box .rep { font-size: 11pt; letter-spacing: .2px; }
+  .head-box .min { font-size: 11pt; }
+  .head-box .dir { font-size: 10.5pt; }
+  .title-main {
+    border: 1.6px solid #111;
+    margin: 7px auto 4px;
+    padding: 5px 10px;
+    font-size: 15pt;
+    font-weight: bold;
+    width: 92%;
+    background: #f7f2e6;
+  }
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5pt;
+    padding: 2px 4px;
+  }
+  .id-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 9px 2px 4px;
+    font-size: 10.5pt;
+    font-weight: bold;
+  }
+  .id-row span {
+    flex: 1;
+    border-bottom: 1.3px dotted #333;
+    padding-bottom: 3px;
+    white-space: nowrap;
+  }
+  .instr-bar {
+    background: #111;
+    color: #fff;
+    padding: 5px 10px;
+    font-size: 10pt;
+    margin: 10px 0 8px;
+  }
+  .part-title {
+    border: 1.5px solid #111;
+    border-inline-start: 7px solid #111;
+    padding: 5px 10px;
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 10px 0 8px;
+    background: #f2ecdd;
+    break-after: avoid;
+  }
+  .situation {
+    border: 1.3px solid #222;
+    padding: 8px 11px;
+    margin: 8px 0;
+    break-inside: avoid;
+  }
+  .situation.minor { border-inline-start: 5px solid #7a6428; }
+  .q-line { margin: 5px 0; }
+  .q-num { font-weight: bold; }
+  .pts {
+    font-size: 9pt;
+    color: #7a6428;
+    font-weight: bold;
+    white-space: nowrap;
+  }
+  .q-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .instruction {
+    background: #f7f2e6;
+    border-inline-start: 4px solid #111;
+    padding: 4px 9px;
+    margin: 5px 0;
+    font-size: 10pt;
+  }
+  .src-box {
+    border: 1px dashed #6b5b2e;
+    background: #fbf7ec;
+    padding: 5px 9px;
+    margin: 5px 0;
+    font-size: 9.5pt;
+    line-height: 1.8;
+    break-inside: avoid;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 7px 0;
+    font-size: 10pt;
+  }
+  th, td { border: 1.1px solid #111; padding: 3.5px 6px; text-align: center; }
+  th { background: #ece4cd; font-weight: bold; }
+  td.r { text-align: right; }
+  .answer-lines { margin: 7px 0 2px; }
+  .answer-lines div {
+    border-bottom: 1px dotted #888;
+    height: 19px;
+  }
+  .answer-lines div + div { border-top: 0; }
+  .ctx {
+    margin: 5px 0;
+    text-align: justify;
+    font-size: 10.5pt;
+    background: #fbf9f2;
+    border: 1px dotted #999;
+    padding: 5px 9px;
+  }
+  .rubric-note {
+    font-size: 8.5pt;
+    color: #555;
+    margin-top: 3px;
+  }
+  .pagebreak { break-before: page; }
+  .key-title {
+    border: 2px solid #111;
+    background: #111;
+    color: #fff;
+    text-align: center;
+    padding: 6px;
+    font-size: 13pt;
+    font-weight: bold;
+  }
+  .key-box {
+    border: 1.2px solid #222;
+    padding: 7px 11px;
+    margin: 7px 0;
+    font-size: 10pt;
+    break-inside: avoid;
+  }
+  .key-box b { color: #7a6428; }
+  .final-note {
+    text-align: center;
+    font-size: 9pt;
+    color: #555;
+    margin-top: 10px;
+    border-top: 1px solid #aaa;
+    padding-top: 6px;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ الصفحة الأولى: ورقة التلميذ ══════════════ -->
+<div class="head-box">
+  <div class="rep">الجمهورية الجزائرية الديمقراطية الشعبية</div>
+  <div class="min">وزارة التربية الوطنية</div>
+  <div class="dir">مديرية التربية لولاية ورقلة — الجذع المشترك</div>
+  <div class="title-main">التقويم التحصيلي الثاني في مادة: التاريخ والجغرافيا</div>
+  <div class="meta-row">
+    <span>المستوى: السنة الرابعة متوسط</span>
+    <span>المدة: 90 دقيقة</span>
+    <span>العدد: 20 نقطة</span>
+  </div>
+</div>
+
+<div class="id-row">
+  <span>الاسم واللقب: ..................................................</span>
+  <span>القسم: ............................</span>
+  <span>الرقم المتسلسل: ......</span>
+</div>
+
+<div class="instr-bar">
+  التعليمات: أجب عن جميع الوضعيات على ورقة الاختبار نفسها، مع مراعاة التدرّج: الوضعيات البسيطة أولًا ثم الوضعية الإدماجية.
+  الأسئلة مما درسته في القسم وما كتبته في كراّسك — اكتب بخط واضح ونظّم إجابتك.
+</div>
+
+<div class="part-title">الجزء الأول: الوضعيات البسيطة 10 نقاط</div>
+
+<div class="situation minor">
+  <div class="q-head"><b>الوضعية 1 — التاريخ</b><span class="pts">5 نقاط</span></div>
+  <div class="q-line">
+    <span class="q-num">1-</span> حدّد تواريخ ثلاثة أحداث مهمة في «الحرب العالمية الثانية» كما درستها في القسم.
+    <span class="pts">3 نقاط</span>
+  </div>
+  <div class="answer-lines"><div></div><div></div></div>
+  <div class="q-line">
+    <span class="q-num">2-</span> أكمل الجدول بما يناسب من مكتسباتك:
+    <span class="pts">2 نقطة</span>
+  </div>
+  <table>
+    <tr><th style="width:55%">الحدث</th><th>السنة</th></tr>
+    <tr><td class="r">اندلاع الحرب العالمية الثانية</td><td>................</td></tr>
+    <tr><td class="r">نهاية الحرب العالمية الثانية</td><td>................</td></tr>
+    <tr><td class="r">........................</td><td>................</td></tr>
+  </table>
+</div>
+
+<div class="situation minor">
+  <div class="q-head"><b>الوضعية 2 — الجغرافيا</b><span class="pts">5 نقاط</span></div>
+  <div class="q-line">
+    <span class="q-num">3-</span> عرّف مصطلحين فقط مما يلي مما درسته في «موقع الجزائر وأهميته»:
+    الإحداثيات الجغرافية — التضاريس — الموارد المائية.
+    <span class="pts">2 نقطة</span>
+  </div>
+  <div class="answer-lines"><div></div><div></div></div>
+  <div class="q-line">
+    <span class="q-num">4-</span> إليك جدولًا بمعطيات حقيقية لتطور عدد السكان في الجزائر:
+    <span class="pts">3 نقاط</span>
+  </div>
+  <table>
+    <tr>
+      <th>السنة</th><th>2016</th><th>2017</th><th>2018</th><th>2019</th><th>2020</th><th>2021</th><th>2022</th><th>2023</th>
+    </tr>
+    <tr>
+      <th>عدد السكان (مليون ن)</th><td>40</td><td>41</td><td>41</td><td>42.7</td><td>43</td><td>44</td><td>45</td><td>46</td>
+    </tr>
+  </table>
+  <div class="instruction">المطلوب: وضّح اتجاه تطور عدد السكان في الجدول، وعلّل أسباب هذا التطور كما درستها في القسم.</div>
+  <div class="answer-lines"><div></div><div></div><div></div></div>
+</div>
+
+<div class="part-title">الجزء الثاني: الوضعيتان الإدماجيتان 10 نقاط</div>
+
+<div class="situation">
+  <div class="q-head"><b>الوضعية الإدماجية — التاريخ</b><span class="pts">5 نقاط</span></div>
+  <div class="ctx">
+    في تقرير حول «الحرب العالمية الثانية» ونتائجها وردت المعطيان الآتيان، وطلب منكم أستاذ التاريخ استثمارهما في فهم مسار تاريخنا الوطني:
+  </div>
+  <div class="src-box"><b>السند 1:</b> «الحرب العالمية الثانية: <span dir="ltr">1939-1945</span>» — <b>(بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي)</b></div>
+  <div class="src-box"><b>السند 2:</b> «الحرب العالمية الأولى: <span dir="ltr">1914-1918</span>» — <b>(بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي)</b></div>
+  <div class="instruction">المطلوب: اعتمادًا على السندين وما درسته في القسم، حرّر فقرة من 8 أسطر.</div>
+  <div class="answer-lines"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+  <div class="rubric-note">تُقوَّم إجابتك وفق شبكة التقويم الرسمية (الملاءمة — أدوات المادة — الترابط والانسجام — إتقان المكتسبات).</div>
+</div>
+
+<div class="situation">
+  <div class="q-head"><b>الوضعية الإدماجية — الجغرافيا</b><span class="pts">5 نقاط</span></div>
+  <div class="ctx">
+    اندهش قريبك المقيم في الجزائر العاصمة أثناء زيارته لك بمدينة ورقلة في عطلة الربيع لتباين ملامح سطح الإقليم الجنوبي مقارنة بالإقليم الشمالي، فطلب منك تزويده بمعلومات عن إقليمك، فأعددت له المعطيات الآتية:
+  </div>
+  <div class="src-box"><b>السند 1:</b> «مساحة الجزائر: <span dir="ltr">2.381.741 كم²</span>» — <b>(بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي)</b></div>
+  <div class="src-box"><b>السند 2:</b> «عدد ولايات الجزائر: <span dir="ltr">48</span> ولاية» — <b>(بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي)</b></div>
+  <div class="instruction">المطلوب: اعتمادًا على السندين وما درسته في القسم، اكتب فقرة من 6 أسطر.</div>
+  <div class="answer-lines"><div></div><div></div><div></div><div></div><div></div><div></div></div>
+</div>
+
+<!-- ══════════════ الصفحة الأخيرة: عناصر الإجابة (لأستاذ المادة) ══════════════ -->
+<div class="pagebreak"></div>
+<div class="key-title">عناصر الإجابة النموذجية وشبكة التقويم — للاستعمال التربوي (أستاذ المادة)</div>
+
+<div class="key-box">
+  <b>1) حدّد تواريخ ثلاثة أحداث 3 نقاط:</b> الأحداث الصحيحة المقترنة بتواريخها كما درستها في القسم وكتبتهما في كراّسك —
+  على سبيل المثال: <span dir="ltr">1939</span> اندلاع الحرب العالمية الثانية، <span dir="ltr">1945</span> نهايتها، <span dir="ltr">1914-1918</span> الحرب العالمية الأولى.
+</div>
+<div class="key-box">
+  <b>2) أكمل الجدول 2 نقاط:</b> اندلاع الحرب العالمية الثانية: 1939 — نهاية الحرب العالمية الثانية: 1945 —
+  والصف الثالث: حدث صحيح مقترن بسنته من مكتسبات الدرس (نقطة عند التصحيح حسب مدى الصحة).
+</div>
+<div class="key-box">
+  <b>3) عرّف مصطلحين 2 نقاط:</b> التعريفان كما درستهما في القسم وكتبتهما في كراّسك (نقطة لكل تعريف سليم).
+</div>
+<div class="key-box">
+  <b>4) الجدول السكاني 3 نقاط:</b> الاتجاه العام: ارتفاع عدد السكان من <span dir="ltr">40</span> مليونًا (<span dir="ltr">2016</span>) إلى <span dir="ltr">46</span> مليونًا (<span dir="ltr">2023</span>) —
+  التعليل من مكتسبات الدرس (النمو الطبيعي، تحسين ظروف العيش والصحة، التوسع العمراني…) كما درستها في القسم.
+</div>
+<div class="key-box">
+  <b>الوضعية الإدماجية — التاريخ 5 نقاط:</b> فقرة من 8 أسطر تستثمر السندين (<span dir="ltr">1939-1945</span> / <span dir="ltr">1914-1918</span>) وتربطهما بما درسته في القسم —
+  تُصحَّح وفق شبكة التقويم الرسمية.
+</div>
+<div class="key-box">
+  <b>الوضعية الإدماجية — الجغرافيا 5 نقاط:</b> فقرة من 6 أسطر توظّف السندين (<span dir="ltr">2.381.741 كم²</span> / <span dir="ltr">48</span> ولاية) في تعريف القريب بخصائص الإقليم —
+  تُصحَّح وفق شبكة التقويم الرسمية.
+</div>
+
+<table>
+  <tr><th>معيار التقويم</th><th>الوزن</th><th>الوصف المختصر</th></tr>
+  <tr><td class="r"><b>الملاءمة مع الوضعية</b></td><td>4</td><td class="r">يوظّف المعرفة الملائمة للوضعية توظيفًا صحيحًا ويحترم الشكل المطلوب.</td></tr>
+  <tr><td class="r"><b>استعمال أدوات المادة</b></td><td>3</td><td class="r">يستعمل المصطلحات والمعطيات والوثائق استعمالًا سليمًا.</td></tr>
+  <tr><td class="r"><b>الترابط والانسجام</b></td><td>2</td><td class="r">ترابط الأفكار وسلامة الترتيب واللغة.</td></tr>
+  <tr><td class="r"><b>إتقان المكتسبات</b></td><td>1</td><td class="r">دقة المكتسبات وسلامة التواريخ والمعطيات.</td></tr>
+</table>
+
+<div class="final-note">
+  نموذج التقويم التحصيلي الثاني — التاريخ والجغرافيا — السنة الرابعة متوسط — الجذع المشترك
+  <br>
+  الأسئلة عن المكتسبات (القسم/الكراس) بأفعال مباشرة: حدّد — عرّف — أكمل — وضّح — علّل — حرّر — اكتب.
+</div>
+
+</body>
+</html>
