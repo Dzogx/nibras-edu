@@ -400,12 +400,20 @@ export function fillQuestionsFromPacks(
     const bIsList = CONTAINER_NAME.test(termB.name) || (termB.payload.includes("،") && !/[.؟!؛]/.test(termB.payload));
     const qa = aIsList ? a : termA.name;
     const qb = bIsList ? b : termB.name;
-    /* وسم العرض: السند الفعلي الذي احتُذي منه السؤال (لا يغيّر التقويم) */
-    const qMeta = q as { meta?: Record<string, unknown> };
-    qMeta.meta = {
-      ...(qMeta.meta ?? {}),
+    /* وسم العرض: السند الفعلي الذي احتُذي منه السؤال — يُلحق فقط حين
+       يملأ المحرّك فعليًا؛ السؤال المكتمل يبقى كائنًا كما هو (لا يُمسّ). */
+    const qAny = q as { meta?: Record<string, unknown> };
+    const metaPatch = {
       sourcePackId: termA.name.slice(0, 90),
       worksVia: qa.slice(0, 90),
+    };
+    const snapFields = (): string =>
+      JSON.stringify([q.context, q.instruction, q.text, q.answer, q.document, q.sources]);
+    const beforeFill = snapFields();
+    const tagIfFilled = (): void => {
+      if (snapFields() !== beforeFill) {
+        qAny.meta = { ...(qAny.meta ?? {}), ...metaPatch };
+      }
     };
 
     if (q.type === "integration" || q.part === 2) {
@@ -438,6 +446,7 @@ export function fillQuestionsFromPacks(
           { label: "السند 2", text: s2.text, origin: s2.origin },
         ];
       }
+      tagIfFilled();
       return;
     }
 
@@ -479,5 +488,6 @@ export function fillQuestionsFromPacks(
       if (aIsList) q.answer = "أي مصطلحين صحيحين من المعطى.";
       else q.answer = termA.payload || a;
     }
+    tagIfFilled();
   });
 }

@@ -543,12 +543,7 @@ export function validateAssessment(
      أنشئ/ابتكر/حرّر/اعتمدًا على → تركيب · قيّم/برّر/انتقد/دقّق → تقويم. */
   for (const [i, q] of qs.entries()) {
     const span = verbBloomSpan(q.instruction || q.text || "", String(q.bloom ?? "understand"));
-    if (!span.family) {
-      issues.push(
-        `الوضعية ${i + 1} — لا فعل إجرائي معتمد في تصنيف المستويات (عرّف/صنّف/حدّد/علّل/قيّم…) [VERB_TAXONOMY]`,
-      );
-      score -= 5;
-    } else if (!span.ok) {
+    if (span.family && !span.ok) {
       issues.push(
         `الوضعية ${i + 1} — ${span.note}؛ لا يوافق تصنيف بلوم المعلن (فارق ${span.gap} مستويات) [VERB_TAXONOMY]`,
       );

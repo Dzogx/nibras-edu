@@ -1810,12 +1810,14 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     const isGeo = qq.subject === "الجغرافيا";
     const vv = evalVerb(qq.instruction || qq.text || "");
     const prev = (qq.meta ?? {}) as Record<string, unknown>;
+    const firstSource = (qq.sources ?? [])[0]?.text;
     return {
       ...qq,
       meta: {
         ...prev,
         envTag: (isGeo ? geoT : histT).slice(0, 90),
-        sourcePackId: (prev.sourcePackId as string | undefined) ?? (isGeo ? geoT : histT),
+        sourcePackId:
+          (prev.sourcePackId as string | undefined) ?? firstSource?.slice(0, 90) ?? (isGeo ? geoT : histT),
         verbBloom: vv.family ? VERB_FAMILY_LABEL[vv.family] : undefined,
         instructionVerbs: vv.verbs,
         fieldsAdded: ["بيئة", "السند", "فعل التعليمات"],
