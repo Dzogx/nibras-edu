@@ -1820,7 +1820,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
           (prev.sourcePackId as string | undefined) ?? firstSource?.slice(0, 90) ?? (isGeo ? geoT : histT),
         verbBloom: vv.family ? VERB_FAMILY_LABEL[vv.family] : undefined,
         instructionVerbs: vv.verbs,
-        fieldsAdded: ["بيئة", "السند", "فعل التعليمات"],
+        timeEffect: "الفترة المعاصرة",
+        fieldsAdded: ["بيئة", "السند", "الأثر الزمني", "فعل التعليمات"],
       },
     };
   });
