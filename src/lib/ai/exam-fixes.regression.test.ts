@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { evalVerb, verbBloomSpan } from "@/services/verb-taxonomy";
 import { assessmentDemo, lessonPlanDemo, objectivesDemo, competencyDemo, keyTermsDemo } from "@/lib/ai/demo-engine";
 import { fillQuestionsFromPacks, buildExamSourcePack } from "@/services/exam-source-pack";
 
@@ -190,5 +191,56 @@ describe("محتوى الأسئلة: المكتسبات (القسم/الكراس
     /* أصل السند يبقى معلنًا (هذا مصدر لا مرجع إجابة) */
     const withOrigin = paper.questions.flatMap((q) => q.sources ?? []).filter((s) => s.origin);
     expect(withOrigin.length).toBeGreaterThan(0);
+  });
+});
+
+describe("التصنيف الرسمي للأفعال — «تصنيف المستويات الخاصة بالإتقان» (مادة الاجتماعيات)", () => {
+  it("أفعال الجدول تُنسب لمستوياتها الستة", () => {
+    expect(evalVerb("عرّف مصطلحين").family).toBe("remember");
+    expect(evalVerb("أرّخ الأحداث بالسنين").family).toBe("remember");
+    expect(evalVerb("اذكر ثلاثة أحداث").family).toBe("remember");
+    expect(evalVerb("صنّف عناصر").family).toBe("analyze");
+    expect(evalVerb("علّل أهمية").family).toBe("analyze");
+    expect(evalVerb("حلّل العلاقات").family).toBe("analyze");
+    expect(evalVerb("ناقش متعلمون").family).toBe("understand");
+    expect(evalVerb("وضّح دلالة").family).toBe("understand");
+    expect(evalVerb("حوّل المعطيات إلى جدول").family).toBe("apply");
+    expect(evalVerb("استعمل الخريطة").family).toBe("apply");
+    expect(evalVerb("أنشئ جدولًا").family).toBe("synthesize");
+    expect(evalVerb("اعتمدًا على السندين اكتب فقرة").family).toBe("synthesize");
+    expect(evalVerb("قيّم نجاح").family).toBe("evaluate");
+    expect(evalVerb("استدل بدليل").family).toBe("evaluate");
+    expect(evalVerb("حاكم بين الروايتين").family).toBe("evaluate");
+    expect(evalVerb("دقّق في النص").family).toBe("evaluate");
+  });
+
+  it("حارس التوافق: فارق مستويين مقبول وما زاد يحتاج مراجعة", () => {
+    // «علّل» (تحليل = 4) مع بلوم «فهم» (2) → فارق 2 مقبول
+    expect(verbBloomSpan("علّل أهمية الحدث", "understand").ok).toBe(true);
+    // «عرّف» (معرفة = 1) مع بلوم «تركيب» (5) → فارق 4 غير مقبول
+    const bad = verbBloomSpan("عرّف مصطلحًا", "synthesize");
+    expect(bad.ok).toBe(false);
+    expect(bad.gap).toBe(4);
+    // بلا فعل إجرائي → يحتاج مراجعة
+    expect(verbBloomSpan("ما رأيكم في الظاهرة؟", "understand").ok).toBe(false);
+  });
+
+  it("صيغ العيّنة المصحَّحة كلها ضمن التصنيف وموافقة لمستوياتها", () => {
+    const stems: [string, string][] = [
+      ["حدّد تواريخ ثلاثة أحداث مهمة كما درستها في القسم.", "remember"],
+      ["أرّخ الأحداث الأساسية بالسنين كما كتبتها في كراّسك.", "remember"],
+      ["أكمل الجدول بما يناسب:", "remember"],
+      ["صنّف المصطلحات التالية حسب تصنيف من اختيارك:", "understand"],
+      ["عرّف مصطلحين كما درستهما في القسم.", "remember"],
+      ["وضّح دلالة مصطلحين بأسلوبك.", "understand"],
+      ["علّل أهمية الحدث في المسار التاريخي.", "analyze"],
+      ["قيّم نجاح الحركة في تحقيق أهدافها.", "evaluate"],
+      ["اعتمدًا على السندين وما درسته في القسم، اكتب فقرة من 6 أسطر.", "synthesize"],
+    ];
+    for (const [stem, bloom] of stems) {
+      const span = verbBloomSpan(stem, bloom);
+      expect(span.family, `الجملة: ${stem}`).not.toBeNull();
+      expect(span.ok, `الجملة: ${stem} — ${span.note}`).toBe(true);
+    }
   });
 });
