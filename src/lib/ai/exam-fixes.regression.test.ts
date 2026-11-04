@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evalVerb, verbBloomSpan } from "@/services/verb-taxonomy";
-import { assessmentDemo, lessonPlanDemo, objectivesDemo, competencyDemo, keyTermsDemo } from "@/lib/ai/demo-engine";
+import { assessmentDemo, lessonPlanDemo, objectivesDemo, competencyDemo, keyTermsDemo, generateDemoEvaluation } from "@/lib/ai/demo-engine";
 import { fillQuestionsFromPacks, buildExamSourcePack } from "@/services/exam-source-pack";
 
 describe("تحقق إصلاحات ورقة التحصيلي", () => {
@@ -241,6 +241,30 @@ describe("التصنيف الرسمي للأفعال — «تصنيف المست
       const span = verbBloomSpan(stem, bloom);
       expect(span.family, `الجملة: ${stem}`).not.toBeNull();
       expect(span.ok, `الجملة: ${stem} — ${span.note}`).toBe(true);
+    }
+  });
+});
+
+describe("لا يحمل سؤال التواريخ إجابته — لا سنة في نص السؤال", () => {
+  it("كل سؤال إجابته تاريخ لا يذكر أي سنة في نصّه أو تعليمته", () => {
+    const doc = generateDemoEvaluation({
+      subject: "التاريخ والجغرافيا",
+      level: "السنة الرابعة متوسط",
+      theme: "التقويم التحصيلي الثاني",
+      branch: "جذع مشترك",
+      period: "الفصل الثالث",
+      questionCount: 6,
+      durationMinutes: 90,
+      sourceDocument: "التقويم التحصيلي الثاني في مادة: التاريخ والجغرافيا",
+    }) as unknown as {
+      questions: { text: string; instruction?: string; answer?: string }[];
+    };
+    const YEAR = /\b(1[5-9]|20)\d{2}\b/;
+    for (const q of doc.questions) {
+      const visible = `${q.text} ${q.instruction ?? ""}`;
+      if (YEAR.test(q.answer ?? "")) {
+        expect(YEAR.test(visible), `السؤال يحمل سنته في نصّه: ${q.text}`).toBe(false);
+      }
     }
   });
 });
