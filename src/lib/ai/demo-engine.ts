@@ -1629,7 +1629,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       .replace(/[（(][^)）]*[)）]/g, "")
       .replace(/—.*$/, "")
       .replace(/\b(1[5-9]|20)\d{2}\b/g, "")
-      .replace(/\b\d{1,2}\s+(جانفي|فيفري|مارس|أفريل|ماي|جوان|جويلية|أوت|سبتمبر|أكتوبر|نوفمبر|ديسمبر)\b/g, "")
+      .replace(/\b\d{1,2}\s+(?:جانفي|فيفري|مارس|أفريل|ماي|جوان|جويلية|أوت|سبتمبر|أكتوبر|نوفمبر|ديسمبر)(?![ء-ي])/g, "")
       .replace(/\s+/g, " ")
       .trim();
     if (name.split(" ").length < 2 && paren) {
