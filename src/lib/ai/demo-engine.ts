@@ -23,7 +23,7 @@ import { teacherGlossaryDefinition } from "@/data/teacher-glossary";
 import { OFFICIAL_GLOSSARY_4AM, officialGlossary4am } from "@/data/official-glossary-4am";
 import { strategyDisplayName } from "@/data/strategy-labels";
 import { isSocialStudies } from "@/data/subject-families";
-import { POPULATION_SERIES_TABLE } from "@/data/verified-facts";
+import { POPULATION_SERIES_TABLE, VERIFIED_FACTS } from "@/data/verified-facts";
 import { findExamSupports } from "@/services/exam-support-search";
 import {
   topStrategyForMeta,
@@ -1613,17 +1613,47 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const geoBp = geo.rule.blueprint;
   const isBem = histBp.part1Points === 9;
 
-  /* — الجزء الأول: التاريخ (وضعيات بسيطة متدرجة) — */
+  /* ═══ الجزء الأول: أسئلة موجَّهة بحقائق محدَّدة ═══
+     كل سؤال هدفه حدث وتاريخه أو رقم موثّق أو مصطلح وتعريفه —
+     ممّا في VERIFIED_FACTS وPOPULATION_SERIES_TABLE وBEM_SITUATIONS
+     (بنوك المنصة نفسها). لا قوالب مفتوحة («ثلاثة أحداث مهمة») ولا
+     أجوبة عامة: كل إجابة محدَّدة قابلة للتصحيح. */
+  const fact = (needle: string): { value: string; event: string } => {
+    const f = VERIFIED_FACTS.find((x) => x.event.includes(needle));
+    return f ?? { value: "—", event: needle };
+  };
+  /* اسم الحدث بلا تاريخه: «مجازر 8 ماي 1945 (سطيف…)» ← «مجازر سطيف وقالمة وخراطة» */
+  const targetName = (event: string): string => {
+    const paren = (event.match(/[（(]([^)）]*)[)）]/) ?? [])[1]?.trim() ?? "";
+    let name = event
+      .replace(/[（(][^)）]*[)）]/g, "")
+      .replace(/—.*$/, "")
+      .replace(/\b(1[5-9]|20)\d{2}\b/g, "")
+      .replace(/\b\d{1,2}\s+(جانفي|فيفري|مارس|أفريل|ماي|جوان|جويلية|أوت|سبتمبر|أكتوبر|نوفمبر|ديسمبر)\b/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (name.split(" ").length < 2 && paren) {
+      name = `${name} ${paren.replace(/[،,]\s*/g, " و")}`.trim();
+    }
+    return name;
+  };
+
+  const fRev = fact("اندلاع الثورة التحريرية");
+  const fSomam = fact("مؤتمر الصومام");
+  const fOccup = fact("الاحتلال الفرنسي");
+  const fMass = fact("مجازر");
+  const fIndep = fact("استرجاع الاستقلال");
+  const fEvian = fact("اتفاقيات إيفيان");
+  const fArea = fact("مساحة الجزائر");
+  const fWilayas = fact("عدد ولايات");
+
   const histPart1: Question[] = [
     q({
       type: "short",
       subject: "التاريخ",
-      text: pickBy(`${histT}#hq1`, [
-        `حدّد تواريخ ثلاثة أحداث مهمة في «${histT}» كما درستها في القسم.`,
-        `أرّخ الأحداث الأساسية في «${histT}» بالسنين كما كتبتها في كراّسك.`,
-        `اذكر ثلاثة أحداث من «${histT}» مقرنة بتواريخها الصحيحة كما درستها.`,
-      ] as const),
-      answer: "الأحداث الصحيحة المقترنة بالتواريخ كما درستها في القسم.",
+      part: 1,
+      text: `أرّخ الحدثين الآتيين كما كتبتهما في كراّسك: أ) «${targetName(fRev.event)}» ب) «${targetName(fSomam.event)}».`,
+      answer: `${fRev.value} — ${fSomam.value}.`,
       points: 2,
       bloom: "remember",
       difficulty: "easy",
@@ -1631,147 +1661,94 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     q({
       type: "short",
       subject: "التاريخ",
-      text: "أكمل الجدول بما يناسب:",
-      answerTable: {
-        headers: ["العنصر", "الزعيم / الطرف", "المطلب أو الرد"],
-        rows: [
-          [`من «${histT}»`, "........................", "........................"],
-          ["……", "........................", "........................"],
-        ],
-      },
-      instruction: pickBy(`${histT}#hq2`, [
-        `المطلوب: أكمل الجدول انطلاقًا من معطيات «${histT}».`,
-        `المطلوب: أكمل فراغات الجدول بمعطيات «${histT}» من مكتسباتك.`,
-      ] as const),
-      answer: "إكمال الجدول بمضامين الوضعية كما درستها في القسم.",
+      part: 1,
+      text: `حدّد تاريخ كل مما يأتي كما درسته في القسم: أ) «${targetName(fOccup.event)}» ب) «${targetName(fMass.event)}» ج) «${targetName(fIndep.event)}».`,
+      answer: `${fOccup.value} — ${fMass.value} — ${fIndep.value}.`,
       points: isBem ? 4 : 2,
       bloom: "remember",
       difficulty: "medium",
     }),
     q({
-      type: "analytical",
+      type: "short",
       subject: "التاريخ",
-      ...pickBy(`${histT}#hq3`, [
-        {
-          text: `علّل أهمية «${histT}» في مسار «${histSeg}» كما درستها في القسم.`,
-          instruction: "المطلوب: علّل بدليل من مكتسباتك.",
-          answer: "تعليل سببي صحيح من مكتسبات الدرس.",
-          bloom: "analyze",
-        },
-        {
-          text: `صنّف عناصر «${histT}» الأساسية حسب معيار من اختيارك.`,
-          instruction: "المطلوب: صنّف مع بيان المعيار.",
-          answer: "تصنيف سليم مع ذكر المعيار من مكتسبات الدرس.",
-          bloom: "analyze",
-        },
-        {
-          text: `قيّم نجاح «${histT}» في تحقيق أهدافه كما درسته في القسم.`,
-          instruction: "المطلوب: قيّم بموقف واضح مدعوم بدليل من مكتسباتك.",
-          answer: "حكم مدعوم بدليل من مكتسبات الدرس.",
-          bloom: "evaluate",
-        },
-      ] as const),
+      part: 1,
+      text: `أكمل الجدول بتواريخ أحداث «${histT}» كما درستها في القسم:`,
+      answerTable: {
+        headers: ["الحدث", "السنة"],
+        rows: [
+          [targetName(fEvian.event), "........................"],
+          [targetName(fRev.event), "........................"],
+          [targetName(fSomam.event), "........................"],
+        ],
+      },
+      instruction: `المطلوب: أكمل خانة السنة لكل من: «${targetName(fEvian.event)}»، «${targetName(fRev.event)}»، «${targetName(fSomam.event)}» — من مكتسباتك.`,
+      answer: `${targetName(fEvian.event)}: ${fEvian.value} — ${targetName(fRev.event)}: ${fRev.value} — ${targetName(fSomam.event)}: ${fSomam.value}.`,
       points: isBem ? 3 : 2,
+      bloom: "remember",
       difficulty: "medium",
     }),
   ];
 
-  /* — الجزء الثاني: وضعية الإدماج في التاريخ —
-     السياق أولًا من مادة BEM الحقيقية (طراز الميدان) ثم قوالب متنوعة ثابتة */
-  const bemHistCtx = (bemExamplesForTopic("التاريخ", histT, 1)[0]?.context ?? "").replace(/\s+/g, " ").trim();
   const histIntegration = q({
     type: "integration",
     subject: "التاريخ",
     part: 2,
-    text: "اعتمادًا على السياق والسندين ومكتسباتك القبلية، أجب عن التعليمة.",
-    context:
-      bemHistCtx.length > 80
-        ? bemHistCtx.slice(0, 320)
-        : pickBy(`${histT}#hctx`, [
-            `في حصة حول «${histT}» من مقطع «${histSeg}» اختلفت الآراء حول دلالة الحدث.`,
-            `في تقرير حول «${histT}» من مقطع «${histSeg}» وردت معطيات تستوجب التحليل.`,
-            `في نشرة إخبارية تناولت «${histT}» من مقطع «${histSeg}» طُرح موقف مختلف.`,
-          ] as const),
-    instruction: "اعتمادًا على السندين ومكتسباتك القبلية، حرّر فقرة من 8 أسطر.",
-    answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
+    text: `الوضعية الإدماجية — ${histT}: ${targetName(fRev.event)}`,
+    context: `في نقاش صفّي حول «${targetName(fRev.event)}» ونتائجها، اطلعتم على المعطيات الواردة في السندين، وطلب منكم أستاذ التاريخ استثمارهما فيما درستموه في القسم.`,
+    sources: [
+      { label: "السند 1", text: `${targetName(fRev.event)}: ${fRev.value} (كما ورد في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
+      { label: "السند 2", text: `${targetName(fEvian.event)}: ${fEvian.value} (كما ورد في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
+    ],
+    instruction: "المطلوب: اعتمادًا على السندين وما درسته في القسم، حرّر فقرة من 8 أسطر.",
+    answer: `عناصر الإجابة المتوقعة: ربط الأحداث بتواريخها (${fRev.value}، ${fEvian.value}) كما درستها في القسم، وتحرير فقرة مترابطة تستثمر السندين — التصحيح وفق شبكة التقويم الرسمية.`,
     points: histBp.part2Points,
     bloom: "synthesize",
     difficulty: "hard",
   });
 
-  /* — الجغرافيا: وضعيات بسيطة + وضعية إدماجية — */
+  /* — الجزء الأول: الجغرافيا (معطيات موثقة) — */
+  const popYears = [...POPULATION_SERIES_TABLE.years];
+  const popValues = [...POPULATION_SERIES_TABLE.values];
   const geoPart1: Question[] = [
     q({
       type: "short",
       subject: "الجغرافيا",
-      text: pickBy(`${geoT}#gq1`, [
-        `عرّف مصطلحين فقط مما يلي مما درسته في «${geoT}».`,
-        `اشرح بأسلوبك المقصود بمصطلحين من مصطلحات «${geoT}» كما كتبتهما في كراّسك.`,
-        `وضّح دلالة مصطلحين درستهما في «${geoT}» في القسم.`,
-      ] as const),
-      answer: "التعريفان كما درستهما في القسم وكتبتهما في كراّسك.",
+      part: 1,
+      text: `حدّد «${targetName(fArea.event)}» و«${targetName(fWilayas.event)}» كما درستهما في القسم.`,
+      answer: `${fArea.value} — ${fWilayas.value}.`,
       points: geoBp.part1Points / 2,
-      bloom: "understand",
+      bloom: "remember",
       difficulty: "easy",
     }),
     q({
-      type: "analytical",
+      type: "short",
       subject: "الجغرافيا",
-      /* بيانات حقيقية دائمًا — طراز PDF الميدان (الوضعية الثانية: جدول السكان):
-         لا جدول فارغ في سؤال تحليل أبدًا؛ وإن غابت البيانات تُحذف مهمة التحليل. */
-      ...(() => {
-        const isPop = /سكان|ديموغراف|الموارد البشرية/.test(geoT);
-        if (isPop) {
-          return {
-            text: "إليك جدولًا يمثل تطور عدد السكان في الجزائر:",
-            answerTable: {
-              headers: ["السنة", "عدد السكان (مليون ن)"],
-              rows: POPULATION_SERIES_TABLE.years.map((y, i) => [y, POPULATION_SERIES_TABLE.values[i]!]),
-            },
-            instruction: "المطلوب: وضّح الجدول، وعلّل أسباب هذا التطور.",
-            answer: `اتجاه عام: ارتفاع عدد السكان من ${POPULATION_SERIES_TABLE.values[0]} مليونًا (${POPULATION_SERIES_TABLE.years[0]}) إلى ${POPULATION_SERIES_TABLE.values.at(-1)} مليونًا (${POPULATION_SERIES_TABLE.years.at(-1)}). التعليل من مكتسبات الدرس كما درستها في القسم.`,
-          };
-        }
-        const facts = findExamSupports({ level: meta.level, subject: "الجغرافيا", title: geoT }).slice(0, 3);
-        if (facts.length >= 2) {
-          return {
-            text: `إليك جدولًا بمعطيات حقيقية مرتبطة بـ«${geoT}»:`,
-            answerTable: {
-              headers: ["المؤشر", "القيمة"],
-              rows: facts.map((f) => {
-                const [val, ...rest] = f.text.split(/:\s*/);
-                return [rest.join(": ") || val!, val!];
-              }),
-            },
-            instruction: "المطلوب: استنتج من الجدول خاصية واحدة، معللًا استنتاجك.",
-            answer: "استنتاج صحيح مدعوم بمعطيات الجدول.",
-          };
-        }
-        return {
-          text: `بيّن أهم خاصية جغرافية مرتبطة بـ«${geoT}»، معللًا إجابتك.`,
-          answer: "خاصية صحيحة من الدرس مع التعليل.",
-        };
-      })(),
+      part: 1,
+      text: `إليك جدولًا بمعطيات حقيقية لتطور عدد السكان في الجزائر:`,
+      answerTable: {
+        headers: ["السنة", "عدد السكان (مليون نسمة)"],
+        rows: popYears.map((y, i) => [y, popValues[i]!]),
+      },
+      instruction: "المطلوب: وضّح الجدول، وعلّل اتجاه تطور عدد السكان كما درستها في القسم.",
+      answer: `اتجاه عام: ارتفاع عدد السكان من ${popValues[0]} مليون نسمة (${popYears[0]}) إلى ${popValues[popValues.length - 1]} مليونًا (${popYears[popYears.length - 1]}) — الأسباب من مكتسباتك كما درستها في القسم.`,
       points: geoBp.part1Points / 2,
       bloom: "analyze",
       difficulty: "medium",
     }),
   ];
+
   const geoIntegration = q({
     type: "integration",
     subject: "الجغرافيا",
     part: 2,
-    text: "اعتمادًا على السياق والسندين ومكتسباتك القبلية، أجب عن التعليمة.",
-    context:
-      (bemExamplesForTopic("الجغرافيا", geoT, 1)[0]?.context ?? "").replace(/\s+/g, " ").trim().length > 80
-        ? (bemExamplesForTopic("الجغرافيا", geoT, 1)[0]!.context ?? "").replace(/\s+/g, " ").trim().slice(0, 320)
-        : pickBy(`${geoT}#gctx`, [
-            `جاء في تقرير ظاهرة لها صلة بـ«${geoT}» في مقطع «${geoSeg}».`,
-            `في زيارة ميدانية اطّلع التلاميذ على معطيات تتعلق بـ«${geoT}» من مقطع «${geoSeg}».`,
-            `ناقش متعلمون في نادٍ بيئي ظاهرة مرتبطة بـ«${geoT}» في مقطع «${geoSeg}».`,
-          ] as const),
-    instruction: "اعتمادًا على السندين ومكتسباتك القبلية، اكتب فقرة من 6 أسطر.",
-    answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
+    text: `الوضعية الإدماجية — ${geoT}: السكان والتنمية`,
+    context: `اندهش قريبك المقيم في الجزائر العاصمة أثناء زيارته لك في عطلة الربيع لتباين ملامح السطح بين الشمال والجنوب، فطلب منك تزويده بمعلومات عن بلدنا، فأعددت له المعطيات الواردة في السندين:`,
+    sources: [
+      { label: "السند 1", text: `${targetName(fArea.event)}: ${fArea.value} (كما وردت في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
+      { label: "السند 2", text: `عدد سكان الجزائر سنة ${popYears[popYears.length - 1]}: ${popValues[popValues.length - 1]} مليون نسمة (ارتفع من ${popValues[0]} مليون سنة ${popYears[0]}).`, origin: `بنك الحقائق الموثقة — ${POPULATION_SERIES_TABLE.origin}` },
+    ],
+    instruction: "المطلوب: اعتمادًا على السندين وما درسته في القسم، اكتب فقرة من 6 أسطر.",
+    answer: `عناصر الإجابة المتوقعة: استعمال المعطيات (${fArea.value}؛ ${popValues[popValues.length - 1]} مليون نسمة سنة ${popYears[popYears.length - 1]}) في فقرة مترابطة عن الجزائر — التصحيح وفق شبكة التقويم الرسمية.`,
     points: geoBp.part2Points,
     bloom: "synthesize",
     difficulty: "hard",
