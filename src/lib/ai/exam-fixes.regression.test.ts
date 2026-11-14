@@ -37,7 +37,9 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
     const hist = content.questions.filter((q) => q.subject === "التاريخ");
     expect(hist.reduce((n, q) => n + q.points, 0)).toBe(13);
     expect(geo.reduce((n, q) => n + q.points, 0)).toBe(7);
-    expect(content.questions.filter((q) => q.part === 1).every((q) => (q.instruction ?? "").length > 8)).toBe(true);
+    /* المهمة الظاهرة: نص السؤال نفسه تعليمة مكتملة («أرّخ…/حدّد…/أكمل…»)
+       فلا تُضاف تعليمة عامة متناقضة؛ والشرط يبقى: لكل سؤال مهمة ظاهرة. */
+    expect(content.questions.filter((q) => q.part === 1).every((q) => (q.instruction || q.text || "").length > 8)).toBe(true);
     expect(content.title).toMatch(/^التقويم التحصيلي/);
     expect(content.title).not.toMatch(/«التقويم التحصيلي/);
     expect(content.questions.every((q) => !/^النصوص ص\d/.test(q.text ?? ""))).toBe(true);

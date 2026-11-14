@@ -452,6 +452,15 @@ export function fillQuestionsFromPacks(
 
     if (isPackPlaceholder(q.document)) q.document = "";
     if (isPackPlaceholder(q.instruction)) {
+      /* نص السؤال نفسه تعليمة مكتملة (أرّخ/حدّد/أكمل/قارن…) ← لا نُلحق به
+         تعليمة عامة ثانية. كل سؤال هدفه واحد معلوم؛ سطر «التعليمة: سمِّ
+         مصطلحين…» بجانب «أرّخ الحدثين» تناقض يربك التلميذ ويُسقط الاتساق. */
+      const stemIsDirective = /(?:أرّخ|حدّد|أكمل|قارن|صنّف|اذكر|عدّد|استخرج|فسّر|علّل|بيّن|وضّح|اشرح|عرّف|احسب|استنتج|حرّر|اكتب|أنتج|صمّم|ميّز|رتّب|طبّق|وظّف)/.test(
+        (q.text ?? "").trim(),
+      );
+      if (stemIsDirective) {
+        q.instruction = "";
+      } else {
       /* العائلة الفعلية للتعليمة تتبع وسم البلوم حرفيًا — لا تُحدث تعارضًا
          مع فعل نص السؤال (التباعد > مستويين = صياغة مشوشة تُسقط الورقة). */
       const bloom = String(q.bloom ?? "understand");
@@ -462,9 +471,10 @@ export function fillQuestionsFromPacks(
         else q.instruction = "بيّن العلاقة بين مصطلحين واردين في المعطى معللًا.";
       } else {
         if (bloom === "remember") q.instruction = `سمِّ المقصود بـ«${qa}» من مكتسباتك.`;
-        else if (bloom === "understand") q.instruction = `اشرح «${qa}» ب.styleableك.`;
+        else if (bloom === "understand") q.instruction = `اشرح «${qa}» بأسلوبك.`;
         else if (bloom === "apply") q.instruction = `وظّف «${qa}» و«${qb}» في مثال من محيطك.`;
         else q.instruction = `بيّن العلاقة بين «${qa}» و«${qb}» معللًا.`;
+      }
       }
     }
     const text = (q.text ?? "").trim();
