@@ -24,7 +24,6 @@ import { OFFICIAL_GLOSSARY_4AM, officialGlossary4am } from "@/data/official-glos
 import { strategyDisplayName } from "@/data/strategy-labels";
 import { isSocialStudies } from "@/data/subject-families";
 import { POPULATION_SERIES_TABLE, VERIFIED_FACTS } from "@/data/verified-facts";
-import { findExamSupports } from "@/services/exam-support-search";
 import {
   topStrategyForMeta,
   buildStrategyProfileContent,
@@ -1430,11 +1429,6 @@ function formativeQuestions(meta: LessonMeta, count: number, per: number): Quest
 }
 
 /** اختيار ثابت من متغيرات — يتغير بالعنوان لا بالزمن (تكرارية الاختبارات مضمونة). */
-function pickBy<T>(seed: string, variants: readonly T[]): T {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.codePointAt(0)!) % 1000003;
-  return variants[Math.abs(h) % variants.length]!;
-}
 
 function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const t = pedagogicalTopicTitle(meta);
