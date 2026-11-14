@@ -53,7 +53,11 @@ const VERB_RULES: VerbRule[] = [
   { pattern: /عدّد|عدد\s+ثلاث|عدد\s+اثن/, level: "remember", confidence: "high", label: "عدّد" },
   { pattern: /متى\s|في\s+أي\s+سنة|ما\s+التاريخ/, level: "remember", confidence: "medium", label: "سؤال تاريخي مباشر" },
   { pattern: /أكمل|املأ|املأ\s+الفراغ|ضع\s+علامة|صل\s+بين|خط\s+ما\s+يناسب/, level: "remember", confidence: "high", label: "صيغة استرجاع (فراغ/توصيل/صح)" },
-  { pattern: /حدد\s+(التواريخ|الأحداث|الحدث|تاريخ|الأسماء|أهم\s+المصطلحات)/, level: "remember", confidence: "high", label: "حدد (معطيات)" },
+  /* «أرّخ» فعل استرجاع رسمي (جدول تصنيف المستويات) — كان غائبًا فتسقط
+     أسئلة التواريخ إلى «بلا فعل واضح» رغم وضوحها. */
+  { pattern: /أرّخ|أرخ\s|أرِّخ/, level: "remember", confidence: "high", label: "أرّخ" },
+  /* «حدّد» بالشدّة أيضًا، ومع «مساحة/عدد» وغيرها من المعطيات المسترجعة */
+  { pattern: /حدّ?د\s+«?(التواريخ|الأحداث|الحدث|تاريخ|الأسماء|أهم\s+المصطلحات|مساحة|عدد|مواقع?|أسماء)/, level: "remember", confidence: "high", label: "حدد (معطيات)" },
 
   /* فهم */
   { pattern: /فسّر|^فسر\s|(^|\s)فسر\s/, level: "understand", confidence: "high", label: "فسّر" },

@@ -404,7 +404,22 @@ export async function POST(request: Request) {
         documentType: includeIntegration ? "semester_exam" : "exam",
         prompt,
         schema: assessmentContentSchema,
-        input: { meta: examMeta, situations },
+        input: {
+          meta: examMeta,
+          situations,
+          /* المزوّد التجريبي يشتق النوع من العنوان فيسقط إلى قوالب تكوينية
+             جوفاء لأن «التقويم التحصيلي» لا يطابق /اختبار|exam/. نمرّر
+             الخيارات صراحةً: ورقة اختبار بالبنية الرسمية (ن=20، 90د). */
+          options: {
+            kind: "exam" as const,
+            questionCount: 6,
+            totalPoints: combined.totalPoints,
+            difficulty: "medium" as const,
+            durationMin: combined.durationMin,
+            bloom: "understand" as const,
+            types: [],
+          },
+        },
         userId: user.id,
         anchor: {
           level: body.level,
