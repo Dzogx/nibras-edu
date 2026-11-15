@@ -201,11 +201,15 @@ export function ExamPaperDocument({
   const subject = settings.subject || meta?.subject || "";
   const school = settings.institution || teacher?.school || "";
   const directorate = settings.directorate || (teacher?.wilaya ? `مديرية التربية لولاية ${teacher.wilaya}` : "");
-  const title = officialExamDisplayTitle(
+  const baseTitle = officialExamDisplayTitle(
     subject,
     meta?.sequence || settings.examTitle || content.title,
     settings.examTitle || content.title || assessmentKindLabels[content.kind],
   );
+  /* وسم النسخة (أ/ب): الترويسة تُعاد صياغتها من المقطع فتسقط اللاحقة،
+     فتُضاف صراحةً حتى لا يختلط تلميذ النسخة ب بتلميذ النسخة أ. */
+  const variantMark = (content as unknown as { meta_info?: { variant?: string } }).meta_info?.variant;
+  const title = variantMark ? `${baseTitle} — نسخة ${variantMark}` : baseTitle;
   const groups = questionGroups(content.questions);
   const tableBorder = `${settings.tableBorderPt}pt solid #111`;
   const duration = durationPhrase(content.durationMin ?? content.examMeta?.durationMin ?? content.blueprint?.durationMin, subject);

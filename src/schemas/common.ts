@@ -89,6 +89,11 @@ export const generationMetaSchema = z
     /** ملاحظة تظهر للمستخدم (مثل: محتوى وضع تجريبي) */
     note: z.string().optional(),
     generatedAt: z.string().optional(),
+    /* وسم النسخة (أ/ب) — يُحفظ مع المحتوى ولا يُسقط عند التحقق،
+       فالترويسة المطبوعة تحتاج تمييز النسخة الاحتياطية. */
+    variant: z.string().optional(),
+    backupOf: z.string().nullable().optional(),
+    variantSeed: z.string().optional(),
   })
   .default({});
 

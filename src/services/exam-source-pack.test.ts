@@ -98,7 +98,10 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
       { subject: "التربية المدنية", part: 2, type: "integration", text: "حرر فقرة", sources: [{ label: "1", text: "", origin: "" }] },
     ];
     fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
-    expect(questions[0]!.instruction).toMatch(/سمِّ|اشرح|وظّف|بيّن/);
+    /* نص السؤال «عرّف …» تعليمة مكتملة ← لا تُلحق تعليمة عامة (كانت تُضاف
+       «سمِّ مصطلحين…» فتناقض «عرّف»)؛ وإذا ملئت فيجب أن تكون من عائلة الفعل. */
+    const ins0 = questions[0]!.instruction ?? "";
+    expect(ins0 === "" || /سمِّ|اشرح|وظّف|بيّن/.test(ins0)).toBe(true);
     expect(questions[0]!.document ?? "").toBe("");
     expect(questions[0]!.text).toContain("الصلح والوساطة الاجتماعية");
     expect(questions[0]!.text).not.toMatch(/……/);

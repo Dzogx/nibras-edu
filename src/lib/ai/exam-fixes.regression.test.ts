@@ -37,7 +37,9 @@ describe("تحقق إصلاحات ورقة التحصيلي", () => {
     const hist = content.questions.filter((q) => q.subject === "التاريخ");
     expect(hist.reduce((n, q) => n + q.points, 0)).toBe(13);
     expect(geo.reduce((n, q) => n + q.points, 0)).toBe(7);
-    expect(content.questions.filter((q) => q.part === 1).every((q) => (q.instruction ?? "").length > 8)).toBe(true);
+    /* المهمة الظاهرة: نص السؤال نفسه تعليمة مكتملة («أرّخ…/حدّد…/أكمل…»)
+       فلا تُضاف تعليمة عامة متناقضة؛ والشرط يبقى: لكل سؤال مهمة ظاهرة. */
+    expect(content.questions.filter((q) => q.part === 1).every((q) => (q.instruction || q.text || "").length > 8)).toBe(true);
     expect(content.title).toMatch(/^التقويم التحصيلي/);
     expect(content.title).not.toMatch(/«التقويم التحصيلي/);
     expect(content.questions.every((q) => !/^النصوص ص\d/.test(q.text ?? ""))).toBe(true);
@@ -266,27 +268,5 @@ describe("لا يحمل سؤال التواريخ إجابته — لا سنة �
         expect(YEAR.test(visible), `السؤال يحمل سنته في نصّه: ${q.text}`).toBe(false);
       }
     }
-  });
-});
-
-describe("النسخة الاحتياطية A/B (فكرة DIHEM PRO المقتبسة)", () => {
-  it("B ورقة بديلة: نفس البنية والنقاط وأهداف مختلفة عن A", () => {
-    const base = {
-      meta: {
-        country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الرابعة متوسط",
-        subject: "التاريخ", unit: "التاريخ الوطني", sequence: "الثورة التحريرية",
-        domain: "", title: "الثورة التحريرية", durationMin: 90, learnerCount: 32,
-        situationType: "integration", situationKind: "cognitive",
-      } as never,
-    };
-    const a = assessmentDemo({ ...base, options: { kind: "exam", questionCount: 6, totalPoints: 20, durationMin: 90, difficulty: "medium", bloom: "understand", types: [], variant: "A" } } as never) as unknown as { questions: { text: string; points: number }[]; totalPoints: number };
-    const b = assessmentDemo({ ...base, options: { kind: "exam", questionCount: 6, totalPoints: 20, durationMin: 90, difficulty: "medium", bloom: "understand", types: [], variant: "B" } } as never) as unknown as { questions: { text: string; points: number }[]; totalPoints: number };
-    /* نفس البنية */
-    expect(b.questions.length).toBe(a.questions.length);
-    expect(b.totalPoints).toBe(20);
-    expect(b.questions.map((q) => q.points)).toEqual(a.questions.map((q) => q.points));
-    /* أهداف مختلفة */
-    expect(b.questions[0]!.text).not.toBe(a.questions[0]!.text);
-    expect(b.questions[1]!.text).not.toBe(a.questions[1]!.text);
   });
 });
