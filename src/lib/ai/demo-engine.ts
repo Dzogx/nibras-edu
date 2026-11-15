@@ -1641,13 +1641,22 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const fArea = fact("مساحة الجزائر");
   const fWilayas = fact("عدد ولايات");
 
+  /* ═══ النسخة الاحتياطية A/B (فكرة مقتبسة من تجربة DIHEM PRO — لا كود) ═══
+     «B» ورقة بديلة: نفس البنية والنقاط والمهارات، والأهداف مبدَّلة —
+     تمنع الغش وتُوزَّع على الغائبين. الحتمية محفوظة (نفس الدخل ← نفس الخرج). */
+  const isVariantB = options.variant === "B";
+  const [t1a, t1b, t2a, t2b, t2c, t3a, t3b, t3c] = isVariantB
+    ? [fMass, fIndep, fOccup, fRev, fSomam, fEvian, fSomam, fOccup]
+    : [fRev, fSomam, fOccup, fMass, fIndep, fEvian, fRev, fSomam];
+  const [gA, gB] = isVariantB ? [fWilayas, fArea] : [fArea, fWilayas];
+
   const histPart1: Question[] = [
     q({
       type: "short",
       subject: "التاريخ",
       part: 1,
-      text: `أرّخ الحدثين الآتيين كما كتبتهما في كراّسك: أ) «${targetName(fRev.event)}» ب) «${targetName(fSomam.event)}».`,
-      answer: `${fRev.value} — ${fSomam.value}.`,
+      text: `أرّخ الحدثين الآتيين كما كتبتهما في كراّسك: أ) «${targetName(t1a.event)}» ب) «${targetName(t1b.event)}».`,
+      answer: `${t1a.value} — ${t1b.value}.`,
       points: 2,
       bloom: "remember",
       difficulty: "easy",
@@ -1656,8 +1665,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       type: "short",
       subject: "التاريخ",
       part: 1,
-      text: `حدّد تاريخ كل مما يأتي كما درسته في القسم: أ) «${targetName(fOccup.event)}» ب) «${targetName(fMass.event)}» ج) «${targetName(fIndep.event)}».`,
-      answer: `${fOccup.value} — ${fMass.value} — ${fIndep.value}.`,
+      text: `حدّد تاريخ كل مما يأتي كما درسته في القسم: أ) «${targetName(t2a.event)}» ب) «${targetName(t2b.event)}» ج) «${targetName(t2c.event)}».`,
+      answer: `${t2a.value} — ${t2b.value} — ${t2c.value}.`,
       points: isBem ? 4 : 2,
       bloom: "remember",
       difficulty: "medium",
@@ -1670,13 +1679,13 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       answerTable: {
         headers: ["الحدث", "السنة"],
         rows: [
-          [targetName(fEvian.event), "........................"],
-          [targetName(fRev.event), "........................"],
-          [targetName(fSomam.event), "........................"],
+          [targetName(t3a.event), "........................"],
+          [targetName(t3b.event), "........................"],
+          [targetName(t3c.event), "........................"],
         ],
       },
-      instruction: `المطلوب: أكمل خانة السنة لكل من: «${targetName(fEvian.event)}»، «${targetName(fRev.event)}»، «${targetName(fSomam.event)}» — من مكتسباتك.`,
-      answer: `${targetName(fEvian.event)}: ${fEvian.value} — ${targetName(fRev.event)}: ${fRev.value} — ${targetName(fSomam.event)}: ${fSomam.value}.`,
+      instruction: `المطلوب: أكمل خانة السنة لكل من: «${targetName(t3a.event)}»، «${targetName(t3b.event)}»، «${targetName(t3c.event)}» — من مكتسباتك.`,
+      answer: `${targetName(t3a.event)}: ${t3a.value} — ${targetName(t3b.event)}: ${t3b.value} — ${targetName(t3c.event)}: ${t3c.value}.`,
       points: isBem ? 3 : 2,
       bloom: "remember",
       difficulty: "medium",
@@ -1687,14 +1696,14 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     type: "integration",
     subject: "التاريخ",
     part: 2,
-    text: `الوضعية الإدماجية — ${histT}: ${targetName(fRev.event)}`,
-    context: `في نقاش صفّي حول «${targetName(fRev.event)}» ونتائجها، اطلعتم على المعطيات الواردة في السندين، وطلب منكم أستاذ التاريخ استثمارهما فيما درستموه في القسم.`,
+    text: `الوضعية الإدماجية — ${histT}: ${targetName(t1a.event)}`,
+    context: `في نقاش صفّي حول «${targetName(t1a.event)}» ونتائجها، اطلعتم على المعطيات الواردة في السندين، وطلب منكم أستاذ التاريخ استثمارهما فيما درستموه في القسم.`,
     sources: [
-      { label: "السند 1", text: `${targetName(fRev.event)}: ${fRev.value} (كما ورد في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
-      { label: "السند 2", text: `${targetName(fEvian.event)}: ${fEvian.value} (كما ورد في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
+      { label: "السند 1", text: `${targetName(t1a.event)}: ${t1a.value} (كما ورد في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
+      { label: "السند 2", text: `${targetName(t3a.event)}: ${t3a.value} (كما ورد في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
     ],
     instruction: "المطلوب: اعتمادًا على السندين وما درسته في القسم، حرّر فقرة من 8 أسطر.",
-    answer: `عناصر الإجابة المتوقعة: ربط الأحداث بتواريخها (${fRev.value}، ${fEvian.value}) كما درستها في القسم، وتحرير فقرة مترابطة تستثمر السندين — التصحيح وفق شبكة التقويم الرسمية.`,
+    answer: `عناصر الإجابة المتوقعة: ربط الأحداث بتواريخها (${t1a.value}، ${t3a.value}) كما درستها في القسم، وتحرير فقرة مترابطة تستثمر السندين — التصحيح وفق شبكة التقويم الرسمية.`,
     points: histBp.part2Points,
     bloom: "synthesize",
     difficulty: "hard",
@@ -1708,8 +1717,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       type: "short",
       subject: "الجغرافيا",
       part: 1,
-      text: `حدّد «${targetName(fArea.event)}» و«${targetName(fWilayas.event)}» كما درستهما في القسم.`,
-      answer: `${fArea.value} — ${fWilayas.value}.`,
+      text: `حدّد «${targetName(gA.event)}» و«${targetName(gB.event)}» كما درستهما في القسم.`,
+      answer: `${gA.value} — ${gB.value}.`,
       points: geoBp.part1Points / 2,
       bloom: "remember",
       difficulty: "easy",
@@ -1738,11 +1747,11 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     text: `الوضعية الإدماجية — ${geoT}: السكان والتنمية`,
     context: `اندهش قريبك المقيم في الجزائر العاصمة أثناء زيارته لك في عطلة الربيع لتباين ملامح السطح بين الشمال والجنوب، فطلب منك تزويده بمعلومات عن بلدنا، فأعددت له المعطيات الواردة في السندين:`,
     sources: [
-      { label: "السند 1", text: `${targetName(fArea.event)}: ${fArea.value} (كما وردت في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
+      { label: "السند 1", text: `${targetName(gA.event)}: ${gA.value} (كما وردت في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },
       { label: "السند 2", text: `عدد سكان الجزائر سنة ${popYears[popYears.length - 1]}: ${popValues[popValues.length - 1]} مليون نسمة (ارتفع من ${popValues[0]} مليون سنة ${popYears[0]}).`, origin: `بنك الحقائق الموثقة — ${POPULATION_SERIES_TABLE.origin}` },
     ],
     instruction: "المطلوب: اعتمادًا على السندين وما درسته في القسم، اكتب فقرة من 6 أسطر.",
-    answer: `عناصر الإجابة المتوقعة: استعمال المعطيات (${fArea.value}؛ ${popValues[popValues.length - 1]} مليون نسمة سنة ${popYears[popYears.length - 1]}) في فقرة مترابطة عن الجزائر — التصحيح وفق شبكة التقويم الرسمية.`,
+    answer: `عناصر الإجابة المتوقعة: استعمال المعطيات (${gA.value}؛ ${popValues[popValues.length - 1]} مليون نسمة سنة ${popYears[popYears.length - 1]}) في فقرة مترابطة عن الجزائر — التصحيح وفق شبكة التقويم الرسمية.`,
     points: geoBp.part2Points,
     bloom: "synthesize",
     difficulty: "hard",

@@ -195,5 +195,8 @@ export const assessmentInputSchema = z.object({
   durationMin: z.coerce.number().int().min(5).max(240).default(45),
   bloom: bloomLevelSchema.default("understand"),
   types: z.array(questionTypeSchema).default([]),
+  /* النسخة الاحتياطية A/B (فكرة مقتبسة من تجربة DIHEM PRO):
+     B = ورقة بديلة بنفس البنية والنقاط وأهداف مبدَّلة */
+  variant: z.enum(["A", "B"]).optional(),
 });
 export type AssessmentInput = z.infer<typeof assessmentInputSchema>;
