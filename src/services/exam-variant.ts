@@ -126,7 +126,8 @@ function simultaneousReplace(text: string, pairs: { from: string; to: string }[]
   let out = text;
   pairs.forEach((m, i) => {
     const from = quoted ? `«${m.from}»` : m.from;
-    out = out.split(from).join(quoted ? `«\u0000${i}\u0000»` : `\u0000${i}\u0000`);
+    /* الأقواس مُستهلَكة في from وتُصدَر مرة واحدة في to — لا ««...»» */
+    out = out.split(from).join(`\u0000${i}\u0000`);
   });
   pairs.forEach((m, i) => {
     const to = quoted ? `«${m.to}»` : m.to;

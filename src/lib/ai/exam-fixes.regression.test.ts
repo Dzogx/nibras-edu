@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { evalVerb, verbBloomSpan } from "@/services/verb-taxonomy";
 import { assessmentDemo, lessonPlanDemo, objectivesDemo, competencyDemo, keyTermsDemo, generateDemoEvaluation } from "@/lib/ai/demo-engine";
+import { buildExamBackupVariant } from "@/services/exam-variant";
 import { fillQuestionsFromPacks, buildExamSourcePack } from "@/services/exam-source-pack";
 
 describe("تحقق إصلاحات ورقة التحصيلي", () => {
@@ -266,6 +267,25 @@ describe("لا يحمل سؤال التواريخ إجابته — لا سنة �
       const visible = `${q.text} ${q.instruction ?? ""}`;
       if (YEAR.test(q.answer ?? "")) {
         expect(YEAR.test(visible), `السؤال يحمل سنته في نصّه: ${q.text}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe("النسخة الاحتياطية (ب) — أقواس سليمة", () => {
+  it("لا تضاعف في علامات الاقتباس: لا «« ولا »» في أي نص", () => {
+    const meta = {
+      country: "الجزائر", cycle: "التعليم المتوسط", level: "السنة الرابعة متوسط",
+      subject: "التاريخ", unit: "التاريخ الوطني", sequence: "الثورة التحريرية",
+      domain: "", title: "الثورة التحريرية", durationMin: 90, learnerCount: 32,
+      situationType: "integration", situationKind: "cognitive",
+    } as never;
+    const a = assessmentDemo({ meta, options: { kind: "exam", questionCount: 6, totalPoints: 20, durationMin: 90, difficulty: "medium", bloom: "understand", types: [] } } as never) as unknown as { questions: { text?: string; instruction?: string }[] };
+    const b = buildExamBackupVariant(a as never, { seed: "guard", label: "ب" }) as unknown as { questions: { text?: string; instruction?: string }[] };
+    for (const q of b.questions) {
+      for (const field of [q.text ?? "", q.instruction ?? ""]) {
+        expect(field.includes("««"), `تضاعف « في: ${field.slice(0, 60)}`).toBe(false);
+        expect(field.includes("»»"), `تضاعف » في: ${field.slice(0, 60)}`).toBe(false);
       }
     }
   });
