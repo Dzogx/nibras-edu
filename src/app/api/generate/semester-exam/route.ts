@@ -1,6 +1,7 @@
 import { checkRateLimit } from "@/lib/rate-limit";
 import { randomUUID } from "crypto";
 import { z } from "zod";
+import type { NextResponse } from "next/server";
 import { handleRoute, ok, fail } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
@@ -71,6 +72,26 @@ function officialSegmentNames(level: string, subject: string): string[] {
  * نفسه (لا طريق مسدود — الزر عملي حتى للأستاذ الجديد).
  */
 export const maxDuration = 300;
+
+/** أحداث بث توليد الاختبار (SSE): نبضات تمنع قطع الاتصال الصامت + مراحل + النتيجة */
+type ExamSSEEvent =
+  | { type: "stage"; stage: "blueprint" | "ai" | "validation"; status: "running" | "done" }
+  | { type: "ping"; elapsedMs: number }
+  | {
+      type: "done";
+      result: {
+        lessonId: null;
+        resourceId: string;
+        situationsUsed: string[];
+        overallWeakest: string | null;
+        usedOfficialFallback: boolean;
+        usedOfficialSupplement: boolean;
+        needsReview: boolean;
+        groundingIssues: string[];
+        message: string;
+      };
+    }
+  | { type: "error"; message: string; code?: string };
 
 const examLevelSchema = z.enum([
   "السنة الأولى متوسط",
@@ -398,7 +419,28 @@ export async function POST(request: Request) {
       version: basePrompt.version + "+blueprint",
     };
 
-    try {
+    /* بث SSE بدل رد JSON الواحد: 55–75 ثانية بلا بايتات كانت تُقتل على شبكات
+       الجوال فيبدو التوليد «معطّلًا» رغم حفظه على الخادم (سجل ai_generations
+       أثبت وصول محاولتين كاملتين دون أن يرى الأستاذ شيئًا). النبضات كل 10 ثوانٍ
+       تُبقي الاتصال حيًّا، وأحداث المراحل تُظهر التقدّم، والعميل يستعيد المورد
+       ذاتيًا إن انقطع البث رغم ذلك. */
+    const encoder = new TextEncoder();
+    const startedAtMs = Date.now();
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        const send = (event: ExamSSEEvent) => {
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
+          } catch {
+            /* انقطع العميل — التوليد يكمل والمكتمل يُحفظ */
+          }
+        };
+        const heartbeat = setInterval(() => {
+          send({ type: "ping", elapsedMs: Date.now() - startedAtMs });
+        }, 10000);
+        send({ type: "stage", stage: "blueprint", status: "done" });
+        send({ type: "stage", stage: "ai", status: "running" });
+        try {
       const run = await runDocumentGenerator({
         task: "assessment",
         documentType: includeIntegration ? "semester_exam" : "exam",
@@ -449,6 +491,8 @@ export async function POST(request: Request) {
           return data;
         },
       });
+      send({ type: "stage", stage: "ai", status: "done" });
+      send({ type: "stage", stage: "validation", status: "running" });
 
       const examId = randomUUID();
       const content = {
@@ -529,6 +573,7 @@ export async function POST(request: Request) {
         isFavorite: false,
         tags: [body.level, examSubject, `مقطع ${segName}`, semLabel],
       });
+      send({ type: "stage", stage: "validation", status: "done" });
 
       const bySubjCount = subjects
         .map((subj) => {
@@ -537,7 +582,7 @@ export async function POST(request: Request) {
         })
         .filter(Boolean)
         .join(" و");
-      return ok({
+      const result = {
         lessonId: null,
         resourceId: examId,
         situationsUsed: situations.map((s) => s.title),
@@ -551,15 +596,30 @@ export async function POST(request: Request) {
           : usedOfficialSupplement
             ? `وُلّد التقويم التحصيلي ${semLabel} من مذكراتك (${situations.filter((s) => s.source === "taught").length}) مع استكمال المادة الأخرى بوضعياتها الرسمية (${bySubjCount}) — تحقّق من المواد والمصادر قبل الاعتماد`
             : `وُلّد اختبار ${semLabel} — ورقة ${examSubject} من ${bySubjCount || `${situations.length} وضعية`}${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""} — محفوظ في المكتبة`,
-      });
-    } catch (error) {
-      logger.error("semester exam generation failed", { error: String(error).slice(0, 200) });
-      return fail(
-        "تعذّر توليد الاختبار — أعد المحاولة (تأكد من تفعيل مزود AI).",
-        "AI_ERROR",
-        500,
-      );
-    }
+      };
+      send({ type: "done", result });
+        } catch (error) {
+          logger.error("semester exam generation failed", { error: String(error).slice(0, 200) });
+          send({
+            type: "error",
+            message: "تعذّر توليد الاختبار — أعد المحاولة (تأكد من تفعيل مزود AI).",
+            code: "AI_ERROR",
+          });
+        } finally {
+          clearInterval(heartbeat);
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      },
+    }) as unknown as NextResponse;
   });
 }
 

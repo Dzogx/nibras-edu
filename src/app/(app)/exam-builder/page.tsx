@@ -13,7 +13,8 @@ import {
   Printer,
   FileCheck,
 } from "lucide-react";
-import { api } from "@/lib/api-client";
+import { api, ApiClientError, streamGeneration } from "@/lib/api-client";
+import { findFreshResource } from "@/lib/exam-builder-recovery";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Label, Select } from "@/components/ui/form-controls";
@@ -86,6 +87,8 @@ export default function ExamBuilderPage() {
   const [selectedKeys, setSelectedKeys] = React.useState<string[]>([]);
   const [selectedElements, setSelectedElements] = React.useState<Record<string, string[]>>({});
   const [openSit, setOpenSit] = React.useState<string | null>(null);
+  const [genStage, setGenStage] = React.useState<string | null>(null);
+  const [genElapsed, setGenElapsed] = React.useState(0);
 
   const { data: preview, isLoading: previewLoading } = useQuery({
     queryKey: ["exam-preview", level, subject],
@@ -137,15 +140,33 @@ export default function ExamBuilderPage() {
     setShowBlueprint(false);
   }, [level, subject, semester]);
 
+  // كل الوضعيات في المقاطع المفعَّلة — لا المقطع الأول فقط (كان selectedKeys
+  // يُملأ من semester وحده فيسقط المقاطع 2–3 من ورقة «مقاطع عدة» بصمت)
+  const activeSemesterKey = activeSemesters.join(",");
+  const semesterItems = React.useMemo(
+    () =>
+      (activeSemesterKey
+        .split(",")
+        .flatMap((n) => preview?.catalogBySemester?.[n] ?? preview?.officialBySemester?.[n] ?? []) as CatalogItem[]),
+    [preview, activeSemesterKey],
+  );
   React.useEffect(() => {
-    const items = (preview?.catalogBySemester?.[String(semester)] ?? preview?.officialBySemester?.[String(semester)] ?? []) as CatalogItem[];
-    const keys = items.map((s) => `${s.subject}::${s.title}`);
+    const keys = semesterItems.map((s) => `${s.subject}::${s.title}`);
     setSelectedKeys(keys);
     const elems: Record<string, string[]> = {};
-    for (const s of items) elems[`${s.subject}::${s.title}`] = [...(s.learningElements ?? [])];
+    for (const s of semesterItems) elems[`${s.subject}::${s.title}`] = [...(s.learningElements ?? [])];
     setSelectedElements(elems);
     setOpenSit(null);
-  }, [preview, semester]);
+  }, [semesterItems]);
+
+  // عدّاد زمن التوليد — يُظهر أن النظام حيّ خلال الانتظار (40–80 ثانية)
+  React.useEffect(() => {
+    if (!generating) return;
+    const t0 = Date.now();
+    setGenElapsed(0);
+    const id = setInterval(() => setGenElapsed(Math.round((Date.now() - t0) / 1000)), 1000);
+    return () => clearInterval(id);
+  }, [generating]);
 
   // عند فتح بطاقة Blueprint نعبئ المسودة
   React.useEffect(() => {
@@ -156,14 +177,15 @@ export default function ExamBuilderPage() {
 
   async function generate() {
     setGenerating(true);
+    setGenStage("start");
     try {
-        const payload: Record<string, unknown> = {
-          level,
-          subject,
-          semester: activeSemesters[0] ?? 1,
-          semesters: activeSemesters,
-          examKind: /الرابعة/.test(level) ? "semester" : examKind,
-        };
+      const payload: Record<string, unknown> = {
+        level,
+        subject,
+        semester: activeSemesters[0] ?? 1,
+        semesters: activeSemesters,
+        examKind: /الرابعة/.test(level) ? "semester" : examKind,
+      };
       if (customConcepts && customConcepts.length > 0) {
         payload.customConcepts = customConcepts;
       } else {
@@ -177,7 +199,6 @@ export default function ExamBuilderPage() {
           });
         if (selectedSituations.length === 0) {
           push({ tone: "error", title: "اختر وضعية واحدة على الأقل من المقطع" });
-          setGenerating(false);
           return;
         }
         const withoutElements = selectedSituations.filter((s) => s.elements.length === 0);
@@ -187,29 +208,103 @@ export default function ExamBuilderPage() {
             title: "المضمون يُبنى من عناصر التعلم",
             description: `حدّد عنصرًا واحدًا على الأقل في: ${withoutElements.map((s) => s.title).join("، ")}`,
           });
-          setGenerating(false);
           return;
         }
         payload.selectedSituations = selectedSituations;
       }
-      const res = await api<GenerateResponse>("/api/generate/semester-exam", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      push({
-        tone: res.needsReview ? "warning" : "success",
-        title: res.needsReview ? "وُلّد كمسودة تحتاج مراجعة استناد" : "وُلّد التقويم التحصيلي",
-        description: res.needsReview
-          ? (res.groundingIssues?.[0] ?? res.message)
-          : res.message,
-      });
-      await queryClient.invalidateQueries();
-      if (res.resourceId) {
-        router.push(`/exam-builder/paper/${res.resourceId}`);
-      } else if (res.lessonId) {
-        router.push(`/lessons/${res.lessonId}?tab=exam`);
-      } else {
-        router.push("/library");
+
+      // صورة القائمة قبل التوليد — لاستعادة الورقة إن انقطع الاتصال
+      let knownIds: string[] | null = null;
+      try {
+        const list = await api<{ resources: { id: string }[] }>(
+          "/api/resources/assessment?sort=recent&limit=10",
+        );
+        knownIds = (list.resources ?? []).map((r) => r.id);
+      } catch {
+        knownIds = null; // المقارنة ستكون بالطابع الزمني
+      }
+      const startedAtMs = Date.now();
+
+      const finishSuccess = async (res: GenerateResponse) => {
+        push({
+          tone: res.needsReview ? "warning" : "success",
+          title: res.needsReview ? "وُلّد كمسودة تحتاج مراجعة استناد" : "وُلّد التقويم التحصيلي",
+          description: res.needsReview
+            ? (res.groundingIssues?.[0] ?? res.message)
+            : res.message,
+        });
+        await queryClient.invalidateQueries();
+        if (res.resourceId) {
+          router.push(`/exam-builder/paper/${res.resourceId}`);
+        } else if (res.lessonId) {
+          router.push(`/lessons/${res.lessonId}?tab=exam`);
+        } else {
+          router.push("/library");
+        }
+      };
+
+      /** الخادم يُكمّل التوليد حتى لو ماتت الجلسة — نستعيد الورقة الجديدة */
+      const recover = async (): Promise<boolean> => {
+        setGenStage("recovering");
+        for (let i = 0; i < 25; i += 1) {
+          await new Promise((resolve) => setTimeout(resolve, 6000));
+          try {
+            const list = await api<{ resources: { id: string; createdAt?: string }[] }>(
+              "/api/resources/assessment?sort=recent&limit=10",
+            );
+            const fresh = findFreshResource(list.resources ?? [], knownIds, startedAtMs);
+            if (fresh) {
+              push({
+                tone: "success",
+                title: "وُلّد التقويم التحصيلي",
+                description: "انقطع الاتصال لكن الخادم أكمل التوليد — ورقتك محفوظة وجاهزة.",
+              });
+              await queryClient.invalidateQueries();
+              router.push(`/exam-builder/paper/${fresh.id}`);
+              return true;
+            }
+          } catch {
+            /* محاولة أخرى */
+          }
+        }
+        return false;
+      };
+
+      const outcome: {
+        done: GenerateResponse | null;
+        serverError: { message: string; code?: string } | null;
+      } = { done: null, serverError: null };
+      try {
+        await streamGeneration("/api/generate/semester-exam", payload, (event) => {
+          const e = event as
+            | { type: "stage"; stage: string }
+            | { type: "done"; result: GenerateResponse }
+            | { type: "error"; message: string; code?: string }
+            | null;
+          if (!e || typeof e !== "object") return;
+          if (e.type === "stage") setGenStage(e.stage);
+          else if (e.type === "done") outcome.done = e.result;
+          else if (e.type === "error") outcome.serverError = { message: e.message, code: e.code };
+        });
+      } catch (e) {
+        if (e instanceof ApiClientError) {
+          // رفض الخادم (تحقّق أو حدّ معدل) — لم يُولَّد شيء
+          push({ tone: "error", title: "تعذّر التوليد", description: e.message });
+          return;
+        }
+        // انقطاع شبكة أثناء البث — الخادم يكمل؛ نستعيد الورقة أدناه
+      }
+
+      if (outcome.done) {
+        await finishSuccess(outcome.done);
+      } else if (outcome.serverError) {
+        push({ tone: "error", title: "تعذّر التوليد", description: outcome.serverError.message });
+      } else if (!(await recover())) {
+        push({
+          tone: "error",
+          title: "تعذّر تأكيد نتيجة التوليد",
+          description: "قد تكون ورقتك محفوظة في المكتبة — افتحها بعد قليل أو أعد المحاولة.",
+        });
       }
     } catch (e) {
       push({
@@ -219,8 +314,24 @@ export default function ExamBuilderPage() {
       });
     } finally {
       setGenerating(false);
+      setGenStage(null);
     }
   }
+
+  const genStageLabel = (stage: string | null): string => {
+    switch (stage) {
+      case "blueprint":
+        return "أبني مخطط التقويم وموازنات الورقة…";
+      case "ai":
+        return "أصوغ الأسئلة عبر الذكاء الاصطناعي…";
+      case "validation":
+        return "أتحقق من الاستناد والتوزيع…";
+      case "recovering":
+        return "انقطع الاتصال مؤقتًا — أستعيد ورقتك من الخادم…";
+      default:
+        return "أُرسل الطلب إلى الخادم…";
+    }
+  };
 
   function applyBlueprintEdit() {
     const lines = draftText
@@ -546,13 +657,25 @@ export default function ExamBuilderPage() {
           >
             <Sparkles className="size-4" aria-hidden />
             {generating
-              ? "يولّد التقويم التحصيلي…"
+              ? `${genStageLabel(genStage)}`
               : isCombined
                 ? `ولّد التقويم التحصيلي — مقطع «${segName}» — ورقة التاريخ والجغرافيا`
                 : `ولّد التقويم التحصيلي — مقطع «${segName}» — ${subject}`}
           </Button>
+          {generating && (
+            <div className="mt-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-xs leading-relaxed text-brand-900">
+              <p className="font-bold">
+                {genStageLabel(genStage)} — {genElapsed} ثانية
+              </p>
+              <p className="mt-1">
+                التوليد يستغرق عادةً 40–80 ثانية. أبقِ الصفحة مفتوحة؛ الورقة تُحفظ على الخادم حتى لو انقطع
+                الاتصال، وتُستعاد تلقائيًا.
+              </p>
+            </div>
+          )}
           <p className="mt-2 text-center text-[11px] leading-relaxed text-ink-500">
-            البنية الرسمية: وضعيات بسيطة متدرجة + وضعية إدماجية (سياق+سندان+تعليمة) • التوزيع 13+7 في 4AM و10+10 في 1-3AM • مسودة قابلة للتعديل ثم اعتماد وطباعة A4
+            البنية الرسمية: وضعيات بسيطة متدرجة + وضعية إدماجية (سياق+سندان+تعليمة) • التوزيع 13+7 في 4AM
+            و10+10 في 1-3AM • مسودة قابلة للتعديل ثم اعتماد وطباعة A4 • يستغرق التوليد عادةً 40–80 ثانية
           </p>
           {isFallback && !generating && !customConcepts && (
             <p className="mt-1 text-center text-[11px] font-bold text-amber-700">
