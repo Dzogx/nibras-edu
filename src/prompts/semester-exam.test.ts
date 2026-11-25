@@ -57,6 +57,29 @@ describe("بنية مولّد التقويم التحصيلي — مطابقة �
     expect(prompt.user).not.toContain("التاريخ: 9ن بسيط + 4ن إدماج");
   });
 
+  /* قرار الأستاذ (2026-11-25): «إدماجيتان لكل مادة وضعية إدماجية» —
+     أي وضعية إدماجية واحدة لكل مادة في الورقة المشتركة، لا واحدة للورقة كلها. */
+  it("الورقة المشتركة: وضعية إدماجية واحدة لكل مادة (لا واحدة للورقة ولا اثنتان للمادة)", () => {
+    const prompt = buildSemesterExamPrompt({
+      level: "السنة الرابعة متوسط",
+      subject: "التاريخ والجغرافيا",
+      semester: 2,
+      situations: SAMPLE.slice(0, 2),
+    });
+    const json = extractExampleJson(prompt.user);
+    for (const subject of ["التاريخ", "الجغرافيا"]) {
+      const integrations = json.questions.filter((q) => q.subject === subject && q.type === "integration");
+      expect(integrations, subject).toHaveLength(1);
+      expect(integrations[0]!.part).toBe(2);
+      expect(integrations[0]!.points).toBe(subject === "التاريخ" ? 4 : 3);
+      /* الإدماجي يحمل سياقًا وسندين وتعليمة مستقلة */
+      expect(integrations[0]!.context?.trim().length ?? 0).toBeGreaterThan(0);
+      expect(integrations[0]!.sources?.length ?? 0).toBe(2);
+      expect(integrations[0]!.instruction ?? "").toContain("اعتمادًا على السندين ومكتسباتك القبلية");
+    }
+    expect(prompt.user).toContain("لكل مادة وضعيات بسيطة ووضعية إدماجية");
+  });
+
   it("فرض 1–3م: 20ن بلا وضعية إدماجية", () => {
     const prompt = buildSemesterExamPrompt({
       level: "السنة الأولى متوسط",

@@ -5,7 +5,7 @@
  */
 import type * as React from "react";
 import { assessmentKindLabels, type AssessmentContent, type AssessmentPaperSettings, type Question } from "@/schemas/assessment";
-import { officialExamDisplayTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
+import { resolvePaperTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
 
 export interface ExamPaperTeacher {
   wilaya?: string;
@@ -196,16 +196,22 @@ export function ExamPaperDocument({
   includeAnswerKey?: boolean;
   showControls?: boolean;
 }) {
-  const meta = (content as AssessmentContent & { examMeta?: { level?: string; subject?: string; unit?: string; sequence?: string; title?: string } }).examMeta;
+  const meta = (content as AssessmentContent & { examMeta?: { level?: string; subject?: string; unit?: string; sequence?: string; title?: string; semester?: number; semesterNumber?: number } }).examMeta;
   const level = settings.level || meta?.level || "";
   const subject = settings.subject || meta?.subject || "";
   const school = settings.institution || teacher?.school || "";
   const directorate = settings.directorate || (teacher?.wilaya ? `مديرية التربية لولاية ${teacher.wilaya}` : "");
-  const baseTitle = officialExamDisplayTitle(
+  /* العنوان: المحفوظ الرسمي أولًا. `meta.sequence` اسم الوضعية — لا يُشتق منه عنوان
+     الورقة (كان يُنتج «التقويم التحصيلي ........» في ورقة 2026-11-25). */
+  const baseTitle = resolvePaperTitle({
+    officialTitle: settings.examTitle || content.title || meta?.title,
+    contentTitle: assessmentKindLabels[content.kind],
+    sequence: meta?.sequence,
+    unit: meta?.unit,
     subject,
-    meta?.sequence || settings.examTitle || content.title,
-    settings.examTitle || content.title || assessmentKindLabels[content.kind],
-  );
+    semesterNumber: meta?.semesterNumber ?? meta?.semester,
+    kind: content.kind === "exam" ? "semester" : undefined,
+  });
   /* وسم النسخة (أ/ب): الترويسة تُعاد صياغتها من المقطع فتسقط اللاحقة،
      فتُضاف صراحةً حتى لا يختلط تلميذ النسخة ب بتلميذ النسخة أ. */
   const variantMark = (content as unknown as { meta_info?: { variant?: string } }).meta_info?.variant;
