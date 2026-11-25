@@ -98,3 +98,40 @@ describe("تصدير Word لورقة الاختبار", () => {
     expect(documentXml).toContain("مفتاح-سري-لا-يطبع");
   });
 });
+
+/* انحدار tgm127 — ورقة المستخدم الحقيقية (e3923609، 2026-11-25 13:03):
+   ما ظهر في اللقطة «التقويم التحصيلي ........ في مادة» لأن العنوان اشتُقّ من
+   اسم الوضعية (sequence) بدل المحفوظ الرسمي. */
+describe("عنوان الترويسة لا يسقط إلى نقاط (انحدار 2026-11-25)", () => {
+  it("ورقة بولينياك: يُطبع العنوان الرسمي المحفوظ بلا نقاط فارغة", () => {
+    const real = assessmentContentSchema.parse({
+      ...content,
+      title: "التقويم التحصيلي الثاني في مادة: التاريخ والجغرافيا",
+      examMeta: {
+        level: "السنة الرابعة متوسط",
+        subject: "التاريخ والجغرافيا",
+        unit: "مقطع الوثيقة التاريخية",
+        sequence: "دراسة نقدية لرسالة بولينياك 1830",
+        semesterNumber: 2,
+      },
+      paperSettings: { ...content.paperSettings, examTitle: "التقويم التحصيلي الثاني في مادة: التاريخ والجغرافيا" },
+    });
+    const settings2 = assessmentPaperSettingsSchema.parse(real.paperSettings);
+    const html = renderToStaticMarkup(ExamPaperDocument({ content: real, settings: settings2 }));
+    expect(html).toContain("التقويم التحصيلي الثاني في مادة: التاريخ والجغرافيا");
+    expect(html).not.toContain("التقويم التحصيلي ........");
+  });
+
+  it("اسم الوضعية وحده لا ينتج «........» حتى بلا عنوان محفوظ", () => {
+    const noTitle = assessmentContentSchema.parse({
+      ...content,
+      title: "",
+      examMeta: { level: "السنة الرابعة متوسط", subject: "التاريخ والجغرافيا", sequence: "رسالة بولينياك 1830", semesterNumber: 2 },
+      paperSettings: { ...content.paperSettings, examTitle: "" },
+    });
+    const settings3 = assessmentPaperSettingsSchema.parse(noTitle.paperSettings);
+    const html = renderToStaticMarkup(ExamPaperDocument({ content: noTitle, settings: settings3 }));
+    expect(html).toContain("التقويم التحصيلي الثاني في مادة: التاريخ والجغرافيا");
+    expect(html).not.toContain("التقويم التحصيلي ........");
+  });
+});
