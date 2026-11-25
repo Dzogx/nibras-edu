@@ -279,3 +279,63 @@ export function officialExamDisplayTitle(
   if (subj) return `التقويم التحصيلي ${ord} في مادة: ${subj}`;
   return `التقويم التحصيلي ${ord} في مادة: ........`;
 }
+
+/** ترتيب الفصل مكتوبًا — للتوليد من أرقام الفصول (1/2/3) في المحفوظات الحديثة. */
+export const semesterOrdinals: Record<1 | 2 | 3, string> = {
+  1: "الأول",
+  2: "الثاني",
+  3: "الثالث",
+};
+
+/**
+ * عنوان الترويسة المطبوع لورقة التقويم.
+ *
+ * الخلل الذي يعالجه (ورقة المستخدم 2026-11-25): قالب الطباعة كان يعيد اشتقاق
+ * العنوان من `meta.sequence` (اسم الوضعية) بدل العنوان الرسمي المحفوظ، فلا يجد
+ * «الأول/الثاني/الثالث» فيهبط إلى نقاط فارغة: «التقويم التحصيلي ........ في مادة».
+ *
+ * القاعدة: ما حفظه المولّد رسميًّا هو الأصل؛ ولا نعيد الاشتقاق إلا إذا كان
+ * المحفوظ اسم وضعية/مقطع (نص بلا رتبة ولا عنوان تقويم). والمصدر الوسط في القالب
+ * (`meta.sequence`) لا يُستعمل هنا إطلاقًا لأنه وصف محتوى لا عنوان ورقة.
+ */
+export function resolvePaperTitle(opts: {
+  /** العنوان الرسمي المحفوظ (examMeta.title / paperSettings.examTitle / content.title) */
+  officialTitle?: string;
+  /** عنوان الورقة المنطوق (للفرود) */
+  contentTitle?: string;
+  /** وصف الوضعية — لا يصلح عنوانًا، يُستعمل استدلالًا للفصل فقط عند الضرورة */
+  sequence?: string;
+  /** مقطع/وحدة */
+  unit?: string;
+  subject?: string;
+  /** رقم الفصل إن عُرف (1/2/3) */
+  semesterNumber?: number;
+  kind?: "semester" | "quiz";
+  /** متعدد المقاطع — يُسقط رتبة الفصل */
+  multi?: boolean;
+}): string {
+  const official = (opts.officialTitle ?? "").trim();
+  /* المحفوظ يصلح عنوانًا إذا كان عنوان تقويم/فرض، لا اسم وضعية */
+  const officialUsable = /تقويم|اختبار|فرض/.test(official) && !/\.\.\.\.\.\.\.\./.test(official);
+  if (officialUsable) return official;
+
+  const subject = (opts.subject ?? "").replace(/^مادة\s*:?\s*/, "").trim();
+  const subjectPart = subject || "........";
+  if (opts.kind === "quiz") return `فرض في مادة: ${subjectPart}`;
+  if (opts.multi) return `التقويم التحصيلي في مادة: ${subjectPart}`;
+
+  const blob = `${official} ${opts.contentTitle ?? ""} ${opts.sequence ?? ""} ${opts.unit ?? ""}`;
+  const ord =
+    (opts.semesterNumber && semesterOrdinals[opts.semesterNumber as 1 | 2 | 3]) ||
+    (/الثالث|الفصل الثالث/.test(blob)
+      ? "الثالث"
+      : /الثاني|الفصل الثاني/.test(blob)
+        ? "الثاني"
+        : /الأول|الفصل الأول/.test(blob)
+          ? "الأول"
+          : "");
+  /* لا رتبة معروفة: تبقى نقاط الملء مطابقة للنموذج الميداني بدل تلفيق رتبة */
+  return ord
+    ? `التقويم التحصيلي ${ord} في مادة: ${subjectPart}`
+    : `التقويم التحصيلي في مادة: ${subjectPart}`;
+}

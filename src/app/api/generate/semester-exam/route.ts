@@ -398,6 +398,9 @@ export async function POST(request: Request) {
       sequence: topicTitle,
       domain: "",
       title: topicTitle,
+      /* رقم الفصل (1/2/3) — يحفظه المولّد ليطبع قالب الورقة «الأول/الثاني/الثالث»
+         بلا اشتقاق نصي هش. متعدد المقاطع ← بلا رتبة. */
+      semesterNumber: pickedSemesters.length === 1 ? pickedSemesters[0] : undefined,
       durationMin: combined.durationMin,
       learnerCount: 32,
       situationType: includeIntegration ? ("integration" as const) : ("learning" as const),
