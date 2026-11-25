@@ -41,16 +41,26 @@ function officialSituationsForSemester(
   const subjects = onlySubject ? [onlySubject] : combinedExamSubjects(subject);
   const idx = semester - 1;
   const out: TaughtSituation[] = [];
+  const gap: string[] = [];
   for (const subj of subjects) {
     const sid = subjectIdOf(subj);
-    const segNames = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)[short]?.[sid] ?? {});
-    const segName = segNames[idx];
-    if (!segName) continue;
-    const sits = (SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)[short]?.[sid]?.[segName] ?? [];
-    for (const s of sits) {
+    const segments = (SITUATIONS as Record<string, Record<string, Record<string, { title: string; integration?: boolean }[]>>>)[short]?.[sid] ?? {};
+    /* الخلل (2026-11-25): كان الترتيب يُقرأ بـ index على كل مادة، ومقاطع التاريخ
+       والجغرافيا ليست متوازية العدد — فكانت الجغرافيا تسقط والمقطع يُقرأ خطأ.
+       الآن يُحدد المقطع باسمه الرسمي عبر segmentOrderForLesson، ولكل مادة. */
+    const segName = Object.keys(segments).find((name) => segmentOrderForLesson(name, subj, level) === idx);
+    if (!segName) {
+      gap.push(subj);
+      continue;
+    }
+    for (const s of segments[segName] ?? []) {
       if (s.integration) continue;
       out.push({ title: s.title, segment: segName, subject: subj, competency: "" });
     }
+  }
+  /* مادة لا مقطع لها في هذا الفصل: نُبقي الأخرى بدل إسقاط الورقة كلها */
+  if (out.length > 0 && gap.length > 0) {
+    logger.warn("semester exam: subject has no segment for semester", { level, semester, missing: gap });
   }
   return out;
 }
