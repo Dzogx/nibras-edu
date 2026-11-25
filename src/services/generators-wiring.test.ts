@@ -246,6 +246,30 @@ function demoResponder(req: { task: string; input?: unknown }): unknown {
 
 /* ═══════════ 1) التقويم التحصيلي (semester_exam) ═══════════ */
 
+/** يصرف بث SSE وينتظر اكتمال التوليد كاملًا، ثم يستخرج نتيجة done */
+async function readExamSSE(res: Response): Promise<{
+  events: { type: string }[];
+  result: {
+    usedOfficialFallback: boolean;
+    usedOfficialSupplement: boolean;
+    situationsUsed: string[];
+    resourceId: string;
+    needsReview: boolean;
+    groundingIssues: string[];
+    message: string;
+  };
+}> {
+  const text = await res.text();
+  const events = text
+    .split("\n\n")
+    .map((c) => c.trim())
+    .filter(Boolean)
+    .map((c) => JSON.parse(c.replace(/^data: /, "")) as { type: string });
+  const done = events.find((e) => e.type === "done") as { type: "done"; result: never } | undefined;
+  if (!done) throw new Error(`بثّ بلا اكتمال: ${text.slice(0, 300)}`);
+  return { events, result: done.result };
+}
+
 describe("التوصيل الفعلي — مولد التقويم التحصيلي", () => {
   beforeEach(() => {
     providerMock.reset();
@@ -260,6 +284,7 @@ describe("التوصيل الفعلي — مولد التقويم التحصيل
       level: META.level, subject: "التاريخ", semester: 1,
     }));
     expect(res.status).toBe(200);
+    await readExamSSE(res); // يصرف البثّ وينتظر اكتمال التوليد
 
     const sent = providerMock.calls.find((c) => c.task === "assessment")!;
     expect(sent.user).toContain("سياق الأستاذ");
@@ -286,7 +311,7 @@ describe("التوصيل الفعلي — مولد التقويم التحصيل
       level: "السنة الرابعة متوسط", subject: "التاريخ", semester: 1,
     }));
     expect(res.status).toBe(200);
-    const body = await res.json() as { usedOfficialFallback: boolean; usedOfficialSupplement: boolean; situationsUsed: string[] };
+    const { result: body } = await readExamSSE(res);
     expect(body.usedOfficialFallback).toBe(false);
     expect(body.usedOfficialSupplement).toBe(true);
     for (const title of officialGeo) expect(body.situationsUsed).toContain(title);
@@ -320,6 +345,7 @@ describe("التوصيل الفعلي — مولد التقويم التحصيل
       level: "السنة الرابعة متوسط", subject: "التاريخ", semester: 1,
     }));
     expect(res.status).toBe(200);
+    await readExamSSE(res); // يصرف البثّ وينتظر اكتمال التوليد
     const sent = providerMock.calls.find((c) => c.task === "assessment")!;
     expect(sent.user).toContain("أضعف معيار عام عند القسم هو: **الوجاهة**");
   });
@@ -353,6 +379,7 @@ describe("التوصيل الفعلي — مولد التقويم التحصيل
       level: META.level, subject: "التاريخ", semester: 1,
     }));
     expect(res.status).toBe(200);
+    await readExamSSE(res); // يصرف البثّ وينتظر اكتمال التوليد
 
     const saved = repoMock.state.resources.find((r) => r.type === "assessment") as { content: Record<string, unknown> } | undefined;
     /* المجموع أعيد من الأسئلة حتميًا */
