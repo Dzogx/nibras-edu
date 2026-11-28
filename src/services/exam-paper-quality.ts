@@ -137,9 +137,24 @@ function pointsOf(q: PaperQuestion): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-function clip(s: string | undefined, max = 160): string {
+/**
+ * اختصار نص لرسالة تشخيصية.
+ * العيب (2026-10-17): كان يقصّ في وسط الكلمة، فينتج «…مادة: الت…» —
+ * وهو أصل الصورة المشوّهة «الت التربية المدنية». رسالة تحقق مشوّهة
+ * تُضلّل الأستاذ بقدر ما يُضلّله عيب في الورقة.
+ * القاعدة: ننسحب إلى آخر حدّ كلمة، ولا نقطع كلمة أبدًا.
+ */
+export function clip(s: string | undefined, max = 160): string {
   const t = (s ?? "").replace(/\s+/g, " ").trim();
-  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+  if (t.length <= max) return t;
+  const room = max - 1; // مكان علامة القطع
+  const cut = t.slice(0, room);
+  const lastSpace = cut.lastIndexOf(" ");
+  /* كلمة كاملة قبل السقف. إن لم توجد مسافة أصلًا فلا كلمة كاملة ممكنة،
+     ولا نُخرج جزء كلمة: نعطي الكلمة الأولى وحدها. */
+  const whole = lastSpace > 0 ? cut.slice(0, lastSpace) : (t.split(" ")[0] ?? cut);
+  const base = whole;
+  return `${base.trimEnd().replace(/[،؛:\-–—]+$/, "").trim()}…`;
 }
 
 function sumBy<T>(items: T[], pick: (item: T) => number): number {
