@@ -10,9 +10,20 @@
  * 4) غياب حقل منظم (مثل rubric) **ليس مخالفة** بذاته.
  */
 import { evalVerb, BLOOM_LEVEL_NUM, normalizeAr } from "@/services/verb-taxonomy";
-import { getAssessmentRule } from "@/data/assessment-rules";
+import { combinedExamSubjects, getAssessmentRule } from "@/data/assessment-rules";
 
-export type RuleId = "VE-01" | "VE-02" | "VE-03" | "VE-04" | "VE-05" | "VE-06" | "VE-07" | "VE-08" | "VE-10";
+export type RuleId =
+  | "VE-01"
+  | "VE-02"
+  | "VE-03"
+  | "VE-04"
+  | "VE-05"
+  | "VE-06"
+  | "VE-07"
+  | "VE-08"
+  | "VE-10"
+  | "VE-11"
+  | "VE-12";
 export type Severity = "blocker" | "high" | "medium" | "low";
 
 export interface PaperSource {
@@ -121,6 +132,15 @@ export interface RuleCheck {
 export interface QualityReport {
   findings: PaperFinding[];
   checks: RuleCheck[];
+  /**
+   * مراجعة بشرية واجبة — تُضبط حين يوجد عيب جوهري (severity=high)
+   * أو حين يتعذّر الفحص الحتمي. الغرض: ألا يمرّ عيبٌ جوهري بوصفه
+   * «درجة 100»، وهو ما حدث فعلًا قبل 2026-10-17.
+   * لا تُضبط لأعطال التحسين (low) — تلك اقتراحات لا توقف الاعتماد.
+   */
+  requiresHumanReview: boolean;
+  /** أعطال جوهرية بعينها أوجبت المراجعة */
+  blockingFindings: string[];
 }
 
 const AR_DIGITS = /[٠-٩]/g;
@@ -159,6 +179,82 @@ export function clip(s: string | undefined, max = 160): string {
 
 function sumBy<T>(items: T[], pick: (item: T) => number): number {
   return items.reduce((n, item) => n + pick(item), 0);
+}
+
+/* ============================================================
+ * VE-11 — مواد الطلب مقابل مواد الورقة (حتمية)
+ * العيب المرصود (ورقة 45656c46): طُلب «التاريخ والجغرافيا» فجاءت الورقة
+ * تاريخًا محضًا، ولم يرصد التدقيق غياب الجغرافيا أصلًا لأن VE-06أ يفحص
+ * المواد **الحاضرة** فقط. المادة الغائبة تمامًا لا يراها فحصُ الكتل.
+ * ============================================================ */
+function ve11(paper: Paper, ctx: PaperContext): { check: RuleCheck; findings: PaperFinding[] } {
+  const level = ctx.level ?? paper.examMeta?.level ?? "";
+  const requested = ctx.subject ? combinedExamSubjects(ctx.subject) : [];
+  if (!ctx.subject || requested.length < 2) {
+    return {
+      check: { ruleId: "VE-11", deterministic: true, pass: null, note: "مادة واحدة — لا فحص تعدد" },
+      findings: [],
+    };
+  }
+  const present = new Set(paper.questions.map((q) => (q.subject ?? "").trim()).filter(Boolean));
+  const missing = requested.filter((r) => !present.has(r));
+  const findings: PaperFinding[] = missing.map((m) => ({
+    ruleId: "VE-11" as const,
+    kind: "issue" as const,
+    severity: "high" as const,
+    confidence: 1,
+    message: `المادة «${m}» مطلوبة في الورقة ولا سؤال لها — الورقة أحادية المادة`,
+    evidence: `ctx.subject = "${ctx.subject}" ⇒ المطلوب [${requested.join(", ")}] · موجود [${[...present].join(", ")}]${level ? ` · level = ${level}` : ""}`,
+    humanReview: true,
+  }));
+  return {
+    check: {
+      ruleId: "VE-11",
+      deterministic: true,
+      pass: findings.length === 0,
+      note:
+        findings.length === 0
+          ? `كل مواد الطلب حاضرة (${requested.join(" · ")})`
+          : `مواد غائبة: ${missing.join(" · ")}`,
+    },
+    findings,
+  };
+}
+
+/* ============================================================
+ * VE-12 — مجموع النقاط المعلن في الترويسة (حتمية)
+ * الورقة تعلن «المجموع: 20» وتوزّع في أسئلتها 17 ⇒ تناقض يراه التلميذ
+ * قبل الأستاذ. لم يكن مفحوصًا.
+ * ============================================================ */
+function ve12(paper: Paper): { check: RuleCheck; findings: PaperFinding[] } {
+  const declared = paper.totalPoints;
+  if (typeof declared !== "number" || !Number.isFinite(declared)) {
+    return {
+      check: { ruleId: "VE-12", deterministic: true, pass: null, note: "لا مجموع معلن — لا فحص" },
+      findings: [],
+    };
+  }
+  const actual = sumBy(paper.questions, pointsOf);
+  if (Math.abs(actual - declared) < 1e-9) {
+    return {
+      check: { ruleId: "VE-12", deterministic: true, pass: true, note: `المجموع مطابق (${actual})` },
+      findings: [],
+    };
+  }
+  return {
+    check: { ruleId: "VE-12", deterministic: true, pass: false, note: `المعلن ${declared} · الموزَّع ${actual}` },
+    findings: [
+      {
+        ruleId: "VE-12",
+        kind: "issue",
+        severity: "high",
+        confidence: 1,
+        message: `مجموع النقاط الموزَّعة ${actual} لا يطابق المعلن ${declared} في الترويسة`,
+        evidence: `sum(questions.points) = ${actual} · paper.totalPoints = ${declared}`,
+        humanReview: true,
+      },
+    ],
+  };
 }
 
 /* ============================================================
@@ -691,7 +787,27 @@ export function auditPaperQuality(paper: Paper, ctx: PaperContext): QualityRepor
   findings.push(...eight.findings);
   checks.push(eight.check);
 
-  return { findings, checks };
+  const eleven = ve11(paper, ctx);
+  findings.push(...eleven.findings);
+  checks.push(eleven.check);
+
+  const twelve = ve12(paper);
+  findings.push(...twelve.findings);
+  checks.push(twelve.check);
+
+  /* علامة المراجعة: أي عيب جوهري (high) يمنع اعتبار الورقة «جاهزة».
+     قاعدة المستخدم: score=100 ليس دليل جودة ما لم تجتز الورقة كل الفحوص. */
+  /* الجوهري وحده يوقف الاعتماد: blocker أو high.
+     أعطال التحسين (low/medium) اقتراحات — تُعرض ولا تُمنع.
+     (كان أي humanReview يرفع العلامة، فصار اقتراحُ سلم تنقيطٍ يمنع
+     اعتماد ورقة سليمة — وهذا تضييق مفرط لا يخدم الأستاذ.) */
+  const blocking = findings.filter((f) => f.severity === "high" || f.severity === "blocker");
+  return {
+    findings,
+    checks,
+    requiresHumanReview: blocking.length > 0,
+    blockingFindings: [...new Set(blocking.map((f) => f.ruleId))],
+  };
 }
 
 /** الثابت المستعمل في الاختبارات: الحتمية = ثقة 1 وليست بحاجة لمراجعة بشرية */
