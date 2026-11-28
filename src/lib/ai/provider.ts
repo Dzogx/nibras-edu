@@ -34,6 +34,12 @@ export interface AIRequest<T> {
   maxOutputTokens?: number;
   /** صور مرفقة (data URLs) — للمزودات متعددة الوسائط (الرؤية) */
   images?: string[];
+  /**
+   * سقف زمني يضعه مُنسّق السلسلة (deadline) لا المستدعي.
+   * يمرّره المزوّد إلى fetchWithTimeout فيُلغى الطلب الفعلي عند انتهائه،
+   * فلا تُستهلك الحصة في الخلفية بعد الانتقال إلى مزوّد آخر.
+   */
+  timeoutMs?: number;
 }
 
 export interface AIUsage {
@@ -191,9 +197,13 @@ export async function fetchWithTimeout(
   url: string,
   init: RequestInit,
   timeoutMs = 120_000,
+  /** سقف إضافي من منسّق السلسلة — الأقصر يفوز دائمًا */
+  ceilingMs?: number,
 ): Promise<Response> {
+  const effective =
+    ceilingMs !== undefined && ceilingMs > 0 ? Math.min(timeoutMs, ceilingMs) : timeoutMs;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const timer = setTimeout(() => controller.abort(), effective);
   try {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (error) {

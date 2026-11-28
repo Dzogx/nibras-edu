@@ -5,7 +5,9 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getRepository } from "@/lib/data";
 import { logger } from "@/lib/logger";
 import { RateLimitExceededError } from "@/lib/http-errors";
-import type { AITask, AIResult } from "@/lib/ai/provider";
+import type { AITask, AIProvider, AIResult } from "@/lib/ai/provider";
+import type { ChainTrace } from "@/lib/ai/providers/chain";
+import { describeTrace } from "./ai-trace";
 import type { PromptSpec } from "@/prompts/base";
 
 export { RateLimitExceededError };
@@ -47,8 +49,16 @@ export async function generateStructured<T>(
   const provider = resolveAIProvider();
   const started = Date.now();
 
+  /* المراقب يربط السلسلة بالسجل: بدونه نعرف المزوّد الأخير فقط،
+     ولا نعرف من استهلك الوقت ولا لماذا انتقلنا (وهو ما أعاق تشخيص
+     طلب الـ192 ث). المحتوى: أسماء مزودين وأزمنة وأسباب — بلا مفاتيح. */
+  const traceRef: { current: ChainTrace | null } = { current: null };
+  const withObserver = attachChainObserver(provider, (t) => {
+    traceRef.current = t;
+  });
+
   try {
-    const result = await provider.complete({
+    const result = await withObserver.complete({
       task,
       system: prompt.system,
       user: prompt.user,
@@ -70,7 +80,7 @@ export async function generateStructured<T>(
       durationMs: result.durationMs,
       status: "success",
       errorCode: null,
-      errorMessage: null,
+      errorMessage: describeTrace(traceRef.current, true),
     });
 
     return result;
@@ -89,12 +99,20 @@ export async function generateStructured<T>(
       durationMs: Date.now() - started,
       status: "error",
       errorCode: aiError.code,
-      errorMessage: aiError.message.slice(0, 500),
+      errorMessage: (aiError.message.slice(0, 300) + describeTrace(traceRef.current, false)).slice(0, 500),
     }).catch((logError) => {
       logger.error("failed to log AI generation", { error: String(logError) });
     });
     throw aiError;
   }
+}
+
+/** يلفّ السلسلة بمراقب إن كانت سلسلة؛ وإلا يعيد المزوّد كما هو */
+function attachChainObserver(provider: AIProvider, observer: (t: ChainTrace) => void): AIProvider {
+  const withObserver = (provider as unknown as {
+    withObserver?: (o: (t: ChainTrace) => void) => AIProvider;
+  }).withObserver;
+  return typeof withObserver === "function" ? withObserver(observer) : provider;
 }
 
 interface GenerationLog {

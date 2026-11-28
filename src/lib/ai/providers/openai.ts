@@ -78,6 +78,8 @@ export function createOpenAICompatibleProvider(options: OpenAICompatibleOptions)
                 },
                 // المذكرة الكاملة والاختبار المشترك قد يتجاوزان دقيقتين لدى Gemini
                 240_000,
+                // سقف السلسلة: يُلغي الطلب فعليًا بدل تركه يستهلك الحصة
+                req.timeoutMs,
               );
             };
 
