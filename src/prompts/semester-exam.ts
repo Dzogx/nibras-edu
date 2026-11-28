@@ -26,57 +26,144 @@ export interface TaughtSituation {
   focusElements?: string[];
 }
 
-/** هيكل أمثلة الموجّه يُشتق من القاعدة الفعلية للمستوى/المادة؛
- * يمنع تسرب بنية 4AM (13+7) إلى 1-3AM أو بنية التاريخ إلى المدنية. */
-function simpleSlots(level: string, name: string, _part1Points: number): { points: number; bloom: string }[] {
+/* ═══ بنية الوضعيات البسيطة: دور تعليمي صريح لكل مادة ═══
+   العيب المرصود (2026-10-17، ورقة الإنتاج 45656c46):
+   ١) القالب كان يشتق فعل التعليمة من وسم بلوم وحده، فخرجت كل مادة بأفعال
+      متشابهة («سمِّ المقصود…»، «اشرح المورد…») لا تشبه اختبار اجتماعيات.
+   ٢) الجغرافيا 4AM كانت قالبين فقط: apply 3 + analyze 1 — فالسؤال التحليلي
+      المستقل وقع على نقطة واحدة (فضلة القسمة)، وهو وزن غير مقبول تربويًا.
+   ٣) لا دور قيمي في التاريخ إطلاقًا، مع أنه ثابت في مواضيع BEM.
+   ٤) سؤال التصنيف/الجدول (matching) مدعوم في schema والتصدير، ولم يُنتج مرة.
+   الإصلاح: الأدوار تُكتب صراحة، والنقاط منها تُشتق فتطابق القاعدة الرسمية. */
+
+export type SimpleRole = {
+  /** تصنيف الدور في شبكة العمل: معرفي / فهم / قيمي */
+  kind: "knowledge" | "understanding" | "values";
+  bloom: string;
+  /** نوع السؤال كما يقبله schema — التصنيف جدول حقيقي عبر matching */
+  type: string;
+  points: number;
+  /** وصف الدور كما سيُحقن في الهيكل (نص التعليمة المطلوب) */
+  label: string;
+  instruction: string;
+  /** حقول خاصة بالنوع تُحقن في الهيكل ليملأها المولّد */
+  shape?: Record<string, unknown>;
+};
+
+const MATCHING_SHAPE = {
+  pairs: [
+    { left: "[عنصر من المكتسبات المقررة]", right: "[خانته الصحيحة: تصنيف/فئة]" },
+    { left: "[عنصر ثانٍ من نفس المكتسبات]", right: "[خانته الصحيحة]" },
+    { left: "[عنصر ثالث]", right: "[خانته الصحيحة]" },
+  ],
+  /* شبكة التصحيح: عمود للفئة وعمود للعناصر المصنَّفة — تُملأ في مفتاح التصحيح */
+  answerTable: {
+    headers: ["الفئة", "العناصر المصنَّفة"],
+    rows: [["[الفئة 1]", "[العناصر التي تنتمي إليها]"], ["[الفئة 2]", "[العناصر التي تنتمي إليها]"]],
+  },
+};
+
+function rolesFor(level: string, name: string): SimpleRole[] {
   const isBem = /الرابعة|4AM/.test(level);
   const isGeo = /جغراف/.test(name);
   const isCiv = /مدني/.test(name);
   if (isCiv) return [
-    { points: 4, bloom: "remember" },
-    { points: 5, bloom: "understand" },
-    { points: 3, bloom: "apply" },
+    { kind: "knowledge", bloom: "remember", type: "short", points: 4,
+      label: "معرفي",
+      instruction: "عرّف المصطلح/المفهوم المسمّى في المعطى تعريفًا مباشرًا." },
+    { kind: "understanding", bloom: "understand", type: "matching", points: 5,
+      label: "فهم — تصنيف في جدول",
+      instruction: "صنّف العناصر المسمّاة في المعطى داخل الخانة المناسبة من الجدول (حق/واجب/قيمة أو الفئات المطلوبة).",
+      shape: MATCHING_SHAPE },
+    { kind: "understanding", bloom: "apply", type: "short", points: 3,
+      label: "تطبيق",
+      instruction: "وظّف المفهوم المسمّى في وضعية من محيطك مع تعليلين." },
   ];
   if (!isBem) {
     if (isGeo) return [
-      { points: 2, bloom: "remember" },
-      { points: 3, bloom: "understand" },
-      { points: 1, bloom: "apply" },
+      { kind: "knowledge", bloom: "remember", type: "short", points: 2,
+        label: "معرفي",
+        instruction: "عرّف المصطلح الجغرافي المسمّى في المعطى." },
+      { kind: "understanding", bloom: "understand", type: "matching", points: 3,
+        label: "فهم — تصنيف في جدول",
+        instruction: "صنّف العناصر المسمّاة في المعطى (تضاريس/أقاليم مناخية/موارد) داخل الخانة المناسبة من الجدول.",
+        shape: MATCHING_SHAPE },
+      { kind: "understanding", bloom: "apply", type: "short", points: 1,
+        label: "تطبيق",
+        instruction: "وظّف العنصر المسمّى في مثال من محيطك." },
     ];
     return [
-      { points: 2, bloom: "remember" },
-      { points: 2, bloom: "understand" },
-      { points: 2, bloom: "apply" },
+      { kind: "knowledge", bloom: "remember", type: "short", points: 2,
+        label: "معرفي",
+        instruction: "سمِّ الحدث التاريخي المرتبط بالتاريخ المذكور في المعطى." },
+      { kind: "understanding", bloom: "understand", type: "matching", points: 2,
+        label: "فهم — تصنيف في جدول",
+        instruction: "صنّف الأحداث/المفاهيم المسمّاة في المعطى داخل الجدول وفق الفئة المطلوبة (زمني/سياسي/اقتصادي).",
+        shape: MATCHING_SHAPE },
+      /* لا دور قيمي هنا: الإدماجان في 1–3م يعطيان 8ن عليا كاملة (4+4)،
+         وأي سؤال تقويم في الجزء الأول يكسر 60/40. فالدور الثالث تطبيقي (دنيا).
+         الدور القيمي محصور في 4م حيث الجزء الأول يحمل نقطة عليا واحدة بالبناء. */
+      { kind: "understanding", bloom: "apply", type: "short", points: 2,
+        label: "تطبيق",
+        instruction: "وظّف المفهوم المسمّى في المعطى في مثال من محيطك مع تعليل." },
     ];
   }
-  if (isGeo) return [
-    { points: 3, bloom: "apply" },
-    { points: 1, bloom: "analyze" },
-  ];
-  /* تاريخ 4AM: ثلاث وضعيات بسيطة كما تفرض القاعدة (الحد الأدنى 3)،
-     ومجموعها 9ن؛ مع جغرافيا 4ن والإدماجين يصبح توزيع بلوم 12/8 بلا إعادة وسم لاحقة. */
+  /* 4AM — التاريخ 9ن: معرفي 3 + فهم/تصنيف 3 + قيمي 3.
+     كان 4+3+2 (تذكّر يفوق التحليل)، وهو ما نهت عنه قاعدة الصياغة نفسها. */
+  if (isGeo) {
+    /* الجغرافيا 4AM — 4ن على وضعيتين صريحتين: معرفي 3 + تصنيف في جدول 1.
+       قيد الأستاذ (2026-10-17): نسبة 60/40 لا تُمسّ ونقاط الإدماج ثابتة (4+3=7
+       عليا)، فيتبقى للجزء الأول نقطة واحدة عليا على عشرين. التصنيف في جدول
+       دور «فهم» (دنيا) فيبقى 12/8 صحيحًا، والقيمي وحده يحمل النقطة العليا. */
+    return [
+      { kind: "knowledge", bloom: "remember", type: "short", points: 3,
+        label: "معرفي",
+        instruction: "عرّف المصطلح الجغرافي المسمّى في المعطى (أو حدّد الموقع/الظاهرة المطلوبة)." },
+      { kind: "understanding", bloom: "understand", type: "matching", points: 1,
+        label: "فهم — تصنيف في جدول",
+        instruction: "صنّف العناصر المسمّاة في المعطى (تضاريس/أقاليم مناخية/أحواض) داخل الخانة المناسبة من الجدول.",
+        shape: MATCHING_SHAPE },
+    ];
+  }
   return [
-    { points: 4, bloom: "remember" },
-    { points: 3, bloom: "understand" },
-    { points: 2, bloom: "apply" },
+    { kind: "knowledge", bloom: "remember", type: "short", points: 4,
+      label: "معرفي — تواريخ ومصطلحات",
+      instruction: "حدّد التواريخ/المفاهيم المسمّاة في المعطى واربط كل تاريخ بحدثه." },
+    { kind: "understanding", bloom: "understand", type: "matching", points: 4,
+      label: "فهم — تصنيف في جدول",
+      instruction: "صنّف العناصر المسمّاة في المعطى داخل الجدول (مثال: أحداث/مفاهيم/شخصيات، أو مراحل زمنية).",
+      shape: MATCHING_SHAPE },
+    /* النقطة العليا الوحيدة في الجزء الأول كلّه: قيد 60/40 مع إدماج ثابت 7ن عليا */
+    { kind: "values", bloom: "evaluate", type: "analytical", points: 1,
+      label: "قيمي — موقف معلَّل",
+      instruction: "خذ موقفًا من القضية المطروحة في المعطى في سطرين، مُعلَّلًا بمورد واحد من مكتسباتك.",
+      /* سلم تنقيط صريح لسؤال بنقطة واحدة: موقف + تعليل في جملة — قابل للتصحيح لا للترقيم */
+      shape: { answerTable: {
+        headers: ["عنصر الإجابة", "النقطة"],
+        rows: [["موقف صريح + تعليل بمورد واحد من الدرس", "1"]],
+      } },
+    },
   ];
 }
 
-function simpleSituationSpec(subjectKey: string, index: number, points: number, name: string, bloom: string): Record<string, unknown> {
-  const verb =
-    bloom === "remember" ? "سمِّ المقصود بالمورد المسمّى في المعطى" :
-    bloom === "understand" ? "اشرح المورد المسمّى اعتمادًا على المعطى فقط" :
-    bloom === "apply" ? "وظّف المورد المسمّى في مثال من محيطك مرتبط بالمعطى" :
-    "بيّن علاقة المورد بمعطى المعرفة";
+/** مجموع نقاط الأدوار — يُستخدم للتحقق من مطابقة القاعدة الرسمية */
+export function simpleRolePoints(level: string, name: string): number {
+  return rolesFor(level, name).reduce((n, r) => n + r.points, 0);
+}
+
+function simpleSituationSpec(subjectKey: string, index: number, role: SimpleRole, name: string): Record<string, unknown> {
   return {
     subject: name,
     part: 1,
-    points,
-    bloom,
-    type: index === 0 ? "short" : "analytical",
-    text: "[معطى واحد من المكتسبات المقررة: مورد مسمّى (مفهوم/مصطلح/واقعة/تعريف) — لا عنوان الوضعية ولا نقاط فارغة]",
-    instruction: `تعليمة واحدة: ${verb}.`,
-    answer: "[عناصر الإجابة من المورد المسمّى فقط]",
+    points: role.points,
+    bloom: role.bloom,
+    type: role.type,
+    text: "[معطى واحد من المكتسبات المقررة: مورد مسمّى (مفهوم/مصطلح/واقعة/تعريف/تاريخ) — لا عنوان الوضعية ولا نقاط فارغة]",
+    instruction: `تعليمة واحدة: ${role.instruction}`,
+    answer: role.kind === "values"
+      ? "[موقف معلَّل: الموقف + موردان من مكتسبات الدرس — لا رأي مجرّد]"
+      : "[عناصر الإجابة من المورد المسمّى فقط]",
+    ...(role.shape ?? {}),
   };
 }
 
@@ -86,16 +173,16 @@ function buildExamSkeleton(level: string, subject: string, includeIntegration = 
   for (const { name, rule } of combined.subjects) {
     const subjectKey = /جغراف/.test(name) ? "الجغرافيا" : /مدني/.test(name) ? "التربية المدنية" : "التاريخ";
     const simplePts = includeIntegration ? rule.blueprint.part1Points : rule.subjectPoints;
-    const slots = simpleSlots(level, name, simplePts);
+    const roles = rolesFor(level, name);
     /* فرض بلا إدماج: أعد توزيع نقاط المادة كلها على الوضعيات البسيطة */
     const scaled = includeIntegration
-      ? slots
-      : slots.map((s, i, arr) => ({
+      ? roles
+      : roles.map((s, i, arr) => ({
           ...s,
           points: Math.floor(simplePts / arr.length) + (i < simplePts % arr.length ? 1 : 0),
         }));
     scaled.forEach((slot, i) => {
-      questions.push(JSON.stringify(simpleSituationSpec(subjectKey, i, slot.points, name, slot.bloom)));
+      questions.push(JSON.stringify(simpleSituationSpec(subjectKey, i, slot, name)));
     });
     if (!includeIntegration) continue;
     const intBloom = /جغراف/.test(name) ? "analyze" : /مدني/.test(name) ? "synthesize" : "synthesize";
@@ -208,7 +295,7 @@ ${list
 
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "semester-exam-v9-knowledge-sources",
+    version: "semester-exam-v10-roles",
     user: `أنشئ **${paperKindLabel}** — من الوضعيات المختارة (قد تكون من مقاطع عدة). البنية المعتمدة: ${structureDescription}
 
 ## السياق:
@@ -228,7 +315,12 @@ ${skeleton}
 
 ## قواعد صارمة (مطابقة للنموذج الرسمي):
 1. **صياغة الوضعيات**: كل بند «وضعية» — تبدأ بـ«الوضعية الأولى/الثانية/الثالثة:» ثم النقاط بين قوسين.
-2. **الوضعيات البسيطة (الجزء الأول)**: كل بند وحدة كاملة: معطى واحد من **المكتسبات المقررة** (حقل text: مورد مسمّى — مفهوم/مصطلح/واقعة/تعريف) + تعليمة واحدة (instruction) + مورد مسمّى من عناصر التعلم. **الجزء الأول بلا سند إطلاقًا: لا حقل document ولا نص وثيقة.** ممنوع سؤال بلا معطى أو لصق عنوان الوضعية.
+2. **الوضعيات البسيطة (الجزء الأول)**: كل بند وحدة كاملة: معطى واحد من **المكتسبات المقررة** (حقل text: مورد مسمّى — مفهوم/مصطلح/واقعة/تعريف/تاريخ) + تعليمة واحدة (instruction) + مورد مسمّى من عناصر التعلم. **الجزء الأول بلا سند إطلاقًا: لا حقل document ولا نص وثيقة.** ممنوع سؤال بلا معطى أو لصق عنوان الوضعية.
+2-ب. **الأدوار التعليمية إلزامية — لا تُستبدل ولا تُدمج ولا يتغيّر ترتيبها** (هي أساس تنويع الورقة، ونقاطها من القاعدة الرسمية):
+   - **معرفي** («bloom: remember», «type: short»): استرجاع/تعريف/تسمية تواريخ ومصطلحات. لا تحليل ولا رأي هنا.
+   - **فهم — تصنيف في جدول** («bloom: understand», «type: matching»): **يجب أن يحمل «pairs»** (٣ إلى ٥ أزواج على الأقل ٣)، يسارها عنصر مسمّى من المكتسبات، ويمينها خاناته/فئته. **الجدول ليس زينة**: الفئات حقيقية من الدرس (تضاريس/أقاليم مناخية/أحداث/مفاهيم…). «answerTable.headers» = أسماء الفئات و«rows» = العناصر المصنَّفة. **ممنوع «pairs: []»** وممنوع أن يحمل السؤال إجابته داخل «instruction».
+   - **قيمي — موقف معلَّل** («bloom: evaluate», «type: analytical»، للتاريخ 4م والمدنية): تعليمة تطلب **موقفًا** من قضية في المعطى لا مجرد شرح؛ والإجابة تُفصّل الموقف + موردين من الدرس على شبكة «answerTable». **ممنوع سؤال قيمي بصيغة «اذكر» أو «عدّد».**
+2-ج. **النوع يطابق الفعل**: «matching» لا يُستعمل إلا لتصنيف/مطابقة في جدول؛ «short» للاسترجاع المباشر؛ «analytical» للتعليل والموقف؛ «integration» للإدماج وحده.
 3. **الوضعية الإدماجية (الجزء الثاني)**: بنية إلزامية — املأ الحقول المنفصلة: "context" (سياق واقعي **جديد**: حدث أو تقرير أو موقف من محيط المتعلَّم — لا تنسخ وضعية الدرس) و"sources" (**سندان من المعطيات المعرفية المقررة**: واقعة أو رقم أو تعريف من مكتسبات الوضعية) و"instruction" (التعليمة). اجعل "text" جملة توجيهية غير فارغة؛ لا تضع السياق والسند كله فيه.
 4. **كل وضعية من الوضعيات المدروسة فعلاً** في القائمة أعلاه — لا اختراع.
 5. **مطابقة المادة**: وضعيات التاريخ من التاريخ حصرًا، والجغرافيا من الجغرافيا حصرًا.
@@ -242,7 +334,7 @@ ${skeleton}
 9. **عناصر التعلم**: إن وُجدت «عناصر التقويم المختارة» فاجعل كل وضعية بسيطة تسأل عن عنصر مسمّى منها (لا نقاط «……» ولا مصطلحات عامة). وضعية الإدماج توظّف عنصرين على الأقل من القائمة في السياق والتعليمة والسند.
 10. **السؤال لا يحمل إجابته**: لا تكتب تعريف المورد أو بياناته التفصيلية داخل نص السؤال أو التعليمة — المعطى اسم أو رقم موجز، والتعريف الكامل في حقل الإجابة وحده.
 10. **الإجابة النموذجية**: جملة أو عناصر من محتوى العنصر نفسه — بلا قالب فارغ.
-11. **بلوم — نفّذ الهيكل حرفيًا**: لا تغيّر نقاط أي بند ولا وسم bloom في JSON أعلاه. المجموع 12ن دنيا (تذكر/فهم/تطبيق) و8ن عليا. صغ النص ليُطابق الوسم: تذكر=استرجاع مصطلح/تاريخ؛ فهم=شرح/تصنيف؛ تطبيق=توظيف في مثال؛ تحليل=علاقات في سند؛ تقويم=حكم معلل؛ تركيب=فقرة إدماج.
+11. **بلوم — نفّذ الهيكل حرفيًا**: لا تغيّر نقاط أي بند ولا وسم bloom ولا «type» في JSON أعلاه؛ الأدوار والبصمة محسوبة من القاعدة الرسمية. صغ النص ليُطابق الوسم: تذكر=استرجاع مصطلح/تاريخ؛ فهم=شرح/تصنيف في جدول؛ تطبيق=توظيف في مثال؛ تحليل=علاقات في سند؛ تقويم=حكم معلل؛ تركيب=فقرة إدماج. **أي إبدال بين دورين يُفسد توزيع النقاط على مستويات بلوم ويُعلَّم المخرَج للمراجعة.**
 12. **معيار المفتش في الصياغة لا في الزينة**: كل مطلب تعليمة واحدة؛ الإدماج يوظف موردَين **مكتسبَين** في سياق حياة جديد؛ أجب بعناصر قابلة لسلّم تصحيح؛ يسير وآخر أعلى. ليس تقسيم دليل 2018 موارد/كفاءات.`,
   };
 }
