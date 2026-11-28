@@ -56,6 +56,16 @@ const CIVICS_RULE: AssessmentRule = {
 
 export function levelShort(level: string | undefined | null): string {
   if (!level) return "";
+  /* الصيغة القصيرة أولًا. العيب المرصود (2026-10-17): الدالة كانت تعرف
+     الصيغة العربية وحدها، فتمرير "4AM" يُسقطها إلى "" ثم تعود
+     getAssessmentRule إلى القاعدة الافتراضية (المدنية 12+8) بدل قاعدة
+     4AM (التاريخ 9+4). فتظهر أعطال وهميّة في كل استدعاء يمرّر الصيغة
+     القصيرة — وقعتُ فيه بنفسي في اختبار، فأعلنت أربعة أعطال غير موجودة. */
+  const short = level.trim().toUpperCase();
+  if (/^1AM$/.test(short)) return "1AM";
+  if (/^2AM$/.test(short)) return "2AM";
+  if (/^3AM$/.test(short)) return "3AM";
+  if (/^4AM$/.test(short)) return "4AM";
   if (/الأولى|الاولى/.test(level)) return "1AM";
   if (/الثانية/.test(level)) return "2AM";
   if (/الثالثة/.test(level)) return "3AM";
