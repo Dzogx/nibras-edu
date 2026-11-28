@@ -16,8 +16,13 @@ for (const term of terms) {
   if (nt.length < 3) continue;
   for (const b of books) {
     const tb = norm(b.text);
-    const i = tb.indexOf(nt);
+    /* محاولتان: المصطلح كما هو مطبَّعًا، ثم بلا «ال» التعريف.
+       بعض الكتب تكتب «آثار» و«الآثار» في موضعين مختلفين. */
+    const ntNoAl = nt.replace(/^ال/, "");
+    let i = tb.indexOf(nt);
+    if (i < 0 && ntNoAl.length >= 3) i = tb.indexOf(ntNoAl);
     if (i < 0) continue;
+    const matched = tb.startsWith(nt, i) ? nt : ntNoAl;
     /* جملة تحتوي المصطلح: من آخر فاصل قبله إلى أول فاصل بعده */
     let from = i; /* يُعاد ضبطه أدناه: البداية عند المصطلح نفسه */
     /* العيب (2026-10-17): كان القصّ عند i+150 بلا فحص لحدّ جملة أو كلمة،
@@ -33,13 +38,13 @@ for (const term of terms) {
        التعريف يبدأ **بالمصطلح نفسه** ثم «:» أو «هو/هي»، أو يبدأ المصطلح
        الجملةَ بعد فاصل. لا شيء قبل المصطلح يدخل. */
     from = i;
-    const afterTerm = tb.slice(i + nt.length, i + nt.length + 8);
+    const afterTerm = tb.slice(i + matched.length, i + matched.length + 8);
     const sepMatch = /^\s*(?::|：|،|-|–|—)\s*/.exec(afterTerm);
     if (sepMatch) from = i; // المصطلح ثم فاصل: نبدأ منه
     /* النهاية: أول علامة جملة بعد المصطلح، وإلا أول فاصلة، وإلا آخر مسافة */
     const sentenceEnd = (() => {
       for (const mark of [".", "؟", "!"]) {
-        const at = tb.indexOf(mark, i + nt.length);
+        const at = tb.indexOf(mark, i + matched.length);
         if (at > 0 && at < to0) return at + 1;
       }
       return -1;
@@ -49,7 +54,7 @@ for (const term of terms) {
       to = sentenceEnd;
     } else {
       const clauseEnd = (() => {
-        const at = tb.indexOf("،", i + nt.length);
+        const at = tb.indexOf("،", i + matched.length);
         return at > 0 && at < to0 ? at : -1;
       })();
       if (clauseEnd > 0) {
@@ -57,7 +62,7 @@ for (const term of terms) {
       } else {
         const raw = tb.slice(from, to0);
         const lastSpace = raw.lastIndexOf(" ");
-        to = lastSpace > i + nt.length ? from + lastSpace : to0;
+        to = lastSpace > i + matched.length ? from + lastSpace : to0;
       }
     }
     const frag = tb.slice(from, to).replace(/\s+/g, " ").trim();
@@ -74,9 +79,10 @@ for (const term of terms) {
        جملٌ من تصنيف الكفاءات («يوظف الآثار بشكل منهجي…») ووصفُ الوثائق
        («وثائق تشكيلية عبارة عن معالم أثرية…»)، وهي ليست تعريفات للمصطلح.
        القاعدة الجديدة: التعريف يبدأ بالمصطلح نفسه أو بصيغة تعريف متصلة به. */
+    /* المقارنة بـ matched: قد يكون النص بلا «ال» */
     const fragHead = frag.slice(0, 60);
     const termFirst =
-      fragHead.startsWith(nt) ||
+      fragHead.startsWith(matched) ||
       fragHead.startsWith("«" + nt) ||
       /* بعض الكتب تكتب المصطلح ثم نقطتين ثم التعريف */
       new RegExp("^" + nt.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*[:：]\\s*(?:هو|هي|هما)").test(frag);
