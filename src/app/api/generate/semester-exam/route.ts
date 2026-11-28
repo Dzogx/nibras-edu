@@ -18,6 +18,7 @@ import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "
 import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestionsFromPacks, mergeLessonPlanIntoPack, type FillableExamQuestion } from "@/services/exam-source-pack";
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
+import { auditPaperQuality } from "@/services/exam-paper-quality";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -562,7 +563,28 @@ export async function POST(request: Request) {
         totalPoints: 20,
         isBem: /الرابعة|4AM/.test(body.level),
       });
+      /* تدقيق جودة الورقة (VE) — كان معزولًا في الاختبارات ولا يصل الإنتاج.
+         الفحص الأهم هنا: كتلة النقاط لكل مادة (VE-06)، والمادة الغائبة (VE-11)،
+         ومطابقة المجموع المعلن (VE-12). ورقة الإنتاج 45656c46 حُفظت
+         score=100 وneedsReview=null مع أربعة أعطال VE-06 جوهري. */
+      const paperAudit = auditPaperQuality(content as never, {
+        level: body.level,
+        subject: examSubject,
+        semesters: pickedSemesters,
+        mode: "with-context",
+        situations: situations.map((s, i) => ({
+          semester: pickedSemesters[Math.min(i, pickedSemesters.length - 1)]!,
+          segment: s.segment ?? "",
+          subject: s.subject,
+          title: s.title,
+        })),
+      });
+      const paperIssues = paperAudit.findings
+        .filter((f) => f.severity === "high" || f.severity === "blocker")
+        .map((f) => `${f.ruleId}: ${f.message}`);
+
       const groundingIssues = [
+        ...paperIssues,
         ...auditExamGrounding(examQuestions, packCorpus(packs)),
         ...auditExamCoverage(examQuestions, packs),
         ...inspector.issues,

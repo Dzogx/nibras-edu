@@ -3,10 +3,23 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 /**
- * برهان المرحلة 1: طبقة التدقيق **غير موصولة** بمسار الإنتاج.
+ * برهان المرحلة 1 (2026-10-16) → **نُقض عمدًا في 2026-10-17**.
  *
- * هذا الاختبار يفشل فور ربطها بأي مسار توليد أو حفظ أو عرض،
- * فيجبر على تغيير نطاق المرحلة صراحةً (ويحمي قرار «رصد فقط»).
+ * كان هذا الملف يفرض ألّا تُوصَل طبقة التدقيق بالإنتاج («رصد فقط»)،
+ * وكان ذلك صحيحًا حينها: الطبقة لم تكن مكتملة ولا مُختبَرة على ميدان.
+ *
+ * سبب النقض بدليل، لا برأي:
+ *   الورقة 45656c46 (إنتاج حقيقي، فصلان) حُفظت **score=100** و
+ *   **needsReview=null**، والتدقيق نفسه يحكم عليها بأربعة أعطال VE-06
+ *   جوهري (التاريخ 9/12 و4/8 · الجغرافيا 4/12 و3/8).
+ *   ⇒ «الرصد دون توصيل» أنتج بالضبط ما حذّر منه المستخدم: درجة 100
+ *     ليست دليل جودة. فصلُ التدقيق عن المسار هو ما جعل ذلك ممكنًا.
+ *
+ * ما يبقى محفوظًا من نيّة الملف الأصلي:
+ *   - لا كتابة مباشرة في validationIssues من داخل الطبقة (تظل نقية).
+ *   - لا كلمة «approval» فيها: التدقيق لا يعتمد ورقة، بل يُعلّم.
+ *
+ * وما يُضاف: إثبات أن التوصيل قائم وأن العيوب تصل فعلًا إلى needsReview.
  */
 
 const ROOT = join(__dirname, "..", "..");
@@ -25,27 +38,32 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const files = walk(join(ROOT, "src"));
 
-describe("المرحلة 1 — لا توصيل بالإنتاج", () => {
-  it("لا ملف إنتاج يستورد exam-paper-quality", () => {
-    const importers = files.filter((file) => {
-      const name = relative(ROOT, file).replace(/\\/g, "/");
-      if (name.includes(SELF)) return false; // الوحدة واختباراتها
-      const src = readFileSync(file, "utf8");
-      return /from\s+["'][^"']*exam-paper-quality["']/.test(src) || /require\([^)]*exam-paper-quality/.test(src);
-    });
-    expect(importers.map((f) => relative(ROOT, f))).toEqual([]);
-  });
-
-  it("مسار توليد التقويم لا يعرف الحقل الجديد", () => {
-    const route = readFileSync(join(ROOT, "src/app/api/generate/semester-exam/route.ts"), "utf8");
-    expect(route).not.toContain("qualityFindings");
-    expect(route).not.toContain("auditPaperQuality");
-  });
-
-  it("لا كتابة في validationIssues من هذه الطبقة (لأنها تُشعل needsReview)", () => {
+describe("تدقيق الجودة — موصول عمدًا (نقض قرار «رصد فقط» بدليل)", () => {
+  it("طبقة التدقيق تبقى نقية: لا تكتب في حالة المراجعة ولا تعتمد ورقًا", () => {
     const source = readFileSync(join(__dirname, `${SELF}.ts`), "utf8");
     expect(source).not.toContain("validationIssues");
     expect(source).not.toContain("needsReview");
     expect(source).not.toContain("approval");
+  });
+
+  it("الربط يتمّ في المسار لا في الطبقة: مسار التوليد يستدعيها صريحًا", () => {
+    const route = readFileSync(join(ROOT, "src/app/api/generate/semester-exam/route.ts"), "utf8");
+    expect(route).toContain("auditPaperQuality");
+    expect(route).toContain("paperIssues");
+  });
+
+  it("الربط محدود: مسار إنتاجي واحد فقط يستورد الطبقة", () => {
+    const importers = files.filter((file) => {
+      const name = relative(ROOT, file).replace(/\\/g, "/");
+      /* الوحدة نفسها وكل اختباراتها (بأسمائها المشتقة) مستثناة */
+      if (name.includes(SELF)) return false;
+      if (/\.test\.tsx?$/.test(name)) return false;
+      const src = readFileSync(file, "utf8");
+      return /from\s+["'][^"']*exam-paper-quality["']/.test(src);
+    });
+    /* مسار واحد: اختبار تقويم الفصل. أي توسّع لاحق يحتاج قرارًا صريحًا. */
+    expect(importers.map((f) => relative(ROOT, f))).toEqual([
+      "src/app/api/generate/semester-exam/route.ts",
+    ]);
   });
 });
