@@ -210,11 +210,17 @@ export async function runDocumentGenerator<T>(
   logStep(trace, { task: "Validation", validation: validation as unknown as never, decision: validation.passed ? "passed" : "failed" });
 
   /* 7) المصدر (Provenance) — يرافق الوثيقة أينما حُفظت */
+  /* قرار VE-08: لا يُحفظ ادعاء مصدر لم يتحقق.
+     الدلالة: confirmed وحدها تعني «مصدر متحقق»؛ unmatched و probable_needs_review
+     كلتاهما «غير متحقق» ⇒ يُفرَّغ sourceTitle حتى لا تُنسَب ورقة إلى مذكرة
+     لم يُثبت وجودها (كان يحدث: «مذكرة رقم 10» مع unmatched). */
+  const matchingStatus = ctx.provenance?.matchingStatus ?? "unmatched";
+  const proposedSource = ctx.provenance?.sourceTitle || ctx.memoSource || "";
   const provenance: Provenance = {
-    sourceTitle: ctx.provenance?.sourceTitle || ctx.memoSource || "",
+    sourceTitle: matchingStatus === "confirmed" ? proposedSource : "",
     sourceFile: ctx.provenance?.sourceFile ?? "",
     sourceLocation: ctx.provenance?.sourceLocation || (ctx.segment ? `المقطع: ${ctx.segment}` : ""),
-    matchingStatus: ctx.provenance?.matchingStatus ?? "unmatched",
+    matchingStatus,
     confidence: ctx.provenance?.confidence ?? 0,
     generatedAt: new Date().toISOString(),
     generator: options.documentType,

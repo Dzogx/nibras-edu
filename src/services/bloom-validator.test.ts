@@ -131,4 +131,18 @@ describe("التكامل مع تحقق التقويم — بلوم المستق�
     expect(v.passed).toBe(false);
     expect(v.bloomAudit?.some((b) => b.verdict === "uncertain")).toBe(true);
   });
+  /* انحدار: «حدّد قيمة/نسبة/رقم…» استرجاع مباشر — كانت تسقط إلى uncertain
+     لأن «قيمة» لم تكن في قائمة مفاهيم «حدد»، فيُوسم سؤال واضح بالغموض.
+     كشفه benchmark bench-h-exam-4am بعد إضافة تعليمة صريحة للسؤال. */
+  it("«حدّد قيمة…» و«حدّد النسبة…» → remember لا uncertain", () => {
+    for (const t of [
+      "حدّد قيمة كل من المعطيين الآتيين كما درستهما في القسم.",
+      "حدّد النسبة المئوية للسكان الحضريين اعتمادًا على الجدول.",
+      "حدّد رقم ولايات الجنوب الجزائري.",
+    ]) {
+      const v = compareBloom("remember", t, "short");
+      expect(v.verdict, t).toBe("match");
+      expect(v.heuristic.level, t).toBe("remember");
+    }
+  });
 });

@@ -399,12 +399,18 @@ export async function POST(request: Request) {
       multi: pickedSemesters.length > 1,
     });
     const topicTitle = situations[0]?.title || segName;
+    /* وصف المقاطع المطلوبة — يُستعمل في الترويسة وsourceNote حتى لا تُعلن
+       ورقةٌ من مقاطع متعددة مقطعًا واحدًا (عيب 819ca39e / VE-07). */
+    const pickedSegments = segNamesOfficial.filter((_, i) => pickedSemesters.includes((i + 1) as 1 | 2 | 3));
+    const segmentsPhrase =
+      pickedSemesters.length > 1 ? `مقاطع متعددة (${pickedSegments.join(" · ")})` : `مقطع ${segName}`;
     const examMeta = {
       country: "الجزائر",
       cycle: "التعليم المتوسط",
       level: body.level,
       subject: examSubject,
-      unit: `مقطع ${segName}`,
+      /* متعدد المقاطع: لا يجوز إعلان مقطع واحد (كان يُنتج ترويسة مضلّلة) */
+      unit: segmentsPhrase,
       sequence: topicTitle,
       domain: "",
       title: topicTitle,
@@ -480,7 +486,8 @@ export async function POST(request: Request) {
           level: body.level,
           subject: body.subject,
           lessonTitle: topicTitle,
-          segment: segName,
+          /* متعدد المقاطع: لا يُثبَّت مقطع واحد في المصدر */
+          segment: pickedSemesters.length > 1 ? segmentsPhrase : segName,
         },
         temperature: 0.4,
         validationExtra: {
@@ -532,9 +539,9 @@ export async function POST(request: Request) {
           fontSizePt: 12,
         },
         ...(usedOfficialFallback
-          ? { sourceNote: `مولّد من الوضعيات الرسمية لمقطع «${segName}» — بلا مذكرات مسبقة` }
+          ? { sourceNote: `مولّد من الوضعيات الرسمية لـ${segmentsPhrase} — بلا مذكرات مسبقة` }
           : usedOfficialSupplement
-            ? { sourceNote: `مزيج موثق: من مذكرات الأستاذ للمواد المدروسة، ومُكمل بوضعيات المادة الأخرى الرسمية لمقطع «${segName}»` }
+            ? { sourceNote: `مزيج موثق: من مذكرات الأستاذ للمواد المدروسة، ومُكمل بوضعيات المادة الأخرى الرسمية لـ${segmentsPhrase}` }
             : {}),
       };
       const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));

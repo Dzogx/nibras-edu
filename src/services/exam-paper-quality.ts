@@ -12,7 +12,7 @@
 import { evalVerb, BLOOM_LEVEL_NUM, normalizeAr } from "@/services/verb-taxonomy";
 import { getAssessmentRule } from "@/data/assessment-rules";
 
-export type RuleId = "VE-01" | "VE-02" | "VE-03" | "VE-04" | "VE-05" | "VE-06" | "VE-07" | "VE-08";
+export type RuleId = "VE-01" | "VE-02" | "VE-03" | "VE-04" | "VE-05" | "VE-06" | "VE-07" | "VE-08" | "VE-10";
 export type Severity = "blocker" | "high" | "medium" | "low";
 
 export interface PaperSource {
@@ -599,6 +599,38 @@ function ve05(paper: Paper): { findings: PaperFinding[] } {
 }
 
 /* ============================================================
+ * VE-10 — تعليمة مفقودة (حتمية: حقل منظم فارغ)
+ * كشفها توليد 2026-11-26: المزوّد الاحتياطي وضع نص السؤال في text
+ * وترك instruction فارغة، فطُبعت ثلاثة أسئلة بلا تعليمة وتقييمها 100.
+ * ============================================================ */
+function ve10(paper: Paper): { check: RuleCheck; findings: PaperFinding[] } {
+  const missing = paper.questions
+    .map((q, index) => ({ index, instruction: (q.instruction ?? "").trim() }))
+    .filter((x) => x.instruction.length === 0);
+  if (missing.length === 0) {
+    return { check: { ruleId: "VE-10", deterministic: true, pass: true, note: "كل سؤال له تعليمة" }, findings: [] };
+  }
+  return {
+    check: {
+      ruleId: "VE-10",
+      deterministic: true,
+      pass: false,
+      note: `${missing.length} سؤالًا بلا تعليمة`,
+    },
+    findings: missing.map((m) => ({
+      ruleId: "VE-10" as const,
+      kind: "issue" as const,
+      severity: "blocker" as const,
+      confidence: 1,
+      questionIndex: m.index,
+      message: `سؤال ${m.index + 1}: حقل «التعليمة» فارغ — السؤال مطبوع بلا مطلب`,
+      evidence: `question.instruction = "" · text = "${clip(paper.questions[m.index]?.text, 90)}"`,
+      humanReview: false,
+    })),
+  };
+}
+
+/* ============================================================
  * الواجهة العامة
  * ============================================================ */
 export function auditPaperQuality(paper: Paper, ctx: PaperContext): QualityReport {
@@ -635,6 +667,10 @@ export function auditPaperQuality(paper: Paper, ctx: PaperContext): QualityRepor
   const sevenC = ve07c(paper, ctx);
   findings.push(...sevenC.findings);
   checks.push(sevenC.check);
+
+  const ten = ve10(paper);
+  findings.push(...ten.findings);
+  checks.push(ten.check);
 
   const eight = ve08a(paper);
   findings.push(...eight.findings);

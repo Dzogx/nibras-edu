@@ -307,6 +307,28 @@ describe("إيجابي/سلبي لكل قاعدة", () => {
 /* ============================================================
  * قيود المرحلة 1
  * ============================================================ */
+describe("VE-10 — تعليمة مفقودة (انحدار 2026-11-26)", () => {
+  it("يرصد سؤالًا بلا تعليمة كعيب مانع", () => {
+    const p = clone();
+    p.questions[1]!.instruction = "";
+    p.questions[4]!.instruction = "";
+    const report = auditPaperQuality(p, ctxBase);
+    const hit = report.findings.filter((f) => f.ruleId === "VE-10");
+    expect(hit.map((f) => f.questionIndex)).toEqual([1, 4]);
+    expect(hit.every((f) => f.severity === "blocker" && isDeterministicFinding(f))).toBe(true);
+  });
+
+  it("لا يُبلّغ حين تكون كل التعليمات حاضرة", () => {
+    const report = auditPaperQuality(clone(), ctxBase);
+    expect(report.findings.filter((f) => f.ruleId === "VE-10")).toHaveLength(0);
+    expect(report.checks.find((c) => c.ruleId === "VE-10")?.pass).toBe(true);
+  });
+
+  it("الحالة الذهبية 819ca39e: لا تعليمة مفقودة (كلها حاضرة)", () => {
+    expect(auditPaperQuality(golden.paper, golden.ctx.withContext).findings.filter((f) => f.ruleId === "VE-10")).toHaveLength(0);
+  });
+});
+
 describe("VE-03 — قرار تصميمي: لا تقييم آلي", () => {
   it("لا تُصدر أي نتيجة مهما كانت السندات", () => {
     const p = clone();

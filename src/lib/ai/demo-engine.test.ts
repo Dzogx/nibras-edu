@@ -169,3 +169,44 @@ describe("extractJson — تحليل ناتج النموذج", () => {
     expect(extractJson('{"text":"قال «مرحبا» (جيد)"}')).toEqual({ text: "قال «مرحبا» (جيد)" });
   });
 });
+
+/* انحدار 2026-11-26 — التوليد الحيّ أنتج ثلاثة أسئلة بلا تعليمة (س1، س2، س5)
+   وتقييمها 100. السبب: نص السؤال في text وinstruction فارغة. */
+describe("كل سؤال في ورقة الاختبار له تعليمة صريحة", () => {
+  const meta = {
+    country: "الجزائر",
+    level: "السنة الرابعة متوسط",
+    subject: "التاريخ والجغرافيا",
+    unit: "الوثائق التاريخية",
+    sequence: "الوثيقة التاريخية",
+    title: "التقويم التحصيلي في مادة: التاريخ والجغرافيا",
+  } as never;
+  const options = {
+    kind: "exam" as const,
+    questionCount: 6,
+    totalPoints: 20,
+    difficulty: "medium" as const,
+    durationMin: 90,
+    bloom: "understand" as const,
+    types: [],
+  };
+
+  it("الورقة المشتركة 4م: لا سؤال بلا تعليمة", () => {
+    const paper = assessmentDemo({ meta, options });
+    const missing = paper.questions.filter((q) => !(q.instruction ?? "").trim());
+    expect(missing.map((q) => q.text?.slice(0, 40))).toEqual([]);
+  });
+
+  it("كل تعليمة تحتوي فعلًا إجرائيًا (لا نسخ نص السؤال)", () => {
+    const paper = assessmentDemo({ meta, options });
+    for (const q of paper.questions) {
+      expect((q.instruction ?? "").trim().length).toBeGreaterThan(10);
+      expect(q.instruction).not.toBe(q.text);
+    }
+  });
+
+  it("لا خطأ «درستها» في تعليمة الجدول", () => {
+    const paper = assessmentDemo({ meta, options });
+    expect(paper.questions.every((q) => !/كما درستها في القسم/.test(q.instruction ?? ""))).toBe(true);
+  });
+});
