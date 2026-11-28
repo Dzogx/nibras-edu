@@ -382,3 +382,57 @@ describe("عقد التوليد الموحد — الوحدة", () => {
     expect(prov.confidence).toBe(0.95);
   });
 });
+
+/* ═══════════════════════════════════════════════════════════════
+ * صدق المصدر — قياس 2026-11-28
+ * ورقة كتبها المحرك الاحتياطي كانت تخرج score=100 وneedsReview غائب،
+ * فتُقرأ كأنها توليد لغوي متحقّق. هذه الاختبارات تثبّت أن الوسم صريح
+ * ومستقل، وأن المحتوى المدعوم بنموذج حقيقي لا يُمَس.
+ * ═══════════════════════════════════════════════════════════════ */
+describe("applyPipelineMeta — التمييز بين التوليد اللغوي والقوالب", () => {
+  const passedValidation = { passed: true, score: 100, issues: [], suggestions: [] };
+  const failedValidation = { passed: false, score: 55, issues: ["مجموع النقاط 15 ≠ 20"], suggestions: [] };
+  const prov = {
+    sourceTitle: "", sourceFile: "", sourceLocation: "",
+    matchingStatus: "confirmed" as const, confidence: 0.9,
+    generatedAt: "2026-11-28T00:00:00.000Z", generator: "semester_exam", model: "local_grounded",
+  };
+
+  it("محرك القوالب: وسم صريح + مراجعة + سقف 69 حتى مع نجاح المخطط", () => {
+    const out = applyPipelineMeta(
+      { questions: [] },
+      { validation: passedValidation, provenance: prov, provider: "demo", model: "template-engine-v1" },
+    );
+    expect(out.generationMode).toBe("template_fallback");
+    expect(out.needsReview).toBe(true);
+    expect(out.validationScore).toBe(69);
+    const issues = out.validationIssues as string[];
+    expect(issues[0]).toContain("محرك القوالب الاحتياطي");
+  });
+
+  it("نموذج لغوي: وسم language_model ولا مساس بالنتيجة", () => {
+    const out = applyPipelineMeta(
+      { questions: [] },
+      { validation: passedValidation, provenance: prov, provider: "gemini", model: "gemini-3.5-flash" },
+    );
+    expect(out.generationMode).toBe("language_model");
+    expect(out.needsReview).toBeUndefined();
+    expect(out.validationScore).toBeUndefined();
+  });
+
+  it("نموذج لغوي فاشل التحقق: يبقى needsReview بسبب الفشل لا بسبب القوالب", () => {
+    const out = applyPipelineMeta(
+      { questions: [] },
+      { validation: failedValidation, provenance: prov, provider: "gemini", model: "gemini-3.5-flash" },
+    );
+    expect(out.generationMode).toBe("language_model");
+    expect(out.needsReview).toBe(true);
+    expect(out.validationScore).toBe(55);
+    expect((out.validationIssues as string[])[0]).toContain("مجموع النقاط");
+  });
+
+  it("مزود غير معروف الهوية: لا يُوسَم لغويًا ولا احتياطيًا (لا ادعاء)", () => {
+    const out = applyPipelineMeta({ questions: [] }, { validation: passedValidation, provenance: prov });
+    expect(out.generationMode).toBeUndefined();
+  });
+});
