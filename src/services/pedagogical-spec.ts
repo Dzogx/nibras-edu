@@ -683,7 +683,7 @@ export function validateAssessment(
      القاعدة: إمّا تعليمة صريحة، وإمّا أن يكون نص السؤال نفسه صيغة أمر
      (فالطلب فيه). الغيابان معًا ⇒ مراجعة واجبة. */
   {
-    const missing = qs.filter((q, i) => {
+    const missing = qs.filter((q) => {
       if (q.type === "integration") return false; // مغطّى أعلاه
       const instr = (q.instruction ?? "").trim();
       if (instr.length > 0) return false;
