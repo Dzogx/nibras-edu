@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select, Textarea } from "@/components/ui/form-controls";
 import { useToast } from "@/components/ui/toast";
 import { ExamPaperDocument, type ExamPaperTeacher } from "@/components/export/exam-paper-document";
-import { api } from "@/lib/api-client";
+import { api, ApiClientError } from "@/lib/api-client";
 import { assessmentPaperExportUrl, type AssessmentPaperExportFormat } from "@/lib/export/assessment-paper-links";
 import { deriveDocumentStatus } from "@/lib/document-lifecycle";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
@@ -184,12 +184,27 @@ export function ExamPaperEditor({
 
   async function approve() {
     if (dirty && !(await save())) return;
-    if (documentStatus.status === "needs_review" && !window.confirm("راجعت القضايا المعروضة يدويًا. هل تعتمد هذه النسخة على مسؤوليتك؟")) return;
+    /* أوراق التحصيلي: الخادم يعيد التحقق ويعيد قائمة القضايا (409 NEEDS_REVIEW_ACK)،
+       ولا اعتماد إلا بإقرار الأستاذ بكل قضية بنصّها. غيرها يبقى على التأكيد العام القديم. */
+    const strictExam = content.kind === "exam" && (content.provenance as { generator?: string } | undefined)?.generator === "semester_exam";
+    if (!strictExam && documentStatus.status === "needs_review" && !window.confirm("راجعت القضايا المعروضة يدويًا. هل تعتمد هذه النسخة على مسؤوليتك؟")) return;
     try {
-      const result = await api<{ resource: AssessmentResource }>(`/api/resources/assessment/${resource.id}`, {
-        method: "PATCH",
-        body: JSON.stringify({ approve: true, acknowledgeGrounding: documentStatus.status === "needs_review" }),
-      });
+      const patchApprove = (extra: Record<string, unknown>) =>
+        api<{ resource: AssessmentResource }>(`/api/resources/assessment/${resource.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ approve: true, acknowledgeGrounding: !strictExam && documentStatus.status === "needs_review", ...extra }),
+        });
+      let result: { resource: AssessmentResource };
+      try {
+        result = await patchApprove({});
+      } catch (error) {
+        if (!(error instanceof ApiClientError) || error.code !== "NEEDS_REVIEW_ACK") throw error;
+        const issues = Array.isArray(error.details?.issues) ? (error.details?.issues as string[]) : [];
+        const shown = issues.slice(0, 8).map((issue, n) => `${n + 1}. ${issue}`).join("\n");
+        const more = issues.length > 8 ? `\n… و${issues.length - 8} قضايا أخرى` : "";
+        if (!window.confirm(`قضايا لم تُعالج بعد:\n${shown}${more}\n\nهل راجعتها كلها واحدةً واحدة وتعتمد هذه النسخة على مسؤوليتك؟`)) return;
+        result = await patchApprove({ acknowledgedIssues: issues });
+      }
       const approved = assessmentContentSchema.parse(result.resource.content);
       setContent(approved);
       setSavedJson(JSON.stringify(approved));

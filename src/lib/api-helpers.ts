@@ -19,8 +19,14 @@ export function ok<T>(data: T, init?: ResponseInit): NextResponse {
   return NextResponse.json(data as object, init);
 }
 
-export function fail(message: string, code = "INTERNAL_ERROR", status = 500): NextResponse {
-  return NextResponse.json({ error: message, code }, { status });
+export function fail(
+  message: string,
+  code = "INTERNAL_ERROR",
+  status = 500,
+  /** حقول إضافية تُعاد مع الخطأ (مثل قائمة القضايا المطلوب الإقرار بها) */
+  extra?: Record<string, unknown>,
+): NextResponse {
+  return NextResponse.json({ error: message, code, ...(extra ?? {}) }, { status });
 }
 
 /** خطأ «الجدول غير موجود» من Postgres/PostgREST (جدول لم تُهيّأ بعد) */

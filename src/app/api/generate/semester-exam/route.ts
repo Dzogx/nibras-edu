@@ -18,6 +18,7 @@ import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "
 import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestionsFromPacks, mergeLessonPlanIntoPack, type FillableExamQuestion } from "@/services/exam-source-pack";
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
+import { mergeFindingsIntoValidation } from "@/lib/document-lifecycle";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -543,12 +544,12 @@ export async function POST(request: Request) {
         /التقويم التحصيلي/.test(`${q.text ?? ""} ${q.context ?? ""}`),
       );
       if (leakedTitle) {
-        (content as { needsReview?: boolean; validationIssues?: string[] }).needsReview = true;
-        const prev = (content as { validationIssues?: string[] }).validationIssues ?? [];
-        (content as { validationIssues?: string[] }).validationIssues = [
-          "المولّد أعاد عنوان الورقة بدل محتوى الوضعية — أعد التوليد بعد اختيار عناصر التعلم.",
-          ...prev,
-        ];
+        /* P0-2: عبر الدمج نفسه كي تتّسق حالة التحقق مع علامة المراجعة (كانت تبقى «validated») */
+        mergeFindingsIntoValidation(
+          content as Record<string, unknown>,
+          ["المولّد أعاد عنوان الورقة بدل محتوى الوضعية — أعد التوليد بعد اختيار عناصر التعلم."],
+          { source: "generator-pipeline" },
+        );
       }
       const inspector = auditExamInspector(examQuestions, packs, {
         durationMin: (content as { durationMin?: number }).durationMin,
@@ -562,16 +563,10 @@ export async function POST(request: Request) {
       ].slice(0, 12);
       Object.assign(content, { inspectorChecks: inspector.checks });
       if (groundingIssues.length) {
-        Object.assign(content, {
-          needsReview: true,
-          validationIssues: groundingIssues,
-          validation: {
-            state: "needs_review",
-            checkedAt: new Date().toISOString(),
-            issues: groundingIssues,
-            suggestions: ["احذف التاريخ غير الوارد في الكتاب أو ثبّت أصل السند قبل الاعتماد."],
-            checkedBy: "exam-grounding",
-          },
+        /* P0-2: دمج لا استبدال — كان هذا الكائن يمحو قضايا العلامات وبلوم والسلم ودرجة الجودة */
+        mergeFindingsIntoValidation(content as Record<string, unknown>, groundingIssues, {
+          suggestion: "احذف التاريخ غير الوارد في الكتاب أو ثبّت أصل السند قبل الاعتماد.",
+          source: "exam-grounding",
         });
       }
 
