@@ -40,7 +40,7 @@ import {
   INTEGRATION_RUBRIC,
 } from "@/data/assessment-rules";
 import { buildExamSourcePack, fillQuestionsFromPacks } from "@/services/exam-source-pack";
-import { evalVerb, VERB_FAMILY_LABEL } from "@/services/verb-taxonomy";
+import { evalVerb, VERB_FAMILY_LABEL, normalizeAr } from "@/services/verb-taxonomy";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 
 export const DEMO_NOTE =
@@ -1443,7 +1443,23 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       : /مدني/i.test(meta.subject)
         ? "sub-civ"
         : "sub-hist";
-  const siblings = getSituations(levelId, subjectKey, meta.unit ?? "")
+  /* ═══ مطابقة عنوان المقطع (إصلاح 2026-11-30) ═══
+     عنوان المقطع كما يصل من التطبيق قد يخالف مفتاح الخريطة الرسمية
+     («السكان والتنمية» مقابل «الواقع الديمغرافي»)، وgetSituations تطابق
+     تطابقًا تامًا فتعود فارغة ⇒ كانت الورقة تسقط إلى المقطع الأول ويسأل
+     جزء التاريخ عن درس آخر (مرصود في عيّنة جغرافيا 4م). هنا تُحلّ
+     المطابقة معياريًا (بلا تشكيل ولا همزات) قبل الاستدعاء. */
+  const resolveSegmentKey = (subjKey: string, hint: string | undefined): string | undefined => {
+    const segs = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, unknown>>>)[levelId]?.[subjKey] ?? {});
+    const clean = (hint ?? "").replace(/المقطع\s*(?:التعلمي\s*)?(?:الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|\d+)\s*[:：\-]?\s*/, "").trim();
+    const u = normalizeAr(clean);
+    if (!u) return undefined;
+    return segs.find((seg) => normalizeAr(seg) === u)
+      ?? segs.find((seg) => u.includes(normalizeAr(seg)) || normalizeAr(seg).includes(u))
+      ?? segs.find((seg) => normalizeAr(t).includes(normalizeAr(seg)) || normalizeAr(seg).includes(normalizeAr(t)));
+  };
+  const mySegmentKey = resolveSegmentKey(subjectKey, meta.unit);
+  const siblings = getSituations(levelId, subjectKey, mySegmentKey ?? meta.unit ?? "")
     .filter((s) => !s.integration && s.title !== t && s.title !== (meta.sequence ?? ""));
   const segLabel = (meta.unit ?? "المقطع")
     .replace(/المقطع\s+\S+:\s*/, "")
@@ -1459,10 +1475,22 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const otherKey = isGeoLesson ? "sub-hist" : "sub-geo";
   const mySegments = Object.keys(SITUATIONS[levelId]?.[subjectKey] ?? {});
   const otherSegments = Object.keys(SITUATIONS[levelId]?.[otherKey] ?? {});
+  /* ═══ موازاة المقطع بين المادتين بالمعنى لا بالرقم (إصلاح 2026-11-30) ═══
+     مقاطع التاريخ (الوثائق · الوطني · العام) ومقاطع الجغرافيا (المجال ·
+     السكان والتنمية · السكان والبيئة) متوازية في الدليل، لكن الترتيب
+     الرقمي وحده كان يجعل درس الجغرافيا في المقطع الثالث يوازي «التاريخ
+     العام» فيُسأل التلميذ عن مقطع آخر. الجدول هنا يصرّح الموازاة. */
+  const PARALLEL_SEGMENT: Record<string, Record<string, string>> = {
+    "sub-hist": { "الوثائق التاريخية": "المجال الجغرافي", "التاريخ الوطني": "السكان والتنمية", "التاريخ العام": "السكان والبيئة" },
+    "sub-geo": { "المجال الجغرافي": "الوثائق التاريخية", "السكان والتنمية": "التاريخ الوطني", "السكان والبيئة": "التاريخ العام" },
+  };
   const segIndex = mySegments.findIndex(
     (name) => (meta.unit ?? "").includes(name) || name.includes(segLabel),
   );
-  const otherSegName = otherSegments[segIndex >= 0 ? segIndex : 0] ?? "";
+  const ownSegKey = mySegments[segIndex >= 0 ? segIndex : 0];
+  const namedParallel = ownSegKey ? PARALLEL_SEGMENT[subjectKey]?.[ownSegKey] : undefined;
+  const otherSegName = (namedParallel && otherSegments.includes(namedParallel) ? namedParallel : undefined)
+    ?? otherSegments[segIndex >= 0 ? segIndex : 0] ?? "";
   const otherSituations = otherSegName
     ? (SITUATIONS[levelId]?.[otherKey]?.[otherSegName] ?? []).filter((s) => !s.integration)
     : [];
