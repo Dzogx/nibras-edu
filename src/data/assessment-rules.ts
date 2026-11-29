@@ -349,3 +349,41 @@ export function resolvePaperTitle(opts: {
     ? `التقويم التحصيلي ${ord} في مادة: ${subjectPart}`
     : `التقويم التحصيلي في مادة: ${subjectPart}`;
 }
+
+/**
+ * هل يكتب التلميذ إجابته **على الورقة نفسها**؟
+ *
+ * قرار الأستاذ (tgm158): السنوات الأولى والثانية متوسط تُجيب على نفس ورقة
+ * الأسئلة، فتُطبع لها أسطر منقّطة تحت كل وضعية. أما الثالثة والرابعة فتبقيان
+ * على ورقة أسئلة + ورقة إجابة/مفتاح منفصلة كما هما.
+ *
+ * سبب وجودها كدالة واحدة: المسار المطبوع `ExamPaperDocument` كان **يُسقط
+ * `answerLines` كليًا** بينما مسار DOCX يطبعه — فيظهر الحقل في المحرّر
+ * («أسطر الإجابة») ولا أثر له على الورقة المعروضة أو المطبوعة.
+ */
+export function answersOnSameSheet(level: string | undefined | null): boolean {
+  const short = levelShort(level);
+  return short === "1AM" || short === "2AM";
+}
+
+/** عدد أسطر الكتابة لسؤال — القاعدة نفسها المعمول بها في DOCX، بلا اختلاف بين المسارين. */
+export function answerLineCount(question: {
+  type?: string;
+  points?: number;
+  answerLines?: number;
+}): number {
+  if (typeof question.answerLines === "number") return Math.max(0, Math.min(20, question.answerLines));
+  const points = Number(question.points) || 0;
+  if (question.type === "integration") return Math.max(4, Math.min(10, Math.ceil(points * 1.5)));
+  return Math.max(1, Math.min(5, Math.ceil(points)));
+}
+
+/** هل يحتاج السؤال أسطرًا إضافية؟ (المطابقة والاختيار من متعدد والجداول لها مساحتها) */
+export function needsWritingLines(question: {
+  type?: string;
+  answerTable?: { headers?: unknown[] };
+}): boolean {
+  if (question.type === "mcq" || question.type === "matching" || question.type === "ordering") return false;
+  if (question.answerTable?.headers?.length) return false;
+  return true;
+}
