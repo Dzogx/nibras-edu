@@ -22,6 +22,7 @@ import {
 } from "@/prompts";
 import { referenceDocumentSection } from "@/prompts/base";
 import { pickBankTexts, bankTextsSection } from "@/lib/bank-texts";
+import { varietyFindingsForReview } from "./exam-paper-variety";
 /* PR-3b: قاعدة المعرفة تصل إلى المذكرة المطبوعة (نفس الخانات، محتوى رسمي أدقّ) */
 import { getExtendedSituationForMeta } from "@/data/curriculum-map-lookup";
 import {
@@ -954,6 +955,23 @@ export async function generateLessonPackage(
                 run,
               );
               repairExamPaper(examData as { title?: string; questions?: { text?: string; document?: string }[] }, parsed.meta.subject);
+              /* تنويع الورقة (VE-13): مولّد المسار الثاني كان يخرج سبعة أسئلة
+                 كلامية بلا جدول ولا موقف قيمي ثم تُحفظ «متحقَّقة 100»
+                 (الورقة 31095332). الفحص لحظة التوليد يرفع المراجعة. */
+              const variety = varietyFindingsForReview(
+                ((examData as { questions?: unknown[] }).questions ?? []) as never,
+                parsed.meta.level,
+                parsed.meta.subject,
+              );
+              if (variety.length) {
+                const d = examData as { needsReview?: boolean; validationIssues?: string[]; validation?: Record<string, unknown> };
+                d.needsReview = true;
+                d.validationIssues = [...variety, ...(d.validationIssues ?? [])];
+                if (d.validation) {
+                  d.validation.state = "needs_review";
+                  d.validation.issues = [...variety, ...((d.validation.issues as string[] | undefined) ?? [])];
+                }
+              }
               await repo.createResource(userId, {
                 id: randomUUID(),
                 lessonId: lesson.id,
