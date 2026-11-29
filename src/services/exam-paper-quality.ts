@@ -724,18 +724,30 @@ function ve05(paper: Paper): { findings: PaperFinding[] } {
  * وترك instruction فارغة، فطُبعت ثلاثة أسئلة بلا تعليمة وتقييمها 100.
  * ============================================================ */
 function ve10(paper: Paper): { check: RuleCheck; findings: PaperFinding[] } {
-  const missing = paper.questions
-    .map((q, index) => ({ index, instruction: (q.instruction ?? "").trim() }))
-    .filter((x) => x.instruction.length === 0);
+  /* قرار (2026-11-30): «نص السؤال هو التعليمة» **ليس** عيبًا.
+     عرف ورقة الميدان: «الوضعية الأولى: عرّف المصطلحين…» نصٌّ يحمل مطلبه،
+     ومعه حقل تعليمة فارغ. القاعدة القديمة كانت تعدّه blocker فتحجب أوراقًا
+     سليمة. الفحص الآن يقيس **وجود مطلب** لا وجود حقل:
+       - تعليمة صريحة، أو
+       - نص سؤال يحمل فعل مطلب (أرّخ/عرّف/صنّف/رتب/علّل/اشرح…).
+     السؤال الذي لا تعليمة له ولا فعل مطلب يبقى blocker (VE-10) — وهو
+     العيب الحقيقي المرصود في 2026-11-26 (ثلاثة أسئلة طُبعت بلا مطلب). */
+  const TASK_VERB = /(?:أرّخ|حدّد|أكمل|املأ|قارن|صنّف|رتب|رتّب|ضع\s*(?:علامة)?|اذكر|عدّد|استخرج|استنتج|فسّر|علّل|بيّن|وضّح|اشرح|عرّف|احسب|حرّر|اكتب|أنتج|صمّم|ميّز|طبّق|وظّف|أبدِ|قيّم|خذ\s*موقف)/;
+  const taskOf = (q: PaperQuestion): { instruction: string; text: string; hasTask: boolean } => {
+    const instruction = (q.instruction ?? "").trim();
+    const text = (q.text ?? "").trim();
+    return { instruction, text, hasTask: instruction.length > 0 || (text.length >= 8 && TASK_VERB.test(text)) };
+  };
+  const missing = paper.questions.map((q, index) => ({ index, ...taskOf(q) })).filter((x) => !x.hasTask);
   if (missing.length === 0) {
-    return { check: { ruleId: "VE-10", deterministic: true, pass: true, note: "كل سؤال له تعليمة" }, findings: [] };
+    return { check: { ruleId: "VE-10", deterministic: true, pass: true, note: "كل سؤال يحمل مطلبًا (تعليمة صريحة أو نص سؤال بمطلب)" }, findings: [] };
   }
   return {
     check: {
       ruleId: "VE-10",
       deterministic: true,
       pass: false,
-      note: `${missing.length} سؤالًا بلا تعليمة`,
+      note: `${missing.length} سؤالًا بلا مطلب: لا تعليمة ولا فعل مطلب في النص`,
     },
     findings: missing.map((m) => ({
       ruleId: "VE-10" as const,
@@ -743,8 +755,8 @@ function ve10(paper: Paper): { check: RuleCheck; findings: PaperFinding[] } {
       severity: "blocker" as const,
       confidence: 1,
       questionIndex: m.index,
-      message: `سؤال ${m.index + 1}: حقل «التعليمة» فارغ — السؤال مطبوع بلا مطلب`,
-      evidence: `question.instruction = "" · text = "${clip(paper.questions[m.index]?.text, 90)}"`,
+      message: `سؤال ${m.index + 1}: لا تعليمة صريحة ولا فعل مطلب في النص — السؤال مطبوع بلا مطلب`,
+      evidence: `instruction = "${m.instruction}" · text = "${clip(m.text, 90)}"`,
       humanReview: false,
     })),
   };
