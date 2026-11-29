@@ -126,6 +126,19 @@ describe("تجميع التشخيص", () => {
     expect(lines.join(" ")).toContain("50%");
   });
 
+  it("عنوان بلا مستوى ⇒ يُعلن الافتراض ولا يُخفيه (VE-13 على غير ورقتها)", () => {
+    const row = diagnoseStoredPaper(bare({ title: "التقويم التحصيلي" }));
+    expect(row.levelFromTitle).toBe(false);
+    const s = summarizeDiagnosis([row]);
+    expect(s.assumedLevel).toBe(1);
+    expect(diagnosisLines(s).join(" ")).toContain("افتراض");
+  });
+
+  it("عنوان بمستوى صريح ⇒ لا افتراض", () => {
+    const row = diagnoseStoredPaper(bare({ title: "التقويم التحصيلي — السنة الثانية متوسط" }));
+    expect(row.levelFromTitle).toBe(true);
+  });
+
   it("diagnoseAll يمرّ على كل ورقة ويُبقي الترتيب", () => {
     const rows = diagnoseAll([bare({ id: "a" }), rich(), bare({ id: "c" })]);
     expect(rows.map((r) => r.id)).toEqual(["a", "p2", "c"]);

@@ -33,6 +33,8 @@ export interface StoredPaper {
 
 export interface DiagnosisRow {
   id: string;
+  /** هل استُخرج المستوى من العنوان فعلًا، أم فُرض افتراضًا (الرابعة)؟ */
+  levelFromTitle: boolean;
   questions: number;
   tables: number;
   valuesInPart1: number;
@@ -52,6 +54,12 @@ const NUMERIC_GRID = /(\d+(?:[.,]\d+)?)\s*(?:نقطة|نقطه|ن)(?![\u0621-\u0
 
 /** تدقيق ورقة مخزَّنة واحدة بمعلومة المستوى/المادة المستخرجة من عنوانها */
 export function diagnoseStoredPaper(paper: StoredPaper): DiagnosisRow {
+  /* تحذير صادق: عنوان الورقة في الإنتاج كثيرًا ما يخلو من المستوى
+     («التقويم التحصيلي في مادة: التاريخ والجغرافيا»)، فيُفترض الرابعة.
+     وحين يُفترض المستوى تُقرأ أدواره البنيوية (VE-13) على غير ورقتها.
+     لذلك يُعلن الصفّ نفسه: `levelFromTitle` — لا يُخفى الافتراض. */
+  const title = paper.title ?? "";
+  const levelFromTitle = /الأولى|الثانية|الثالثة|الرابعة|أولى|ثانية|ثالثة|رابعة/.test(title);
   const level =
     /الأولى/.test(paper.title ?? "") ? "السنة الأولى متوسط"
       : /الثانية/.test(paper.title ?? "") ? "السنة الثانية متوسط"
@@ -81,6 +89,7 @@ export function diagnoseStoredPaper(paper: StoredPaper): DiagnosisRow {
     stored === null ? null : stored === "validated" ? verdict !== "blocked" : stored === "needs_review" ? verdict !== "clean" : null;
   return {
     id: paper.id ?? "",
+    levelFromTitle,
     questions: paper.questions.length,
     tables: paper.questions.filter((q) => q.type === "matching" && (q.pairs ?? []).filter((p) => (p.left ?? "").trim() && (p.right ?? "").trim()).length >= 3).length,
     valuesInPart1: paper.questions.filter((q) => (q.part ?? 1) === 1 && (q.bloom === "evaluate" || /خذ\s*موقف|أبدِ\s*رأيك|قيّم/.test(q.instruction ?? ""))).length,
@@ -102,6 +111,8 @@ export function diagnoseAll(papers: StoredPaper[]): DiagnosisRow[] {
 
 export interface DiagnosisSummary {
   papers: number;
+  /** أوراق لم يُذكر مستواها في العنوان ⇒ أدوار VE-13 مقروءة على افتراض */
+  assumedLevel: number;
   withoutTable: number;
   withoutValuesInPart1: number;
   withoutNumericGrid: number;
@@ -118,6 +129,7 @@ export interface DiagnosisSummary {
 export function summarizeDiagnosis(rows: DiagnosisRow[]): DiagnosisSummary {
   return {
     papers: rows.length,
+    assumedLevel: rows.filter((r) => !r.levelFromTitle).length,
     withoutTable: rows.filter((r) => r.tables === 0).length,
     withoutValuesInPart1: rows.filter((r) => r.valuesInPart1 === 0).length,
     withoutNumericGrid: rows.filter((r) => !r.hasNumericGrid).length,
@@ -141,5 +153,6 @@ export function diagnosisLines(summary: DiagnosisSummary): string[] {
     `مجموع النقاط ≠ المعلن: ${summary.pointsMismatch}`,
     `حكم التدقيق: محجوبة ${summary.blocked} · مراجعة ${summary.review} · سليمة ${summary.clean}`,
     `مخزَّنة «متحقَّقة آليًا» والتدقيق يحجبها: ${summary.validatedButBlocked}`,
+    `مستوى غير معلن في العنوان (افتراض الرابعة): ${summary.assumedLevel}`,
   ];
 }
