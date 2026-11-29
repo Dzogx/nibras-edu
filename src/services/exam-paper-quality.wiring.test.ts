@@ -52,7 +52,16 @@ describe("تدقيق الجودة — موصول عمدًا (نقض قرار «�
     expect(route).toContain("paperIssues");
   });
 
-  it("الربط محدود: مسار إنتاجي واحد فقط يستورد الطبقة", () => {
+  /* tgm156: انضمّ مستورد ثانٍ عن قصد — `exam-store-diagnosis` وحدة قراءة
+     تُشخّص أوراق الإنتاج المخزَّنة (58/61 بلا جدول تصنيف، 29/29 «متحقَّقة»
+     والتدقيق يحجبها). ليست مسار توليد ولا تكتب في أي ورق: تعيد أحكامًا.
+     التضييق يبقى محفوظًا: أي مستورد ثالث يحتاج قرارًا صريحًا. */
+  const ALLOWED_IMPORTERS = [
+    "src/app/api/generate/semester-exam/route.ts",
+    "src/services/exam-store-diagnosis.ts",
+  ];
+
+  it("الربط محدود: مسار إنتاجي واحد + وحدة تشخيص للقراءة فقط", () => {
     const importers = files.filter((file) => {
       const name = relative(ROOT, file).replace(/\\/g, "/");
       /* الوحدة نفسها وكل اختباراتها (بأسمائها المشتقة) مستثناة */
@@ -62,8 +71,6 @@ describe("تدقيق الجودة — موصول عمدًا (نقض قرار «�
       return /from\s+["'][^"']*exam-paper-quality["']/.test(src);
     });
     /* مسار واحد: اختبار تقويم الفصل. أي توسّع لاحق يحتاج قرارًا صريحًا. */
-    expect(importers.map((f) => relative(ROOT, f))).toEqual([
-      "src/app/api/generate/semester-exam/route.ts",
-    ]);
+    expect(importers.map((f) => relative(ROOT, f)).sort()).toEqual([...ALLOWED_IMPORTERS].sort());
   });
 });
