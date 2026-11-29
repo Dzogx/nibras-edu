@@ -43,6 +43,7 @@ import { buildExamSourcePack, fillQuestionsFromPacks } from "@/services/exam-sou
 import { evalVerb, VERB_FAMILY_LABEL, normalizeAr } from "@/services/verb-taxonomy";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 import { integrationBloom } from "@/prompts/exam-simple-roles";
+import { withScoringGrid } from "@/services/exam-rubric";
 
 export const DEMO_NOTE =
   "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفّي.";
@@ -1262,6 +1263,18 @@ export function assessmentDemo(input: {
     ? examQuestions(meta, options)
     : formativeQuestions(meta, count, per);
 
+  /* ═══ شبكة التصحيح في الورقة الرسمية (tgm155) ═══
+     كانت أوراق الاختبار تُطبع بمفتاح إجابة بلا سلم رقمي، فيصحح الأستاذ
+     بالحدس ويُسجّل التدقيق VE-05 «بلا سلم تنقيط» بلا علاج. التوزيع يُحسب
+     مرة واحدة في `exam-rubric` ويُكتب في `answer` — المدقّق نفسه يقرأه
+     ويتحقق أن مجموعه = علامة السؤال. الاختبار وحده: التقويم التكويني
+     يبقى بلا سلم (لا يُرصد). */
+  if (isExam) {
+    for (const q of questions) {
+      q.answer = withScoringGrid(q.answer, q);
+    }
+  }
+
   // تصحيح مجموع النقاط ليساوي المجموع المطلوب تمامًا (للتقويم التكويني فقط — الاختبار رسمي البنية)
   const sum = questions.reduce((a, q) => a + q.points, 0);
   if (!isExam) {
@@ -1820,7 +1833,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         subject: "التاريخ",
         part: 1,
         text: `حدثان من «${histT}»: «${targetName(fSomam.event)}» و«${targetName(fEvian.event)}».`,
-        instruction: `وظّف أحد الحدثين في مثال من محيطك يبيّن أثر التنظيم في تحقيق هدف جماعي، مع تعليل.`,
+        instruction: `وظّف أحد الحدثين في مثال من محيطك يُبيّن أثر التنظيم في تحقيق هدف جماعي، مع تعليل.`,
         answer: `مثال معلَّل يربط التنظيم بتحقيق الهدف: أوضح مثال هو مؤتمر الصومام (${fSomam.value}) الذي نظّم الثورة وأحكم مؤسساتها، واتفاقيات إيفيان (${fEvian.value}) التي أنهت القتال بعد تنظيم التفاوض.`,
         points: 1,
         bloom: "apply",
@@ -1887,7 +1900,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
               headers: ["السنة", "عدد السكان (مليون نسمة)"],
               rows: popYears.map((y, i) => [y, popValues[i]!]),
             },
-            instruction: "استنتج من الجدول اتجاه تطور عدد السكان، ثم اذكر عاملين من الدرس يفسّران هذا الاتجاه.",
+                        instruction: "استنتج من الجدول اتجاه تطور عدد السكان، ثم اذكر عاملين من الدرس يفسّران هذا الاتجاه.",
             answer: `اتجاه عام: ارتفاع عدد السكان من ${popValues[0]} مليون نسمة (${popYears[0]}) إلى ${popValues[popValues.length - 1]} مليونًا (${popYears[popYears.length - 1]}). التعليل المنتظر: تحسّن ظروف الحياة والصحة، وارتفاع نسبة الولادات مع تراجع الوفيات، والهجرة الداخلية نحو المدن.`,
             points: 2,
             bloom: "understand",

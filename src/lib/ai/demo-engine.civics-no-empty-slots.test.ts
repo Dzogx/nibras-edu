@@ -36,12 +36,12 @@ function civicsPaper(unit: string, sequence: string): AssessmentContent {
   }) as AssessmentContent;
 }
 
-const TEXTS = (p: AssessmentContent) =>
-  p.questions.flatMap((q, i) => [
+const TEXTS = (p: AssessmentContent): [string, string][] =>
+  p.questions.flatMap((q, i): [string, string][] => [
     [`س${i + 1}.text`, q.text ?? ""],
     [`س${i + 1}.instruction`, q.instruction ?? ""],
     [`س${i + 1}.answer`, q.answer ?? ""],
-  ] as [string, string]);
+  ]);
 
 describe("عيّنة المدنية — لا فراغ ولا تكرار", () => {
   for (const [unit, sequence] of [

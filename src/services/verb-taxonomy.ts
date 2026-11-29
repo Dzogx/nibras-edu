@@ -120,6 +120,13 @@ export interface VerbVerdict {
   verbs: string[];
   /** رقم المستوى المقابل (1..6) */
   level: number | null;
+  /**
+   * قياس دقيق اختياري (tgm155): أعلى مستوى لأفعال **الكلمة الأولى** في
+   * التعليمة. الرموز التي تُطابق داخل كلمة («دق» في «بدقة»، «رح» في
+   * «اشرح»، «فق» في «فقرة») تُستبعد لأنها ليست أفعال مطلب. يُطلب صراحةً
+   * عبر `PaperContext.verbLevelFromText` كي لا تتغيّر أحكام الأرشيف.
+   */
+  strictLevel?: number | null;
   /** ملاحظة موجزة للعرض — لا تحكم تربويًا */
   note: string;
 }
@@ -169,6 +176,17 @@ export function evalVerb(instruction: string): VerbVerdict {
     family,
     verbs,
     level: VERB_FAMILY_LEVEL[family],
+    /* القياس الدقيق: الأفعال التي تبدأ كلمة في النص المُوحَّد، وأعلاها.
+       «قيمة» تبدأ كلمة لكنها اسم لا فعل ⇒ تُستبعد إذا تلاها تاء مربوطة. */
+    strictLevel: (() => {
+      const wordInitial = hits.filter((h) => {
+        const before = flat[h.at - 1] ?? " ";
+        const after = flat[h.at + h.token.length] ?? " ";
+        return !/[\u0621-\u064A]/.test(before) && after !== "ه";
+      });
+      if (!wordInitial.length) return VERB_FAMILY_LEVEL[family];
+      return Math.max(...wordInitial.map((h) => VERB_FAMILY_LEVEL[h.family]));
+    })(),
     note: `فعل التعليمات «${verbs[0]}» → ${VERB_FAMILY_LABEL[family]}`,
   };
 }

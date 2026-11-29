@@ -114,3 +114,23 @@ export function varietyFindingsForReview(
     .issues.filter((i) => i.severity === "high")
     .map((i) => `VE-13: ${i.message}`);
 }
+
+/**
+ * الرسائل النصية لأي مستوى خطورة (tgm155).
+ *
+ * كان الاستدعاء في مسار التوليد فيلتقط `high` وحدها، فتشكو ورقة الاختبار
+ * من غياب الجدول ولا تقول شيئًا عن **موقف قيمي بصيغة «اذكر»** أو عن
+ * **جدول تصنيف تُنتزع إجابته من ترتيب الصفوف** — وهي عيوب متوسطة الحدة
+ * في `auditPaperVariety` وتضيع قبل وصولها إلى الأستاذ. الآن يختار المسار
+ * ما يريد إظهاره، والافتراضي يبقى كما كان.
+ */
+export function varietyMessagesForReview(
+  questions: VarietyQuestion[],
+  level: string,
+  requestedSubject = "التاريخ والجغرافيا",
+  severities: ("high" | "medium" | "low")[] = ["high"],
+): string[] {
+  return auditPaperVariety(questions, level, requestedSubject)
+    .issues.filter((i) => severities.includes(i.severity))
+    .map((i) => `VE-13: ${i.message}`);
+}

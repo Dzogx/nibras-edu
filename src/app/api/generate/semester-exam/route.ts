@@ -19,7 +19,8 @@ import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestions
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import { auditPaperQuality } from "@/services/exam-paper-quality";
-import { varietyFindingsForReview } from "@/services/exam-paper-variety";
+import { varietyFindingsForReview, varietyMessagesForReview } from "@/services/exam-paper-variety";
+import { withScoringGrid } from "@/services/exam-rubric";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -546,6 +547,15 @@ export async function POST(request: Request) {
             ? { sourceNote: `مزيج موثق: من مذكرات الأستاذ للمواد المدروسة، ومُكمل بوضعيات المادة الأخرى الرسمية لـ${segmentsPhrase}` }
             : {}),
       };
+      /* ═══ شبكة تصحيح رقمية لكل وضعية (tgm155) ═══
+         كانت الورقة تُحفظ بمفتاح إجابة بلا سلم: الأستاذ يصحح بالحدس،
+         وتدقيق VE-05 يعدّ «بلا سلم» بلا أن يملك أحدٌ ما يفعله. التوزيع
+         يُحسب حتميًا من علامة السؤال، ويُترك كما هو إن كتب المزوّد سلمًا
+         بنفسه، ثم يقيس VE-05 مجموعه (= علامة السؤال أو عيب حتمي). */
+      for (const qq of ((content as { questions?: { answer?: string; type?: string; instruction?: string; part?: number; points?: number }[] }).questions ?? [])) {
+        qq.answer = withScoringGrid(qq.answer ?? "", qq);
+      }
+
       const packs = situations.flatMap((s) => (s.sourcePack ? [s.sourcePack] : []));
       const examQuestions = ((content as { questions?: unknown[] }).questions ?? []) as never;
       const leakedTitle = (examQuestions as { text?: string; context?: string }[]).some((q) =>
@@ -576,6 +586,11 @@ export async function POST(request: Request) {
         /* VE-13: هذا المسار يفرض الأدوار البنيوية (جدول تصنيف + موقف قيمي)
            في الموجّه، فتُقاس البنية على المخرج لا الوسوم وحدها. */
         expectStructuralRoles: true,
+        /* VE-05: هذا المسار يفرض شبكة تصحيح رقمية، فتُقاس الشبكة نفسها
+           (مجموعها = علامة السؤال) لا غياب الكتابة اليدوية. */
+        expectScoringGrid: true,
+        /* VE-04: القياس الدقيق لأفعال التعليمة (الكلمة الأولى لا الرموز) */
+        verbLevelFromText: true,
         situations: situations.map((s, i) => ({
           semester: pickedSemesters[Math.min(i, pickedSemesters.length - 1)]!,
           segment: s.segment ?? "",
@@ -592,6 +607,9 @@ export async function POST(request: Request) {
         /* تنويع الورقة: جدول تصنيف + دور قيمي — تُميَّز خطأً ورقة بلا جدول
            بأنها «متحقَّقة 100» (الورقة 31095332). الفحص لحظة التوليد فقط. */
         ...varietyFindingsForReview(examQuestions, body.level, examSubject),
+        /* تنويع الورقة — الملاحظات المتوسطة أيضًا (tgm155): موقف قيمي بصيغة
+           «اذكر»، أو جدول تصنيف رتبتُه تكشف إجابته. كانت تُحسب ولا تصل. */
+        ...varietyMessagesForReview(examQuestions, body.level, examSubject, ["medium"]),
         ...auditExamGrounding(examQuestions, packCorpus(packs)),
         ...auditExamCoverage(examQuestions, packs),
         ...inspector.issues,

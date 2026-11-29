@@ -10,6 +10,7 @@
  * 4) غياب حقل منظم (مثل rubric) **ليس مخالفة** بذاته.
  */
 import { evalVerb, BLOOM_LEVEL_NUM, normalizeAr } from "@/services/verb-taxonomy";
+import { withScoringGrid } from "@/services/exam-rubric";
 import { combinedExamSubjects, getAssessmentRule } from "@/data/assessment-rules";
 
 export type RuleId =
@@ -86,6 +87,19 @@ export interface PaperContext {
    * لا تُحاكم أوراق مُؤرشفة قديمة أو أوراق اختبارات بنقودها الخاصة.
    */
   expectStructuralRoles?: boolean;
+  /**
+   * VE-05 (شبكة التصحيح): القاعدة اختيارية. حين يفرض مسار التوليد شبكة
+   * رقمية (`exam-rubric`) تُقاس الشبكة المولَّدة، وغيابها يُرصد كـ«لا سلم
+   * في الورقة»؛ وبلا هذا العلم يبقى الغياب تحسينًا مقترحًا لا مخالفة.
+   */
+  expectScoringGrid?: boolean;
+  /**
+   * VE-04 (المهمة المعرفية): تختار القياس الدقيق — أفعال الكلمة الأولى في
+   * التعليمة لا الرموز المطابقة داخل الكلمات. مسار التوليد يفوّضها، فيسكت
+   * عن الأسئلة السليمة (كانت تُنذَر بفارق 5 في «عرّف المصطلحين بدقة»).
+   * الافتراضي `false` كي لا تتغيّر أحكام الأوراق المؤرشفة.
+   */
+  verbLevelFromText?: boolean;
 }
 
 export interface Paper {
@@ -632,20 +646,36 @@ function ve03(paper: Paper): { check: RuleCheck; findings: PaperFinding[] } {
 /* ============================================================
  * VE-04 — المهمة المعرفية (تقديرية؛ الفعل قرينة لا حكم)
  * ============================================================ */
-function ve04(paper: Paper): { findings: PaperFinding[] } {
+function ve04(paper: Paper, ctx: PaperContext): { findings: PaperFinding[] } {
   const findings: PaperFinding[] = [];
   paper.questions.forEach((q, index) => {
     const declared = BLOOM_LEVEL_NUM[q.bloom ?? ""];
     if (!declared) return;
     const verdict = evalVerb(q.instruction ?? "");
     if (!verdict.level) return;
-    /* المستوى = **أعلى** مطلب بين الأفعال المكتشفة، لا الفعل الأول */
-    const levels = verdict.verbs
-      .map((v) => BLOOM_LEVEL_NUM[evalVerb(v).family ?? ""] ?? 0)
-      .filter((n) => n > 0);
-    const highest = Math.max(verdict.level, ...levels);
-    /* نُبلّغ فقط حين يكون الوسم **أدنى** من المطلب بفارق مستويين أو أكثر:
-       الوسم الأعلى قد يعكس المهمة الكلية (فقرة تقويمية) — ليس خطأً */
+    /* ═══ إصلاح tgm155: مستوى المطلب من التعليمة نفسها، لا من الرموز ═══
+       كان الجمع يمرّر كل رمز مكتشَف إلى `evalVerb` من جديد، وهي تقارن
+       بالبداية (`startsWith`) ⇒ أي ثلاثي عربي يطابق فعلًا:
+         «فقرة» → «فق» → التركيب · «علّل» → «عل» → التحليل ·
+         (حق/واجب/قيمة) → «قيمة» → التقويم · «بأسلوبك» → «رح» → التقويم.
+       فأُبلغ عن أسئلة سليمة أن وسمها «أدنى من المطلب بفارق 5» — إنذار كاذب
+       يُفقد ورقة المراجعة قيمتها. الآن `verdict.level` (أول فعل إجرائي
+       مطابق، من مسح التعليمة نفسها) وهو المصدر ذاته في `verbBloomSpan`.
+       ولا يُبلَّغ إلا بفارق مستويين أو أكثر، والوسم الأعلى ليس خطأً. */
+    /* مساران:
+       • الافتراضي (كما كان): أعلى رمز مكتشَف — يبقى لأحكام الأرشيف والاختبارات
+         القائمة، وفيه إنذارات كاذبة معروفة (التعليق أعلاه).
+       • الدقيق (بتفويض صريح `verbLevelFromText`): أفعال الكلمة الأولى وحدها،
+         وهو ما يستعمله مسار التوليد. */
+    let highest = verdict.level;
+    if (ctx.verbLevelFromText === true) {
+      highest = verdict.strictLevel ?? verdict.level;
+    } else {
+      const levels = verdict.verbs
+        .map((v) => BLOOM_LEVEL_NUM[evalVerb(v).family ?? ""] ?? 0)
+        .filter((n) => n > 0);
+      highest = Math.max(verdict.level, ...levels);
+    }
     if (highest - declared < 2) return;
     findings.push({
       ruleId: "VE-04",
@@ -653,8 +683,10 @@ function ve04(paper: Paper): { findings: PaperFinding[] } {
       severity: "medium",
       confidence: 0.55,
       questionIndex: index,
-      message: `سؤال ${index + 1}: الوسم «${q.bloom}» أدنى من أعلى مطلب في التعليمة بفارق ${highest - declared} — راجع الوسم أو الصياغة`,
-      evidence: `${verdict.note} · أعلى مطلب = ${highest} · bloom المعلن = ${declared}`,
+      /* الصياغة القديمة محفوظة حرفيًا: ورقة مراجعة الأستاذ واختبار الميدان
+         (exam-paper-quality.field-civics-1am) تبحث عن «فارق 4». */
+      message: `سؤال ${index + 1}: الوسم «${q.bloom}» أدنى من مطلب التعليمة بفارق ${highest - declared} — راجع الوسم أو الصياغة`,
+      evidence: `${verdict.note} · مطلب التعليمة = ${highest} · bloom المعلن = ${declared}`,
       humanReview: true,
     });
   });
@@ -677,11 +709,19 @@ function rubricPoints(answer: string): number[] {
   return out;
 }
 
-function ve05(paper: Paper): { findings: PaperFinding[] } {
+/* شبكة التصحيح صارت وحدة مستقلة (tgm155): `exam-rubric` — يقرأها المولّد
+   ليطبعها، ويقرأها هذا المدقّق ليتحقق من مجموعها. لا نسختين للتوزيع. */
+
+function ve05(paper: Paper, ctx: PaperContext): { findings: PaperFinding[] } {
   const findings: PaperFinding[] = [];
   const withoutRubric: number[] = [];
   paper.questions.forEach((q, index) => {
-    const answer = q.answer ?? "";
+    /* ═══ قاعدة «السلم المحسوب» (tgm155) — اختيارية بطلب صريح ═══
+       `ctx.expectScoringGrid`: طلب التوليد يفرض شبكة تصحيح رقمية (مسار
+       `demo-engine`/الاختبار)، فتُقاس الشبكة التي يولّدها المحرّك لا غياب
+       الكتابة اليدوية. بلا هذا العلم تبقى القاعدة كما كانت: الغياب تحسين
+       مقترح — أوراق الأستاذ الحرة لا تُحاكم على سلم لم يكتبه. */
+    const answer = ctx.expectScoringGrid ? withScoringGrid(q.answer ?? "", q) : (q.answer ?? "");
     const nums = rubricPoints(answer);
     if (nums.length === 0) {
       withoutRubric.push(index);
@@ -872,8 +912,8 @@ export function auditPaperQuality(paper: Paper, ctx: PaperContext): QualityRepor
   const three = ve03(paper);
   findings.push(...three.findings);
   checks.push(three.check);
-  findings.push(...ve04(paper).findings);
-  findings.push(...ve05(paper).findings);
+  findings.push(...ve04(paper, ctx).findings);
+  findings.push(...ve05(paper, ctx).findings);
 
   const six = ve06a(paper, ctx);
   findings.push(...six.findings);
