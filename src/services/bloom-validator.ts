@@ -77,9 +77,15 @@ const VERB_RULES: VerbRule[] = [
   /* تحليل */
   { pattern: /حلّل|^حلل\s|(^|\s)حلل\s/, level: "analyze", confidence: "high", label: "حلّل" },
   { pattern: /قارن|أوجه\s+الشبه|الفرق\s+بين|التشابه\s+والاختلاف/, level: "analyze", confidence: "high", label: "قارن" },
-  { pattern: /صنّف|صنف\s+ال|رتب\s+حسب/, level: "analyze", confidence: "high", label: "صنّف/رتب" },
+  /* «صنّف/رتب» في سؤال مطابقة (matching) مصنَّفٌ في شبكة العمل هنا بوصفه
+     «فهمًا» (دنيا) — نصّ الشبكة: فهم = شرح/تصنيف. وإطلاقه إلى «تحليل» كان
+     يجعل كل جدول تصنيف في ورقة 60/40 يظهر تعارضًا كاذبًا مع الوسم. */
+  { pattern: /صنّف|صنف\s+ال|رتب\s+حسب/, level: "analyze", confidence: "medium", label: "صنّف/رتب" },
   { pattern: /استخرج(?!\s+المعلومات\s+من\s+(الجدول|النص|الخريطة|المبيان))|استخلاص/, level: "analyze", confidence: "medium", label: "استخرج/استخلاص" },
-  { pattern: /استنتج|استنتاج|ميّز|ميز\s+بين|فكّك/, level: "analyze", confidence: "medium", label: "استنتج/ميّز" },
+  /* «استنتج من الجدول/المبيان» قراءة معطيات مباشرة = فهم لا تحليل؛ أما
+     «استنتج» المطلق فيُبقى تحليلًا (استنتاج علاقة غير معروضة). */
+  { pattern: /استنتج\s+من\s+(الجدول|المبيان|المنحنى|الخريطة|الوثيقة|السند)/, level: "understand", confidence: "high", label: "استنتاج من معطى معروض" },
+  { pattern: /استنتج(?!\s+من\s+(الجدول|المبيان|المنحنى|الخريطة|الوثيقة|السند))|استنتاج|ميّز|ميز\s+بين|فكّك/, level: "analyze", confidence: "medium", label: "استنتج/ميّز" },
   { pattern: /علّل|علل\s|فسّر\s+سبب|ما\s+أسباب/, level: "analyze", confidence: "medium", label: "علّل (تفسير سببي)" },
   { pattern: /حدد\s+(العلاقة|الأسباب|العوامل|الفرق|أوجه)|(?:بيّن|بين)\s+العلاقة/, level: "analyze", confidence: "high", label: "حدد/بيّن العلاقة أو الأسباب" },
   /* سياق المواقف المتعارضة (شائع في وضعيات BEM): حوار/خلاف بين موقفين
@@ -129,6 +135,13 @@ export function analyzeBloomText(text: string, questionType?: string): BloomHeur
   }
 
   /* 2) نوع السؤال كإشارة سياقية */
+  /* سؤال تصنيف في جدول (matching): «صنّف/رتب» فعل علاقي بطبيعته، لكن
+     المهمة في شبكة العمل «فهم — تصنيف» (دنيا). فالمستوى المعتمد للوسم
+     هو understand ما لم يطلب السؤال حكمًا أو تركيبًا صريحًا. */
+  const isClassification = questionType === "matching";
+  if (isClassification) {
+    signals.push("سؤال تصنيف/مطابقة في جدول — مهمته «فهم» في شبكة العمل (دنيا)");
+  }
   if (questionType && RECALL_TYPES.has(questionType)) {
     signals.push(`صيغة السؤال (${questionType}) من صيغ الاسترجاع — سقفها المعتاد مستوى الفهم`);
   }
@@ -175,6 +188,17 @@ export function analyzeBloomText(text: string, questionType?: string): BloomHeur
       confidence: "low",
       levels,
       signals: [...signals, `أفعال تنتمي لمستويات متباعدة: ${levels.join("، ")} — الصياغة تحتاج فصلًا أو مراجعة`],
+    };
+  }
+
+  if (isClassification) {
+    /* «صنّف» لا تعني تحليلًا في جدول تصنيف: الفئات من الدرس والمهمة ترتيب
+       معلومات، لا كشف علاقة خفية. الوسم understand هو الصواب هنا. */
+    return {
+      level: "understand",
+      confidence: "medium",
+      levels: ["understand"],
+      signals: [...signals, "جدول تصنيف → المستوى المعتمد: فهم (دنيا)"],
     };
   }
 

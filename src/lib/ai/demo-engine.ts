@@ -1527,6 +1527,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   if (!combined.isCombined) {
     const p1 = rule.blueprint.part1Points;
     const p2 = rule.blueprint.part2Points;
+    /* 60/40 بقيد المواصفة: الجزء الأول 12 = 8 دنيا (تعريف 4 + صح/خطأ 2 +
+       تصنيف 2) + 4 عليا (تعليل 4) · الإدماج 8 ⇒ دنيا 12 / عليا 8 بالضبط. */
     const per1 = p1 / 4;
     const civicsQs: Question[] = [
       q({
@@ -1534,7 +1536,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         subject: "التربية المدنية",
         text: `الوضعية الأولى: عرّف المصطلحين الآتيين: «${t}»، «${secondTerm}».`,
         answer: "التعريفان الدقيقان كما درستهما في القسم (نقطة لكل عنصر صحيح من التعريف).",
-        points: per1,
+        points: p1 / 3,
         bloom: "remember",
         difficulty: "easy",
       }),
@@ -1543,22 +1545,22 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         subject: "التربية المدنية",
         text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «تمكّن وضعية «${t}» المتعلم من بناء موقف إيجابي من قضايا محيطه ضمن مقطع «${segLabel}».»`,
         answer: "صح — مع التعليل بمورد واحد على الأقل من موارد الوضعية.",
-        points: per1,
+        points: p1 / 6,
         bloom: "understand",
         difficulty: "easy",
       }),
       q({
         type: "matching",
         subject: "التربية المدنية",
-        text: `الوضعية الثالثة: صنّف العناصر الآتية في الخانة المناسبة من الجدول (حق / واجب / قيمة): «………»، «………»، «………» (عناصر من وضعية «${t}»).`,
+        text: `الوضعية الثالثة: رتب العناصر الآتية في الخانة المناسبة من الجدول (حق / واجب / قيمة): «………»، «………»، «………» (عناصر من وضعية «${t}»).`,
         pairs: [
           { left: "……… (عنصر من الوضعية)", right: "حق" },
           { left: "……… (عنصر من الوضعية)", right: "واجب" },
           { left: "……… (عنصر من الوضعية)", right: "قيمة" },
         ],
-        answer: "التصنيف السليم وفق مضمون الوضعية كما درستها في القسم.",
-        points: per1,
-        bloom: "analyze",
+        answer: "التصنيف السليم وفق مضمون الوضعية كما درسته في القسم.",
+        points: p1 / 6,
+        bloom: "understand",
         difficulty: "medium",
       }),
       q({
@@ -1566,7 +1568,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         subject: "التربية المدنية",
         text: `الوضعية الرابعة: علّل في سطرين أهمية ما تدرسه في وضعية «${t}» لممارستك اليومية في محيطك.`,
         answer: "تعليل يربط مضمون الوضعية بممارسة واقعية من محيط المتعلم.",
-        points: per1,
+        points: p1 / 3,
         bloom: "analyze",
         difficulty: "medium",
       }),
@@ -1641,49 +1643,108 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const fArea = fact("مساحة الجزائر");
   const fWilayas = fact("عدد ولايات");
 
+  /* ═══ الجزء الأول — التاريخ: ثلاثة أدوار صريحة ═══
+     كان: ثلاثة أسئلة «تذكر» (2+4+3 وكلها remember) = 11 دنيا في التاريخ،
+     فاختلّت 12/8 وخرجت الورقة بلا جدول تصنيف ولا موقف قيمي. الآن:
+     معرفي (تُذكر) + تصنيف في جدول بأزواج (فهم) + موقف معلَّل (تقويم 1ن).
+     قيد الأستاذ: 60/40 ونقاط الإدماج ثابتة ⇒ البسيط 13ن = 12 دنيا + 1 عليا. */
+  /* ═══ الجزء الأول — التاريخ: أدوار صريحة ═══
+     كان: ثلاثة أسئلة كلها «تذكر» (2+4+3 = 11 دنيا في التاريخ وحده)،
+     فلا جدول تصنيف ولا موقف قيمي، واختلّت 12/8.
+     الآن 4م: معرفي 4 + تصنيف في جدول 4 + موقف معلَّل 1 = 9.
+     و1–3م: معرفي 2 + تصنيف 2 + تطبيق 2 = 6 (نصيب التاريخ من 20).
+     قيد الأستاذ: نقاط الإدماج ثابتة والنسبة 12/8 لا تُمسّ. */
   const histPart1: Question[] = [
     q({
       type: "short",
       subject: "التاريخ",
       part: 1,
-      text: `أرّخ الحدثين الآتيين.`,
-      instruction: `حدّد سنة كل من: أ) «${targetName(fRev.event)}» ب) «${targetName(fSomam.event)}» كما درستهما في القسم.`,
-      answer: `${fRev.value} — ${fSomam.value}.`,
+      text: `وقائع من تاريخ الجزائر المعاصر: أ) «${targetName(fOccup.event)}» ب) «${targetName(fRev.event)}» ج) «${targetName(fIndep.event)}».`,
+      instruction: `أرّخ الوقائع المذكورة بتحديد سنة كلٍّ منها.`,
+      answer: `${fOccup.value} — ${fRev.value} — ${fIndep.value}.`,
       points: 2,
       bloom: "remember",
       difficulty: "easy",
     }),
+    ...(isBem
+      ? [
+          q({
+            type: "short",
+            subject: "التاريخ",
+            part: 1,
+            text: `محطتان من التاريخ الوطني: أ) «${targetName(fSomam.event)}» ب) «${targetName(fEvian.event)}».`,
+            instruction: `اذكر نتيجتين مباشرتين ترتبتا عن كل محطة من المحطتين.`,
+            answer: `مؤتمر الصومام (${fSomam.value}): تنظيم الثورة مؤسساتيًا (ولايات، رتب، مؤسسات موازية) · اتفاقيات إيفيان (${fEvian.value}): وقف إطلاق النار والاعتراف بحق تقرير المصير ثم الاستقلال.`,
+            points: 2,
+            bloom: "remember",
+            difficulty: "easy",
+          }),
+        ]
+      : []),
     q({
-      type: "short",
+      type: "matching",
       subject: "التاريخ",
       part: 1,
-      text: `وقائع مؤرخة من التاريخ الوطني: أ) «${targetName(fOccup.event)}» ب) «${targetName(fMass.event)}» ج) «${targetName(fIndep.event)}».`,
-      instruction: `حدّد تاريخ كل واقعة من الوقائع الآتية كما درسته في القسم.`,
-      answer: `${fOccup.value} — ${fMass.value} — ${fIndep.value}.`,
-      points: isBem ? 4 : 2,
-      bloom: "remember",
-      difficulty: "medium",
-    }),
-    q({
-      type: "short",
-      subject: "التاريخ",
-      part: 1,
-      text: `أكمل الجدول بتواريخ أحداث «${histT}» كما درستها في القسم:`,
+      /* تصنيف حقيقي: فئتان من الدرس + عنصر دخيل لا ينتمي لأيّهما،
+         وهو موضع التمييز الذي يقيسه السؤال. */
+      text: `رتب حسب الفئة الوقائع الآتية: ${targetName(fRev.event)} — ${targetName(fMass.event)} — ${targetName(fSomam.event)} — ${targetName(fEvian.event)}.`,
+      instruction: `رتب كل واقعة في خانتها من الجدول: واقعة وطنية / محطة مفصلية في الثورة / خارج الفئتين.`,
+      pairs: [
+        { left: `${targetName(fRev.event)} (${fRev.value})`, right: "واقعة وطنية" },
+        { left: `${targetName(fMass.event)} (${fMass.value})`, right: "واقعة وطنية" },
+        { left: `${targetName(fSomam.event)} (${fSomam.value})`, right: "محطة مفصلية في الثورة" },
+        { left: `${targetName(fEvian.event)} (${fEvian.value})`, right: "محطة مفصلية في الثورة" },
+        { left: "الحرب العالمية الثانية (1939-1945)", right: "حدث تاريخي عام — خارج الفئتين" },
+      ],
       answerTable: {
-        headers: ["الحدث", "السنة"],
+        headers: ["الفئة", "الوقائع"],
         rows: [
-          [targetName(fEvian.event), "........................"],
-          [targetName(fRev.event), "........................"],
-          [targetName(fSomam.event), "........................"],
+          ["واقعة وطنية", `${targetName(fRev.event)} (${fRev.value}) — ${targetName(fMass.event)} (${fMass.value})`],
+          ["محطة مفصلية في الثورة", `${targetName(fSomam.event)} (${fSomam.value}) — ${targetName(fEvian.event)} (${fEvian.value})`],
+          ["حدث تاريخي عام", "الحرب العالمية الثانية (1939-1945) — لا ينتمي إلى الفئتين"],
         ],
       },
-      instruction: `أكمل خانة السنة لكل من: «${targetName(fEvian.event)}»، «${targetName(fRev.event)}»، «${targetName(fSomam.event)}» — من مكتسباتك.`,
-      answer: `${targetName(fEvian.event)}: ${fEvian.value} — ${targetName(fRev.event)}: ${fRev.value} — ${targetName(fSomam.event)}: ${fSomam.value}.`,
-      points: isBem ? 3 : 2,
-      bloom: "remember",
+      answer: `الفئة الأولى — واقعة وطنية: ${targetName(fRev.event)} و${targetName(fMass.event)} · الفئة الثانية — محطة مفصلية في الثورة: ${targetName(fSomam.event)} و${targetName(fEvian.event)} · الفئة الثالثة — حدث تاريخي عام: الحرب العالمية الثانية، وهي الدخيل.`,
+      points: isBem ? 4 : 3,
+      bloom: "understand",
       difficulty: "medium",
     }),
   ];
+  /* 4م: الدور القيمي — النقطة العليا الوحيدة في الجزء الأول.
+     في 1–3م الإدماجان يستهلكان 8ن عليا كاملة، فأي تقويم يكسر 60/40. */
+  if (isBem) {
+    histPart1.push(
+      q({
+        type: "analytical",
+        subject: "التاريخ",
+        part: 1,
+        text: `قضية للنقاش: هل يكفي حفظ تواريخ الثورة التحريرية لفهمها؟`,
+        instruction: `أبدِ رأيك في العبارة في سطرين، مع تبرير موقفك بمورد واحد من «${histT}».`,
+        answerTable: {
+          headers: ["عنصر الإجابة", "النقطة"],
+          rows: [["موقف صريح + تعليل بمورد واحد من الدرس", "1"]],
+        },
+        answer: `موقف صريح + تعليل بمورد واحد من الدرس (1ن): يُقبل كل موقف واضح معلَّل بمورد من الدرس — مثال: «الحفظ وحده لا يكفي لأن فهم الثورة يقتضي قراءة وثائقها وتحليل أسبابها ونتائجها».`,
+        points: 1,
+        bloom: "evaluate",
+        difficulty: "medium",
+      }),
+    );
+  } else {
+    histPart1.push(
+      q({
+        type: "short",
+        subject: "التاريخ",
+        part: 1,
+        text: `حدثان من «${histT}»: «${targetName(fSomam.event)}» و«${targetName(fEvian.event)}».`,
+        instruction: `وظّف أحد الحدثين في مثال من محيطك يبيّن أثر التنظيم في تحقيق هدف جماعي، مع تعليل.`,
+        answer: `مثال معلَّل يربط التنظيم بتحقيق الهدف: أوضح مثال هو مؤتمر الصومام (${fSomam.value}) الذي نظّم الثورة وأحكم مؤسساتها، واتفاقيات إيفيان (${fEvian.value}) التي أنهت القتال بعد تنظيم التفاوض.`,
+        points: 1,
+        bloom: "apply",
+        difficulty: "medium",
+      }),
+    );
+  }
 
   const histIntegration = q({
     type: "integration",
@@ -1705,31 +1766,75 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   /* — الجزء الأول: الجغرافيا (معطيات موثقة) — */
   const popYears = [...POPULATION_SERIES_TABLE.years];
   const popValues = [...POPULATION_SERIES_TABLE.values];
+  /* ═══ الجزء الأول — الجغرافيا: معطى معرفي + تصنيف في جدول ═══
+     كان: «حدّد قيمة معطيين» (remember) + «استنتج من الجدول وعلّل» (analyze)
+     ⇒ لا تصنيف. الآن: معرفي 3 + تصنيف في جدول 1 (دور فهم = دنيا)
+     ⇒ يبقى 12 دنيا / 8 عليا كما هو مقرَّر. */
+  /* ═══ الجزء الأول — الجغرافيا ═══
+     4م: قراءة اتجاه سكاني من جدول حقيقي (فهم) 3 + تصنيف في جدول 1 = 4.
+     1–3م: معطى معرفي 2 + قراءة الجدول 2 + تصنيف 2 = 6.
+     كلها مستويات دنيا ⇒ 12/8 محفوظ، والبلوم العالي في الإدماجين وحده. */
+  /* ═══ الجزء الأول — الجغرافيا ═══
+     4م (4ن): معرفي 2 + تصنيف في جدول 2 — نمط الأستاذ: «الثانية يصنف في جدول».
+     1–3م (6ن): معرفي 2 + قراءة اتجاه من جدول سكاني 2 + تصنيف 2.
+     كلها دنيا (تذكر/فهم) ⇒ 12 دنيا / 8 عليا محفوظ، والعالي في الإدماجين. */
   const geoPart1: Question[] = [
+    ...(isBem
+      ? []
+      : [
+          q({
+            type: "short",
+            subject: "الجغرافيا",
+            part: 1,
+            text: `معطيان جغرافيان: «${targetName(fArea.event)}» و«${targetName(fWilayas.event)}».`,
+            instruction: `حدّد قيمة كل من المعطيين المذكورين في السؤال.`,
+            answer: `${fArea.value} — ${fWilayas.value}.`,
+            points: 2,
+            bloom: "remember",
+            difficulty: "easy",
+          }),
+        ]),
+    ...([
+          q({
+            type: "short",
+            subject: "الجغرافيا",
+            part: 1,
+            text: `إليك جدولًا بمعطيات حقيقية لتطور عدد السكان في الجزائر:`,
+            answerTable: {
+              headers: ["السنة", "عدد السكان (مليون نسمة)"],
+              rows: popYears.map((y, i) => [y, popValues[i]!]),
+            },
+            instruction: "استنتج من الجدول اتجاه تطور عدد السكان، ثم اذكر عاملين من الدرس يفسّران هذا الاتجاه.",
+            answer: `اتجاه عام: ارتفاع عدد السكان من ${popValues[0]} مليون نسمة (${popYears[0]}) إلى ${popValues[popValues.length - 1]} مليونًا (${popYears[popYears.length - 1]}). التعليل المنتظر: تحسّن ظروف الحياة والصحة، وارتفاع نسبة الولادات مع تراجع الوفيات، والهجرة الداخلية نحو المدن.`,
+            points: 2,
+            bloom: "understand",
+            difficulty: "medium",
+          }),
+        ]),
     q({
-      type: "short",
+      type: "matching",
       subject: "الجغرافيا",
       part: 1,
-      text: `معطيان جغرافيان: «${targetName(fArea.event)}» و«${targetName(fWilayas.event)}».`,
-      instruction: `حدّد قيمة كل من المعطيين الآتيين كما درستهما في القسم.`,
-      answer: `${fArea.value} — ${fWilayas.value}.`,
-      points: geoBp.part1Points / 2,
-      bloom: "remember",
-      difficulty: "easy",
-    }),
-    q({
-      type: "short",
-      subject: "الجغرافيا",
-      part: 1,
-      text: `إليك جدولًا بمعطيات حقيقية لتطور عدد السكان في الجزائر:`,
+      text: `في الجزائر: «مساحة البلاد» و«عدد السكان» معطيان موثقان، بينما «التل» و«الهضاب العليا» و«الصحراء» أقاليم تضاريسية.`,
+      instruction: `رتب كل عنصر في فئته المناسبة (إقليم تضاريسي / معطى مساحي / معطى سكاني).`,
+      pairs: [
+        { left: "التل", right: "إقليم تضاريسي" },
+        { left: "الهضاب العليا", right: "إقليم تضاريسي" },
+        { left: "الصحراء", right: "إقليم تضاريسي" },
+        { left: `${targetName(fArea.event)}: ${fArea.value}`, right: "معطى مساحي" },
+        { left: `عدد السكان سنة ${popYears[popYears.length - 1]}: ${popValues[popValues.length - 1]} مليون`, right: "معطى سكاني" },
+      ],
       answerTable: {
-        headers: ["السنة", "عدد السكان (مليون نسمة)"],
-        rows: popYears.map((y, i) => [y, popValues[i]!]),
+        headers: ["الفئة", "العناصر"],
+        rows: [
+          ["إقليم تضاريسي", "التل — الهضاب العليا — الصحراء"],
+          ["معطى مساحي", `${targetName(fArea.event)}: ${fArea.value}`],
+          ["معطى سكاني", `عدد السكان سنة ${popYears[popYears.length - 1]}: ${popValues[popValues.length - 1]} مليون نسمة`],
+        ],
       },
-      instruction: "استنتج من الجدول اتجاه تطور عدد السكان، ثم علّله كما درستَه في القسم.",
-      answer: `اتجاه عام: ارتفاع عدد السكان من ${popValues[0]} مليون نسمة (${popYears[0]}) إلى ${popValues[popValues.length - 1]} مليونًا (${popYears[popYears.length - 1]}). التعليل المنتظر: تحسّن ظروف الحياة والصحة، وارتفاع نسبة الولادات مع تراجع الوفيات، والهجرة الداخلية نحو المدن.`,
-      points: geoBp.part1Points / 2,
-      bloom: "analyze",
+      answer: `الفئة الأولى — إقليم تضاريسي: التل والهضاب العليا والصحراء · الفئة الثانية — معطى مساحي: ${targetName(fArea.event)} (${fArea.value}) · الفئة الثالثة — معطى سكاني: عدد السكان سنة ${popYears[popYears.length - 1]}.`,
+      points: isBem ? 2 : 2,
+      bloom: "understand",
       difficulty: "medium",
     }),
   ];
@@ -1738,7 +1843,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     type: "integration",
     subject: "الجغرافيا",
     part: 2,
-    text: `الوضعية الإدماجية — ${geoT}: السكان والتنمية`,
+    text: `الوضعية الإدماجية — ${geoT}: الجزائر بين تضاريس السطح وتوزع السكان`,
     context: `اندهش قريبك المقيم في الجزائر العاصمة أثناء زيارته لك في عطلة الربيع لتباين ملامح السطح بين الشمال والجنوب، فطلب منك تزويده بمعلومات عن بلدنا، فأعددت له المعطيات الواردة في السندين:`,
     sources: [
       { label: "السند 1", text: `${targetName(fArea.event)}: ${fArea.value} (كما وردت في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },

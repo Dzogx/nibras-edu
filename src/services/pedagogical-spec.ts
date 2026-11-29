@@ -413,6 +413,8 @@ export interface ValidationResult {
 }
 
 /** التحقق من التقويم: مجموع النقاط، البنية، البلوم، النطاق */
+const STRUCTURED_EXAM_TYPES = new Set(["semester_exam", "exam"]);
+
 export function validateAssessment(
   content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string; instruction?: string; part?: number; context?: string; sources?: { text?: string }[] }[]; totalPoints?: number; durationMin?: number },
   spec: DocumentSpec,
@@ -483,8 +485,9 @@ export function validateAssessment(
       heuristic: cmp.heuristic.level,
       note: cmp.note,
     });
-    /* التحصيلي: التجاور تذكّر/فهم نقاش أستاذ لا يُطبع مسودة للتلميذ */
-    if (spec.type === "semester_exam" && cmp.verdict !== "mismatch") continue;
+    /* التحصيلي (وفرض الفصل ذات البنية المركّبة): التجاور تذكّر/فهم نقاش
+       أستاذ لا يُطبع مسودة للتلميذ؛ التعارض الواضح يبقى إشارة مراجعة. */
+    if (STRUCTURED_EXAM_TYPES.has(spec.type) && cmp.verdict !== "mismatch") continue;
     issues.push(`الوضعية ${i + 1} — بلوم: ${cmp.note}`);
     bloomPenalty += cmp.verdict === "mismatch" ? 6 : 4;
   }
