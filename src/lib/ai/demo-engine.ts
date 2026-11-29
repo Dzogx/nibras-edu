@@ -1527,8 +1527,10 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   if (!combined.isCombined) {
     const p1 = rule.blueprint.part1Points;
     const p2 = rule.blueprint.part2Points;
-    /* 60/40 بقيد المواصفة: الجزء الأول 12 = 8 دنيا (تعريف 4 + صح/خطأ 2 +
-       تصنيف 2) + 4 عليا (تعليل 4) · الإدماج 8 ⇒ دنيا 12 / عليا 8 بالضبط. */
+    /* 60/40 بقيد المواصفة: الإدماج ثابت 8 نقاط وهو الوضعية العليا الوحيدة،
+       فيجب أن يكون الجزء الأول (12ن) دنيا كلّه: تعريف (تذكر) 3 + صح/خطأ
+       (فهم) 3 + تصنيف في جدول (فهم) 3 + تطبيق قصير بتعليل 3 ⇒ 12 دنيا.
+       وهذا نفس أنماط المدنية الرسمية في SIMPLE_QUESTION_PATTERNS. */
     const per1 = p1 / 4;
     const civicsQs: Question[] = [
       q({
@@ -1536,16 +1538,16 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         subject: "التربية المدنية",
         text: `الوضعية الأولى: عرّف المصطلحين الآتيين: «${t}»، «${secondTerm}».`,
         answer: "التعريفان الدقيقان كما درستهما في القسم (نقطة لكل عنصر صحيح من التعريف).",
-        points: p1 / 3,
+        points: p1 / 4,
         bloom: "remember",
         difficulty: "easy",
       }),
       q({
         type: "true_false",
         subject: "التربية المدنية",
-        text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «تمكّن وضعية «${t}» المتعلم من بناء موقف إيجابي من قضايا محيطه ضمن مقطع «${segLabel}».»`,
+        text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «إنّ وضعية «${t}» المتعلم من بناء موقف إيجابي من قضايا محيطه ضمن مقطع «${segLabel}».»`,
         answer: "صح — مع التعليل بمورد واحد على الأقل من موارد الوضعية.",
-        points: p1 / 6,
+        points: p1 / 4,
         bloom: "understand",
         difficulty: "easy",
       }),
@@ -1559,17 +1561,18 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
           { left: "……… (عنصر من الوضعية)", right: "قيمة" },
         ],
         answer: "التصنيف السليم وفق مضمون الوضعية كما درسته في القسم.",
-        points: p1 / 6,
+        points: p1 / 4,
         bloom: "understand",
         difficulty: "medium",
       }),
       q({
         type: "short",
         subject: "التربية المدنية",
-        text: `الوضعية الرابعة: علّل في سطرين أهمية ما تدرسه في وضعية «${t}» لممارستك اليومية في محيطك.`,
-        answer: "تعليل يربط مضمون الوضعية بممارسة واقعية من محيط المتعلم.",
-        points: p1 / 3,
-        bloom: "analyze",
+        text: `الوضعية الرابعة: طبّق ما درسته في وضعية «${t}» على موقف من محيطك (المدرسة أو الحي)، بذكر تعليلين.`,
+        instruction: `اذكر الموقف ثم بيّن كيف يوظّف مضمون «${t}»، مع تعليلين.`,
+        answer: "موقف من محيط المتعلم مطبَّق على مضمون الوضعية + تعليلان صحيحان.",
+        points: p1 / 4,
+        bloom: "apply",
         difficulty: "medium",
       }),
       q({
