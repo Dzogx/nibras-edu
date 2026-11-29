@@ -40,8 +40,10 @@ import {
   INTEGRATION_RUBRIC,
 } from "@/data/assessment-rules";
 import { buildExamSourcePack, fillQuestionsFromPacks } from "@/services/exam-source-pack";
-import { evalVerb, VERB_FAMILY_LABEL } from "@/services/verb-taxonomy";
+import { evalVerb, VERB_FAMILY_LABEL, normalizeAr } from "@/services/verb-taxonomy";
 import { levelShortFromName } from "@/lib/strategies/recommend";
+import { integrationBloom } from "@/prompts/exam-simple-roles";
+import { withScoringGrid } from "@/services/exam-rubric";
 
 export const DEMO_NOTE =
   "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفّي.";
@@ -1261,6 +1263,18 @@ export function assessmentDemo(input: {
     ? examQuestions(meta, options)
     : formativeQuestions(meta, count, per);
 
+  /* ═══ شبكة التصحيح في الورقة الرسمية (tgm155) ═══
+     كانت أوراق الاختبار تُطبع بمفتاح إجابة بلا سلم رقمي، فيصحح الأستاذ
+     بالحدس ويُسجّل التدقيق VE-05 «بلا سلم تنقيط» بلا علاج. التوزيع يُحسب
+     مرة واحدة في `exam-rubric` ويُكتب في `answer` — المدقّق نفسه يقرأه
+     ويتحقق أن مجموعه = علامة السؤال. الاختبار وحده: التقويم التكويني
+     يبقى بلا سلم (لا يُرصد). */
+  if (isExam) {
+    for (const q of questions) {
+      q.answer = withScoringGrid(q.answer, q);
+    }
+  }
+
   // تصحيح مجموع النقاط ليساوي المجموع المطلوب تمامًا (للتقويم التكويني فقط — الاختبار رسمي البنية)
   const sum = questions.reduce((a, q) => a + q.points, 0);
   if (!isExam) {
@@ -1443,15 +1457,65 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       : /مدني/i.test(meta.subject)
         ? "sub-civ"
         : "sub-hist";
-  const siblings = getSituations(levelId, subjectKey, meta.unit ?? "")
-    .filter((s) => !s.integration && s.title !== t && s.title !== (meta.sequence ?? ""));
-  const segLabel = (meta.unit ?? "المقطع")
-    .replace(/المقطع\s+\S+:\s*/, "")
-    .replace(/\s*\(\d+\s*سا\)\s*/, "")
-    .trim() || "المقطع";
+  /* ═══ مطابقة عنوان المقطع (إصلاح 2026-11-30) ═══
+     عنوان المقطع كما يصل من التطبيق قد يخالف مفتاح الخريطة الرسمية
+     («السكان والتنمية» مقابل «الواقع الديمغرافي»)، وgetSituations تطابق
+     تطابقًا تامًا فتعود فارغة ⇒ كانت الورقة تسقط إلى المقطع الأول ويسأل
+     جزء التاريخ عن درس آخر (مرصود في عيّنة جغرافيا 4م). هنا تُحلّ
+     المطابقة معياريًا (بلا تشكيل ولا همزات) قبل الاستدعاء. */
+  const resolveSegmentKey = (subjKey: string, hint: string | undefined): string | undefined => {
+    const segs = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, unknown>>>)[levelId]?.[subjKey] ?? {});
+    const clean = (hint ?? "").replace(/المقطع\s*(?:التعلمي\s*)?(?:الأول|الثاني|الثالث|الرابع|الخامس|السادس|السابع|الثامن|\d+)\s*[:：\-]?\s*/, "").trim();
+    const u = normalizeAr(clean);
+    if (!u) return undefined;
+    return segs.find((seg) => normalizeAr(seg) === u)
+      ?? segs.find((seg) => u.includes(normalizeAr(seg)) || normalizeAr(seg).includes(u))
+      ?? segs.find((seg) => normalizeAr(t).includes(normalizeAr(seg)) || normalizeAr(seg).includes(normalizeAr(t)));
+  };
+  const mySegmentKey = resolveSegmentKey(subjectKey, meta.unit);
+  /* ═══ مرشِّح الوضعيات الشقيقة (إصلاح 2026-10-17) ═══
+     كان يستثني كل وضعية يساوي عنوانها `t`، و`t` قد يكون **عنوان الورقة**
+     («التقويم التحصيلي في مادة: …») لا اسم الوضعية ⇒ لا يُستثنى شيء، فظهرت
+     في عيّنة المدنية ثلاث خانات والجدول يحمل العنصر نفسه مرتين:
+     «عرّف «دور النقابات…» و«دور النقابات…»» (وضعية واحدة باسمين).
+     الآن: الاستثناء يقع على عنوان الوضعية ووحدها. */
+  const topicTitle = pedagogicalTopicTitle(meta);
+  const isPaperTitleOf = (x: string) => !x || /تقويم تحصيلي|اختبار في مادة|امتحان|فرض/.test(x);
+  const lessonTitle = isPaperTitleOf(topicTitle) ? "" : topicTitle.trim();
+  const segmentSituations = getSituations(levelId, subjectKey, mySegmentKey ?? meta.unit ?? "")
+    .filter((s) => !s.integration);
+  const siblings = segmentSituations
+    .filter((s) => s.title !== lessonTitle && s.title !== (meta.sequence ?? "").trim());
+  /* ═══ عنوان المقطع (إصلاح 2026-10-17، عيّنة المدنية) ═══
+     القيمة المرشِّحة الأولى هي مفتاح المقطع الرسمي المطابَق معياريًا؛
+     ولا تُترك فارغة أبدًا: كان `meta.unit` الفارغ يُنتج «المقطع»، فظهرت
+     في عيّنة المدنية عبارة «مقطع «»» وتعليمة «يوظّف مضمون «»، مع تعليلين»
+     بمصطلح فارغ — ورقة تُطبع بفراغ في وسط السؤال. */
+  const segLabel = (
+    (mySegmentKey ?? (meta.unit ?? ""))
+      .replace(/المقطع\s+\S+:\s*/, "")
+      .replace(/\s*\(\d+\s*سا\)\s*/, "")
+      .trim() || "المقطع"
+  );
+  /* وسم الإدماج من القاعدة الرسمية: الجغرافيا 4م تقويم (`evaluate`)،
+     وغيرها تركيب — كان مكتوبًا `synthesize` ثابتًا في ورقة المدنية أيضًا. */
+  const intBloom = integrationBloom(meta.level, "التربية المدنية");
+  /* ═══ موضوع الورقة (إصلاح 2026-10-17) ═══
+     `pedagogicalTopicTitle` يعيد عنوان الورقة نفسه حين تكون `unit` فارغة،
+     فيصير «الموضوع» هو «التقويم التحصيلي في مادة: …» — وهذا ما جعل عيّنة
+     المدنية تقول «عرّف «التقويم التحصيلي…»». الموضوع الآن:
+       عنوان الوضعية إن كان خاصًّا (لا عنوان ورقة) ⇒ وإلا أول وضعية في
+       المقطع المطابَق ⇒ وإلا صياغة صريحة لا تدّعي موضوعًا. */
+  const topic = lessonTitle || (segmentSituations[0]?.title ?? `موضوع المقطع «${segLabel}»`);
   const rubricText = INTEGRATION_RUBRIC.map((r) => `${r.name} (${r.indicators})`).join(" • ");
   /* المصطلح الثاني: وضعية شقيقة من نفس المقطع (لا الوضعية الحالية نفسها) */
-  const secondTerm = siblings[0]?.title ?? `مصطلح أساسي من وضعية «${t}»`;
+  /* كل مصطلح يحمل عنوانًا مختلفًا: لا «عرّف X وX». */
+  const secondTerm =
+    siblings.find((s) => s.title !== topic)?.title ?? `مصطلح أساسي آخر من مقطع «${segLabel}»`;
+  /* ثالث وضعية في المقطع (لجدول التصنيف في التربية المدنية) */
+  const civThird =
+    siblings.find((s) => s.title !== topic && s.title !== secondTerm)?.title
+    ?? `وضعية ثالثة من مقطع «${segLabel}»`;
 
   /* ═══ المادة الموازية في الاختبار المشترك (تاريخ ↔ جغرافيا):
      جزء المادة الأخرى يسأل عن وضعيات مقطعها الموازي — لا عن درس المادة الحالية ═══ */
@@ -1459,10 +1523,22 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const otherKey = isGeoLesson ? "sub-hist" : "sub-geo";
   const mySegments = Object.keys(SITUATIONS[levelId]?.[subjectKey] ?? {});
   const otherSegments = Object.keys(SITUATIONS[levelId]?.[otherKey] ?? {});
+  /* ═══ موازاة المقطع بين المادتين بالمعنى لا بالرقم (إصلاح 2026-11-30) ═══
+     مقاطع التاريخ (الوثائق · الوطني · العام) ومقاطع الجغرافيا (المجال ·
+     السكان والتنمية · السكان والبيئة) متوازية في الدليل، لكن الترتيب
+     الرقمي وحده كان يجعل درس الجغرافيا في المقطع الثالث يوازي «التاريخ
+     العام» فيُسأل التلميذ عن مقطع آخر. الجدول هنا يصرّح الموازاة. */
+  const PARALLEL_SEGMENT: Record<string, Record<string, string>> = {
+    "sub-hist": { "الوثائق التاريخية": "المجال الجغرافي", "التاريخ الوطني": "السكان والتنمية", "التاريخ العام": "السكان والبيئة" },
+    "sub-geo": { "المجال الجغرافي": "الوثائق التاريخية", "السكان والتنمية": "التاريخ الوطني", "السكان والبيئة": "التاريخ العام" },
+  };
   const segIndex = mySegments.findIndex(
     (name) => (meta.unit ?? "").includes(name) || name.includes(segLabel),
   );
-  const otherSegName = otherSegments[segIndex >= 0 ? segIndex : 0] ?? "";
+  const ownSegKey = mySegments[segIndex >= 0 ? segIndex : 0];
+  const namedParallel = ownSegKey ? PARALLEL_SEGMENT[subjectKey]?.[ownSegKey] : undefined;
+  const otherSegName = (namedParallel && otherSegments.includes(namedParallel) ? namedParallel : undefined)
+    ?? otherSegments[segIndex >= 0 ? segIndex : 0] ?? "";
   const otherSituations = otherSegName
     ? (SITUATIONS[levelId]?.[otherKey]?.[otherSegName] ?? []).filter((s) => !s.integration)
     : [];
@@ -1527,57 +1603,79 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   if (!combined.isCombined) {
     const p1 = rule.blueprint.part1Points;
     const p2 = rule.blueprint.part2Points;
-    const per1 = p1 / 4;
+    /* 60/40 بقيد المواصفة: الإدماج ثابت 8 نقاط وهو الوضعية العليا الوحيدة،
+       فيجب أن يكون الجزء الأول (12ن) دنيا كلّه: تعريف (تذكر) 3 + صح/خطأ
+       (فهم) 3 + تصنيف في جدول (فهم) 3 + تطبيق قصير بتعليل 3 ⇒ 12 دنيا.
+       وهذا نفس أنماط المدنية الرسمية في SIMPLE_QUESTION_PATTERNS.
+       النقاط تُحسب من p1 مباشرة (p1/4 لكل وضعية) فلا متغيّر وسيط. */
     const civicsQs: Question[] = [
       q({
         type: "short",
         subject: "التربية المدنية",
-        text: `الوضعية الأولى: عرّف المصطلحين الآتيين: «${t}»، «${secondTerm}».`,
+        text: `المصطلحان: «${topic}» و«${secondTerm}».`,
+        instruction: "عرّف المصطلحين المذكورين بدقة كما درستهما في القسم.",
         answer: "التعريفان الدقيقان كما درستهما في القسم (نقطة لكل عنصر صحيح من التعريف).",
-        points: per1,
+        points: p1 / 4,
         bloom: "remember",
         difficulty: "easy",
       }),
       q({
         type: "true_false",
         subject: "التربية المدنية",
-        text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «تمكّن وضعية «${t}» المتعلم من بناء موقف إيجابي من قضايا محيطه ضمن مقطع «${segLabel}».»`,
+        text: `العبارة: «دراسة «${topic}» ضمن مقطع «${segLabel}» تساعد المتعلم على بناء موقف إيجابي من قضايا محيطه».`,
+        instruction: "ضع علامة (صح) أو (خطأ) في خانة العبارة، ثم علّل اختيارك بمورد واحد من الدرس.",
         answer: "صح — مع التعليل بمورد واحد على الأقل من موارد الوضعية.",
-        points: per1,
+        points: p1 / 4,
         bloom: "understand",
         difficulty: "easy",
       }),
       q({
         type: "matching",
         subject: "التربية المدنية",
-        text: `الوضعية الثالثة: صنّف العناصر الآتية في الخانة المناسبة من الجدول (حق / واجب / قيمة): «………»، «………»، «………» (عناصر من وضعية «${t}»).`,
+        /* عناصر حقيقية من المقطع: وضعياته الشقيقة — لا نقاط فارغة.
+           الفئات الثلاث هي الحق/الواجب/القيمة كما في شبكة الميدان. */
+        text: `ثلاث وضعيات من مقطع «${segLabel}»: «${topic}» — «${secondTerm}» — «${civThird}».`,
+        instruction: "رتب كل وضعية في الخانة المناسبة من الجدول (حق / واجب / قيمة)، ثم بيّن معيار تصنيفك.",
         pairs: [
-          { left: "……… (عنصر من الوضعية)", right: "حق" },
-          { left: "……… (عنصر من الوضعية)", right: "واجب" },
-          { left: "……… (عنصر من الوضعية)", right: "قيمة" },
+          { left: `«${topic}»`, right: "حق" },
+          { left: `«${secondTerm}»`, right: "واجب" },
+          { left: `«${civThird}»`, right: "قيمة" },
         ],
-        answer: "التصنيف السليم وفق مضمون الوضعية كما درستها في القسم.",
-        points: per1,
-        bloom: "analyze",
+        answer: `تصنيف سليم مع تبرير المعيار: «${topic}» يُدرَس بوصفه حقًا، و«${secondTerm}» بوصفه واجبًا، و«${civThird}» بوصفها قيمة — والمهم أن يعلّل التلميذ اختياره من مضمون الوضعية.`,
+        points: p1 / 4,
+        bloom: "understand",
         difficulty: "medium",
       }),
       q({
         type: "short",
         subject: "التربية المدنية",
-        text: `الوضعية الرابعة: علّل في سطرين أهمية ما تدرسه في وضعية «${t}» لممارستك اليومية في محيطك.`,
-        answer: "تعليل يربط مضمون الوضعية بممارسة واقعية من محيط المتعلم.",
-        points: per1,
-        bloom: "analyze",
+        /* ═══ سؤال «التعليمة + المسطرة» (إصلاح 2026-10-17) ═══
+           كان: نص السؤال = «الوضعية الرابعة: طبّق ما درسته… بذكر تعليلين»
+           وتعليمة = «اذكر الموقف ثم بيّن كيف يوظّف مضمون «»، مع تعليلين».
+           عيبان: (أ) المصطلح يخرج فارغًا حين لا يأتي عنوان الوضعية، فتُطبع
+           علامتا تنصيص متلاصقتان «»؛ (ب) النص يسبق التعليمة بطلبها نفسه
+           فيقرأ التلميذ مطلبين بدل مطلب واحد. الآن: المعطى في `text`
+           والتعليمة في `instruction` وحدهما. */
+        text: `وضعية «${topic}» من مقطع «${segLabel}».`,
+        instruction: "وظّف مضمون الوضعية المذكورة في موقف من محيطك (المدرسة أو الحي)، مع تعليلين.",
+        answer: "موقف من محيط المتعلم مطبَّق على مضمون الوضعية + تعليلان صحيحان.",
+        points: p1 / 4,
+        bloom: "apply",
         difficulty: "medium",
       }),
       q({
         type: "integration",
         subject: "التربية المدنية",
         part: 2,
-        text: `الوضعية الإدماجية: شاهدتَ في نشرة إخبارية موقفًا من محيطك له صلة بموضوع «${t}»، فطلب منك أستاذك تحرير فقرة من ثمانية أسطر تبين فيها موقفك معللًا بما درسته في مقطع «${segLabel}».`,
+        /* الوضعية الإدماجية كانت **بلا `instruction`**: التعليمة مدسوسة في
+           `text` مع السياق، فوسم المطلب غائب عن الحقل المنظم. الآن:
+           السياق في `context`، والتعليمة وحدها في `instruction`. */
+        context: `شاهدتَ في نشرة إخبارية موقفًا من محيطك له صلة بموضوع «${topic}»، ضمن مقطع «${segLabel}».`,
+        text: "اعتمادًا على السياق ومكتسباتك القبلية، أجب عن التعليمة.",
+        instruction: `حرّر فقرة من ستة إلى ثمانية أسطر تبدي فيها موقفك معلَّلًا بموردين من مكتسبات مقطع «${segLabel}».`,
         answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
         points: p2,
-        bloom: "synthesize",
+        bloom: intBloom as Question["bloom"],
         difficulty: "hard",
       }),
     ];
@@ -1641,47 +1739,108 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const fArea = fact("مساحة الجزائر");
   const fWilayas = fact("عدد ولايات");
 
+  /* ═══ الجزء الأول — التاريخ: ثلاثة أدوار صريحة ═══
+     كان: ثلاثة أسئلة «تذكر» (2+4+3 وكلها remember) = 11 دنيا في التاريخ،
+     فاختلّت 12/8 وخرجت الورقة بلا جدول تصنيف ولا موقف قيمي. الآن:
+     معرفي (تُذكر) + تصنيف في جدول بأزواج (فهم) + موقف معلَّل (تقويم 1ن).
+     قيد الأستاذ: 60/40 ونقاط الإدماج ثابتة ⇒ البسيط 13ن = 12 دنيا + 1 عليا. */
+  /* ═══ الجزء الأول — التاريخ: أدوار صريحة ═══
+     كان: ثلاثة أسئلة كلها «تذكر» (2+4+3 = 11 دنيا في التاريخ وحده)،
+     فلا جدول تصنيف ولا موقف قيمي، واختلّت 12/8.
+     الآن 4م: معرفي 4 + تصنيف في جدول 4 + موقف معلَّل 1 = 9.
+     و1–3م: معرفي 2 + تصنيف 2 + تطبيق 2 = 6 (نصيب التاريخ من 20).
+     قيد الأستاذ: نقاط الإدماج ثابتة والنسبة 12/8 لا تُمسّ. */
   const histPart1: Question[] = [
     q({
       type: "short",
       subject: "التاريخ",
       part: 1,
-      text: `أرّخ الحدثين الآتيين كما كتبتهما في كراّسك: أ) «${targetName(fRev.event)}» ب) «${targetName(fSomam.event)}».`,
-      answer: `${fRev.value} — ${fSomam.value}.`,
+      text: `وقائع من تاريخ الجزائر المعاصر: أ) «${targetName(fOccup.event)}» ب) «${targetName(fRev.event)}» ج) «${targetName(fIndep.event)}».`,
+      instruction: `أرّخ الوقائع المذكورة بتحديد سنة كلٍّ منها.`,
+      answer: `${fOccup.value} — ${fRev.value} — ${fIndep.value}.`,
       points: 2,
       bloom: "remember",
       difficulty: "easy",
     }),
+    ...(isBem
+      ? [
+          q({
+            type: "short",
+            subject: "التاريخ",
+            part: 1,
+            text: `محطتان من التاريخ الوطني: أ) «${targetName(fSomam.event)}» ب) «${targetName(fEvian.event)}».`,
+            instruction: `اذكر نتيجتين مباشرتين ترتبتا عن كل محطة من المحطتين.`,
+            answer: `مؤتمر الصومام (${fSomam.value}): تنظيم الثورة مؤسساتيًا (ولايات، رتب، مؤسسات موازية) · اتفاقيات إيفيان (${fEvian.value}): وقف إطلاق النار والاعتراف بحق تقرير المصير ثم الاستقلال.`,
+            points: 2,
+            bloom: "remember",
+            difficulty: "easy",
+          }),
+        ]
+      : []),
     q({
-      type: "short",
+      type: "matching",
       subject: "التاريخ",
       part: 1,
-      text: `حدّد تاريخ كل مما يأتي كما درسته في القسم: أ) «${targetName(fOccup.event)}» ب) «${targetName(fMass.event)}» ج) «${targetName(fIndep.event)}».`,
-      answer: `${fOccup.value} — ${fMass.value} — ${fIndep.value}.`,
-      points: isBem ? 4 : 2,
-      bloom: "remember",
-      difficulty: "medium",
-    }),
-    q({
-      type: "short",
-      subject: "التاريخ",
-      part: 1,
-      text: `أكمل الجدول بتواريخ أحداث «${histT}» كما درستها في القسم:`,
+      /* تصنيف حقيقي: فئتان من الدرس + عنصر دخيل لا ينتمي لأيّهما،
+         وهو موضع التمييز الذي يقيسه السؤال. */
+      text: `رتب حسب الفئة الوقائع الآتية: ${targetName(fRev.event)} — ${targetName(fMass.event)} — ${targetName(fSomam.event)} — ${targetName(fEvian.event)}.`,
+      instruction: `رتب كل واقعة في خانتها من الجدول: واقعة وطنية / محطة مفصلية في الثورة / خارج الفئتين.`,
+      pairs: [
+        { left: `${targetName(fRev.event)} (${fRev.value})`, right: "واقعة وطنية" },
+        { left: `${targetName(fMass.event)} (${fMass.value})`, right: "واقعة وطنية" },
+        { left: `${targetName(fSomam.event)} (${fSomam.value})`, right: "محطة مفصلية في الثورة" },
+        { left: `${targetName(fEvian.event)} (${fEvian.value})`, right: "محطة مفصلية في الثورة" },
+        { left: "الحرب العالمية الثانية (1939-1945)", right: "حدث تاريخي عام — خارج الفئتين" },
+      ],
       answerTable: {
-        headers: ["الحدث", "السنة"],
+        headers: ["الفئة", "الوقائع"],
         rows: [
-          [targetName(fEvian.event), "........................"],
-          [targetName(fRev.event), "........................"],
-          [targetName(fSomam.event), "........................"],
+          ["واقعة وطنية", `${targetName(fRev.event)} (${fRev.value}) — ${targetName(fMass.event)} (${fMass.value})`],
+          ["محطة مفصلية في الثورة", `${targetName(fSomam.event)} (${fSomam.value}) — ${targetName(fEvian.event)} (${fEvian.value})`],
+          ["حدث تاريخي عام", "الحرب العالمية الثانية (1939-1945) — لا ينتمي إلى الفئتين"],
         ],
       },
-      instruction: `أكمل خانة السنة لكل من: «${targetName(fEvian.event)}»، «${targetName(fRev.event)}»، «${targetName(fSomam.event)}» — من مكتسباتك.`,
-      answer: `${targetName(fEvian.event)}: ${fEvian.value} — ${targetName(fRev.event)}: ${fRev.value} — ${targetName(fSomam.event)}: ${fSomam.value}.`,
-      points: isBem ? 3 : 2,
-      bloom: "remember",
+      answer: `الفئة الأولى — واقعة وطنية: ${targetName(fRev.event)} و${targetName(fMass.event)} · الفئة الثانية — محطة مفصلية في الثورة: ${targetName(fSomam.event)} و${targetName(fEvian.event)} · الفئة الثالثة — حدث تاريخي عام: الحرب العالمية الثانية، وهي الدخيل.`,
+      points: isBem ? 4 : 3,
+      bloom: "understand",
       difficulty: "medium",
     }),
   ];
+  /* 4م: الدور القيمي — النقطة العليا الوحيدة في الجزء الأول.
+     في 1–3م الإدماجان يستهلكان 8ن عليا كاملة، فأي تقويم يكسر 60/40. */
+  if (isBem) {
+    histPart1.push(
+      q({
+        type: "analytical",
+        subject: "التاريخ",
+        part: 1,
+        text: `قضية للنقاش: هل يكفي حفظ تواريخ الثورة التحريرية لفهمها؟`,
+        instruction: `أبدِ رأيك في العبارة في سطرين، مع تبرير موقفك بمورد واحد من «${histT}».`,
+        answerTable: {
+          headers: ["عنصر الإجابة", "النقطة"],
+          rows: [["موقف صريح + تعليل بمورد واحد من الدرس", "1"]],
+        },
+        answer: `موقف صريح + تعليل بمورد واحد من الدرس (1ن): يُقبل كل موقف واضح معلَّل بمورد من الدرس — مثال: «الحفظ وحده لا يكفي لأن فهم الثورة يقتضي قراءة وثائقها وتحليل أسبابها ونتائجها».`,
+        points: 1,
+        bloom: "evaluate",
+        difficulty: "medium",
+      }),
+    );
+  } else {
+    histPart1.push(
+      q({
+        type: "short",
+        subject: "التاريخ",
+        part: 1,
+        text: `حدثان من «${histT}»: «${targetName(fSomam.event)}» و«${targetName(fEvian.event)}».`,
+        instruction: `وظّف أحد الحدثين في مثال من محيطك يُبيّن أثر التنظيم في تحقيق هدف جماعي، مع تعليل.`,
+        answer: `مثال معلَّل يربط التنظيم بتحقيق الهدف: أوضح مثال هو مؤتمر الصومام (${fSomam.value}) الذي نظّم الثورة وأحكم مؤسساتها، واتفاقيات إيفيان (${fEvian.value}) التي أنهت القتال بعد تنظيم التفاوض.`,
+        points: 1,
+        bloom: "apply",
+        difficulty: "medium",
+      }),
+    );
+  }
 
   const histIntegration = q({
     type: "integration",
@@ -1703,30 +1862,75 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   /* — الجزء الأول: الجغرافيا (معطيات موثقة) — */
   const popYears = [...POPULATION_SERIES_TABLE.years];
   const popValues = [...POPULATION_SERIES_TABLE.values];
+  /* ═══ الجزء الأول — الجغرافيا: معطى معرفي + تصنيف في جدول ═══
+     كان: «حدّد قيمة معطيين» (remember) + «استنتج من الجدول وعلّل» (analyze)
+     ⇒ لا تصنيف. الآن: معرفي 3 + تصنيف في جدول 1 (دور فهم = دنيا)
+     ⇒ يبقى 12 دنيا / 8 عليا كما هو مقرَّر. */
+  /* ═══ الجزء الأول — الجغرافيا ═══
+     4م: قراءة اتجاه سكاني من جدول حقيقي (فهم) 3 + تصنيف في جدول 1 = 4.
+     1–3م: معطى معرفي 2 + قراءة الجدول 2 + تصنيف 2 = 6.
+     كلها مستويات دنيا ⇒ 12/8 محفوظ، والبلوم العالي في الإدماجين وحده. */
+  /* ═══ الجزء الأول — الجغرافيا ═══
+     4م (4ن): معرفي 2 + تصنيف في جدول 2 — نمط الأستاذ: «الثانية يصنف في جدول».
+     1–3م (6ن): معرفي 2 + قراءة اتجاه من جدول سكاني 2 + تصنيف 2.
+     كلها دنيا (تذكر/فهم) ⇒ 12 دنيا / 8 عليا محفوظ، والعالي في الإدماجين. */
   const geoPart1: Question[] = [
+    ...(isBem
+      ? []
+      : [
+          q({
+            type: "short",
+            subject: "الجغرافيا",
+            part: 1,
+            text: `معطيان جغرافيان: «${targetName(fArea.event)}» و«${targetName(fWilayas.event)}».`,
+            instruction: `حدّد قيمة كل من المعطيين المذكورين في السؤال.`,
+            answer: `${fArea.value} — ${fWilayas.value}.`,
+            points: 2,
+            bloom: "remember",
+            difficulty: "easy",
+          }),
+        ]),
+    ...([
+          q({
+            type: "short",
+            subject: "الجغرافيا",
+            part: 1,
+            text: `إليك جدولًا بمعطيات حقيقية لتطور عدد السكان في الجزائر:`,
+            answerTable: {
+              headers: ["السنة", "عدد السكان (مليون نسمة)"],
+              rows: popYears.map((y, i) => [y, popValues[i]!]),
+            },
+                        instruction: "استنتج من الجدول اتجاه تطور عدد السكان، ثم اذكر عاملين من الدرس يفسّران هذا الاتجاه.",
+            answer: `اتجاه عام: ارتفاع عدد السكان من ${popValues[0]} مليون نسمة (${popYears[0]}) إلى ${popValues[popValues.length - 1]} مليونًا (${popYears[popYears.length - 1]}). التعليل المنتظر: تحسّن ظروف الحياة والصحة، وارتفاع نسبة الولادات مع تراجع الوفيات، والهجرة الداخلية نحو المدن.`,
+            points: 2,
+            bloom: "understand",
+            difficulty: "medium",
+          }),
+        ]),
     q({
-      type: "short",
+      type: "matching",
       subject: "الجغرافيا",
       part: 1,
-      text: `حدّد «${targetName(fArea.event)}» و«${targetName(fWilayas.event)}» كما درستهما في القسم.`,
-      answer: `${fArea.value} — ${fWilayas.value}.`,
-      points: geoBp.part1Points / 2,
-      bloom: "remember",
-      difficulty: "easy",
-    }),
-    q({
-      type: "short",
-      subject: "الجغرافيا",
-      part: 1,
-      text: `إليك جدولًا بمعطيات حقيقية لتطور عدد السكان في الجزائر:`,
+      text: `في الجزائر: «مساحة البلاد» و«عدد السكان» معطيان موثقان، بينما «التل» و«الهضاب العليا» و«الصحراء» أقاليم تضاريسية.`,
+      instruction: `رتب كل عنصر في فئته المناسبة (إقليم تضاريسي / معطى مساحي / معطى سكاني).`,
+      pairs: [
+        { left: "التل", right: "إقليم تضاريسي" },
+        { left: "الهضاب العليا", right: "إقليم تضاريسي" },
+        { left: "الصحراء", right: "إقليم تضاريسي" },
+        { left: `${targetName(fArea.event)}: ${fArea.value}`, right: "معطى مساحي" },
+        { left: `عدد السكان سنة ${popYears[popYears.length - 1]}: ${popValues[popValues.length - 1]} مليون`, right: "معطى سكاني" },
+      ],
       answerTable: {
-        headers: ["السنة", "عدد السكان (مليون نسمة)"],
-        rows: popYears.map((y, i) => [y, popValues[i]!]),
+        headers: ["الفئة", "العناصر"],
+        rows: [
+          ["إقليم تضاريسي", "التل — الهضاب العليا — الصحراء"],
+          ["معطى مساحي", `${targetName(fArea.event)}: ${fArea.value}`],
+          ["معطى سكاني", `عدد السكان سنة ${popYears[popYears.length - 1]}: ${popValues[popValues.length - 1]} مليون نسمة`],
+        ],
       },
-      instruction: "وضّح الجدول، وعلّل اتجاه تطور عدد السكان كما درستها في القسم.",
-      answer: `اتجاه عام: ارتفاع عدد السكان من ${popValues[0]} مليون نسمة (${popYears[0]}) إلى ${popValues[popValues.length - 1]} مليونًا (${popYears[popYears.length - 1]}) — الأسباب من مكتسباتك كما درستها في القسم.`,
-      points: geoBp.part1Points / 2,
-      bloom: "analyze",
+      answer: `الفئة الأولى — إقليم تضاريسي: التل والهضاب العليا والصحراء · الفئة الثانية — معطى مساحي: ${targetName(fArea.event)} (${fArea.value}) · الفئة الثالثة — معطى سكاني: عدد السكان سنة ${popYears[popYears.length - 1]}.`,
+      points: isBem ? 2 : 2,
+      bloom: "understand",
       difficulty: "medium",
     }),
   ];
@@ -1735,7 +1939,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     type: "integration",
     subject: "الجغرافيا",
     part: 2,
-    text: `الوضعية الإدماجية — ${geoT}: السكان والتنمية`,
+    text: `الوضعية الإدماجية — ${geoT}: الجزائر بين تضاريس السطح وتوزع السكان`,
     context: `اندهش قريبك المقيم في الجزائر العاصمة أثناء زيارته لك في عطلة الربيع لتباين ملامح السطح بين الشمال والجنوب، فطلب منك تزويده بمعلومات عن بلدنا، فأعددت له المعطيات الواردة في السندين:`,
     sources: [
       { label: "السند 1", text: `${targetName(fArea.event)}: ${fArea.value} (كما وردت في معطيات الدرس).`, origin: "بنك الحقائق الموثقة — الكتاب المدرسي والمخطط الرسمي" },

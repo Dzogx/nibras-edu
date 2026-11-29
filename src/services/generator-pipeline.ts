@@ -210,11 +210,17 @@ export async function runDocumentGenerator<T>(
   logStep(trace, { task: "Validation", validation: validation as unknown as never, decision: validation.passed ? "passed" : "failed" });
 
   /* 7) المصدر (Provenance) — يرافق الوثيقة أينما حُفظت */
+  /* قرار VE-08: لا يُحفظ ادعاء مصدر لم يتحقق.
+     الدلالة: confirmed وحدها تعني «مصدر متحقق»؛ unmatched و probable_needs_review
+     كلتاهما «غير متحقق» ⇒ يُفرَّغ sourceTitle حتى لا تُنسَب ورقة إلى مذكرة
+     لم يُثبت وجودها (كان يحدث: «مذكرة رقم 10» مع unmatched). */
+  const matchingStatus = ctx.provenance?.matchingStatus ?? "unmatched";
+  const proposedSource = ctx.provenance?.sourceTitle || ctx.memoSource || "";
   const provenance: Provenance = {
-    sourceTitle: ctx.provenance?.sourceTitle || ctx.memoSource || "",
+    sourceTitle: matchingStatus === "confirmed" ? proposedSource : "",
     sourceFile: ctx.provenance?.sourceFile ?? "",
     sourceLocation: ctx.provenance?.sourceLocation || (ctx.segment ? `المقطع: ${ctx.segment}` : ""),
-    matchingStatus: ctx.provenance?.matchingStatus ?? "unmatched",
+    matchingStatus,
     confidence: ctx.provenance?.confidence ?? 0,
     generatedAt: new Date().toISOString(),
     generator: options.documentType,
@@ -259,7 +265,7 @@ export function buildValidationRecord(
  */
 export function applyPipelineMeta(
   data: object,
-  run: { validation: ValidationResult; provenance: Provenance },
+  run: { validation: ValidationResult; provenance: Provenance; provider?: string; model?: string },
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {
     ...(data as Record<string, unknown>),
@@ -271,6 +277,26 @@ export function applyPipelineMeta(
     out.needsReview = true;
     out.validationIssues = run.validation.issues;
     out.validationScore = run.validation.score;
+  }
+
+  /* ── صدق المصدر (بعد قياس 2026-11-28) ──────────────────────────────
+     ورقة يكتبها المحرك الاحتياطي كانت تخرج بـ score=100 وneedsReview غائب،
+     فتظهر كأنها متحققة لغويًا. هذا خلل صدق لا خلل جودة: الأستاذ يطبع
+     ما يظنه مُتحقَّقًا وهو قالب. الوسم صريح ومستقل عن نجاح المخطط. */
+  const isTemplateFallback = run.provider === "demo" || run.model === "template-engine-v1";
+  if (isTemplateFallback) {
+    out.generationMode = "template_fallback";
+    out.needsReview = true;
+    if (run.validation.passed) {
+      /* لا تُمنح 100 لقالب: السقف 69 يمنع قراءتها كاعتماد */
+      out.validationScore = Math.min(run.validation.score ?? 100, 69);
+      out.validationIssues = [
+        "وُلّدت بمحرك القوالب الاحتياطي (template-engine-v1) لا بنموذج لغوي — راجعها يدويًا قبل الاعتماد.",
+        ...((out.validationIssues as string[] | undefined) ?? []),
+      ];
+    }
+  } else if (run.provider || run.model) {
+    out.generationMode = "language_model";
   }
   return out;
 }

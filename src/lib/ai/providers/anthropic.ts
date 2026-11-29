@@ -39,6 +39,8 @@ export function createAnthropicProvider(): AIProvider {
                 messages: [{ role: "user", content: userPrompt }],
               }),
             },
+            undefined,
+            req.timeoutMs,
           );
           if (!response.ok) {
             const body = await response.text().catch(() => "");

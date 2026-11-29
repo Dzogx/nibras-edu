@@ -458,3 +458,57 @@ describe("مبدأ التقويم: السؤال لا يحمل إجابته", () 
     expect(result.issues.filter((i) => i.includes("ANSWER_IN_QUESTION")).length).toBe(0);
   });
 });
+
+/* ═══════════════════════════════════════════════════════════════
+ * ثغرة VE-10 في validateDocument — قياس 2026-11-28
+ * التعليمة كانت تُفحص في الوضعية الإدماجية وحدها، فسؤال بسيط نصّه
+ * معطًى بلا مطلب يمر بلا خصم ويصل 100. هذه الاختبارات تثبّت الفحص
+ * الجديد وحدوده: لا يعاقب ورقة تضع الطلب في نص السؤال.
+ * ═══════════════════════════════════════════════════════════════ */
+describe("VE-10 — تعليمة مفقودة في أسئلة الجزء الأول", () => {
+  const base = (qs: unknown[]) => ({
+    kind: "exam",
+    title: "التقويم التحصيلي الأول",
+    totalPoints: 20,
+    durationMin: 60,
+    questions: qs,
+  });
+
+  const q = (over: Record<string, unknown>) => ({
+    type: "short", part: 1, points: 5, bloom: "remember",
+    text: "", instruction: "", answer: "جواب", subject: "التاريخ", ...over,
+  });
+
+  it("سؤال معطًى بلا تعليمة وبلا فعل ⇒ يُرصد", () => {
+    const v = validateDocument("exam", base([
+      q({ text: "المعطى: 5 جويلية 1830 و1 نوفمبر 1954.", points: 8 }),
+      q({ text: "عرّف المصطلح.", bloom: "remember", points: 6 }),
+      q({ text: "صنّف العبارات.", bloom: "understand", points: 6 }),
+    ]) as never, { expectedPoints: 20 });
+    /* ليست 100 رغم أن السؤالين الآخرين سليمان — الثغرة كانت تمنحها */
+    expect(v.issues.some((x) => x.includes("بلا تعليمة"))).toBe(true);
+    expect(v.score).toBeLessThan(100);
+  });
+
+  it("ورقة الأستاذ الميدانية (الطلب في نص السؤال) ⇒ لا تُعاقب", () => {
+    const v = validateDocument("exam", base([
+      q({ text: "عرّف المصطلحات التالية: التنوع الثقافي، التمييز العنصري.", points: 4 }),
+      q({ text: "صنّف الكلمات التالية في الجدول حسب نوعها.", points: 6, bloom: "understand" }),
+      q({ text: "حدّد قيمة كل من المعطيين الآتيين.", points: 5, bloom: "remember" }),
+      q({ type: "integration", part: 2, points: 5, bloom: "synthesize",
+          text: "الوضعية الإدماجية", context: "سياق الوضعية المطلوب هنا ليكون كافيًا للتحقق.",
+          instruction: "اعتمادًا على السندين اكتب فقرة من 8 أسطر.",
+          sources: [{ text: "نص السند الأول الكافي للتحقق." }] }),
+    ]) as never, { expectedPoints: 20 });
+    expect(v.issues.filter((x) => x.includes("بلا تعليمة"))).toEqual([]);
+  });
+
+  it("سؤال له تعليمة صريحة ⇒ لا يُرصد حتى لو كان نصّه معطًى", () => {
+    const v = validateDocument("exam", base([
+      q({ text: "المعطى: 5 جويلية 1830.", instruction: "حدّد الحدث المرتبط بهذا التاريخ.", points: 8 }),
+      q({ text: "عرّف الاستعمار.", points: 6 }),
+      q({ text: "صنّف العبارات.", points: 6 }),
+    ]) as never, { expectedPoints: 20 });
+    expect(v.issues.filter((x) => x.includes("بلا تعليمة"))).toEqual([]);
+  });
+});

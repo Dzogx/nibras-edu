@@ -5,7 +5,7 @@
  */
 import type * as React from "react";
 import { assessmentKindLabels, type AssessmentContent, type AssessmentPaperSettings, type Question } from "@/schemas/assessment";
-import { resolvePaperTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
+import { resolvePaperTitle, INTEGRATION_RUBRIC, answersOnSameSheet, answerLineCount, needsWritingLines } from "@/data/assessment-rules";
 
 export interface ExamPaperTeacher {
   wilaya?: string;
@@ -58,7 +58,21 @@ function isStimulusTable(q: Question) {
   return /علق|إليك جدول|يمثل|مبيان|وثيقة المرفق/.test(`${q.text ?? ""} ${q.instruction ?? ""} ${q.document ?? ""}`);
 }
 
-function QuestionBody({ q, number, includeAnswerKey }: { q: Question; number: number; includeAnswerKey: boolean }) {
+/**
+ * أسطر الكتابة على ورقة الأسئلة — للسنوات الأولى والثانية فقط (tgm158).
+ * `answerLines` كان يُسقط في هذا المسار كليًا، فيراه الأستاذ في المحرّر
+ * ولا يراه على الورقة. هنا يُطبع فعلًا، وبعدد الأسطر نفسه الذي يطبعه DOCX.
+ */
+function WritingLines({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <div className="exam-writing-lines" aria-label="أسطر الإجابة">
+      {Array.from({ length: count }).map((_, i) => <div className="exam-writing-line" key={i} />)}
+    </div>
+  );
+}
+
+function QuestionBody({ q, number, includeAnswerKey, writeOnSheet }: { q: Question; number: number; includeAnswerKey: boolean; writeOnSheet: boolean }) {
   const isIntegration = q.type === "integration";
   const heading = situationLabel(number, isIntegration);
   return (
@@ -122,6 +136,9 @@ function QuestionBody({ q, number, includeAnswerKey }: { q: Question; number: nu
               ))}
             </tbody>
           </table>
+        ) : null}
+        {writeOnSheet && !includeAnswerKey && needsWritingLines(q) ? (
+          <WritingLines count={answerLineCount(q)} />
         ) : null}
       </div>
     </article>
@@ -216,6 +233,9 @@ export function ExamPaperDocument({
      فتُضاف صراحةً حتى لا يختلط تلميذ النسخة ب بتلميذ النسخة أ. */
   const variantMark = (content as unknown as { meta_info?: { variant?: string } }).meta_info?.variant;
   const title = variantMark ? `${baseTitle} — نسخة ${variantMark}` : baseTitle;
+  /* السنوات الأولى والثانية: التلميذ يجيب على نفس الورقة، فلا تُطبع
+     أسطر الكتابة في نسخة الأستاذ (المفتاح) حتى لا تختلط بالإجابة النموذجية. */
+  const writeOnSheet = answersOnSameSheet(level);
   const groups = questionGroups(content.questions);
   const tableBorder = `${settings.tableBorderPt}pt solid #111`;
   const duration = durationPhrase(content.durationMin ?? content.examMeta?.durationMin ?? content.blueprint?.durationMin, subject);
@@ -253,6 +273,8 @@ export function ExamPaperDocument({
         .exam-geo-start { break-before:page; page-break-before:always; }
         .exam-match-table th,.exam-match-table td { border:${tableBorder}; padding:1.4mm; text-align:center; overflow-wrap:anywhere; }
         .exam-ordering-list > div { padding:1.4mm 0; }
+        .exam-writing-lines { margin:1.5mm 0 3mm; break-inside:avoid; page-break-inside:avoid; }
+        .exam-writing-line { border-bottom:0.35pt dotted #666; height:${(settings.fontSizePt * settings.lineHeight * 0.55).toFixed(1)}mm; }
         .exam-paper-footer { width:100%; max-width:100%; border-collapse:collapse; margin-top:auto; table-layout:fixed; }
         .exam-paper-footer td { border:${tableBorder}; padding:0.55mm 1.2mm; text-align:center; font-size:${Math.max(8, settings.fontSizePt - 3)}pt; font-weight:600; width:33.33%; overflow-wrap:anywhere; }
         .exam-answer-key { break-before:page; padding:4mm; }
@@ -323,7 +345,7 @@ export function ExamPaperDocument({
                     <U>{group.part === 1 ? "الجزء الأول" : "الجزء الثاني"}: {group.points}ن</U>
                   </p>
                 ) : null}
-                {group.questions.map(({ q, index, number }) => <QuestionBody key={q.id || index} q={q} number={number} includeAnswerKey={includeAnswerKey} />)}
+                {group.questions.map(({ q, index, number }) => <QuestionBody key={q.id || index} q={q} number={number} includeAnswerKey={includeAnswerKey} writeOnSheet={writeOnSheet} />)}
               </section>
             );
           })}

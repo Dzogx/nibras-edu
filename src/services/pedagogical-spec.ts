@@ -413,6 +413,8 @@ export interface ValidationResult {
 }
 
 /** التحقق من التقويم: مجموع النقاط، البنية، البلوم، النطاق */
+const STRUCTURED_EXAM_TYPES = new Set(["semester_exam", "exam"]);
+
 export function validateAssessment(
   content: { questions: { points: number; type: string; bloom?: string; answer?: string; subject?: string; text?: string; instruction?: string; part?: number; context?: string; sources?: { text?: string }[] }[]; totalPoints?: number; durationMin?: number },
   spec: DocumentSpec,
@@ -483,8 +485,9 @@ export function validateAssessment(
       heuristic: cmp.heuristic.level,
       note: cmp.note,
     });
-    /* التحصيلي: التجاور تذكّر/فهم نقاش أستاذ لا يُطبع مسودة للتلميذ */
-    if (spec.type === "semester_exam" && cmp.verdict !== "mismatch") continue;
+    /* التحصيلي (وفرض الفصل ذات البنية المركّبة): التجاور تذكّر/فهم نقاش
+       أستاذ لا يُطبع مسودة للتلميذ؛ التعارض الواضح يبقى إشارة مراجعة. */
+    if (STRUCTURED_EXAM_TYPES.has(spec.type) && cmp.verdict !== "mismatch") continue;
     issues.push(`الوضعية ${i + 1} — بلوم: ${cmp.note}`);
     bloomPenalty += cmp.verdict === "mismatch" ? 6 : 4;
   }
@@ -673,6 +676,37 @@ export function validateAssessment(
         issues.push(`عدد الوضعيات الإدماجية ${integration.length} ≠ عدد المواد ${structure.subjects.length}`);
         score -= 15;
       }
+    }
+  }
+
+  /* ── VE-10: تعليمة مفقودة (قياس 2026-11-28) ──────────────────────
+     كان فحص التعليمة مقصورًا على الوضعية الإدماجية، فسؤال بسيط نصّه
+     معطًى بلا مطلب يمر بلا خصم ويصل score=100. الفحص هنا عام على كل
+     أنواع التقويم (لا على semester_exam وحده).
+     القاعدة: إمّا تعليمة صريحة، وإمّا أن يكون نص السؤال نفسه صيغة أمر
+     (فالطلب فيه). الغيابان معًا ⇒ مراجعة واجبة. */
+  {
+    const missing = qs.filter((q) => {
+      if (q.type === "integration") return false; // مغطّى أعلاه
+      const instr = (q.instruction ?? "").trim();
+      if (instr.length > 0) return false;
+      const text = (q.text ?? "").trim();
+      /* بلا نص إطلاقًا = عيب آخر (سؤال فارغ) لا شأن هذه القاعدة به.
+         القاعدة تخصّ: نصٌّ يقدّم معطًى ولا يطلب إجراءً. */
+      if (text.length === 0) return false;
+      /* قد يسبق الفعلَ عنوانُ ترقيم: «الوضعية الأولى:» أو «السؤال 2:»
+         أو رقم/رمز. نتجاوز البادئة ثم نفحص أول فعل. */
+      const core = text
+        .replace(/^(?:\s|[-•*])*/, "")
+        .replace(/^(?:الوضعية|السؤال|النشاط|التمرين|المهمة)\s*[^.\n:：]{0,20}[:：]\s*/, "")
+        .replace(/^[0-9\u0660-\u0669]+[.):\-]\s*/, "");
+      const startsWithVerb = /^(?:\s|[-•])*(?:عرّ?ف|حدّ?د|اذكر|عدّ?د|أرّ?خ|صنّ?ف|قارن|اشرح|فسّ?ر|علّ?ل|وضّ?ح|بيّ?ن|استخرج|استنتج|أكمل|املأ|حلّ?ل|رتب|طابق|احسب|أنجز|حرّر|اكتب|صمّم|اقترح)/.test(core);
+      return !startsWithVerb;
+    });
+    if (missing.length > 0) {
+      const nums = missing.map((q) => qs.indexOf(q) + 1).join("، ");
+      issues.push(`${missing.length} سؤالًا بلا تعليمة صريحة (الوضعية ${nums}) — السؤال يقدّم معطًى ولا يطلب إجراءً`);
+      score -= Math.min(24, missing.length * 8);
     }
   }
 

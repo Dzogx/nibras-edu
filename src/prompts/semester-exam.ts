@@ -9,6 +9,7 @@ import { buildOfficialExamSpec, getCombinedExamStructure, semesterLabels } from 
 
 import type { ExamSourcePack } from "@/services/exam-source-pack";
 import { formatExamSourcePackForPrompt } from "@/services/exam-source-pack";
+import { rolesFor, simpleSituationSpec, integrationBloom } from "./exam-simple-roles";
 import { findExamSupports } from "@/services/exam-support-search";
 
 export interface TaughtSituation {
@@ -26,85 +27,30 @@ export interface TaughtSituation {
   focusElements?: string[];
 }
 
-/** هيكل أمثلة الموجّه يُشتق من القاعدة الفعلية للمستوى/المادة؛
- * يمنع تسرب بنية 4AM (13+7) إلى 1-3AM أو بنية التاريخ إلى المدنية. */
-function simpleSlots(level: string, name: string, _part1Points: number): { points: number; bloom: string }[] {
-  const isBem = /الرابعة|4AM/.test(level);
-  const isGeo = /جغراف/.test(name);
-  const isCiv = /مدني/.test(name);
-  if (isCiv) return [
-    { points: 4, bloom: "remember" },
-    { points: 5, bloom: "understand" },
-    { points: 3, bloom: "apply" },
-  ];
-  if (!isBem) {
-    if (isGeo) return [
-      { points: 2, bloom: "remember" },
-      { points: 3, bloom: "understand" },
-      { points: 1, bloom: "apply" },
-    ];
-    return [
-      { points: 2, bloom: "remember" },
-      { points: 2, bloom: "understand" },
-      { points: 2, bloom: "apply" },
-    ];
-  }
-  if (isGeo) return [
-    { points: 3, bloom: "apply" },
-    { points: 1, bloom: "analyze" },
-  ];
-  /* تاريخ 4AM: ثلاث وضعيات بسيطة كما تفرض القاعدة (الحد الأدنى 3)،
-     ومجموعها 9ن؛ مع جغرافيا 4ن والإدماجين يصبح توزيع بلوم 12/8 بلا إعادة وسم لاحقة. */
-  return [
-    { points: 4, bloom: "remember" },
-    { points: 3, bloom: "understand" },
-    { points: 2, bloom: "apply" },
-  ];
-}
-
-function simpleSituationSpec(subjectKey: string, index: number, points: number, name: string, bloom: string): Record<string, unknown> {
-  const verb =
-    bloom === "remember" ? "سمِّ المقصود بالمورد المسمّى في المعطى" :
-    bloom === "understand" ? "اشرح المورد المسمّى اعتمادًا على المعطى فقط" :
-    bloom === "apply" ? "وظّف المورد المسمّى في مثال من محيطك مرتبط بالمعطى" :
-    "بيّن علاقة المورد بمعطى المعرفة";
-  return {
-    subject: name,
-    part: 1,
-    points,
-    bloom,
-    type: index === 0 ? "short" : "analytical",
-    text: "[معطى واحد من المكتسبات المقررة: مورد مسمّى (مفهوم/مصطلح/واقعة/تعريف) — لا عنوان الوضعية ولا نقاط فارغة]",
-    instruction: `تعليمة واحدة: ${verb}.`,
-    answer: "[عناصر الإجابة من المورد المسمّى فقط]",
-  };
-}
-
 function buildExamSkeleton(level: string, subject: string, includeIntegration = true): string {
   const combined = getCombinedExamStructure(level, subject);
   const questions: string[] = [];
   for (const { name, rule } of combined.subjects) {
-    const subjectKey = /جغراف/.test(name) ? "الجغرافيا" : /مدني/.test(name) ? "التربية المدنية" : "التاريخ";
     const simplePts = includeIntegration ? rule.blueprint.part1Points : rule.subjectPoints;
-    const slots = simpleSlots(level, name, simplePts);
+    const roles = rolesFor(level, name);
     /* فرض بلا إدماج: أعد توزيع نقاط المادة كلها على الوضعيات البسيطة */
     const scaled = includeIntegration
-      ? slots
-      : slots.map((s, i, arr) => ({
+      ? roles
+      : roles.map((s, i, arr) => ({
           ...s,
           points: Math.floor(simplePts / arr.length) + (i < simplePts % arr.length ? 1 : 0),
         }));
-    scaled.forEach((slot, i) => {
-      questions.push(JSON.stringify(simpleSituationSpec(subjectKey, i, slot.points, name, slot.bloom)));
+    scaled.forEach((slot) => {
+      questions.push(JSON.stringify(simpleSituationSpec(slot, name)));
     });
     if (!includeIntegration) continue;
-    const intBloom = /جغراف/.test(name) ? "analyze" : /مدني/.test(name) ? "synthesize" : "synthesize";
+    const intBloom = integrationBloom(level, name);
     questions.push(JSON.stringify({
       subject: name,
       part: 2,
       points: rule.blueprint.part2Points,
       type: "integration",
-      bloom: /جغراف/.test(name) && /الرابعة|4AM/.test(level) ? "evaluate" : intBloom,
+      bloom: intBloom,
       text: "اعتمادًا على السياق والسندين ومكتسباتك القبلية، أجب عن التعليمة.",
       context: "[سياق واقعي جديد للإدماج: حدث أو تقرير أو موقف من محيط المتعلَّم — لا تنسخ وضعية الدرس]",
       sources: [
@@ -208,7 +154,7 @@ ${list
 
   return {
     system: PEDAGOGUE_SYSTEM,
-    version: "semester-exam-v9-knowledge-sources",
+    version: "semester-exam-v10-roles",
     user: `أنشئ **${paperKindLabel}** — من الوضعيات المختارة (قد تكون من مقاطع عدة). البنية المعتمدة: ${structureDescription}
 
 ## السياق:
@@ -228,7 +174,12 @@ ${skeleton}
 
 ## قواعد صارمة (مطابقة للنموذج الرسمي):
 1. **صياغة الوضعيات**: كل بند «وضعية» — تبدأ بـ«الوضعية الأولى/الثانية/الثالثة:» ثم النقاط بين قوسين.
-2. **الوضعيات البسيطة (الجزء الأول)**: كل بند وحدة كاملة: معطى واحد من **المكتسبات المقررة** (حقل text: مورد مسمّى — مفهوم/مصطلح/واقعة/تعريف) + تعليمة واحدة (instruction) + مورد مسمّى من عناصر التعلم. **الجزء الأول بلا سند إطلاقًا: لا حقل document ولا نص وثيقة.** ممنوع سؤال بلا معطى أو لصق عنوان الوضعية.
+2. **الوضعيات البسيطة (الجزء الأول)**: كل بند وحدة كاملة: معطى واحد من **المكتسبات المقررة** (حقل text: مورد مسمّى — مفهوم/مصطلح/واقعة/تعريف/تاريخ) + تعليمة واحدة (instruction) + مورد مسمّى من عناصر التعلم. **الجزء الأول بلا سند إطلاقًا: لا حقل document ولا نص وثيقة.** ممنوع سؤال بلا معطى أو لصق عنوان الوضعية.
+2-ب. **الأدوار التعليمية إلزامية — لا تُستبدل ولا تُدمج ولا يتغيّر ترتيبها** (هي أساس تنويع الورقة، ونقاطها من القاعدة الرسمية):
+   - **معرفي** («bloom: remember», «type: short»): استرجاع/تعريف/تسمية تواريخ ومصطلحات. لا تحليل ولا رأي هنا.
+   - **فهم — تصنيف في جدول** («bloom: understand», «type: matching»): **يجب أن يحمل «pairs»** (٣ إلى ٥ أزواج على الأقل ٣)، يسارها عنصر مسمّى من المكتسبات، ويمينها خاناته/فئته. **الجدول ليس زينة**: الفئات حقيقية من الدرس (تضاريس/أقاليم مناخية/أحداث/مفاهيم…). «answerTable.headers» = أسماء الفئات و«rows» = العناصر المصنَّفة. **ممنوع «pairs: []»** وممنوع أن يحمل السؤال إجابته داخل «instruction».
+   - **قيمي — موقف معلَّل** («bloom: evaluate», «type: analytical»، للتاريخ 4م والمدنية): تعليمة تطلب **موقفًا** من قضية في المعطى لا مجرد شرح؛ والإجابة تُفصّل الموقف + موردين من الدرس على شبكة «answerTable». **ممنوع سؤال قيمي بصيغة «اذكر» أو «عدّد».**
+2-ج. **النوع يطابق الفعل**: «matching» لا يُستعمل إلا لتصنيف/مطابقة في جدول؛ «short» للاسترجاع المباشر؛ «analytical» للتعليل والموقف؛ «integration» للإدماج وحده.
 3. **الوضعية الإدماجية (الجزء الثاني)**: بنية إلزامية — املأ الحقول المنفصلة: "context" (سياق واقعي **جديد**: حدث أو تقرير أو موقف من محيط المتعلَّم — لا تنسخ وضعية الدرس) و"sources" (**سندان من المعطيات المعرفية المقررة**: واقعة أو رقم أو تعريف من مكتسبات الوضعية) و"instruction" (التعليمة). اجعل "text" جملة توجيهية غير فارغة؛ لا تضع السياق والسند كله فيه.
 4. **كل وضعية من الوضعيات المدروسة فعلاً** في القائمة أعلاه — لا اختراع.
 5. **مطابقة المادة**: وضعيات التاريخ من التاريخ حصرًا، والجغرافيا من الجغرافيا حصرًا.
@@ -242,7 +193,7 @@ ${skeleton}
 9. **عناصر التعلم**: إن وُجدت «عناصر التقويم المختارة» فاجعل كل وضعية بسيطة تسأل عن عنصر مسمّى منها (لا نقاط «……» ولا مصطلحات عامة). وضعية الإدماج توظّف عنصرين على الأقل من القائمة في السياق والتعليمة والسند.
 10. **السؤال لا يحمل إجابته**: لا تكتب تعريف المورد أو بياناته التفصيلية داخل نص السؤال أو التعليمة — المعطى اسم أو رقم موجز، والتعريف الكامل في حقل الإجابة وحده.
 10. **الإجابة النموذجية**: جملة أو عناصر من محتوى العنصر نفسه — بلا قالب فارغ.
-11. **بلوم — نفّذ الهيكل حرفيًا**: لا تغيّر نقاط أي بند ولا وسم bloom في JSON أعلاه. المجموع 12ن دنيا (تذكر/فهم/تطبيق) و8ن عليا. صغ النص ليُطابق الوسم: تذكر=استرجاع مصطلح/تاريخ؛ فهم=شرح/تصنيف؛ تطبيق=توظيف في مثال؛ تحليل=علاقات في سند؛ تقويم=حكم معلل؛ تركيب=فقرة إدماج.
+11. **بلوم — نفّذ الهيكل حرفيًا**: لا تغيّر نقاط أي بند ولا وسم bloom ولا «type» في JSON أعلاه؛ الأدوار والبصمة محسوبة من القاعدة الرسمية. صغ النص ليُطابق الوسم: تذكر=استرجاع مصطلح/تاريخ؛ فهم=شرح/تصنيف في جدول؛ تطبيق=توظيف في مثال؛ تحليل=علاقات في سند؛ تقويم=حكم معلل؛ تركيب=فقرة إدماج. **أي إبدال بين دورين يُفسد توزيع النقاط على مستويات بلوم ويُعلَّم المخرَج للمراجعة.**
 12. **معيار المفتش في الصياغة لا في الزينة**: كل مطلب تعليمة واحدة؛ الإدماج يوظف موردَين **مكتسبَين** في سياق حياة جديد؛ أجب بعناصر قابلة لسلّم تصحيح؛ يسير وآخر أعلى. ليس تقسيم دليل 2018 موارد/كفاءات.`,
   };
 }

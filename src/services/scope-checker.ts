@@ -378,7 +378,19 @@ function buildCrossSubjectScope(ctx: ScopeContext, ownSegmentIndex: number): Pre
   const bySubject = (SITUATIONS as Record<string, Record<string, Record<string, { title: string }[]>>>)[short]?.[otherId];
   if (!bySubject) return undefined;
   const segNames = Object.keys(bySubject);
-  const segName = segNames[ownSegmentIndex] ?? segNames[0];
+  /* ═══ موازاة بالمعنى لا بالرقم (إصلاح 2026-11-30) ═══
+     مقاطع التاريخ (الوثائق · الوطني · العام) ومقاطع الجغرافيا (المجال ·
+     السكان والتنمية · السكان والبيئة) متوازية في الدليل، لكن الترتيب
+     الرقمي وحده كان يجعل درس الجغرافيا في المقطع الثالث يوازي «التاريخ
+     العام» ⇒ تُعلَن أسئلة التاريخ OUT_OF_SCOPE_CONTENT ظلمًا. */
+  const PARALLEL: Record<string, Record<string, string>> = {
+    "sub-hist": { "الوثائق التاريخية": "المجال الجغرافي", "التاريخ الوطني": "السكان والتنمية", "التاريخ العام": "السكان والبيئة" },
+    "sub-geo": { "المجال الجغرافي": "الوثائق التاريخية", "السكان والتنمية": "التاريخ الوطني", "السكان والبيئة": "التاريخ العام" },
+  };
+  const ownSegName = Object.keys((SITUATIONS as Record<string, Record<string, Record<string, unknown>>>)[short]?.[ownId] ?? {})[ownSegmentIndex] ?? "";
+  const namedParallel = ownSegName ? PARALLEL[ownId]?.[ownSegName] : undefined;
+  const segName = (namedParallel && segNames.includes(namedParallel) ? namedParallel : undefined)
+    ?? segNames[ownSegmentIndex] ?? segNames[0];
   if (!segName) return undefined;
   const parallelTitles = bySubject[segName]!.map((x) => x.title);
   const otherSegmentTitles: string[] = [];

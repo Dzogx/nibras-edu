@@ -3,6 +3,7 @@ import { PEDAGOGUE_SYSTEM, lessonContextText, socialStudiesGuidance, noMixRuleTe
 import { ASSESSMENT_CRITERIA } from "@/data/pedagogy";
 import type { LessonMeta } from "@/schemas/lesson";
 import { buildOfficialExamSpec, getCombinedExamStructure } from "@/data/assessment-rules";
+import { rolesPromptBlock, integrationBloom, INTEGRATION_INSTRUCTION } from "./exam-simple-roles";
 import { getCompetencyData } from "@/data/competencies";
 import { levelShortFromName } from "@/lib/strategies/recommend";
 import { bemExamplesForTopic, BEM_STRUCTURE_GUIDE } from "@/data/bem-exams";
@@ -199,13 +200,18 @@ ${isBemLevel2
   ? "السنة الرابعة: يمكنك تضمين وضعية إدماجية واحدة (تدريب BEM)."
   : "**المستويات 1-3: لا وضعية إدماجية في الفرض — أسئلة مباشرة فقط** (تحديد، تعريف، اختيار، فراغ، توصيل)."}
 
+${rolesPromptBlock(input.meta.level, combined.subjects.map((x) => x.name))}
+
 أعد JSON:
-{ "kind": "exam", "title": "${examTitle}", "instructions": "تعليمات عامة موجزة للتلميذ", "durationMin": ${combined.durationMin}, "totalPoints": ${combined.totalPoints}, "questions": [
-  ... أسئلة التاريخ: وضعيات بسيطة { "subject": "التاريخ", "part": 1, "type": "short|mcq|true_false|fill_blank", "text": "...", "points": ..., "bloom": "...", "answer": "الإجابة النموذجية" }${isBemLevel2 ? `,
-  ... وضعية إدماج التاريخ (للسنة الرابعة فقط): { "subject": "التاريخ", "part": 2, "type": "integration", "context": "...", "sources": [...], "instruction": "...", "points": ..., "answer": "..." }` : ""}
-  ... أسئلة الجغرافيا: { "subject": "الجغرافيا", "part": 1, ... }${isBemLevel2 ? `,
-  ... وضعية إدماج الجغرافيا (للسنة الرابعة فقط): { "subject": "الجغرافيا", "part": 2, ... }` : ""}
-] }
+{ "kind": "exam", "title": "${examTitle}", "instructions": "تعليمات عامة موجزة للتلميذ", "durationMin": ${combined.durationMin}, "totalPoints": ${combined.totalPoints}, "questions": [ ... ] }
+
+**بنية كل سؤال إلزاميًا — انسخ الأدوار أعلاه حرفيًا (النوع والنقاط وبلوم):**
+- دور معرفي: { "subject": "...", "part": 1, "type": "short", "text": "المعطى المسمّى", "instruction": "التعليمة", "points": ..., "bloom": "remember", "answer": "..." }
+- دور تصنيف في جدول: { "subject": "...", "part": 1, "type": "matching", "text": "...", "instruction": "...", "points": ..., "bloom": "understand", "pairs": [{"left": "...", "right": "..."} ×3 على الأقل], "answerTable": {"headers": ["الفئة","العناصر"], "rows": [["...","..."]]}, "answer": "..." }
+- دور قيمي (4م): { "subject": "...", "part": 1, "type": "analytical", "text": "القضية", "instruction": "خذ موقفًا... مُعلَّلًا بمورد", "points": 1, "bloom": "evaluate", "answerTable": {"headers": ["عنصر الإجابة","النقطة"], "rows": [["موقف + تعليل بمورد","1"]]}, "answer": "..." }
+${isBemLevel2 ? `- وضعية إدماج (لكل مادة، للسنة الرابعة): { "subject": "...", "part": 2, "type": "integration", "context": "سياق واقعي جديد", "sources": [{"label":"السند 1","text":"...","origin":"..."},{"label":"السند 2",...}], "instruction": "${INTEGRATION_INSTRUCTION}", "points": ..., "bloom": "${integrationBloom(input.meta.level, combined.subjects[0]!.name)}", "answer": "..." }` : ""}
+
+**ممنوع:** سؤال تصنيف بـ"pairs": [] · سؤال قيمي بصيغة «اذكر/عدّد» · وضعية بسيطة بلا معطى مسمّى · تغيير نوع أو نقاط أي دور · حذف الدور القيمي في التاريخ للسنة الرابعة.
 ${combined.isCombined
   ? `الورقة واحدة تجمع المادتين: التاريخ أولًا (${combined.subjects[0]!.rule.subjectPoints} نقطة) ثم الجغرافيا (${combined.subjects[1]!.rule.subjectPoints} نقطة).`
   : `اختبار مدنية مستقل 20 نقطة.`}

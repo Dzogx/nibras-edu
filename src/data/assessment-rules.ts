@@ -56,6 +56,16 @@ const CIVICS_RULE: AssessmentRule = {
 
 export function levelShort(level: string | undefined | null): string {
   if (!level) return "";
+  /* الصيغة القصيرة أولًا. العيب المرصود (2026-10-17): الدالة كانت تعرف
+     الصيغة العربية وحدها، فتمرير "4AM" يُسقطها إلى "" ثم تعود
+     getAssessmentRule إلى القاعدة الافتراضية (المدنية 12+8) بدل قاعدة
+     4AM (التاريخ 9+4). فتظهر أعطال وهميّة في كل استدعاء يمرّر الصيغة
+     القصيرة — وقعتُ فيه بنفسي في اختبار، فأعلنت أربعة أعطال غير موجودة. */
+  const short = level.trim().toUpperCase();
+  if (/^1AM$/.test(short)) return "1AM";
+  if (/^2AM$/.test(short)) return "2AM";
+  if (/^3AM$/.test(short)) return "3AM";
+  if (/^4AM$/.test(short)) return "4AM";
   if (/الأولى|الاولى/.test(level)) return "1AM";
   if (/الثانية/.test(level)) return "2AM";
   if (/الثالثة/.test(level)) return "3AM";
@@ -338,4 +348,42 @@ export function resolvePaperTitle(opts: {
   return ord
     ? `التقويم التحصيلي ${ord} في مادة: ${subjectPart}`
     : `التقويم التحصيلي في مادة: ${subjectPart}`;
+}
+
+/**
+ * هل يكتب التلميذ إجابته **على الورقة نفسها**؟
+ *
+ * قرار الأستاذ (tgm158): السنوات الأولى والثانية متوسط تُجيب على نفس ورقة
+ * الأسئلة، فتُطبع لها أسطر منقّطة تحت كل وضعية. أما الثالثة والرابعة فتبقيان
+ * على ورقة أسئلة + ورقة إجابة/مفتاح منفصلة كما هما.
+ *
+ * سبب وجودها كدالة واحدة: المسار المطبوع `ExamPaperDocument` كان **يُسقط
+ * `answerLines` كليًا** بينما مسار DOCX يطبعه — فيظهر الحقل في المحرّر
+ * («أسطر الإجابة») ولا أثر له على الورقة المعروضة أو المطبوعة.
+ */
+export function answersOnSameSheet(level: string | undefined | null): boolean {
+  const short = levelShort(level);
+  return short === "1AM" || short === "2AM";
+}
+
+/** عدد أسطر الكتابة لسؤال — القاعدة نفسها المعمول بها في DOCX، بلا اختلاف بين المسارين. */
+export function answerLineCount(question: {
+  type?: string;
+  points?: number;
+  answerLines?: number;
+}): number {
+  if (typeof question.answerLines === "number") return Math.max(0, Math.min(20, question.answerLines));
+  const points = Number(question.points) || 0;
+  if (question.type === "integration") return Math.max(4, Math.min(10, Math.ceil(points * 1.5)));
+  return Math.max(1, Math.min(5, Math.ceil(points)));
+}
+
+/** هل يحتاج السؤال أسطرًا إضافية؟ (المطابقة والاختيار من متعدد والجداول لها مساحتها) */
+export function needsWritingLines(question: {
+  type?: string;
+  answerTable?: { headers?: unknown[] };
+}): boolean {
+  if (question.type === "mcq" || question.type === "matching" || question.type === "ordering") return false;
+  if (question.answerTable?.headers?.length) return false;
+  return true;
 }
