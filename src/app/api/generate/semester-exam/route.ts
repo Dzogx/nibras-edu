@@ -19,6 +19,7 @@ import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestions
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import { auditPaperQuality } from "@/services/exam-paper-quality";
+import { varietyFindingsForReview } from "@/services/exam-paper-variety";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
@@ -572,6 +573,9 @@ export async function POST(request: Request) {
         subject: examSubject,
         semesters: pickedSemesters,
         mode: "with-context",
+        /* VE-13: هذا المسار يفرض الأدوار البنيوية (جدول تصنيف + موقف قيمي)
+           في الموجّه، فتُقاس البنية على المخرج لا الوسوم وحدها. */
+        expectStructuralRoles: true,
         situations: situations.map((s, i) => ({
           semester: pickedSemesters[Math.min(i, pickedSemesters.length - 1)]!,
           segment: s.segment ?? "",
@@ -585,6 +589,9 @@ export async function POST(request: Request) {
 
       const groundingIssues = [
         ...paperIssues,
+        /* تنويع الورقة: جدول تصنيف + دور قيمي — تُميَّز خطأً ورقة بلا جدول
+           بأنها «متحقَّقة 100» (الورقة 31095332). الفحص لحظة التوليد فقط. */
+        ...varietyFindingsForReview(examQuestions, body.level, examSubject),
         ...auditExamGrounding(examQuestions, packCorpus(packs)),
         ...auditExamCoverage(examQuestions, packs),
         ...inspector.issues,

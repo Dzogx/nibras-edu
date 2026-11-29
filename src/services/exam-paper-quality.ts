@@ -23,7 +23,8 @@ export type RuleId =
   | "VE-08"
   | "VE-10"
   | "VE-11"
-  | "VE-12";
+  | "VE-12"
+  | "VE-13";
 export type Severity = "blocker" | "high" | "medium" | "low";
 
 export interface PaperSource {
@@ -47,6 +48,8 @@ export interface PaperQuestion {
   sources?: PaperSource[] | null;
   /** معرّف العنصر/الوضعية المصدر — يُستعمل في VE-01 (مطابقة تامة فقط) */
   sourcePackId?: string;
+  /** أزواج سؤال التصنيف (VE-13: البنية لا الوسم) */
+  pairs?: { left?: string; right?: string }[] | null;
 }
 
 export interface SegmentRef {
@@ -77,6 +80,12 @@ export interface PaperContext {
    * paper-only: أرشفة ورقة مفردة ⇒ التعدد غير معروف ⇒ تقديرية.
    */
   mode?: "with-context" | "paper-only";
+  /**
+   * VE-13 (الأدوار البنيوية 4م) اختيارية: لا تُفعَّل إلا حين يكون الطلب
+   * نفسه يفرض الأدوار (مسار التوليد `semester-exam`). الافتراضي صامت حتى
+   * لا تُحاكم أوراق مُؤرشفة قديمة أو أوراق اختبارات بنقودها الخاصة.
+   */
+  expectStructuralRoles?: boolean;
 }
 
 export interface Paper {
@@ -742,6 +751,97 @@ function ve10(paper: Paper): { check: RuleCheck; findings: PaperFinding[] } {
 }
 
 /* ============================================================
+ * VE-13 — الأدوار البنيوية للورقة المشتركة (حتمية على الحقول المنظمة)
+ *
+ * العيب الذي وُلدت القاعدة لأجله (ورقة الإنتاج 31095332): ورقة 4م بخمسين
+ * سؤال «اذكر/عرّف» صُدِّقت `score:100, state:"validated"` — **صفر جدول
+ * تصنيف، صفر موقف قيمي**. ومعيار الاتساق القديم يقيس الوسوم المتوقعة لا
+ * البنية، فمرّت الورقة بلا اعتراض.
+ *
+ * هنا نقيس البنية نفسها لا الوسوم: وجود سؤال تصنيف بجدول حقيقي (pairs +
+ * answerTable)، ووجود وضعية قيميـة واحدة في ورقة 4م، وأن كل سؤال يحمل
+ * مطلبًا (تعليمة أو سؤال تام). كلها حقول منظمة ⇒ حتمية بلا تقدير.
+ * ============================================================ */
+const VALUES_VERB = /(?:قيّم|قيم\s+موقف|أبدِ\s+رأيك|أبد\s+رأيك|خذ\s+موقف|اتخذ\s+موقف|هل\s+توافق|برّر\s+موقفك|موقفك)/;
+
+function ve13(paper: Paper, ctx: PaperContext): { check: RuleCheck; findings: PaperFinding[] } {
+  const level = ctx.level ?? paper.examMeta?.level ?? "";
+  const isBem = /الرابعة|4AM/i.test(level);
+  const questions = paper.questions;
+  if (ctx.expectStructuralRoles !== true) {
+    return {
+      check: { ruleId: "VE-13", deterministic: true, pass: null, note: "الأدوار البنيوية غير مطلوبة في هذا السياق — لا فحص" },
+      findings: [],
+    };
+  }
+  if (!isBem || questions.length === 0) {
+    return {
+      check: { ruleId: "VE-13", deterministic: true, pass: null, note: "قاعدة الأدوار مقيَّدة بورقة السنة الرابعة — لا فحص" },
+      findings: [],
+    };
+  }
+  const findings: PaperFinding[] = [];
+  const out: string[] = [];
+
+  /* (أ) جدول تصنيف حقيقي: نوع matching مع أزواج مُعبَّأة فعليًا */
+  const tables = questions.filter((q) => q.type === "matching" && (q.pairs ?? []).filter((p) => (p.left ?? "").trim() && (p.right ?? "").trim()).length >= 3);
+  if (tables.length === 0) {
+    findings.push({
+      ruleId: "VE-13",
+      kind: "issue",
+      severity: "high",
+      confidence: 1,
+      message: "لا وضعية تصنيف في جدول في ورقة السنة الرابعة — أحد الأدوار البنيوية غائب",
+      evidence: `questions.type = ${JSON.stringify([...new Set(questions.map((q) => q.type ?? ""))])} · دور «فهم/تصنيف» مطلوب في كل مادة`,
+      humanReview: false,
+    });
+  }
+  out.push(`جداول تصنيف: ${tables.length}`);
+
+  /* (ب) الدرور القيمي: وضعية واحدة على الأقل تطلب موقفًا معلَّلًا */
+  const values = questions.filter((q) =>
+    q.bloom === "evaluate" ||
+    /analytical/i.test(String(q.type ?? "")) ||
+    VALUES_VERB.test(`${q.text ?? ""} ${q.instruction ?? ""}`),
+  );
+  if (values.length === 0) {
+    findings.push({
+      ruleId: "VE-13",
+      kind: "issue",
+      severity: "high",
+      confidence: 1,
+      message: "لا وضعية قيمية (موقف معلَّل) في ورقة السنة الرابعة — الدور القيمي غائب",
+      evidence: "لا سؤال بوسم evaluate ولا فعل موقف (قيّم/أبدِ رأيك/خذ موقفًا) في text/instruction",
+      humanReview: false,
+    });
+  }
+  out.push(`وضعيات قيمية: ${values.length}`);
+
+  /* (ج) كل سؤال يحمل مطلبًا: تعليمة غير فارغة أو نصّ سؤال تام */
+  const noTask = questions
+    .map((q, index) => ({ index, instruction: (q.instruction ?? "").trim(), text: (q.text ?? "").trim() }))
+    .filter((x) => x.instruction.length === 0 && x.text.length < 12);
+  if (noTask.length > 0) {
+    findings.push({
+      ruleId: "VE-13",
+      kind: "issue",
+      severity: "high",
+      confidence: 1,
+      message: `${noTask.length} وضعية بلا مطلب: لا تعليمة ولا نص سؤال`,
+      evidence: `الوضعيات: ${noTask.map((x) => x.index + 1).join(", ")}`,
+      humanReview: false,
+    });
+  }
+  out.push(`بلا مطلب: ${noTask.length}`);
+
+  const pass = findings.length === 0;
+  return {
+    check: { ruleId: "VE-13", deterministic: true, pass, note: pass ? `الأدوار البنيوية حاضرة — ${out.join(" | ")}` : `أدوار غائبة — ${out.join(" | ")}` },
+    findings,
+  };
+}
+
+/* ============================================================
  * الواجهة العامة
  * ============================================================ */
 export function auditPaperQuality(paper: Paper, ctx: PaperContext): QualityReport {
@@ -794,6 +894,10 @@ export function auditPaperQuality(paper: Paper, ctx: PaperContext): QualityRepor
   const twelve = ve12(paper);
   findings.push(...twelve.findings);
   checks.push(twelve.check);
+
+  const thirteen = ve13(paper, ctx);
+  findings.push(...thirteen.findings);
+  checks.push(thirteen.check);
 
   /* علامة المراجعة: أي عيب جوهري (high) يمنع اعتبار الورقة «جاهزة».
      قاعدة المستخدم: score=100 ليس دليل جودة ما لم تجتز الورقة كل الفحوص. */
