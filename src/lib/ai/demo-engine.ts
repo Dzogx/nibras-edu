@@ -1530,8 +1530,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
     /* 60/40 بقيد المواصفة: الإدماج ثابت 8 نقاط وهو الوضعية العليا الوحيدة،
        فيجب أن يكون الجزء الأول (12ن) دنيا كلّه: تعريف (تذكر) 3 + صح/خطأ
        (فهم) 3 + تصنيف في جدول (فهم) 3 + تطبيق قصير بتعليل 3 ⇒ 12 دنيا.
-       وهذا نفس أنماط المدنية الرسمية في SIMPLE_QUESTION_PATTERNS. */
-    const per1 = p1 / 4;
+       وهذا نفس أنماط المدنية الرسمية في SIMPLE_QUESTION_PATTERNS.
+       النقاط تُحسب من p1 مباشرة (p1/4 لكل وضعية) فلا متغيّر وسيط. */
     const civicsQs: Question[] = [
       q({
         type: "short",
