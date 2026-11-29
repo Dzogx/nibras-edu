@@ -42,6 +42,7 @@ import {
 import { buildExamSourcePack, fillQuestionsFromPacks } from "@/services/exam-source-pack";
 import { evalVerb, VERB_FAMILY_LABEL, normalizeAr } from "@/services/verb-taxonomy";
 import { levelShortFromName } from "@/lib/strategies/recommend";
+import { integrationBloom } from "@/prompts/exam-simple-roles";
 
 export const DEMO_NOTE =
   "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفّي.";
@@ -1459,17 +1460,49 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       ?? segs.find((seg) => normalizeAr(t).includes(normalizeAr(seg)) || normalizeAr(seg).includes(normalizeAr(t)));
   };
   const mySegmentKey = resolveSegmentKey(subjectKey, meta.unit);
-  const siblings = getSituations(levelId, subjectKey, mySegmentKey ?? meta.unit ?? "")
-    .filter((s) => !s.integration && s.title !== t && s.title !== (meta.sequence ?? ""));
-  const segLabel = (meta.unit ?? "المقطع")
-    .replace(/المقطع\s+\S+:\s*/, "")
-    .replace(/\s*\(\d+\s*سا\)\s*/, "")
-    .trim() || "المقطع";
+  /* ═══ مرشِّح الوضعيات الشقيقة (إصلاح 2026-10-17) ═══
+     كان يستثني كل وضعية يساوي عنوانها `t`، و`t` قد يكون **عنوان الورقة**
+     («التقويم التحصيلي في مادة: …») لا اسم الوضعية ⇒ لا يُستثنى شيء، فظهرت
+     في عيّنة المدنية ثلاث خانات والجدول يحمل العنصر نفسه مرتين:
+     «عرّف «دور النقابات…» و«دور النقابات…»» (وضعية واحدة باسمين).
+     الآن: الاستثناء يقع على عنوان الوضعية ووحدها. */
+  const topicTitle = pedagogicalTopicTitle(meta);
+  const isPaperTitleOf = (x: string) => !x || /تقويم تحصيلي|اختبار في مادة|امتحان|فرض/.test(x);
+  const lessonTitle = isPaperTitleOf(topicTitle) ? "" : topicTitle.trim();
+  const segmentSituations = getSituations(levelId, subjectKey, mySegmentKey ?? meta.unit ?? "")
+    .filter((s) => !s.integration);
+  const siblings = segmentSituations
+    .filter((s) => s.title !== lessonTitle && s.title !== (meta.sequence ?? "").trim());
+  /* ═══ عنوان المقطع (إصلاح 2026-10-17، عيّنة المدنية) ═══
+     القيمة المرشِّحة الأولى هي مفتاح المقطع الرسمي المطابَق معياريًا؛
+     ولا تُترك فارغة أبدًا: كان `meta.unit` الفارغ يُنتج «المقطع»، فظهرت
+     في عيّنة المدنية عبارة «مقطع «»» وتعليمة «يوظّف مضمون «»، مع تعليلين»
+     بمصطلح فارغ — ورقة تُطبع بفراغ في وسط السؤال. */
+  const segLabel = (
+    (mySegmentKey ?? (meta.unit ?? ""))
+      .replace(/المقطع\s+\S+:\s*/, "")
+      .replace(/\s*\(\d+\s*سا\)\s*/, "")
+      .trim() || "المقطع"
+  );
+  /* وسم الإدماج من القاعدة الرسمية: الجغرافيا 4م تقويم (`evaluate`)،
+     وغيرها تركيب — كان مكتوبًا `synthesize` ثابتًا في ورقة المدنية أيضًا. */
+  const intBloom = integrationBloom(meta.level, "التربية المدنية");
+  /* ═══ موضوع الورقة (إصلاح 2026-10-17) ═══
+     `pedagogicalTopicTitle` يعيد عنوان الورقة نفسه حين تكون `unit` فارغة،
+     فيصير «الموضوع» هو «التقويم التحصيلي في مادة: …» — وهذا ما جعل عيّنة
+     المدنية تقول «عرّف «التقويم التحصيلي…»». الموضوع الآن:
+       عنوان الوضعية إن كان خاصًّا (لا عنوان ورقة) ⇒ وإلا أول وضعية في
+       المقطع المطابَق ⇒ وإلا صياغة صريحة لا تدّعي موضوعًا. */
+  const topic = lessonTitle || (segmentSituations[0]?.title ?? `موضوع المقطع «${segLabel}»`);
   const rubricText = INTEGRATION_RUBRIC.map((r) => `${r.name} (${r.indicators})`).join(" • ");
   /* المصطلح الثاني: وضعية شقيقة من نفس المقطع (لا الوضعية الحالية نفسها) */
-  const secondTerm = siblings[0]?.title ?? `مصطلح أساسي من وضعية «${t}»`;
+  /* كل مصطلح يحمل عنوانًا مختلفًا: لا «عرّف X وX». */
+  const secondTerm =
+    siblings.find((s) => s.title !== topic)?.title ?? `مصطلح أساسي آخر من مقطع «${segLabel}»`;
   /* ثالث وضعية في المقطع (لجدول التصنيف في التربية المدنية) */
-  const civThird = siblings[1]?.title ?? siblings[0]?.title ?? `وضعية ثالثة من مقطع ${segLabel}`;
+  const civThird =
+    siblings.find((s) => s.title !== topic && s.title !== secondTerm)?.title
+    ?? `وضعية ثالثة من مقطع «${segLabel}»`;
 
   /* ═══ المادة الموازية في الاختبار المشترك (تاريخ ↔ جغرافيا):
      جزء المادة الأخرى يسأل عن وضعيات مقطعها الموازي — لا عن درس المادة الحالية ═══ */
@@ -1566,7 +1599,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       q({
         type: "short",
         subject: "التربية المدنية",
-        text: `المصطلحان: «${t}» و«${secondTerm}».`,
+        text: `المصطلحان: «${topic}» و«${secondTerm}».`,
         instruction: "عرّف المصطلحين المذكورين بدقة كما درستهما في القسم.",
         answer: "التعريفان الدقيقان كما درستهما في القسم (نقطة لكل عنصر صحيح من التعريف).",
         points: p1 / 4,
@@ -1576,7 +1609,7 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       q({
         type: "true_false",
         subject: "التربية المدنية",
-        text: `العبارة: «دراسة «${t}» ضمن مقطع «${segLabel}» تساعد المتعلم على بناء موقف إيجابي من قضايا محيطه».`,
+        text: `العبارة: «دراسة «${topic}» ضمن مقطع «${segLabel}» تساعد المتعلم على بناء موقف إيجابي من قضايا محيطه».`,
         instruction: "ضع علامة (صح) أو (خطأ) في خانة العبارة، ثم علّل اختيارك بمورد واحد من الدرس.",
         answer: "صح — مع التعليل بمورد واحد على الأقل من موارد الوضعية.",
         points: p1 / 4,
@@ -1588,14 +1621,14 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         subject: "التربية المدنية",
         /* عناصر حقيقية من المقطع: وضعياته الشقيقة — لا نقاط فارغة.
            الفئات الثلاث هي الحق/الواجب/القيمة كما في شبكة الميدان. */
-        text: `ثلاث وضعيات من مقطع «${segLabel}»: «${t}» — «${secondTerm}» — «${civThird}».`,
+        text: `ثلاث وضعيات من مقطع «${segLabel}»: «${topic}» — «${secondTerm}» — «${civThird}».`,
         instruction: "رتب كل وضعية في الخانة المناسبة من الجدول (حق / واجب / قيمة)، ثم بيّن معيار تصنيفك.",
         pairs: [
-          { left: `«${t}»`, right: "حق" },
+          { left: `«${topic}»`, right: "حق" },
           { left: `«${secondTerm}»`, right: "واجب" },
           { left: `«${civThird}»`, right: "قيمة" },
         ],
-        answer: `تصنيف سليم مع تبرير المعيار: «${t}» يُدرَس بوصفه حقًا، و«${secondTerm}» بوصفه واجبًا، و«${civThird}» بوصفها قيمة — والمهم أن يعلّل التلميذ اختياره من مضمون الوضعية.`,
+        answer: `تصنيف سليم مع تبرير المعيار: «${topic}» يُدرَس بوصفه حقًا، و«${secondTerm}» بوصفه واجبًا، و«${civThird}» بوصفها قيمة — والمهم أن يعلّل التلميذ اختياره من مضمون الوضعية.`,
         points: p1 / 4,
         bloom: "understand",
         difficulty: "medium",
@@ -1603,8 +1636,15 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       q({
         type: "short",
         subject: "التربية المدنية",
-        text: `الوضعية الرابعة: طبّق ما درسته في وضعية «${t}» على موقف من محيطك (المدرسة أو الحي)، بذكر تعليلين.`,
-        instruction: `اذكر الموقف ثم بيّن كيف يوظّف مضمون «${t}»، مع تعليلين.`,
+        /* ═══ سؤال «التعليمة + المسطرة» (إصلاح 2026-10-17) ═══
+           كان: نص السؤال = «الوضعية الرابعة: طبّق ما درسته… بذكر تعليلين»
+           وتعليمة = «اذكر الموقف ثم بيّن كيف يوظّف مضمون «»، مع تعليلين».
+           عيبان: (أ) المصطلح يخرج فارغًا حين لا يأتي عنوان الوضعية، فتُطبع
+           علامتا تنصيص متلاصقتان «»؛ (ب) النص يسبق التعليمة بطلبها نفسه
+           فيقرأ التلميذ مطلبين بدل مطلب واحد. الآن: المعطى في `text`
+           والتعليمة في `instruction` وحدهما. */
+        text: `وضعية «${topic}» من مقطع «${segLabel}».`,
+        instruction: "وظّف مضمون الوضعية المذكورة في موقف من محيطك (المدرسة أو الحي)، مع تعليلين.",
         answer: "موقف من محيط المتعلم مطبَّق على مضمون الوضعية + تعليلان صحيحان.",
         points: p1 / 4,
         bloom: "apply",
@@ -1614,10 +1654,15 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
         type: "integration",
         subject: "التربية المدنية",
         part: 2,
-        text: `الوضعية الإدماجية: شاهدتَ في نشرة إخبارية موقفًا من محيطك له صلة بموضوع «${t}»، فطلب منك أستاذك تحرير فقرة من ثمانية أسطر تبين فيها موقفك معللًا بما درسته في مقطع «${segLabel}».`,
+        /* الوضعية الإدماجية كانت **بلا `instruction`**: التعليمة مدسوسة في
+           `text` مع السياق، فوسم المطلب غائب عن الحقل المنظم. الآن:
+           السياق في `context`، والتعليمة وحدها في `instruction`. */
+        context: `شاهدتَ في نشرة إخبارية موقفًا من محيطك له صلة بموضوع «${topic}»، ضمن مقطع «${segLabel}».`,
+        text: "اعتمادًا على السياق ومكتسباتك القبلية، أجب عن التعليمة.",
+        instruction: `حرّر فقرة من ستة إلى ثمانية أسطر تبدي فيها موقفك معلَّلًا بموردين من مكتسبات مقطع «${segLabel}».`,
         answer: `عناصر الإجابة النموذجية + شبكة التقويم: ${rubricText}`,
         points: p2,
-        bloom: "synthesize",
+        bloom: intBloom as Question["bloom"],
         difficulty: "hard",
       }),
     ];
