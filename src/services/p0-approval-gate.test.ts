@@ -55,7 +55,7 @@ vi.mock("@/lib/export/latex", () => ({
 
 import { GET as docxExport } from "@/app/api/export/docx/[type]/[id]/route";
 import { PATCH as resourcePatch } from "@/app/api/resources/[type]/[id]/route";
-import { checkExportGate, mergeFindingsIntoValidation } from "@/lib/document-lifecycle";
+import { checkExportGate, mergeFindingsIntoValidation, printDraftMark, UNAPPROVED_PRINT_MARK } from "@/lib/document-lifecycle";
 import {
   freshExamIssues,
   isRevalidatableExam,
@@ -307,6 +307,27 @@ describe("P0-2: دمج نتائج التأصيل بدل استبدالها", () 
     const content: Record<string, unknown> = { validationIssues: [MEDIA_ISSUE] };
     mergeFindingsIntoValidation(content, [MEDIA_ISSUE], { source: "exam-grounding" });
     expect(content.validationIssues).toEqual([MEDIA_ISSUE]);
+  });
+});
+
+describe("وسم الطباعة لغير المعتمدة (صفحة /print) — D-1", () => {
+  it("ورقة تحصيلي مولَّدة غير معتمدة (validated أو needs_review) → وسم", () => {
+    expect(printDraftMark(paper())).toBe(UNAPPROVED_PRINT_MARK);
+    expect(printDraftMark(paper128())).toBe(UNAPPROVED_PRINT_MARK);
+  });
+
+  it("المعتمدة → بلا وسم", () => {
+    expect(printDraftMark(paper({ approval: { status: "approved", approvedAt: "2026-11-29T00:00:00Z" } }))).toBeNull();
+  });
+
+  it("اعتماد أُبطل بتعديل لاحق (approval=draft) → يعود الوسم", () => {
+    expect(printDraftMark(paper({ approval: { status: "draft", approvedAt: "2026-11-29T00:00:00Z" } }))).toBe(UNAPPROVED_PRINT_MARK);
+  });
+
+  it("الأوراق القديمة بلا نسب والأنواع الأخرى لا تتأثر", () => {
+    expect(printDraftMark({ kind: "exam", questions: [] })).toBeNull();
+    expect(printDraftMark({ ...paper(), kind: "formative" })).toBeNull();
+    expect(printDraftMark(null)).toBeNull();
   });
 });
 

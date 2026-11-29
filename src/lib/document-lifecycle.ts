@@ -282,6 +282,19 @@ export function requiresTeacherApprovalForFinal(content: unknown): boolean {
   return c.kind === "exam" && (c.provenance?.generator === "semester_exam" || c.provenance?.generator === "exam");
 }
 
+export const UNAPPROVED_PRINT_MARK =
+  "مسودة — لم يعتمدها الأستاذ بعد · لا تُعتمد صفيًّا قبل مراجعته واعتماده";
+
+/**
+ * وسم يُطبع على ورقة التحصيلي المولَّدة ما لم يعتمدها الأستاذ (قرار D-1).
+ * الطباعة تبقى ممكنة لكنها موسومة بلا لبس؛ يزول الوسم باعتماد الأستاذ
+ * (والاعتماد المُبطَل بتعديل لاحق لا يُزيله). الوثائق الأخرى لا تتأثر.
+ */
+export function printDraftMark(content: unknown): string | null {
+  if (!requiresTeacherApprovalForFinal(content)) return null;
+  return isTeacherApproved(content) ? null : UNAPPROVED_PRINT_MARK;
+}
+
 function approvalRequiredGate(opts: { draftRequested?: boolean }): ExportGateResult {
   if (opts.draftRequested) {
     return { allowed: true, mode: "draft", issues: [], httpStatus: 200, code: "DRAFT_EXPORT" };
