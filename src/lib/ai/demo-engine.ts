@@ -1536,7 +1536,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       q({
         type: "short",
         subject: "التربية المدنية",
-        text: `الوضعية الأولى: عرّف المصطلحين الآتيين: «${t}»، «${secondTerm}».`,
+        text: `المصطلحان: «${t}» و«${secondTerm}».`,
+        instruction: "عرّف المصطلحين المذكورين بدقة كما درستهما في القسم.",
         answer: "التعريفان الدقيقان كما درستهما في القسم (نقطة لكل عنصر صحيح من التعريف).",
         points: p1 / 4,
         bloom: "remember",
@@ -1545,7 +1546,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       q({
         type: "true_false",
         subject: "التربية المدنية",
-        text: `الوضعية الثانية: ضع علامة (صح) أو (خطأ) مع التعليل: «إنّ وضعية «${t}» المتعلم من بناء موقف إيجابي من قضايا محيطه ضمن مقطع «${segLabel}».»`,
+        text: `العبارة: «دراسة «${t}» ضمن مقطع «${segLabel}» تساعد المتعلم على بناء موقف إيجابي من قضايا محيطه».`,
+        instruction: "ضع علامة (صح) أو (خطأ) في خانة العبارة، ثم علّل اختيارك بمورد واحد من الدرس.",
         answer: "صح — مع التعليل بمورد واحد على الأقل من موارد الوضعية.",
         points: p1 / 4,
         bloom: "understand",
@@ -1554,11 +1556,12 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       q({
         type: "matching",
         subject: "التربية المدنية",
-        text: `الوضعية الثالثة: رتب العناصر الآتية في الخانة المناسبة من الجدول (حق / واجب / قيمة): «………»، «………»، «………» (عناصر من وضعية «${t}»).`,
+        text: `ثلاثة عناصر من وضعية «${t}»: «${t}» — «${secondTerm}» — «متطلبات مقطع ${segLabel}».`,
+        instruction: "رتب كل عنصر في الخانة المناسبة من الجدول: حق / واجب / قيمة، ثم بيّن معيار تصنيفك.",
         pairs: [
-          { left: "……… (عنصر من الوضعية)", right: "حق" },
-          { left: "……… (عنصر من الوضعية)", right: "واجب" },
-          { left: "……… (عنصر من الوضعية)", right: "قيمة" },
+          { left: `«${t}»`, right: "حق" },
+          { left: `«${secondTerm}»`, right: "واجب" },
+          { left: `«متطلبات مقطع ${segLabel}»`, right: "قيمة" },
         ],
         answer: "التصنيف السليم وفق مضمون الوضعية كما درسته في القسم.",
         points: p1 / 4,
