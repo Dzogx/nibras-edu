@@ -1468,6 +1468,8 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
   const rubricText = INTEGRATION_RUBRIC.map((r) => `${r.name} (${r.indicators})`).join(" • ");
   /* المصطلح الثاني: وضعية شقيقة من نفس المقطع (لا الوضعية الحالية نفسها) */
   const secondTerm = siblings[0]?.title ?? `مصطلح أساسي من وضعية «${t}»`;
+  /* ثالث وضعية في المقطع (لجدول التصنيف في التربية المدنية) */
+  const civThird = siblings[1]?.title ?? siblings[0]?.title ?? `وضعية ثالثة من مقطع ${segLabel}`;
 
   /* ═══ المادة الموازية في الاختبار المشترك (تاريخ ↔ جغرافيا):
      جزء المادة الأخرى يسأل عن وضعيات مقطعها الموازي — لا عن درس المادة الحالية ═══ */
@@ -1584,14 +1586,16 @@ function examQuestions(meta: LessonMeta, options: AssessmentInput): Question[] {
       q({
         type: "matching",
         subject: "التربية المدنية",
-        text: `ثلاثة عناصر من وضعية «${t}»: «${t}» — «${secondTerm}» — «متطلبات مقطع ${segLabel}».`,
-        instruction: "رتب كل عنصر في الخانة المناسبة من الجدول: حق / واجب / قيمة، ثم بيّن معيار تصنيفك.",
+        /* عناصر حقيقية من المقطع: وضعياته الشقيقة — لا نقاط فارغة.
+           الفئات الثلاث هي الحق/الواجب/القيمة كما في شبكة الميدان. */
+        text: `ثلاث وضعيات من مقطع «${segLabel}»: «${t}» — «${secondTerm}» — «${civThird}».`,
+        instruction: "رتب كل وضعية في الخانة المناسبة من الجدول (حق / واجب / قيمة)، ثم بيّن معيار تصنيفك.",
         pairs: [
           { left: `«${t}»`, right: "حق" },
           { left: `«${secondTerm}»`, right: "واجب" },
-          { left: `«متطلبات مقطع ${segLabel}»`, right: "قيمة" },
+          { left: `«${civThird}»`, right: "قيمة" },
         ],
-        answer: "التصنيف السليم وفق مضمون الوضعية كما درسته في القسم.",
+        answer: `تصنيف سليم مع تبرير المعيار: «${t}» يُدرَس بوصفه حقًا، و«${secondTerm}» بوصفه واجبًا، و«${civThird}» بوصفها قيمة — والمهم أن يعلّل التلميذ اختياره من مضمون الوضعية.`,
         points: p1 / 4,
         bloom: "understand",
         difficulty: "medium",
