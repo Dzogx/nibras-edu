@@ -4,6 +4,12 @@ import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { resourceTypeSchema } from "@/schemas/common";
 import { auditExamGrounding } from "@/services/exam-grounding";
+import {
+  isRevalidatableExam,
+  outstandingAfterEdit,
+  outstandingForApproval,
+  unacknowledgedIssues,
+} from "@/services/exam-revalidation";
 
 const patchSchema = z.object({
   title: z.string().min(1).optional(),
@@ -13,8 +19,10 @@ const patchSchema = z.object({
   kind: z.string().nullable().optional(),
   /** اعتماد المورد تربويًا أو إرجاعه مسودة */
   approve: z.boolean().optional(),
-  /** الأستاذ يقرّ أنه راجع قضايا الاستناد يدويًا */
+  /** الأستاذ يقرّ أنه راجع قضايا الاستناد يدويًا (أنواع التقويم القديمة) */
   acknowledgeGrounding: z.boolean().optional(),
+  /** P0-1: نصوص القضايا التي أقرّ الأستاذ بمراجعتها واحدةً واحدة (أوراق التحصيلي) */
+  acknowledgedIssues: z.array(z.string()).optional(),
 });
 
 export async function GET(
@@ -76,6 +84,25 @@ export async function PATCH(
       delete next.needsReview;
       delete next.validationIssues;
       delete next.validationScore;
+      /* P0-3: التعديل لا يمحو قضية — أوراق التحصيلي تُعاد لها القواعد الحتمية على المحتوى
+         الجديد وتُحمل قضايا التأصيل السابقة؛ وحدها إعادة تحقق تثبت الزوال تمحوها */
+      if (isRevalidatableExam(prev)) {
+        const examNext = { ...next, kind: next.kind ?? (prev as { kind?: string }).kind };
+        const after = outstandingAfterEdit(prev, examNext);
+        next.validation = {
+          ...(next.validation as Record<string, unknown> | undefined),
+          state: "draft",
+          checkedAt: new Date().toISOString(),
+          checkedBy: "teacher-edit",
+          score: after.score,
+          issues: after.issues,
+        };
+        if (after.issues.length > 0) {
+          next.needsReview = true;
+          next.validationIssues = after.issues;
+          next.validationScore = after.score;
+        }
+      }
       // أي تعديل بعد الاعتماد يعيد المورد مسودة (مراجعة جديدة)
       if (prev.approval?.status === "approved") {
         next.approval = { status: "draft" };
@@ -95,6 +122,53 @@ export async function PATCH(
     // اعتماد المورد أو إرجاعه مسودة
     if (patch.approve !== undefined) {
       const base = (patch.content ?? existing.content) as Record<string, unknown>;
+      if (patch.approve && parsedType.data === "assessment" && isRevalidatableExam(base)) {
+        /* P0-1: الاعتماد يعيد التحقق الحتمي على الخادم، ولا يُعتمد ما فيه قضية إلا بإقرار
+           صريح بنصّها. (الإقرار العام acknowledgeGrounding لا يكفي لورقة التحصيلي.) */
+        const outstanding = outstandingForApproval(base);
+        const missing = unacknowledgedIssues(outstanding.issues, patch.acknowledgedIssues);
+        if (missing.length > 0) {
+          return fail(
+            `لا يُعتمد التقويم قبل إقرارك بكل قضية (${missing.length} بلا إقرار). أولها: ${missing[0]}`,
+            "NEEDS_REVIEW_ACK",
+            409,
+            { issues: outstanding.issues, missing },
+          );
+        }
+        const now = new Date().toISOString();
+        const prevValidation = (base.validation ?? {}) as Record<string, unknown>;
+        const clean = outstanding.issues.length === 0;
+        const approvedContent: Record<string, unknown> = {
+          ...base,
+          validation: {
+            ...prevValidation,
+            state: clean ? "validated" : "needs_review",
+            checkedAt: now,
+            checkedBy: "approval-revalidation",
+            score: outstanding.score,
+            issues: outstanding.issues,
+          },
+          approval: {
+            status: "approved",
+            approvedAt: now,
+            ...(clean ? {} : { acknowledgedIssues: outstanding.issues }),
+          },
+        };
+        if (clean) {
+          delete approvedContent.needsReview;
+          delete approvedContent.validationIssues;
+          delete approvedContent.validationScore;
+        } else {
+          approvedContent.needsReview = true;
+          approvedContent.validationIssues = outstanding.issues;
+        }
+        patch.content = approvedContent;
+        delete patch.approve;
+        delete patch.acknowledgeGrounding;
+        delete patch.acknowledgedIssues;
+        const resource = await repo.updateResource(user.id, parsedType.data, id, patch);
+        return ok({ resource });
+      }
       if (patch.approve && parsedType.data === "assessment") {
         const qs = (base.questions ?? []) as { text?: string }[];
         const grounding = auditExamGrounding(qs as never, "");
@@ -116,6 +190,7 @@ export async function PATCH(
       };
       delete patch.approve;
       delete patch.acknowledgeGrounding;
+      delete patch.acknowledgedIssues;
     }
     const resource = await repo.updateResource(user.id, parsedType.data, id, patch);
     return ok({ resource });

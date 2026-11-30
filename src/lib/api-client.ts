@@ -8,11 +8,14 @@
 export class ApiClientError extends Error {
   code: string;
   status: number;
-  constructor(message: string, code: string, status: number) {
+  /** جسم الاستجابة كاملًا عند الخطأ (مثل قائمة القضايا في NEEDS_REVIEW_ACK) */
+  details?: Record<string, unknown>;
+  constructor(message: string, code: string, status: number, details?: Record<string, unknown>) {
     super(message);
     this.name = "ApiClientError";
     this.code = code;
     this.status = status;
+    this.details = details;
   }
 }
 
@@ -73,7 +76,12 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
       body && typeof body === "object" && "code" in body && typeof body.code === "string"
         ? body.code
         : "HTTP_ERROR";
-    throw new ApiClientError(message, code, response.status);
+    throw new ApiClientError(
+      message,
+      code,
+      response.status,
+      body && typeof body === "object" ? (body as Record<string, unknown>) : undefined,
+    );
   }
 
   return body as T;

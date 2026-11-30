@@ -243,6 +243,9 @@ export function checkExportGate(content: unknown, opts: { draftRequested?: boole
   const editedGate = editedNotRevalidatedGate(content, opts);
   if (editedGate) return editedGate;
   if (state !== "needs_review") {
+    /* قرار D-1 (تدقيق 28 نوفمبر 2026): «متحقق آليًا» ليست موافقة الأستاذ — أوراق التحصيلي
+       المولَّدة لا تُصدَّر نهائيًا قبل اعتماده؛ المسودة الموسومة تبقى متاحة. */
+    if (requiresTeacherApprovalForFinal(content)) return approvalRequiredGate(opts);
     return { allowed: true, mode: "final", issues: [], httpStatus: 200, code: "OK" };
   }
 
@@ -266,6 +269,87 @@ export function checkExportGate(content: unknown, opts: { draftRequested?: boole
     issues,
     httpStatus: 403,
     code: "NEEDS_REVIEW_EXPORT_BLOCKED",
+  };
+}
+
+/**
+ * أوراق الاختبار الرسمية المولَّدة آليًا (kind=exam بنسب semester_exam/exam):
+ * التصدير النهائي مشروط باعتماد الأستاذ حتى لو اجتازت التحقق الآلي.
+ * الوثائق الأخرى والأوراق القديمة بلا نسب لا تتغير (لا كسر للتراث).
+ */
+export function requiresTeacherApprovalForFinal(content: unknown): boolean {
+  const c = (content ?? {}) as { kind?: string; provenance?: { generator?: string } };
+  return c.kind === "exam" && (c.provenance?.generator === "semester_exam" || c.provenance?.generator === "exam");
+}
+
+export const UNAPPROVED_PRINT_MARK =
+  "مسودة — لم يعتمدها الأستاذ بعد · لا تُعتمد صفيًّا قبل مراجعته واعتماده";
+
+/**
+ * وسم يُطبع على ورقة التحصيلي المولَّدة ما لم يعتمدها الأستاذ (قرار D-1).
+ * الطباعة تبقى ممكنة لكنها موسومة بلا لبس؛ يزول الوسم باعتماد الأستاذ
+ * (والاعتماد المُبطَل بتعديل لاحق لا يُزيله). الوثائق الأخرى لا تتأثر.
+ */
+export function printDraftMark(content: unknown): string | null {
+  if (!requiresTeacherApprovalForFinal(content)) return null;
+  return isTeacherApproved(content) ? null : UNAPPROVED_PRINT_MARK;
+}
+
+function approvalRequiredGate(opts: { draftRequested?: boolean }): ExportGateResult {
+  if (opts.draftRequested) {
+    return { allowed: true, mode: "draft", issues: [], httpStatus: 200, code: "DRAFT_EXPORT" };
+  }
+  return {
+    allowed: false,
+    mode: "none",
+    reason:
+      `لم تعتمد هذه الورقة بعد. «متحقق آليًا» لا تعني موافقة الأستاذ.\n` +
+      `راجعها ثم اعتمدها من شريط الأدوات لفتح التصدير النهائي،\n` +
+      `أو اطلب «تصدير مسودة» للمراجعة الشخصية.`,
+    issues: ["بانتظار اعتماد الأستاذ"],
+    httpStatus: 403,
+    code: "APPROVAL_REQUIRED_FOR_FINAL_EXPORT",
+  };
+}
+
+/**
+ * دمج نتائج تدقيق التأصيل/المفتش في سجل التحقق القائم بدل استبداله (P0-2):
+ * القضايا السابقة (علامات، بلوم، سلم…) والدرجة تبقى، وقضايا التأصيل تُضاف إليها.
+ */
+export function mergeFindingsIntoValidation(
+  content: Record<string, unknown>,
+  findings: string[],
+  opts: { suggestion?: string; source: string },
+): void {
+  const prev = (content.validation ?? {}) as Partial<ValidationRecord>;
+  const prevIssues = [
+    ...(Array.isArray(prev.issues) ? prev.issues : []),
+    ...(Array.isArray(content.validationIssues) ? (content.validationIssues as string[]) : []),
+  ];
+  const seen = new Set<string>();
+  const issues: string[] = [];
+  for (const raw of [...prevIssues, ...findings]) {
+    const issue = String(raw ?? "").trim();
+    if (!issue || seen.has(issue)) continue;
+    seen.add(issue);
+    issues.push(issue);
+  }
+  const suggestions = [...(Array.isArray(prev.suggestions) ? prev.suggestions : [])];
+  if (opts.suggestion && !suggestions.includes(opts.suggestion)) suggestions.push(opts.suggestion);
+  /* «الوثيقة مطابقة للمواصفات» لا تُقال عن ورقة صارت فيها قضايا */
+  const cleanSuggestions = issues.length > 0
+    ? suggestions.filter((s) => s !== "الوثيقة مطابقة للمواصفات البيداغوجية")
+    : suggestions;
+  const previousCheckedBy = typeof prev.checkedBy === "string" && prev.checkedBy ? prev.checkedBy : "generator-pipeline";
+  content.needsReview = true;
+  content.validationIssues = issues;
+  content.validation = {
+    ...prev,
+    state: "needs_review",
+    checkedAt: new Date().toISOString(),
+    issues,
+    suggestions: cleanSuggestions,
+    checkedBy: previousCheckedBy.includes(opts.source) ? previousCheckedBy : `${previousCheckedBy}+${opts.source}`,
   };
 }
 

@@ -17,7 +17,7 @@ import { mindMapContentSchema } from "@/schemas/mind-map";
 import { activitiesContentSchema } from "@/schemas/activities";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { rubricContentSchema } from "@/schemas/rubric";
-import { deriveDocumentStatus, DRAFT_BANNER_TEXT } from "@/lib/document-lifecycle";
+import { deriveDocumentStatus, DRAFT_BANNER_TEXT, printDraftMark } from "@/lib/document-lifecycle";
 
 /** اسم ملف PDF نظيف: بلا رموز يرفضها نظام الملفات وبلا اسم المنصة
     — المتصفح يعتمد عنوان الصفحة اسمًا افتراضيًا عند «حفظ كـ PDF» */
@@ -116,6 +116,9 @@ export default async function PrintPage({
 
   const status = deriveDocumentStatus(resource.content);
   const needsBanner = status.status === "needs_review";
+  /* D-1: ورقة تحصيلي مولَّدة لم يعتمدها الأستاذ تُطبع موسومة دائمًا
+     (الشريط أعلاه مخفي عند الطباعة في أوراق الاختبار، فلا يكفي وحده) */
+  const draftMark = isExamPaper ? printDraftMark(resource.content) : null;
 
   /* المذكرات تُحلَّل بمخططها قبل العرض. القاعدة الميدانية: لا «Application
      error» ولا 500 بين يدي أستاذ معه قسم — إن كان المحتوى المخزون منحرفًا
@@ -147,6 +150,15 @@ export default async function PrintPage({
             <a className="text-brand-800 underline" href={`/api/export/docx/assessment/${resource.id}?draft=1${includeAnswerKey ? "&answerKey=1" : ""}`}>تنزيل هذه النسخة Word</a>
             <BackupVariantButton resourceId={resource.id} />
             <span className="text-xs font-normal text-ink-500">حفظ كـ PDF: ألغِ «الترويسات والتذييلات» حتى لا يظهر رابط المنصة. ترقيم الصفحات في تذييل الورقة.</span>
+          </div>
+        ) : null}
+        {draftMark ? (
+          <div
+            data-print-draft-mark
+            role="note"
+            className="mb-3 rounded-md border border-dashed border-ink-500 px-3 py-1 text-center text-xs font-bold text-ink-700 print:mb-2 print:border-black print:text-black"
+          >
+            {draftMark}
           </div>
         ) : null}
         {needsBanner ? (
