@@ -55,8 +55,20 @@ export function dedupeIssues(issues: string[]): string[] {
   return out;
 }
 
+/** قضية تُسجَّل حين يتعذّر الفحص الآلي لبنية غير مألوفة: لا تمرّ بصمت ولا تُسقط الطلب (500) */
+export const UNVERIFIABLE_ISSUE = "تعذّر التحقق الآلي من بنية الورقة (محتوى غير مألوف) — راجعها يدويًا قبل الاعتماد.";
+
 /** تحقق حتمي طازج من المحتوى الحالي: نفس قواعد التوليد بلا حزم مصادر */
 export function freshExamIssues(content: unknown): { issues: string[]; score: number } {
+  try {
+    return freshExamIssuesUnsafe(content);
+  } catch {
+    // بنية مشوّهة (أسئلة null، مصادر ليست مصفوفة…): تُعامَل كقضية تستلزم إقرارًا صريحًا
+    return { issues: [UNVERIFIABLE_ISSUE], score: 0 };
+  }
+}
+
+function freshExamIssuesUnsafe(content: unknown): { issues: string[]; score: number } {
   const c = (content ?? {}) as ExamLike;
   const level = c.examMeta?.level ?? c.paperSettings?.level;
   const subject = c.examMeta?.subject ?? c.paperSettings?.subject;

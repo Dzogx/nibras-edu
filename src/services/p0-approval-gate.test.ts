@@ -60,6 +60,7 @@ import {
   freshExamIssues,
   isRevalidatableExam,
   outstandingAfterEdit,
+  UNVERIFIABLE_ISSUE,
   unacknowledgedIssues,
 } from "@/services/exam-revalidation";
 
@@ -307,6 +308,31 @@ describe("P0-2: دمج نتائج التأصيل بدل استبدالها", () 
     const content: Record<string, unknown> = { validationIssues: [MEDIA_ISSUE] };
     mergeFindingsIntoValidation(content, [MEDIA_ISSUE], { source: "exam-grounding" });
     expect(content.validationIssues).toEqual([MEDIA_ISSUE]);
+  });
+});
+
+describe("محتوى مشوّه: لا انهيار ولا مرور صامت", () => {
+  beforeEach(() => repoMock.reset());
+
+  const malformed = () =>
+    paper({ questions: [null, { points: "x", sources: "nope" }, 5, { sources: [null, 3, {}] }] });
+
+  it("إعادة التحقق تُرجع قضية «تعذّر التحقق» بدل أن ترمي", () => {
+    expect(() => freshExamIssues(malformed())).not.toThrow();
+    expect(freshExamIssues(malformed()).issues).toContain(UNVERIFIABLE_ISSUE);
+  });
+
+  it("الاعتماد على محتوى مشوّه → 409 بقضية التعذّر (لا 500 ولا اعتماد صامت)", async () => {
+    seed(malformed());
+    const res = await patch({ approve: true });
+    expect(res.status).toBe(409);
+    expect(((await res.json()) as { issues: string[] }).issues).toContain(UNVERIFIABLE_ISSUE);
+  });
+
+  it("التعديل على محتوى مشوّه ينجح ويسجّل القضية (لا 500)", async () => {
+    seed(paper());
+    expect((await patch({ content: malformed() })).status).toBe(200);
+    expect(saved().validationIssues).toContain(UNVERIFIABLE_ISSUE);
   });
 });
 
