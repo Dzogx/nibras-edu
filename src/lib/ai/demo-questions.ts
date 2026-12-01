@@ -683,8 +683,27 @@ export function buildGroundedQuestions(
   /** أزواج استُهلكت (تعريف/تنقيح) — لا يُسأل عن الزوج نفسه مرتين */
   const usedPairs = new Set<string>();
   const pairKey = (a: ElementFact, b: ElementFact): string => [a.name, b.name].sort().join("|");
+  /* ═══ اسم ضميري ليس مصطلحًا ═══
+     «أنواعها»، «مراحلها»، «خصائصها» أسماء تعود على مفهوم في الدرس، ولا تصلح
+     طرفًا في سؤال («عرّف: «مراحلها»» لا معنى له). رُصد في 4 أوراق من 24 عند
+     تعميم المولّدَين على المستويات كلها — فالقاعدة تُطبَّق هنا لا في الورقة. */
+/* `تعريف X` و`مفهوم X` اسمان صالحان بشرط أن يحملا مفهومًا بعدهما */
+  const usableTerm = (n: string): boolean => {
+    const t = n.trim();
+    if (!t || PRONOUN_TERM.test(t) || GENERIC_HEAD.test(t)) return false;
+    if (/^(?:تعريف|مفهوم)$/.test(t)) return false;
+    /* ═══ ضميرٌ ملتصق بلا «ال» ═══
+       «مواجهته»، «أنواعه»، «خصائصها»: اسم + ضمير عائد. المصطلح العربي الحقيقي
+       Ending-ha يبدأ غالبًا بأل («المياه»، «الوجاهة»)، فيُرفض المضاف غير المعرّف
+       وينجو المعرّف. (رُصد في ورقة 1م: «عرّف: تعريف تقبل الآخر، مواجهته».) */
+    if (/(?:ه|ها|هم|هن)$/.test(t) && !/^ال/.test(t)) return false;
+    return true;
+  };
+  /** الاسم كما يُطبع: تُجرَّد «تعريف/مفهوم» البادئة («تعريف الجمعيات» ← «الجمعيات») */
+  const termLabel = (n: string): string => n.trim().replace(/^(?:تعريف|مفهوم)\s+/, "").trim();
   const comparablePair = (a: ElementFact, b: ElementFact): boolean => {
     if (!a.named || !b.named || a.name === b.name) return false;
+    if (!usableTerm(a.name) || !usableTerm(b.name)) return false;
     if (a.name.includes(b.name) || b.name.includes(a.name)) return false;
     if (CONTAINER.test(a.name) || CONTAINER.test(b.name)) return false;
     const wa = headWords(a.name);
@@ -694,6 +713,7 @@ export function buildGroundedQuestions(
 
   const definitionFor = (el: ElementFact): (() => FunctionalQuestion | null) => () => {
     if (!el.named || !el.detail || el.detail.length < 25) return null;
+    if (!usableTerm(el.name)) return null;
     if (questions.some((q) => q.type === "short" && /^عرّف /.test(q.text))) return null;
     /* **مصطلحان** لا ثلاثة: الورقة الحقيقية تطلب «عرّف المصطلحين الآتيين».
        والقرين يُختار قريبًا في الطول لا عشوائيًّا، ومفهومًا مستقلًّا لا جزءًا. */
@@ -701,23 +721,22 @@ export function buildGroundedQuestions(
       .filter((x) => x.detail && x.detail.length >= 25 && comparablePair(el, x) && !usedPairs.has(pairKey(el, x)))
       .sort((a, b) => Math.abs(a.detail.length - el.detail.length) - Math.abs(b.detail.length - el.detail.length))
       .slice(0, 1)
-      .map((x) => x.name);
+      .map((x) => termLabel(x.name));
     if (!terms.length) return null;
     /* الزوج يُستهلك: كان التنقيح يستعمل **نفسه** فيُسأل عن «الحوار/الجمعيات»
        مرتين في ورقة واحدة (رُصد في التشغيل الأول). */
-    const mate = named.find((x) => x.name === terms[0])!;
+    const mate = named.find((x) => termLabel(x.name) === terms[0])!;
     usedPairs.add(pairKey(el, mate));
     return {
       type: "short",
       part: 1,
-      text: `عرّف المصطلحين الآتيين: «${el.name}»، «${terms.join("»، «")}».`,
+      text: `عرّف المصطلحين الآتيين: «${termLabel(el.name)}»، «${terms.join("»، «")}».`,
       instruction: "عرّف كل مصطلح كما ورد في الدرس (المعنى الجامع أولًا، ثم ما يميّزه).",
       answer:
-        `عناصر الإجابة:\n• «${el.name}»: ${el.detail}\n` +
-        terms.map((t) => {
-          const other = named.find((x) => x.name === t)!;
-          return `• «${t}»: ${other.detail}`;
-        }).join("\n") +
+        `عناصر الإجابة:\n• «${termLabel(el.name)}»: ${el.detail}\n` +
+        terms
+          .map((t) => `• «${t}»: ${mate.detail}`)
+          .join("\n") +
         `\nيُقبل: المعنى الصحيح ولو بأسلوب التلميذ، بشرط ذكر ما يميّز المصطلح.\nلا يُقبل: الخلط بين المصطلحين أو تعريف عام لا يمتّ إلى الدرس.\nتوزيع العلامة: نصف العلامة لكل تعريف صحيح مكتمل.`,
       bloom: "remember",
       functional: "definition",
@@ -729,6 +748,7 @@ export function buildGroundedQuestions(
    *  هذا هو الفرق بين «صح/خطأ» (يوافق بلا معرفة) و«تنقيح» (يستدعي القاعدة). */
   const discriminationFor = (el: ElementFact): (() => FunctionalQuestion | null) => () => {
     if (!el.named || !el.detail || el.detail.length < 25) return null;
+    if (!usableTerm(el.name)) return null;
     /* ═══ القرين يُختار قابِلًا للالتباس لا أيّ عنصر ═══
        «الحوار وشروط الحوار شيء واحد» خلطٌ مصطنع: الثاني جزء من الأول.
        يُرفض القرين إذا كان: (أ) اسمًا حاويًا للمفهوم نفسه («شروط X»/«خصائص X»
@@ -1219,7 +1239,10 @@ export function realSupports(pack: ExamSourcePack | undefined): string[] {
   return (pack.supportTexts ?? []).filter(
     (t) =>
       t &&
-      t.trim().length >= 40 && // إحالة مثل «النصوص ص 42-46» طولها أقل
+      /* 28 حرفًا لا 40: «مظاهره: تنوع اللغات واللهجات واللباس» سندٌ شرعي
+         (28) وكان يُرفض فتصل ورقة 1م بلا سند. الإحالات («النصوص ص 42») تبقى
+         مستبعدة بالشرط التالي. */
+      t.trim().length >= 28 &&
       !/^(النصوص|الخرائط|الصور|الجداول|الآيات|الشعارات|مواد|مجسم)\b/.test(t.trim()) &&
       /[.،:؛]/.test(t), // جملة لا عنوان
   );
@@ -1234,6 +1257,13 @@ const norm = (v: string): string =>
     .replace(/[^\u0621-\u064A0-9 ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+
+/** أسماء لا تصلح مصطلحًا في سؤال: ضميرية («أنواعها») أو إشارية («الأمثلة»).
+ *  مشتركة بين مولّدات الأسئلة واختيار سندات الإدماج. */
+const PRONOUN_TERM =
+  /^(?:أنواعها|أنواعه|خطواتها|خطواته|خطوات دراستها|خصائصها|خصائصه|عناصرها|عناصره|مكوناتها|مكوناته|أهميتها|أهميته|تعريفها|تعريفه|مظاهرها|مظاهره|أشكالها|مراحلها|مراحله|شروطها|شروطه|مهامها|مهامه)$/;
+const GENERIC_HEAD =
+  /^(?:الأمثلة|أمثلة|أنواع|الأنواع|العناصر|عناصر|الخصائص|خصائص|الخطوات|خطوات|خطوات دراستها|المظاهر|مظاهر|المراحل|مراحل|الشروط|شروط|الأهداف|أهداف|الأهمية|أهمية|الفوائد|فوائد|التعريف|تعريف|المفاهيم|مفاهيم)$/;
 
 /** علامة السياق المُشتق (لا مشكلة في المذكرة) — تُقرأ في الورقة لتُعلَن. */
 export const DERIVED_CONTEXT_MARK = "وضعية من محيطك:";
@@ -1285,13 +1315,23 @@ export function buildGroundedIntegration(input: {
      تامّة، بينما تفتيتها حقائق يُنتج شظايا قصيرة لا تصلح سندًا. وكانت
      النتيجة إدماجًا بسند واحد في المدنية. نُضيف التفصيل باسمه قبل الحقائق
      (نصّ المذكرة نفسه، لا صياغة جديدة). */
-  const lessonSupports = (): string[] =>
-    [
-      ...elements
-        .filter((e) => e.detail && nameWords(e.detail) >= 8)
-        .map((e) => (e.named ? `${e.name}: ${e.detail}` : e.detail)),
-      ...elements.flatMap((e) => (e.facts ?? []).map((f) => factContent(f, e.name))),
-    ]
+  const lessonSupports = (): string[] => {
+    const facts = elements.flatMap((e) => (e.facts ?? []).map((f) => factContent(f, e.name)));
+    /* ═══ نافذة متدرّجة لا مرشّح واحد ═══
+       كان الشرط الثابت (ثماني كلمات + جملة تامّة) يُسقط مذكرات كاملة تُكتب
+       بحقائق قصيرة («قال أحد زملائك: الظاهرة العنصرية… ورفض ثقافة الآخر»)،
+       فيُسلَّم الإدماج بسند واحد في 1م/مدنية و4م/تاريخ. الآن يُخفَّف الشرط
+       **للمذكرة التي مُنع فيها الاختلاق أصلًا** (نصّ الأستاذ نفسه): من 8 كلمات
+       نزولًا إلى 5، وعتبة الجملة إلى ثلاث فواصل. لا يُولَّد نصّ جديد بحال. */
+    /* ═══ ترتيب المرشّحين: نصّ الدرس كاملًا أولًا ═══
+       كان الشرط (detail ≥ 8 كلمات) يُسقط **كل** عناصر مذكرة 1م (تفاصيلها
+       4–6 كلمات)، فلا يبقى إلا العنوان المجرَّد «الأنماط الثقافية، …» — وهو
+       أسوأ سند. الآن تُدرج كل التفاصيل، والتصفية تجري على النصّ نفسه. */
+    const candidates = [
+      ...elements.filter((e) => e.detail).map((e) => (e.named ? `${e.name}: ${e.detail}` : e.detail)),
+      ...facts,
+    ];
+    const good = candidates
       .filter(
         (f) =>
           supportLike(f) &&
@@ -1299,19 +1339,70 @@ export function buildGroundedIntegration(input: {
           !/^[(«"']/.test(f.trim()) &&
           !/^(السياق|الوضعية|و|ف|ب|ل|ك)\s/.test(f.trim()),
       )
-      .sort((a, b) => nameWords(b) - nameWords(a))
-      .slice(0, 2);
-  /* المعيار نفسه على السند الوارد من الحزمة: ثماني كلمات، لا يبدأ بقوس
-     (مقتطف داخل تعداد) ولا بفاصل — وإلا فالسند من مضمون الدرس. */
+      .sort((a, b) => nameWords(b) - nameWords(a));
+    /* النافذة المرنة: مذكرات 1م تُخزَّن «مظاهره: تنوع اللغات واللهجات واللباس»
+       (عنوان + تعداد 5–7 كلمات). تُقبل سندًا حين لا يوجد نصّ أطول، بشرط
+       تعداد صريح (فاصلة) لا عنوان مجرَّد. */
+    const relaxed = candidates
+      .filter(
+        (f) =>
+          nameWords(f) >= 5 &&
+          /[،.؛:]/.test(f) &&
+          !/^[(«"']/.test(f.trim()) &&
+          /* العنوان يبقى **باسمه الكامل**: «أمثلة على التنوع الثقافي» سند
+             مفهوم، و«أمثلة:» وحدها ليست — والمسمّى باسمه («أهميته: …») لا
+             يُعرض لفظًا مجرّدًا. */
+          (() => {
+            const h = f.split(/[:：]/)[0]!.trim();
+            const namedPronoun = PRONOUN_TERM.test(h) && /[:：]/.test(f) && nameWords(f) >= 5;
+            return namedPronoun || (!PRONOUN_TERM.test(h) && !(GENERIC_HEAD.test(h) && h.split(/\s+/).length < 3));
+          })(),
+      )
+      .sort((a, b) => nameWords(b) - nameWords(a));
+    return (good.length >= 2 ? good : [...good, ...relaxed]).slice(0, 2);
+  };
   const goodSupport = (t: string): boolean =>
     supportLike(t) && nameWords(t) >= 8 && !/^[(«"']/.test(t.trim());
-  const packSupports = realSupports(pack).filter(goodSupport).slice(0, 2);
+  /* سندات الحزمة تُقبل بعتبة مرنة أيضًا: مذكرات 1م تُخزَّن عنوانًا + تعدادًا
+     («مظاهره: تنوع اللغات واللهجات واللباس»)، والعتبة الصارمة كانت تُسقطها
+     كلها فيُسلَّم الإدماج **بلا سند**. النصّ من المذكرة لا منّا. */
+  const looseSupport = (t: string): boolean => {
+    const head = t.split(/[:：]/)[0]!.trim();
+    /* العنوان بلفظه الكامل مقبول («أمثلة على التنوع الثقافي»)، والمجرَّد («أمثلة»)
+       مرفوض — والشرط: ثلاث كلمات في العنوان على الأقل. */
+    /* ═══ سند مسمّى: «أنواعها: المكتوبة، المصورة…» ═══
+       حقائق المذكرة تحمل عنوانها في أوّلها، فالاسم الضميري **معرَّف بموضعه**
+       (الدرس في الترويسة). رفضه كان يحجب سنداتٍ صريحة، وإبقاءه مجرَّدًا
+       («أنواعها: …») يُتِمّ النقص بتسمية صريحة: «خطوات دراستها في درس كذا». */
+    const namedPronoun = PRONOUN_TERM.test(head) && /[:：]/.test(t) && nameWords(t) >= 5;
+    const generic = (!namedPronoun && PRONOUN_TERM.test(head)) || (GENERIC_HEAD.test(head) && head.split(/\s+/).length < 3);
+    return nameWords(t) >= 5 && /[،.؛:]/.test(t) && !generic;
+  };
+  const packSupports = realSupports(pack).filter((t) => goodSupport(t) || looseSupport(t)).slice(0, 2);
   /* ═══ سندان لا سند ═══
      الورقة الرسمية تعطي سندين («السند 1» و«السند 2»). وكان الاختيار
      «سندات الحزمة أو سندات الدرس» — فإن حملت الحزمة سندًا واحدًا سُلِّم
      الإدماج بسند واحد صامتًا (قِيس: ورقة المدنية). الآن تُكمَّل من نصوص
      الدرس، وإن لم يكتمل النصاب يُعلَن في الورقة (ترى أدناه في المحرك). */
-  const supports = [...packSupports, ...lessonSupports().filter((t) => !packSupports.includes(t))].slice(0, 2);
+  /* ═══ ترتيب السند: الأغنى أولًا، والملتصق لا يُذكر اسم درسه بلا داعٍ ═══
+     رُصد: سندٌ بلا عنوان («الأنماط الثقافية، أهليل قوارة…») سبق سندًا معرَّفًا
+     («تعريف التنوع الثقافي: …»)، والترتيب يُقرأ في الورقة. فالمعطى ذو العنوان
+     المسمّى يُقدَّم، والملتصق يُذكر باسم درسه في الترويسة لا في متنه. */
+  /* ═══ تعدادُ خطوات ليس سندًا ═══
+     «خطوات دراستها: طبيعتها، مصدرها، إطارها…» قائمة بنود لا نصّ يُوظَّف،
+     وكانت تسبق النصّ الحقيقي (وهو السند الحقيقي في مذكرة 4م). تُستبعد القوائم
+     المفتوحة: نقطتان ثم أربعة بنود قصيرة أو أكثر. */
+  const openList = (t: string): boolean => {
+    const after = t.split(/[:：]/)[1] ?? "";
+    const items = after.split(/[،,]/).map((x) => x.trim()).filter(Boolean);
+    return items.length >= 4 && items.every((x) => x.split(/\s+/).length <= 4);
+  };
+  const ranked = [...packSupports, ...lessonSupports().filter((t) => !packSupports.includes(t))]
+    .filter((t) => !openList(t))
+    .filter((t, i, arr) => arr.indexOf(t) === i)
+    .sort((x, y) => Number(/[:：]/.test(y)) - Number(/[:：]/.test(x)) || nameWords(y) - nameWords(x))
+    .slice(0, 2);
+  const supports = ranked;
   /* سياق الإدماج: **مشكلة الدرس الخاصة بهذا الدرس** أولًا. حزم بعض الدروس
      ترث مشكلة المقطع (رُصد: «الثورة التحريرية» حملت سياق الاحتلال 1830).
      نرفض سياقًا يذكر درسًا آخر صريحًا، فيُستبدل بسياق مشتق من عناصر الدرس. */
@@ -1466,6 +1557,10 @@ export function buildGroundedIntegration(input: {
   const civicDemand = input.civics
     ? "\n• المطلوب مدنيًّا: إجراء عملي واحد قابل للتنفيذ في محيطك (من المدرسة أو الحي) + موقف معلَّل."
     : "";
+  /* ═══ إعلان مصدر السند في الورقة ═══
+     سندٌ واحد من مذكرة الأستاذ ليس عيبًا يُسكَت عنه: يُكتب مصدره بعد نصّه،
+     ويُعلَن النقص (سندان في الورقة الرسمية). القيد: لا يُولَّد نصّ بديل. */
+  const sourceNote = supports.length < 2 && (pack?.problemSituation ?? "").length >= 40 ? "مذكرة الأستاذ" : "";
   const expected = [`${label(first)}: ${first.detail.slice(0, 200)}`];
   if (second) expected.push(`${label(second)}: ${second.detail.slice(0, 200)}`);
 
@@ -1492,7 +1587,7 @@ export function buildGroundedIntegration(input: {
     sources: supports.map((t, i) => ({
       label: `السند ${i + 1}`,
       text: /[.؟!]$/.test(t) ? t.slice(0, 260) : `${t.slice(0, 260)} …`,
-      origin: pack?.sourceLabels?.[i] ?? pack?.sourceRef ?? "مذكرة القسم",
+      origin: pack?.sourceLabels?.[i] ?? pack?.sourceRef ?? (sourceNote || "مذكرة القسم"),
     })),
     /* الإدماج يُسنَد إلى **العناصر** لا إلى حقيقة مفردة: تكرار الحقيقة نفسها
        في الإدماج وسؤال سابق يُقرأ تكرارًا للفكرة (وقد رُصد في التدقيق). */
