@@ -10,6 +10,12 @@ jobs:
   integrity:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # أسرار Supabase تُرفع إلى env على مستوى الوظيفة، لا تُقرأ في `if`
+    # (سياق secrets ممنوع في `if` ⇒ الملف كله غير صالح ⇒ تشغيل فاشل بلا
+    # خطوة واحدة، وهذا ما كان يحدث في كل تشغيلات main قبل 2026-10-17).
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,20 +32,11 @@ jobs:
       - name: scripts types clean
         run: npx tsc --noEmit | grep -v "^src/graph" | grep -q "error TS" && exit 1 || exit 0
       - name: seed parity
-        if: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        if: env.SUPABASE_SERVICE_ROLE_KEY != ''
         run: npx tsx scripts/seed-parity.ts
       - name: corrections stores parity
-        if: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        if: env.SUPABASE_SERVICE_ROLE_KEY != ''
         run: npx tsx scripts/corrections-parity.ts
       - name: ai chain health 24h
-        if: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY != '' }}
-        env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        if: env.SUPABASE_SERVICE_ROLE_KEY != ''
         run: npx tsx scripts/chain-health.ts
