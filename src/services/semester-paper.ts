@@ -64,6 +64,8 @@ export interface SemesterQuestion {
   pairs?: { left: string; right: string }[];
   sources?: { label: string; text: string; origin?: string }[];
   meta?: Record<string, unknown>;
+  /** وظيفة السؤال (تعريف/تنقيح) — تُطلب في الترتيب التعليمي وتُقاس في النسخ */
+  functional?: "definition" | "discrimination";
 }
 
 export interface SemesterPaper {
@@ -304,8 +306,34 @@ export function buildSemesterPaper(input: SemesterInput): SemesterPaper {
     /* مادة كل سؤال تُثبَّت على مادته: مدقّق التنويع يبحث دور تاريخ 4م القيمي
        في `question.subject`، وكان يُترك بلا مادة (undefined) فيُبلَّغ
        «تاريخ السنة الرابعة بلا وضعية قيمية» ووضعيتها موجودة. */
-    questions.push(...built.map((q) => ({ ...q, subject: q.subject || subj })));
+    /* الوسم الوظيفي يُنقل صريحًا: `BuiltQuestion` لا يعرّفه، فالنسخ السطحي
+       (`{...q}`) يُسقطه فيصير التعريف والتنقيح «short» عاديًّا — ومنه سقوط
+       سؤال التعريف من القطع والاستبدال (قِيس مرتين قبل التصحيح). */
+    questions.push(
+      ...built.map((q) => ({
+        ...q,
+        subject: q.subject || subj,
+        ...((q as { functional?: SemesterQuestion["functional"] }).functional
+          ? { functional: (q as { functional?: SemesterQuestion["functional"] }).functional }
+          : {}),
+      })),
+    );
   }
+
+  /* ═══ 2.5) الترتيب التعليمي داخل الجزء الأول ═══
+     الورقة المدرسية الحقيقية تتدرّج: تعريف ← حكم/تمييز ← تصنيف ← تطبيق ←
+     موقف. كان الترتيب يتبع ترتيب البناء (جدول ثم اختيار ثم تذييل)، فيبدأ
+     التلميذ بورقة «صنّف» قبل أن يُسأل «عرّف» (قِيس على ورقة المدنية). */
+  const teachingRank = (q: SemesterQuestion): number => {
+    const f = (q as { functional?: string }).functional;
+    if (f === "definition") return 0;
+    if (q.type === "true_false" || f === "discrimination") return 1;
+    if (q.type === "matching") return 2;
+    if (q.type === "mcq") return q.bloom === "apply" ? 3 : 4;
+    if (q.bloom === "evaluate") return 5;
+    return 6;
+  };
+  questions.sort((a, b) => (a.part !== b.part ? a.part - b.part : teachingRank(a) - teachingRank(b)));
 
   /* ═══ 3) ضبط النقاط على كتلة كل مادة بالضبط ═══ */
   rebalance(questions, level, subjects, includeIntegration, notes);
@@ -509,8 +537,17 @@ function buildQuestionsForSubject(args: {
        سعة الكتلة على أسئلة نصّية ويُقطع الجدول (قِيس: 4م/ف3 بلا جدول بعد أن
        وُجد). الترتيب: جدول ← تطبيق ← قيمي ← البقية كما هي. */
     .sort((a, b) => {
-      const rank = (q: BuiltQuestion): number =>
-        q.type === "matching" ? 0 : q.bloom === "apply" ? 1 : q.bloom === "evaluate" ? 2 : 3;
+      /* ═══ الوظيفي قبل الشكلي في القطع ═══
+         المدنية تفتتح ورقتها بـ«عرّف المصطلحين»، والتنقيح الوظيفي هو ما يفرّق
+         بين ورقة تقيس وبين ورقة توافق. كانت المرتبة تعطي العنوان الشكلي
+         (اختيار/صح-خطأ) تقدّمًا، فيُقطع سؤال التعريف عند سعة الكتلة (قِيس). */
+      const rank = (q: BuiltQuestion): number => {
+        const f = (q as { functional?: string }).functional;
+        if (f === "definition") return 0.5;
+        if (q.type === "matching") return 0;
+        if (f === "discrimination") return 1;
+        return q.bloom === "apply" ? 2 : q.bloom === "evaluate" ? 3 : 4;
+      };
       return rank(a) - rank(b);
     })
     .slice(0, capacity);
@@ -527,8 +564,19 @@ function buildQuestionsForSubject(args: {
     if (applied) {
       /* لا نستبدل ركن الجدول: الأولوية لسؤال اختيار «فهم»، ثم أي سؤال
          غير الإدماج وغير الجدول، وإلا أُضيف إن بقيت سعة الكتلة. */
+      /* السؤال الوظيفي (تعريف/تنقيح) لا يُستبدل بسؤال التطبيق: كان التطبيق
+         يأخذ مكان التعريف لأن كليهما «درجة 1» ويسود آخر المصفوفة (قِيس: ورقة
+         المدنية بلا تعريف رغم توفّره في المخزون). */
       const score = (q: BuiltQuestion): number =>
-        q.type === "matching" ? -1 : q.bloom === "understand" && q.type === "mcq" ? 3 : q.type === "mcq" ? 2 : 1;
+        (q as { functional?: string }).functional
+          ? -2
+          : q.type === "matching"
+            ? -1
+            : q.bloom === "understand" && q.type === "mcq"
+              ? 3
+              : q.type === "mcq"
+                ? 2
+                : 1;
       let at = -1;
       kept.forEach((q, i) => {
         if (score(q) > 0 && (at < 0 || score(q) >= score(kept[at]!))) at = i;
@@ -716,8 +764,20 @@ function buildQuestionsForSubject(args: {
       else {
         /* الأولوية: سؤال «تذكّر» (أدنى قيمة)، ثم سؤال اختيار «فهم»، ولا يُمسّ
            الجدول ولا التطبيق. */
+        /* الوظيفي (تعريف/تنقيح) لا يُستبدل بالدور القيمي: كان `remember`
+           يعطيه الدرجة 3 فيسقط سؤال «عرّف المصطلحين» من ورقة المدنية دائمًا
+           (قِيس مرتين: في القطع ثم هنا). الدور القيمي يبقى ركنًا في التاريخ
+           4م حيث لا وظيفي، ويُعلَن إسقاطه في المدنية بدل حجب التعريف. */
         const rank = (q: BuiltQuestion): number =>
-          q.type === "matching" || q.bloom === "apply" ? -1 : q.bloom === "remember" ? 3 : q.type === "mcq" ? 2 : 1;
+          (q as { functional?: string }).functional
+            ? -2
+            : q.type === "matching" || q.bloom === "apply"
+              ? -1
+              : q.bloom === "remember"
+                ? 3
+                : q.type === "mcq"
+                  ? 2
+                  : 1;
         let at = -1;
         kept.forEach((q, i) => {
           if (rank(q) > 0 && (at < 0 || rank(q) >= rank(kept[at]!))) at = i;
@@ -1309,6 +1369,11 @@ function toSemesterQuestion(
     ...(q.options?.length ? { options: q.options } : {}),
     ...(q.pairs?.length ? { pairs: q.pairs } : {}),
     ...(q.sources?.length ? { sources: q.sources } : {}),
+    /* الوسم الوظيفي: آخر حقل كان يسقط (بعد `toSemesterQuestion`) فتضيع
+       وظيفة السؤال من الورقة النهائية رغم وجودها في المخرَج الخام. */
+    ...((q as { functional?: "definition" | "discrimination" }).functional
+      ? { functional: (q as { functional?: "definition" | "discrimination" }).functional }
+      : {}),
     meta: {
       ...(q.grounding ? { grounding: q.grounding } : {}),
       lessonTitle: sit.title,

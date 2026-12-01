@@ -1,0 +1,81 @@
+import { describe, expect, it } from "vitest";
+import { buildSemesterPaper, type SemesterPaper } from "@/services/semester-paper";
+import { qualityFeedback } from "@/services/semester-paper-engine";
+
+/**
+ * المولّدات الوظيفية (تعريف · تنقيح) — حزمة انحدار.
+ *
+ * سبب الحزمة: الوسم `functional` كان يسقط في **ثلاثة** مواضع أثناء النقل
+ * (نسخ `{...q}` في المحرك، ثم `toSemesterQuestion`)، فبُنيت ورقة مدنية بلا
+ * سؤال «عرّف» مرّتين مع وجوده في المخزون. هذه الحزمة تقيس **الورقة النهائية**
+ * لا المخزون الوسيط — فلا يمرّ السقوط صامتًا ثالثةً.
+ */
+
+const pack = {
+  title: "الحوار",
+  sourceRef: "مذكرة الأستاذ — 2م — المقطع الأول",
+  resources: ["الحوار", "شروط الحوار", "الجمعيات"],
+  learningElements: [
+    "الحوار: هو حديث بين شخصين أو أكثر حول قضية معينة، ويعد ضرورة لاستمرار الحياة الاجتماعية",
+    "شروط الحوار: تحديد موضوع الحوار، احترام آراء الآخرين، عدم تجريح الآخرين، الابتعاد عن التحيز",
+    "التحيز: الميل إلى طرف ما",
+    "التجريح: الإساءة بالكلام",
+    "الجمعيات: تجمع يضم أشخاصًا لغرض تحقيق تعاون مشترك وغايات محددة",
+    "خصائص الجمعيات: المصلحة المشتركة لجميع الأعضاء، العمل التطوعي، تحديد أهداف معينة، امتثال الأعضاء لقوانينها",
+  ],
+  supportTexts: ["مفهوم الحوار: هو حديث بين شخصين أو أكثر حول قضية معينة، ويعد ضرورة لاستمرار الحياة الاجتماعية"],
+} as never;
+
+const build = (): SemesterPaper =>
+  buildSemesterPaper({
+    level: "السنة الثانية متوسط",
+    subject: "التربية المدنية",
+    semester: 1,
+    examKind: "semester",
+    memos: [{ title: "الحوار", segment: "الحياة الجماعية", subject: "التربية المدنية", pack }],
+  } as never);
+
+describe("مولّد التقويم الوظيفي — التربية المدنية", () => {
+  const paper = build();
+  const part1 = paper.questions.filter((q) => q.part === 1);
+
+  it("الورقة تُبنى كاملة بلا حجب، ومجموعها 20", () => {
+    expect(paper.blocked ?? "").toBe("");
+    expect(paper.questions.reduce((s, q) => s + (q.points ?? 0), 0)).toBe(20);
+  });
+
+  it("تحتوي سؤال تعريف واحدًا يفتتح الجزء الأول", () => {
+    const defs = part1.filter((q) => q.functional === "definition");
+    expect(defs).toHaveLength(1);
+    expect(defs[0]!.text).toMatch(/^عرّف المصطلحين الآتيين/);
+    /* الترتيب التعليمي: التعريف أول ما يقرأه التلميذ */
+    expect(part1[0]!.functional).toBe("definition");
+  });
+
+  it("سؤال التعريف يعطي **مصطلحين** لا أكثر، ومفتاحه نصّ المذكرة", () => {
+    const def = part1.find((q) => q.functional === "definition")!;
+    const quoted = def.text.match(/«[^»]+»/g) ?? [];
+    expect(quoted).toHaveLength(2);
+    expect(def.answer).toContain("حديث بين شخصين أو أكثر");
+  });
+
+  it("سؤال التنقيح لا يلفّق خلطًا بين مفهوم وحاويه", () => {
+    const disc = part1.filter((q) => q.functional === "discrimination");
+    expect(disc.length).toBeLessThanOrEqual(1);
+    for (const q of disc) {
+      /* «الحوار وشروط الحوار شيء واحد» خلط مصطنع: الثاني جزء من الأول */
+      expect(q.text).not.toMatch(/«([^»]+)»\s*و«(?:شروط|خصائص|أنواع|مظاهر|عناصر|أهداف)\s+\1»/);
+    }
+  });
+
+  it("لا يعود الوظيفي إلى قالب «صح/خطأ» الفارغ", () => {
+    for (const q of paper.questions) {
+      expect(q.text).not.toMatch(/تمكّن وضعية/);
+      expect(q.text).not.toMatch(/………\s*\(عنصر من الوضعية\)/);
+    }
+  });
+
+  it("مدقّق المعايير العشرين لا يجد عيبًا", () => {
+    expect(qualityFeedback(paper, "السنة الثانية متوسط", "التربية المدنية")).toEqual([]);
+  });
+});

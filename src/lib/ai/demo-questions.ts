@@ -21,6 +21,22 @@ import { rewriteMatchingSplit } from "@/services/exam-rubric";
 import { cleanTitle, factContent, isRowWorthy, nameWords, NOT_A_CELL, splitParen, stripLeadLabel } from "@/lib/ai/element-text";
 
 /* ── الحدّ الأدنى من شكل السؤال الذي يفهمه المخطط ─────────────────────── */
+/** مولّدات وظيفية: تعريف مصطلح · تنقيح حفظ إلى فهم.
+ *  ليست قوالب لغوية — كلٌّ منها له **معطى ومفتاح** من نصّ المذكرة. */
+export type FunctionalQuestion = {
+  type: "short";
+  part: 1;
+  text: string;
+  instruction: string;
+  answer: string;
+  bloom: string;
+  points?: number;
+  subject?: string;
+  grounding?: { element: string; fact?: string | undefined; origin: "element_fact" | "element_name" | "problem_situation" };
+  /** الوسم الذي يجعل النسخ (variants) قابلة للقياس */
+  functional?: "definition" | "discrimination";
+};
+
 export interface BuiltQuestion {
   type: "short" | "mcq" | "true_false" | "matching" | "integration";
   part: 1 | 2;
@@ -647,6 +663,89 @@ export function buildGroundedQuestions(
     };
   };
 
+  /* ═══════════════════ مولّدان وظيفيان ═══════════════════
+     قياس 2026-10-17 على مذكرة «الحوار + التنظيمات»: المخزون 7 أسئلة، كلها
+     remember/understand، وصفر سؤال تعريف أو موازنة. والورقة المدرسية الحقيقية
+     تفتتح بـ«عرّف المصطلحين» وتثبّت التمييز بين «التحيّز» و«التجريح». هذان
+     المولّدان يغطيان الفجوتين **من نصّ المذكرة فقط**:
+       • تعريف: المفتاح هو تعريف المذكرة حرفيًّا (تفصيل العنصر).
+       • تمييز: معطى يُخزَن بوصفه تعريفًا مغلوطًا/صحيحًا لعنصرين متجاورين.
+     ولا يُنتَج سؤال إن لم يوجد نصّ يسنده — النقص يُعلَن لا يُلفَّق. */
+
+  /** تعريف مصطلح مسمّى: يُطلب تعريفه بلفظه لا بأسلوب حر */
+  const definitionFor = (el: ElementFact): (() => FunctionalQuestion | null) => () => {
+    if (!el.named || !el.detail || el.detail.length < 25) return null;
+    if (questions.some((q) => q.type === "short" && /^عرّف /.test(q.text))) return null;
+    /* **مصطلحان** لا ثلاثة: الورقة الحقيقية تطلب «عرّف المصطلحين الآتيين».
+       والقرين يُختار قريبًا في الطول لا عشوائيًّا. */
+    const terms = named
+      .filter((x) => x.detail && x.detail.length >= 25 && x.name !== el.name)
+      .sort((a, b) => Math.abs(a.detail.length - el.detail.length) - Math.abs(b.detail.length - el.detail.length))
+      .slice(0, 1)
+      .map((x) => x.name);
+    if (!terms.length) return null;
+    return {
+      type: "short",
+      part: 1,
+      text: `عرّف المصطلحين الآتيين: «${el.name}»، «${terms.join("»، «")}».`,
+      instruction: "عرّف كل مصطلح كما ورد في الدرس (المعنى الجامع أولًا، ثم ما يميّزه).",
+      answer:
+        `عناصر الإجابة:\n• «${el.name}»: ${el.detail}\n` +
+        terms.map((t) => {
+          const other = named.find((x) => x.name === t)!;
+          return `• «${t}»: ${other.detail}`;
+        }).join("\n") +
+        `\nيُقبل: المعنى الصحيح ولو بأسلوب التلميذ، بشرط ذكر ما يميّز المصطلح.\nلا يُقبل: الخلط بين المصطلحين أو تعريف عام لا يمتّ إلى الدرس.\nتوزيع العلامة: نصف العلامة لكل تعريف صحيح مكتمل.`,
+      bloom: "remember",
+      functional: "definition",
+      grounding: { element: el.name, origin: "element_name" },
+    };
+  };
+
+  /** تنقيح: قاعدة/تعريف من المذكرة يُقدَّم نصًّا، ويُطلب ردّ ادّعاء يخالفها.
+   *  هذا هو الفرق بين «صح/خطأ» (يوافق بلا معرفة) و«تنقيح» (يستدعي القاعدة). */
+  const discriminationFor = (el: ElementFact): (() => FunctionalQuestion | null) => () => {
+    if (!el.named || !el.detail || el.detail.length < 25) return null;
+    /* ═══ القرين يُختار قابِلًا للالتباس لا أيّ عنصر ═══
+       «الحوار وشروط الحوار شيء واحد» خلطٌ مصطنع: الثاني جزء من الأول.
+       يُرفض القرين إذا كان: (أ) اسمًا حاويًا للمفهوم نفسه («شروط X»/«خصائص X»
+       حيث X هو القرين)، أو (ب) يتشارك معه كلمة دالة، أو (ج) أحدهما يحتوي اسم
+       الآخر. وإلا فالسؤال يلفّق خطأً لا يقع فيه تلميذ. */
+    const hasContainerName = (child: string, parent: string): boolean =>
+      new RegExp(`^(?:شروط|خصائص|أنواع|مظاهر|عناصر|أهداف|أهمية|فوائد)\\s+${parent.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`).test(child);
+    const sharesHeadWord = (a: string, b: string): boolean =>
+      a.split(/\s+/).some((w) => w.length >= 4 && b.split(/\s+/).includes(w) && !/^(?:في|من|على|عن)$/.test(w));
+    const other = named.find(
+      (x) =>
+        x !== el &&
+        x.detail &&
+        x.detail.length >= 20 &&
+        !x.name.includes(el.name) &&
+        !el.name.includes(x.name) &&
+        !hasContainerName(x.name, el.name) &&
+        !hasContainerName(el.name, x.name) &&
+        !sharesHeadWord(x.name, el.name),
+    );
+    if (!other) return null;
+    if (questions.some((q) => q.type === "short" && /يخلط بين/.test(q.text))) return null;
+    const ruleFact = usableFacts(el)[0] ?? el.detail.slice(0, 120);
+    return {
+      type: "short",
+      part: 1,
+      text:
+        `قال أحد التلاميذ: «${el.name} و${other.name} شيء واحد».\n` +
+        `اعتمادًا على الدرس، صحّح هذا الخلط: بيّن ما يميّز «${el.name}» عمّا هو في «${other.name}».`,
+      instruction: "صحّح الخطأ بمورد واحد من الدرس لكل مفهوم، ثم اذكر الفرق في سطر.",
+      answer:
+        `عناصر الإجابة:\n• «${el.name}»: ${el.detail.slice(0, 180)}\n• «${other.name}»: ${other.detail.slice(0, 180)}\n` +
+        `• الفرق: اختلاف طبيعة كل مفهوم ومجاله كما ورد في الدرس (لا خلط بين اللفظين).\n` +
+        `مورد مسند من الدرس: «${ruleFact}»\nيُقبل: تصحيح صريح + مورد من الدرس.\nلا يُقبل: إعادة التعريفين بلا بيان الفرق.\nتوزيع العلامة: نصف للتصحيح، ونصف للفرق المسنَد.`,
+      bloom: "understand",
+      functional: "discrimination",
+      grounding: { element: `${el.name} / ${other.name}`, origin: "element_fact" },
+    };
+  };
+
   /* ═══ تطبيق (apply) ═══
      أقرب ما يمكن بلا اختلاق: الحالة المذكورة في **مذكرة الدرس نفسها** (عنصر
      يبدأ بـ«مثال/أمثلة/تطبيق/حالة/نشاط»)، ويُطلب تصنيفها أو مطابقتها بمفهوم
@@ -952,7 +1051,10 @@ export function buildGroundedQuestions(
     for (const el of named) {
       /* ملء الفراغ **آخرًا**: كان قبل صح/خطأ الثانية فيأخذ خانتها، فبقيت
          أوراق بلا صح/خطأ وبصفّ «أكمل…» متكرر (قِيس: 4م/ف3). */
-      queue.push(mcqFor(el), enumerateFor(el), trueFalseFor(el, named), () => classifyFor(el), trueFalseFor(el, named), fillFor(el));
+      /* التعريف والتنقيح **أولًا**: هما الوظيفيان، وما بعدهما قوالب شكلية.
+         كان الترتيب يبدأ بالاختيار فيلتهم سعة الكتلة، فبقيت أوراق المدنية
+         بلا سؤال تعريف (قياس: 7 أسئلة مخزون، صفر تعريف). */
+      queue.push(definitionFor(el), discriminationFor(el), mcqFor(el), enumerateFor(el), trueFalseFor(el, named), () => classifyFor(el), trueFalseFor(el, named), fillFor(el));
     }
     if (r === 0) {
       queue.push(() => applyFor());
@@ -996,7 +1098,13 @@ export function buildGroundedQuestions(
        ورقة من نوعين («اختيار، مطابقة، اختيار، مطابقة») تُقاس مرة واحدة،
        والورقة الجيدة تسأل بأشكال مختلفة. السقوف تفرض ذلك بلا عشوائية. */
     const CAP: Record<string, number> = { matching: 1, mcq: 2, short: 2, true_false: 2 };
-    if (questions.filter((x) => x.type === q.type).length >= (CAP[q.type] ?? 3)) continue;
+    /* الوظيفيان لا يخضعان لسقف «short»: تعريف + تنقيح سؤالان مختلفا الوظيفة
+       يظهران في الورقة الحقيقية معًا، وحجب أحدهما لأجل السقف يُفقرها. */
+    const functional = (q as FunctionalQuestion).functional;
+    if (!functional && questions.filter((x) => x.type === q.type).length >= (CAP[q.type] ?? 3)) continue;
+    /* سقف واحد لكل **وظيفة**: تعريف واحد وتنقيح واحد. كان التنقيح يتكرّر
+       ثلاث مرات بأزواج مختلفة (قياس مباشر) فتضيع بقية الأنواع. */
+    if (functional && questions.filter((x) => (x as FunctionalQuestion).functional === functional).length >= 1) continue;
     /* وسقف لكل (نوع، عنصر): سؤالان عن «تقديم الوثيقة» بصيغتين هما سؤال واحد
        مكرّر — والتنويع اللفظي لا يجعل الفكرة جديدة. */
     /* الجدول يُستثنى: إسناده «عنصر / عنصر» تركيبًا، ومقارنته الحرفية كانت
