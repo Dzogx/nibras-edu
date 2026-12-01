@@ -153,3 +153,27 @@ describe("الإدماج — قضية محدَّدة وسندان بمرجع", (
     }
   });
 });
+
+describe("استقلال المصطلحات — لا يُعرَّف حاوٍ بمحتواه", () => {
+  const part1 = build().questions.filter((q) => q.part === 1);
+
+  it("قرين التعريف ليس جزءًا من المصطلح ولا اسمًا حاويًا", () => {
+    const def = part1.find((q) => q.functional === "definition")!;
+    const names = (def.text.match(/«([^»]+)»/g) ?? []).map((s) => s.slice(1, -1));
+    expect(names).toHaveLength(2);
+    const [a, b] = names as [string, string];
+    expect(a.includes(b) || b.includes(a)).toBe(false);
+    expect(a).not.toMatch(/^(?:شروط|خصائص|أنواع|مظاهر|عناصر|أهداف)\s/);
+    expect(b).not.toMatch(/^(?:شروط|خصائص|أنواع|مظاهر|عناصر|أهداف)\s/);
+  });
+
+  it("لا يُسأل الزوج نفسه مرتين (تعريف ثم تنقيح)", () => {
+    const def = part1.find((q) => q.functional === "definition")!;
+    const defNames = new Set((def.text.match(/«([^»]+)»/g) ?? []).map((s) => s.slice(1, -1)));
+    for (const q of part1.filter((x) => x.functional === "discrimination")) {
+      const names = (q.text.match(/«([^»]+)»/g) ?? []).map((s) => s.slice(1, -1));
+      const same = names.filter((n) => defNames.has(n));
+      expect(same.length).toBeLessThan(2);
+    }
+  });
+});
