@@ -44,7 +44,7 @@ describe("الجسر: بناء ورقة من الوضعيات الرسمية", (
     expect(paper.paper.questions.length).toBeGreaterThanOrEqual(4);
     expect(paper.paper.blocked).toBeFalsy();
     /* الجدول لكل مادة: سؤال جدول/مطابقة موجود في الورقة */
-    expect(paper.paper.questions.some((q) => q.type === "matching" || q.type === "ordering")).toBe(true);
+    expect(paper.paper.questions.some((q) => q.type === "matching")).toBe(true);
   });
 
   it("لا وضعيات ⇒ تعذّر معلن لا ورقة فارغة", () => {
