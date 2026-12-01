@@ -21,11 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      # تثبيت يعيد إنتاج ما نجح محليًّا حرفيًّا. `npm install` السابق كان يحلّ
-      # شجرة تبعيات مختلفة، فتسقط خطوة الأنواع بأخطاء لا وجود لها على main.
+      # لا `cache: npm` ولا `npm ci`: المستودع لا يلتزم lockfile (‏.gitignore
+      # يستثنيه عمدًا)، فالـcache يفشل قبل أي خطوة. التثبيت يبقى `npm install`.
       - name: install
-        run: npm ci --ignore-engines --no-audit --no-fund
+        run: npm install --ignore-engines --no-audit --no-fund
       - name: map copies byte-identical
         run: cmp src/data/curriculum-map.json curriculum-map/curriculum-map.json
       - name: map integrity tests
