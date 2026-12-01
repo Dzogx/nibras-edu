@@ -1,4 +1,3 @@
-import { SITUATIONS } from "./situations";
 import { segmentOrderForLesson } from "@/lib/exam-segments";
 import { describe, expect, it } from "vitest";
 import { getSituations, SITUATIONS } from "./situations";

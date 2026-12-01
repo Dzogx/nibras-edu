@@ -123,7 +123,7 @@ describe("حزمة سندات الاختبار من الخريطة الرسمي�
     fillQuestionsFromPacks(questions, [{ subject: "التربية المدنية", pack }]);
     expect(questions[0]!.document).toBe("");
     expect(questions[0]!.text).not.toMatch(/\[|سندات\/مضامين/);
-    expect(questions[0]!.text.length).toBeGreaterThan(4);
+    expect(questions[0]!.text!.length).toBeGreaterThan(4);
   });
 
   it("سندات الإدماج تُبحث من بنوك السندات الحقيقية حين توجد مطابقة", () => {
@@ -243,7 +243,7 @@ describe("السند الوثيقي — لا قوائم مصطلحات", () => {
     expect(srcs.length).toBe(2);
     for (const s of srcs) {
       expect(s.text).not.toContain("المفاهيم:");
-      expect(s.text.split(/\s+/).length).toBeGreaterThanOrEqual(4);
+      expect(s.text!.split(/\s+/).length).toBeGreaterThanOrEqual(4);
     }
     expect(srcs[0]!.text).toContain("مجموع مخلفات الإنسان القديم");
     expect(srcs[0]!.origin).toContain("الكتاب المدرسي");

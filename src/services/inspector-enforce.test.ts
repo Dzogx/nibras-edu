@@ -10,6 +10,7 @@ const meta: LessonMeta = {
   subject: "التاريخ",
   unit: "التاريخ الوطني",
   sequence: "نداء أول نوفمبر واستنتاج دلالاته",
+  domain: "",
   title: "نداء أول نوفمبر واستنتاج دلالاته",
   durationMin: 55,
   learnerCount: 32,

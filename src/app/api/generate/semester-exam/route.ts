@@ -20,6 +20,7 @@ import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/ex
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import { mergeFindingsIntoValidation } from "@/lib/document-lifecycle";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
+import { buildDeterministicPaper, deterministicEngineEnabled } from "@/services/semester-paper-engine";
 
 /** تحويل مستوى عربي إلى مختصر 1AM…4AM */
 function levelShortOf(level: string): string {
@@ -99,6 +100,8 @@ type ExamSSEEvent =
         usedOfficialSupplement: boolean;
         needsReview: boolean;
         groundingIssues: string[];
+        /** «detector» = مولّد الورقة الحتمي · «ai» = مزوّد الذكاء */
+        paperSource: "detector" | "ai";
         message: string;
       };
     }
@@ -455,6 +458,99 @@ export async function POST(request: Request) {
         send({ type: "stage", stage: "blueprint", status: "done" });
         send({ type: "stage", stage: "ai", status: "running" });
         try {
+      /* ═══ مصدر الورقة ═══
+         المولّد الحتمي (`buildSemesterPaper`) يُجرَّب أولًا حين يُشغّله
+         `SEMESTER_PAPER_ENGINE=deterministic`. ولا يُعتمد مخرَجه إلا بعد
+         بواباته الثلاث (20 نقطة · عشرون معيارًا · تغطية ومفتش)؛ وإن سقط
+         نكمل إلى مزوّد AI بلا أن يرى الأستاذ فرقًا في الواجهة. عندها
+         `paperSource` في النتيجة يقول له — ولي — أيّ ورقةٍ طُبعت فعلًا.
+         (لأن الأثر السلوكي يجب أن يكون مرئيًا لا مفترضًا.) */
+      /* ورقة متعددة المقاطع لا يبنيها المولّد الحتمي بعد (يأخذ مقطعًا واحدًا
+         لكل مادة)، فلا نجعلها تسقط صامتة على مقطع أول: تذهب إلى AI. */
+      const engineEnabled = deterministicEngineEnabled() && pickedSemesters.length === 1;
+      if (engineEnabled) {
+        const gate = buildDeterministicPaper({
+          level: body.level,
+          subject: body.subject,
+          semester: pickedSemesters[0] ?? body.semester,
+          examKind,
+          situations,
+        });
+        if (gate.paper) {
+          const paper = gate.paper.paper;
+          const examId = randomUUID();
+          const content = {
+            kind: "exam" as const,
+            title: paper.title,
+            instructions: "",
+            questions: paper.questions,
+            totalPoints: paper.totalPoints,
+            durationMin: paper.durationMin,
+            examMeta: paper.examMeta,
+            situationsUsed: paper.situationsUsed,
+            notes: paper.notes,
+            blueprint,
+            linkedLessons: linkedLessonIds,
+            approval: { status: "draft" },
+            paperSource: "detector",
+            paperSettings: {
+              examTitle: paper.title,
+              level: body.level,
+              subject: examSubject,
+              showStudentFields: false,
+              footerText: "بالتوفيق والنجاح",
+              fontFamily: "Traditional Arabic",
+              marginsMm: 10,
+              fontSizePt: 12,
+            },
+            sourceNote: usedOfficialFallback
+              ? `مولّد من الوضعيات الرسمية لمقطع «${segName}» — بلا مذكرات مسبقة`
+              : usedOfficialSupplement
+                ? `مزيج موثق: من مذكرات الأستاذ للمواد المدروسة، ومُكمل بوضعيات المادة الأخرى الرسمية لمقطع «${segName}»`
+                : undefined,
+          };
+          const warnings = gate.paper.warnings;
+          if (warnings.length) {
+            mergeFindingsIntoValidation(content, warnings, {
+              suggestion: "راجع السند والتغطية قبل الاعتماد.",
+              source: "semester-paper-engine",
+            });
+          }
+          await repo.createResource(user.id, {
+            id: examId,
+            lessonId: null,
+            userId: user.id,
+            type: "assessment",
+            kind: "exam",
+            title: paper.title,
+            content,
+            isFavorite: false,
+            tags: [body.level, examSubject, `مقطع ${segName}`, semLabel],
+          });
+          send({ type: "stage", stage: "validation", status: "done" });
+          send({
+            type: "done",
+            result: {
+              lessonId: null,
+              resourceId: examId,
+              situationsUsed: paper.situationsUsed.map((s) => s.title),
+              overallWeakest: overallWeakest ?? null,
+              usedOfficialFallback,
+              usedOfficialSupplement,
+              needsReview: warnings.length > 0,
+              groundingIssues: warnings,
+              paperSource: "detector",
+              message: `وُلّدت ورقة ${semLabel} بمولّد الورقة الحتمي (${paper.questions.length} سؤالًا · ${paper.totalPoints} نقطة) من ${paper.situationsUsed.length} وضعية — محفوظة في المكتبة كمسودة، راجعها واعتمدها`,
+            },
+          });
+          clearInterval(heartbeat);
+          controller.close();
+          return;
+        }
+        logger.warn("semester paper engine fell back to AI", {
+          failures: gate.failures.map((f) => `${f.stage}: ${f.reason}`).join(" | ").slice(0, 300),
+        });
+      }
       const run = await runDocumentGenerator({
         task: "assessment",
         documentType: includeIntegration ? "semester_exam" : "exam",
@@ -599,6 +695,7 @@ export async function POST(request: Request) {
         usedOfficialSupplement,
         needsReview: groundingIssues.length > 0,
         groundingIssues,
+        paperSource: "ai" as const,
         message: usedOfficialFallback
           ? `وُلّد التقويم التحصيلي ${semLabel} — مقطع «${segName}» من الوضعيات الرسمية (${bySubjCount}) — راجعه في المكتبة واعتمده، وعدّل أي سؤال قبل الطباعة`
           : usedOfficialSupplement
