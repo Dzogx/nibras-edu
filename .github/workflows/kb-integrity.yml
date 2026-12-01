@@ -21,16 +21,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+          cache: npm
+      # تثبيت يعيد إنتاج ما نجح محليًّا حرفيًّا. `npm install` السابق كان يحلّ
+      # شجرة تبعيات مختلفة، فتسقط خطوة الأنواع بأخطاء لا وجود لها على main.
       - name: install
-        run: npm install --ignore-engines --no-audit --no-fund
+        run: npm ci --ignore-engines --no-audit --no-fund
       - name: map copies byte-identical
         run: cmp src/data/curriculum-map.json curriculum-map/curriculum-map.json
       - name: map integrity tests
         run: npx vitest run src/data/curriculum-map-integrity.test.ts
       - name: kb-lint
         run: npx tsx scripts/kb-lint.ts
-      - name: scripts types clean
-        run: npx tsc --noEmit | grep -v "^src/graph" | grep -q "error TS" && exit 1 || exit 0
+      # `npx tsc --noEmit | grep -q "error TS" && exit 1 || exit 0` كان بلا
+      # `pipefail`: فشل tsc نفسه (tsconfig مفقود مثلًا) يمرّ «نظيفًا»، ثم صار
+      # يفشل بلا طباعة رسالة واحدة. الآن يُكتب السجل كاملًا ويُعلن الفشل،
+      # ولا يُستثنى شيء — الشرط 0 أخطاء على المستودع كله.
+      - name: types clean
+        run: |
+          npx tsc --noEmit 2>&1 | tee /tmp/tsc.log
+          if grep -q "error TS" /tmp/tsc.log; then
+            echo "::error::أخطاء أنواع في المستودع — انظر السطور أعلاه"
+            exit 1
+          fi
       - name: seed parity
         if: env.SUPABASE_SERVICE_ROLE_KEY != ''
         run: npx tsx scripts/seed-parity.ts
