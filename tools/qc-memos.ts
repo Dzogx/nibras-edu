@@ -78,7 +78,7 @@ function auditMemo(memo: Memo): MemoAudit {
   const supportsCount = supports.length + instructions.filter((i) => String(i.supports ?? "").trim()).length;
   if (supportsCount < 1) blockers.push("بلا سند نصّي");
   if (instructions.length < 1) blockers.push("بلا تعليمة");
-  if (bloom.length < 1) warnings.push("بلوم غير موسوم");
+  if (bloom.length < 1) warnings.push("بلوم غير موسوم (131/131 حزمة — تحذير لا حاجز)");
   if (elements.some((e) => e.length > MAX_ITEM)) warnings.push("عنصر أطول من الحد");
   if (instructions.some((i) => String(i.text).length > MAX_ITEM)) warnings.push("تعليمة أطول من الحد");
   if (!memo.segmentNumber) warnings.push("بلا رقم مقطع");
