@@ -10,7 +10,7 @@
  * 4) غياب حقل منظم (مثل rubric) **ليس مخالفة** بذاته.
  */
 import { evalVerb, BLOOM_LEVEL_NUM, normalizeAr } from "@/services/verb-taxonomy";
-import { withScoringGrid } from "@/services/exam-rubric";
+import { perRowSplit, withScoringGrid } from "@/services/exam-rubric";
 import { combinedExamSubjects, getAssessmentRule } from "@/data/assessment-rules";
 
 export type RuleId =
@@ -51,6 +51,9 @@ export interface PaperQuestion {
   sourcePackId?: string;
   /** أزواج سؤال التصنيف (VE-13: البنية لا الوسم) */
   pairs?: { left?: string; right?: string }[] | null;
+  /** إسناد السؤال إلى عنصر/حقيقة من المذكرة — يُقرأ في VE-02 (معطى نصّي) */
+  grounding?: { element?: string; fact?: string; origin?: string } | null;
+  meta?: { grounding?: { element?: string; fact?: string; origin?: string } } | null;
 }
 
 export interface SegmentRef {
@@ -588,7 +591,9 @@ const REFERENCE_NOUN =
   /(مضمون|مقتطف|نص الوثيقه|نص الرساله|السند|الجدول|الخريطه|البيان|الرساله)/;
 /** رابط إحالة صريح إلى مضمون مادة (لا مجرّد ذكر) */
 const CONTENT_LINK = /(انطلاقا من|اعتمادا على|وفق|من مضمون|من نص|اقرا|حلل|استخرج|ادرس)/;
-const RECALL_MARKER = /(مكتسباتك|درست|تذكر|تذكّر|تعلمت|حفظت|مما درسته)/;
+/* «من مضمون الدرس» استدعاء مكتسب لا إحالة إلى وثيقة مرفقة (قِيس: إنذار
+   VE-02 كاذب على «اذكر ثلاثة عناصر من مضمون الدرس كما وردت»). */
+const RECALL_MARKER = /(مكتسباتك|درست|تذكر|تذكّر|تعلمت|حفظت|مما درسته|من مضمون الدرس|من الدرس)/;
 /** ملفوظ يحدد وثيقة بعينها أو نوعها */
 const MATERIAL_INSTANCE = /(رساله|بيان|معاهده|خطبه|مقتطف|وثيقه|السند\s*\d)/;
 
@@ -603,6 +608,15 @@ function ve02(paper: Paper): { findings: PaperFinding[] } {
     if (!hasMaterial) return;
     const hasAttachment = (q.sources?.length ?? 0) > 0 || Boolean((q.document ?? "").trim());
     if (hasAttachment) return;
+    /* ═══ استثناء «الاقتباس من المذكرة» ═══
+       سؤال صح/خطأ أو اختيار يحمل **عبارة واردة نصًّا** من مذكرات الأستاذ
+       («…والسندات صنف الوثائق…») لا يُطالب بسند مرفق: المادة نفسها هي
+       المعطى. كان يُنذَر VE-02 «غير قابل للحل» على سؤال قابل للحل تمامًا.
+       الشرط موضوعي: وجود معطى مسنَد في السؤال (`grounding.fact`) يطابق
+       نصًّا موثّقًا، والسؤال من نمط «حكم على عبارة» لا «حلّل وثيقة». */
+    const grounded = Boolean(q.grounding?.fact ?? q.meta?.grounding?.fact);
+    const judgeOnly = !CONTENT_LINK.test(normalizeAr(instruction));
+    if (grounded && judgeOnly) return;
     /* درجة أولى: رابط صريح إلى المضمون ⇒ السؤال غير قابل للحل بلا مرفق */
     const explicit = CONTENT_LINK.test(normalizeAr(instruction));
     const hit = flat.match(MATERIAL_INSTANCE)?.[0] ?? "";
@@ -721,14 +735,48 @@ function ve05(paper: Paper, ctx: PaperContext): { findings: PaperFinding[] } {
        `demo-engine`/الاختبار)، فتُقاس الشبكة التي يولّدها المحرّك لا غياب
        الكتابة اليدوية. بلا هذا العلم تبقى القاعدة كما كانت: الغياب تحسين
        مقترح — أوراق الأستاذ الحرة لا تُحاكم على سلم لم يكتبه. */
-    const answer = ctx.expectScoringGrid ? withScoringGrid(q.answer ?? "", q) : (q.answer ?? "");
+    /* سؤال المطابقة: شبكته **سطر الصفوف** لا معايير التصحيح العامة. كان
+       المدقّق يقيس الشبكة العامة (وهي لا تُطبع في الجدول)، فيرى «0.67» أوّلًا
+       ويُعلن خللًا في 25 جدولًا سليمًا. الشبكة تُبنى من العلامة وعدد الصفوف
+       بنفس دالة المولّد، ولا نسخة ثانية للتوزيع. */
+    const rows = (q.pairs ?? []).filter((p) => (p.left ?? "").trim() && (p.right ?? "").trim()).length;
+    const answer =
+      q.type === "matching" && rows >= 3 && (q.points ?? 0) > 0
+        ? perRowSplit(Number(q.points), rows) ?? withScoringGrid(q.answer ?? "", q)
+        : ctx.expectScoringGrid
+          ? withScoringGrid(q.answer ?? "", q)
+          : (q.answer ?? "");
     const nums = rubricPoints(answer);
     if (nums.length === 0) {
       withoutRubric.push(index);
       return;
     }
-    const total = nums.reduce((a, b) => a + b, 0);
     const pts = pointsOf(q);
+    /* ═══ سلم المطابقة: قيمة **الصفّ** لا مجموع القيم ═══
+       الجدول يُسند لكل صفّ قيمة، فمجموع الأرقام المكتوبة (القيمة + المجموع)
+       ليس هو السلم. تُقاس القاعدة الصحيحة: قيمة الصفّ × عدد الصفوف = العلامة.
+       قبل ذلك كان المدقّق يجمع [0.67 + 2] فيُعلن خللًا في جدول سليم. */
+    const perRow = answer.match(/([\d.,]+)\s*ن لكل مطابقة/);
+    const rowCount = (q.pairs ?? []).filter((p) => (p.left ?? "").trim() && (p.right ?? "").trim()).length;
+    if (perRow && rowCount >= 3) {
+      const unit = Number(perRow[1]!.replace(",", "."));
+      const target = Number(answer.match(/مجموعها ([\d.,]+)/)?.[1]?.replace(",", ".") ?? pts);
+      const computed = Math.round(unit * rowCount * 100) / 100;
+      if (pts > 0 && Math.abs(computed - Math.min(target, pts)) > 0.011) {
+        findings.push({
+          ruleId: "VE-05",
+          kind: "issue",
+          severity: "high",
+          confidence: 0.9,
+          questionIndex: index,
+          message: `سؤال ${index + 1}: سلم المطابقة ${unit} × ${rowCount} صفًّا = ${computed} لا يساوي علامة السؤال ${pts}`,
+          evidence: `answer: «${perRow[0]}» مقابل points = ${pts}`,
+          humanReview: true,
+        });
+      }
+      return;
+    }
+    const total = nums.reduce((a, b) => a + b, 0);
     /* الخطأ الحسابي فقط هو الحتمي؛ ويُبلَّغ لكل سؤال */
     if (pts > 0 && Math.abs(total - pts) > 0.001) {
       findings.push({
@@ -814,7 +862,10 @@ function ve10(paper: Paper): { check: RuleCheck; findings: PaperFinding[] } {
  * answerTable)، ووجود وضعية قيميـة واحدة في ورقة 4م، وأن كل سؤال يحمل
  * مطلبًا (تعليمة أو سؤال تام). كلها حقول منظمة ⇒ حتمية بلا تقدير.
  * ============================================================ */
-const VALUES_VERB = /(?:قيّم|قيم\s+موقف|أبدِ\s+رأيك|أبد\s+رأيك|خذ\s+موقف|اتخذ\s+موقف|هل\s+توافق|برّر\s+موقفك|موقفك)/;
+/* «أبدِ موقفك» صيغة المولّد المسنَد — وكانت غائبة فسقطت ورقة سليمة في
+   التدقيق (VE-13) رغم أن التعليمة تطلب موقفًا معلَّلًا صراحةً. */
+const VALUES_VERB =
+  /(?:قيّم|قيم\s+موقف|أبدِ\s+رأيك|أبد\s+رأيك|أبدِ\s+موقفك|أبد\s+موقفك|خذ\s+موقف|اتخذ\s+موقف|هل\s+توافق|برّر\s+موقفك|موقفك|موقف\s*معلَّل|موقفًا\s+معلَّلًا)/;
 
 function ve13(paper: Paper, ctx: PaperContext): { check: RuleCheck; findings: PaperFinding[] } {
   const level = ctx.level ?? paper.examMeta?.level ?? "";

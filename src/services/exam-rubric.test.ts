@@ -7,6 +7,9 @@ import {
   SIMPLE_CRITERIA,
   REASONING_CRITERIA,
   INTEGRATION_CRITERIA,
+  MATCHING_CRITERIA,
+  perRowSplit,
+  rewriteMatchingSplit,
 } from "./exam-rubric";
 
 /* ============================================================
@@ -52,8 +55,11 @@ describe("اختيار المعايير", () => {
     expect(criteriaFor({ type: "integration" })).toBe(INTEGRATION_CRITERIA);
     expect(criteriaFor({ part: 2, type: "short" })).toBe(INTEGRATION_CRITERIA);
   });
-  it("التصنيف والتعليل ⇒ معايير التعليل الثلاثة", () => {
-    expect(criteriaFor({ type: "matching" })).toBe(REASONING_CRITERIA);
+  it("جدول التصنيف ⇒ معايير التصنيف (لا معايير التعليل)", () => {
+    expect(criteriaFor({ type: "matching" })).toBe(MATCHING_CRITERIA);
+    expect(MATCHING_CRITERIA.map((c) => c.name).join("|")).toContain("معيار التصنيف");
+  });
+  it("التعليل ⇒ معايير التعليل الثلاثة", () => {
     expect(criteriaFor({ type: "short", instruction: "علّل اختيارك" })).toBe(REASONING_CRITERIA);
     expect(criteriaFor({ type: "short", instruction: "خذ موقفًا معلَّلًا" })).toBe(REASONING_CRITERIA);
   });
@@ -86,5 +92,42 @@ describe("الصيغة المطبوعة", () => {
   it("يُصرَّح بأن التوزيع افتراضي (لا يُنسب إلى مضمون السؤال)", () => {
     const out = withScoringGrid("", { points: 2 });
     expect(out).toContain("افتراضي");
+  });
+});
+
+/* ============================================================
+ * سلم المطابقة بالعلامة الحقيقية (جولة 2026‑10‑17ب)
+ *
+ * العيب المقيس: 31 جدولًا في الحزمة كان سلمها «0.33 لكل مطابقة» ثابتةً،
+ * وعلامة السؤال 2 أو 2.5 ⇒ مجموع السلم 0.99 أو 1.32. الأستاذ الذي يتبع
+ * السلم المطبوع يمنح نصف العلامة. القاعدة الآن: قيمة الصفّ × الصفوف =
+ * علامة السؤال، والصفّ الأخير يستوعب فارق التقريب.
+ * ============================================================ */
+describe("سلم المطابقة", () => {
+  it("قيمة الصفّ × عدد الصفوف = العلامة لكل تركيبة ممكنة", () => {
+    for (const points of [1, 1.5, 2, 2.5, 3, 4]) {
+      for (const rows of [3, 4, 5]) {
+        const line = perRowSplit(points, rows)!;
+        const unit = Number(line.match(/([\d.]+) ن لكل مطابقة/)![1]);
+        const rest = Number(line.match(/الصفّ الأخير ([\d.]+) ن/)?.[1] ?? unit);
+        const sum = Math.round((unit * (rows - 1) + rest) * 100) / 100;
+        expect(Math.abs(sum - points), `${points}/${rows}: ${line}`).toBeLessThanOrEqual(0.01);
+      }
+    }
+  });
+
+  it("لا سطر سلم لعلامة صفر أو صفوف صفر", () => {
+    expect(perRowSplit(0, 3)).toBeNull();
+    expect(perRowSplit(2, 0)).toBeNull();
+  });
+
+  it("إعادة الكتابة تحذف السطر القديم ولا تُكرّره", () => {
+    const old = "التصنيف الصحيح:\n• «أ» ← «ب»\nتوزيع العلامة: 0.33 لكل مطابقة صحيحة.";
+    const once = rewriteMatchingSplit(old, 2, 3);
+    const twice = rewriteMatchingSplit(once, 2, 3);
+    expect(twice).toBe(once);
+    expect(twice).not.toContain("0.33");
+    expect(twice.match(/لكل مطابقة/g)).toHaveLength(1);
+    expect(twice).toContain("مجموعها 2 ن");
   });
 });

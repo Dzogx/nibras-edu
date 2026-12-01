@@ -37,6 +37,16 @@ export const REASONING_CRITERIA: CriterionWeight[] = [
   { name: "سلامة اللغة والتعبير", weight: 1 },
 ];
 
+/** معايير جدول التصنيف — ما يطلبه نصّ التعليمة فعلًا: تصنيف صحيح، ومعيار
+ *  الترتيب (الطالب يشرح لماذا)، ولغة. كانت تُستخدم معايير التعليل العامة
+ *  («سلامة التعليل») ونصّ التعليمة يتكلم عن «معيار ترتيبك» — فتُقيَّم الورقة
+ *  بمعيار لا يطلبه السؤال، ولا يُقيَّم ما يطلبه. */
+export const MATCHING_CRITERIA: CriterionWeight[] = [
+  { name: "صحة التصنيف في مضمون المكتسبات", weight: 2 },
+  { name: "توضيح معيار التصنيف", weight: 1 },
+  { name: "سلامة اللغة والتعبير", weight: 1 },
+];
+
 /** معايير الوضعية الإدماجية — معايير الشبكة الرسمية الأربعة (دليل 2018) */
 export const INTEGRATION_CRITERIA: CriterionWeight[] = INTEGRATION_RUBRIC.map((r, i) => ({
   name: r.name,
@@ -81,7 +91,8 @@ export function allocateRubric(points: number, weights: number[]): number[] {
 /** المعايير المناسبة لنوع الوضعية */
 export function criteriaFor(question: { type?: string; instruction?: string; part?: number }): CriterionWeight[] {
   if (question.type === "integration" || question.part === 2) return INTEGRATION_CRITERIA;
-  if (question.type === "matching" || /علّل|برّر|فسّر|استنتج|قيّم|موقف/.test(question.instruction ?? "")) {
+  if (question.type === "matching") return MATCHING_CRITERIA;
+  if (/علّل|برّر|فسّر|استنتج|قيّم|موقف/.test(question.instruction ?? "")) {
     return REASONING_CRITERIA;
   }
   return SIMPLE_CRITERIA;
@@ -96,6 +107,38 @@ export function scoringGridLines(
   const criteria = criteriaFor(question);
   const alloc = allocateRubric(points, criteria.map((c) => c.weight));
   return criteria.map((c, i) => `• ${c.name}: ${alloc[i]} ن`);
+}
+
+/**
+ * سطر توزيع علامة **المطابقة** على صفوفها: العلامة الحقيقية للسؤال موزّعة
+ * على عدد الصفوف، بلا كسر يخالف المجموع.
+ *
+ * كان المولّد يكتب «0.33 لكل مطابقة صحيحة» ثابتةً في 31 جدولًا — والعلامة
+ * الحقيقية للسؤال 2 ن أو 2.5 ن: فمجموع السلم 0.99 أو 1.32 مقابل 2. الأستاذ
+ * الذي يتبع السلم المطبوع يمنح نصف العلامة. تُقرَّب القيمة إلى منزلتين
+ * ويُعطى الصفّ الأخير الفارق حتى يساوي المجموع العلامة **بالضبط**.
+ */
+export function perRowSplit(points: number, rows: number): string | null {
+  if (!(points > 0) || !(rows > 0)) return null;
+  const unit = Math.round((points / rows) * 100) / 100;
+  const rest = Math.round((points - unit * (rows - 1)) * 100) / 100;
+  if (rest <= 0) return null;
+  /* الرقم بعد «ن» يُقرأ في مدقّق السلم (VE-05) ويُجمع: فمجموع العلامة
+     يُكتب بلا وحدة «ن» وإلا صار السلم 0.67 + 0.66 + 2 + 2 = 5.33. */
+  const last = Math.abs(rest - unit) > 0.001 ? ` (الصفّ الأخير ${rest} ن)` : "";
+  return `توزيع العلامة: ${unit} ن لكل مطابقة صحيحة${last} — مجموعها ${points} ن.`;
+}
+
+/** يحذف سطر توزيع علامة المطابقة القديم ويعيد كتابته بالعلامة الحالية. */
+export function rewriteMatchingSplit(answer: string, points: number, rows: number): string {
+  const line = perRowSplit(points, rows);
+  if (!line) return answer;
+  const kept = (answer ?? "")
+    .split("\n")
+    .filter((l) => !(/توزيع العلامة:/.test(l) && /مطابقة|صفوفه/.test(l)))
+    .join("\n")
+    .trim();
+  return `${kept}\n${line}`.trim();
 }
 
 /**
