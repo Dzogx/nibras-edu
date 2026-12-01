@@ -673,17 +673,40 @@ export function buildGroundedQuestions(
      ولا يُنتَج سؤال إن لم يوجد نصّ يسنده — النقص يُعلَن لا يُلفَّق. */
 
   /** تعريف مصطلح مسمّى: يُطلب تعريفه بلفظه لا بأسلوب حر */
+  /* ═══ القرين: مفهوم **لا حاوٍ ولا محوًى ولا متشارك العنوان ═══
+     رُصد في التنفيذ الأول: «عرّف المصطلحين: «الحوار»، «شروط الحوار»» — والثاني
+     جزء من الأول، فالتعريف يُكرَّر. القاعدة نفسها المطبَّقة في التنقيح:
+     صالحٌ للتعريف ما ليس اسمًا حاويًا للآخر، ولا يتشارك معه كلمة دالة. */
+  const CONTAINER = /^(?:شروط|خصائص|أنواع|مظاهر|عناصر|أهداف|أهمية|فوائد|مراحل|خطوات|مكونات)\s+/;
+  const headWords = (t: string): string[] =>
+    t.split(/\s+/).filter((w) => w.length >= 4 && !/^(?:في|من|على|عن|التي|الذي)$/.test(w));
+  /** أزواج استُهلكت (تعريف/تنقيح) — لا يُسأل عن الزوج نفسه مرتين */
+  const usedPairs = new Set<string>();
+  const pairKey = (a: ElementFact, b: ElementFact): string => [a.name, b.name].sort().join("|");
+  const comparablePair = (a: ElementFact, b: ElementFact): boolean => {
+    if (!a.named || !b.named || a.name === b.name) return false;
+    if (a.name.includes(b.name) || b.name.includes(a.name)) return false;
+    if (CONTAINER.test(a.name) || CONTAINER.test(b.name)) return false;
+    const wa = headWords(a.name);
+    const wb = headWords(b.name);
+    return !wa.some((w) => wb.includes(w));
+  };
+
   const definitionFor = (el: ElementFact): (() => FunctionalQuestion | null) => () => {
     if (!el.named || !el.detail || el.detail.length < 25) return null;
     if (questions.some((q) => q.type === "short" && /^عرّف /.test(q.text))) return null;
     /* **مصطلحان** لا ثلاثة: الورقة الحقيقية تطلب «عرّف المصطلحين الآتيين».
-       والقرين يُختار قريبًا في الطول لا عشوائيًّا. */
+       والقرين يُختار قريبًا في الطول لا عشوائيًّا، ومفهومًا مستقلًّا لا جزءًا. */
     const terms = named
-      .filter((x) => x.detail && x.detail.length >= 25 && x.name !== el.name)
+      .filter((x) => x.detail && x.detail.length >= 25 && comparablePair(el, x) && !usedPairs.has(pairKey(el, x)))
       .sort((a, b) => Math.abs(a.detail.length - el.detail.length) - Math.abs(b.detail.length - el.detail.length))
       .slice(0, 1)
       .map((x) => x.name);
     if (!terms.length) return null;
+    /* الزوج يُستهلك: كان التنقيح يستعمل **نفسه** فيُسأل عن «الحوار/الجمعيات»
+       مرتين في ورقة واحدة (رُصد في التشغيل الأول). */
+    const mate = named.find((x) => x.name === terms[0])!;
+    usedPairs.add(pairKey(el, mate));
     return {
       type: "short",
       part: 1,
@@ -711,23 +734,12 @@ export function buildGroundedQuestions(
        يُرفض القرين إذا كان: (أ) اسمًا حاويًا للمفهوم نفسه («شروط X»/«خصائص X»
        حيث X هو القرين)، أو (ب) يتشارك معه كلمة دالة، أو (ج) أحدهما يحتوي اسم
        الآخر. وإلا فالسؤال يلفّق خطأً لا يقع فيه تلميذ. */
-    const hasContainerName = (child: string, parent: string): boolean =>
-      new RegExp(`^(?:شروط|خصائص|أنواع|مظاهر|عناصر|أهداف|أهمية|فوائد)\\s+${parent.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`).test(child);
-    const sharesHeadWord = (a: string, b: string): boolean =>
-      a.split(/\s+/).some((w) => w.length >= 4 && b.split(/\s+/).includes(w) && !/^(?:في|من|على|عن)$/.test(w));
     const other = named.find(
-      (x) =>
-        x !== el &&
-        x.detail &&
-        x.detail.length >= 20 &&
-        !x.name.includes(el.name) &&
-        !el.name.includes(x.name) &&
-        !hasContainerName(x.name, el.name) &&
-        !hasContainerName(el.name, x.name) &&
-        !sharesHeadWord(x.name, el.name),
+      (x) => x !== el && x.detail && x.detail.length >= 20 && comparablePair(el, x) && !usedPairs.has(pairKey(el, x)),
     );
     if (!other) return null;
     if (questions.some((q) => q.type === "short" && /يخلط بين/.test(q.text))) return null;
+    usedPairs.add(pairKey(el, other));
     const ruleFact = usableFacts(el)[0] ?? el.detail.slice(0, 120);
     return {
       type: "short",
