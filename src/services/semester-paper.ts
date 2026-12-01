@@ -369,7 +369,13 @@ export function buildSemesterPaper(input: SemesterInput): SemesterPaper {
             notes.push(`«${subj}»: مذكرة «${first.title}» لا تحوي نصًّا تامًّا — السند مقتطف منها بإعلان القطع.`);
           }
         }
-        questions.push(toSemesterQuestion(intg, subj, first, 2, rule.blueprint.part2Points));
+        const integQ = toSemesterQuestion(intg, subj, first, 2, rule.blueprint.part2Points);
+        /* الإدماج ركنه سندان: سندٌ واحد يُعلَن ولا يُسكَت عنه (8 نقاط على سند
+           ناقص عيب يُراجع قبل الطبع، لا يُكتشف عند التصحيح). */
+        if ((integQ.sources ?? []).length < 2) {
+          notes.push(`«${subj}»: الإدماج بسند واحد — المذكرة لا تحمل السند الثاني. يُراجَع قبل الطبع.`);
+        }
+        questions.push(integQ);
       } else {
         notes.push(`تعذّر بناء وضعية إدماج لـ«${subj}»: لا عناصر كافية في «${first.title}».`);
       }

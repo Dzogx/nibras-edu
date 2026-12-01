@@ -205,6 +205,12 @@ export function mergeLessonPlanIntoPack(
     supportTexts: extraSupports.slice(0, MAX_LIST + 4),
     instructions: extraInstructions.slice(0, MAX_LIST + 4),
     hasVerifiedText,
+    /* ═══ وسمُ مصدر المذكرة ═══
+       `buildGroundedIntegration` يخفّض عتبة تقاطع السياق إلى كلمتين حين
+       يعرف أن السياق من مذكرة الأستاذ (`teacher-memo`) لا من الخريطة الرسمية.
+       وكان الوسم لا يُضبط هنا أبدًا ⇒ العتبة تبقى ثلاثًا فتُسقط سياقات
+       مذكرات حقيقية («تشاجر سكان حيكم…») وتُستبدل بعبارة عامة. */
+    provenance: pack.provenance ?? "teacher-memo",
   };
 }
 

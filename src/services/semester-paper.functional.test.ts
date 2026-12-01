@@ -79,3 +79,77 @@ describe("مولّد التقويم الوظيفي — التربية المدن
     expect(qualityFeedback(paper, "السنة الثانية متوسط", "التربية المدنية")).toEqual([]);
   });
 });
+
+describe("الإدماج — قضية محدَّدة وسندان بمرجع", () => {
+  const withSituation = (problemSituation?: string): SemesterPaper =>
+    buildSemesterPaper({
+      level: "السنة الثانية متوسط",
+      subject: "التربية المدنية",
+      semester: 1,
+      examKind: "semester",
+      memos: [
+        {
+          title: "الحوار",
+          segment: "الحياة الجماعية",
+          subject: "التربية المدنية",
+          pack: { ...(pack as object), problemSituation } as never,
+        },
+      ],
+    } as never);
+
+  it("سياق المذكرة الحقيقي يُستعمل ولا يُستبدل بعبارة عامة", () => {
+    const paper = withSituation(
+      "تشاجر سكان حيكم حول مشكلات عديدة منها لعب الأطفال أمام الأبواب ومكان رمي القمامة وكاد العنف يسود بينهم وقد ناقشت هذا الموضوع مع زملائك وعزمتم على المشاركة في حل هذه المشكلات كيف تقنع أبناء حيكم بأهمية الحوار في حل المشكلات",
+    );
+    const integ = paper.questions.find((q) => q.part === 2)!;
+    expect(integ.text).toContain("تشاجر سكان حيكم");
+    /* كلمة «سكان» وحدها كانت تُصنّف السياق جغرافيا فيُسقَط (عيب مقيس) */
+    expect(integ.text).not.toContain("وضعية من محيطك");
+  });
+
+  it("تعليمة الإدماج (لا الحادثة) تُرفض وتُستبدل بسياق مقيَّد", () => {
+    const paper = withSituation("اعتمادا على السندات ومكتسباتك القبلية حرر فقرة توضح الأمر");
+    const integ = paper.questions.find((q) => q.part === 2)!;
+    expect(integ.text).toContain("وضعية من محيطك");
+    expect(integ.text).toContain("اختر حادثة واحدة");
+    expect(integ.instruction).toMatch(/السطر الأول: الحادثة التي اخترتها/);
+  });
+
+  it("الإدماج يُسلَّم بسندين لا بسند", () => {
+    const integ = build().questions.find((q) => q.part === 2)!;
+    expect((integ.sources ?? []).length).toBe(2);
+    expect(integ.sources![0]!.text).toMatch(/[.،:؛]/);
+  });
+
+  it("إن غاب السند الثاني تُعلَن الملاحظة بدل السكوت", () => {
+    const thin = buildSemesterPaper({
+      level: "السنة الثانية متوسط",
+      subject: "التربية المدنية",
+      semester: 1,
+      examKind: "semester",
+      memos: [
+        {
+          title: "الحوار",
+          segment: "الحياة الجماعية",
+          subject: "التربية المدنية",
+          pack: {
+            title: "الحوار",
+            provenance: "teacher-memo",
+            resources: ["الحوار"],
+            supportTexts: [],
+            bloomTags: [],
+            memoObjectives: [],
+            sourceLabels: [],
+            instructions: [],
+            hasVerifiedText: true,
+            learningElements: ["الحوار: حديث بين شخصين أو أكثر حول قضية معينة ويعد ضرورة لاستمرار الحياة الاجتماعية"],
+          } as never,
+        },
+      ],
+    } as never);
+    const integ = thin.questions.find((q) => q.part === 2);
+    if (integ && (integ.sources ?? []).length < 2) {
+      expect(thin.notes.join(" ")).toMatch(/الإدماج بسند واحد/);
+    }
+  });
+});

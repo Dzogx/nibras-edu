@@ -1223,6 +1223,9 @@ const norm = (v: string): string =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** علامة السياق المُشتق (لا مشكلة في المذكرة) — تُقرأ في الورقة لتُعلَن. */
+export const DERIVED_CONTEXT_MARK = "وضعية من محيطك:";
+
 export function buildGroundedIntegration(input: {
   lessonTitle: string;
   segment: string;
@@ -1265,9 +1268,18 @@ export function buildGroundedIntegration(input: {
   /* السند من مضمون الدرس: **جملة** لا شظية. كان يقبل «وثنية (الإله بل
      العراقي، أمون المصري)» — مقتطفًا داخل قوس لا نصًّا يُوظَّف. الشرط:
      ثماني كلمات، ولا يبدأ بقوس أو بحرف جرّ، ويُرتَّب بالأطول. */
+  /* ═══ تفصيل العنصر سندًا حين لا تُعطي الحقائق جملة تامّة ═══
+     مذكرات المفهوم تُخزَّن «الحوار: هو حديث بين شخصين…» — التفصيل جملة
+     تامّة، بينما تفتيتها حقائق يُنتج شظايا قصيرة لا تصلح سندًا. وكانت
+     النتيجة إدماجًا بسند واحد في المدنية. نُضيف التفصيل باسمه قبل الحقائق
+     (نصّ المذكرة نفسه، لا صياغة جديدة). */
   const lessonSupports = (): string[] =>
-    elements
-      .flatMap((e) => (e.facts ?? []).map((f) => factContent(f, e.name)))
+    [
+      ...elements
+        .filter((e) => e.detail && nameWords(e.detail) >= 8)
+        .map((e) => (e.named ? `${e.name}: ${e.detail}` : e.detail)),
+      ...elements.flatMap((e) => (e.facts ?? []).map((f) => factContent(f, e.name))),
+    ]
       .filter(
         (f) =>
           supportLike(f) &&
@@ -1282,7 +1294,12 @@ export function buildGroundedIntegration(input: {
   const goodSupport = (t: string): boolean =>
     supportLike(t) && nameWords(t) >= 8 && !/^[(«"']/.test(t.trim());
   const packSupports = realSupports(pack).filter(goodSupport).slice(0, 2);
-  const supports = packSupports.length ? packSupports : lessonSupports();
+  /* ═══ سندان لا سند ═══
+     الورقة الرسمية تعطي سندين («السند 1» و«السند 2»). وكان الاختيار
+     «سندات الحزمة أو سندات الدرس» — فإن حملت الحزمة سندًا واحدًا سُلِّم
+     الإدماج بسند واحد صامتًا (قِيس: ورقة المدنية). الآن تُكمَّل من نصوص
+     الدرس، وإن لم يكتمل النصاب يُعلَن في الورقة (ترى أدناه في المحرك). */
+  const supports = [...packSupports, ...lessonSupports().filter((t) => !packSupports.includes(t))].slice(0, 2);
   /* سياق الإدماج: **مشكلة الدرس الخاصة بهذا الدرس** أولًا. حزم بعض الدروس
      ترث مشكلة المقطع (رُصد: «الثورة التحريرية» حملت سياق الاحتلال 1830).
      نرفض سياقًا يذكر درسًا آخر صريحًا، فيُستبدل بسياق مشتق من عناصر الدرس. */
@@ -1293,10 +1310,27 @@ export function buildGroundedIntegration(input: {
      («في حوار مع زملائك أكدت أن الدولة الإسلامية استمرت…»)، فوُضع سياق
      الدولة الإسلامية في ورقة مادتها الجغرافيا. إذا ذُكرت **مادة** صريحة في
      السياق وهي غير مادة السؤال، فهو سياق مذكرة أخرى ⇒ يُسقَط ويُشتق بدله. */
-  const subjectOf = (s: string): "history" | "geo" | "civics" | null =>
-    /جغراف|مناخ|سكان|إقليم|تضاريس/.test(s) ? "geo" : /مدني|قانون|مؤسسة|حوار/.test(s) ? "civics" : /تاريخ|دولة|خلافة|ثورة|احتلال/.test(s) ? "history" : null;
+  /* ═══ تصنيف مادة السياق بالعدّ لا بأول كلمة تصادف ═══
+     كان الشرط «أول كلمة تدلّ على مادة» ⇒ سياق مدني 2م «تشاجر **سكان** حيكم
+     حول… مكان رمي القمامة» يُصنَّف جغرافيا (لكلمة «سكان») فيُسقَط، ويُستبدل
+     بعبارة عامة. والكلمات المفردة المشتركة («سكان»، «مكان»، «دولة») لا تصنّف
+     وحدها. الآن يُعدّ الدليل لكل مادة، ولا يُسقَط السياق إلا إذا كانت **مادة
+     أخرى** أقوى بأدلّة أكثر (2 على الأقل) من مادة الدرس نفسها. */
+  const DOMAIN_WORDS: Record<"history" | "geo" | "civics", RegExp> = {
+    geo: /\b(?:جغراف|مناخ|إقليم|تضاريس|تضاريسي|هطول|حرارة|سهول|هضاب|جبال|أودية|سواحل|خريطة)\b/g,
+    civics: /\b(?:مدني|قانون|مؤسسة|حوار|مواطن|حقوق|واجبات|جمعية|انتخاب|مجلس|بلدية)\b/g,
+    history: /\b(?:تاريخ|خلافة|ثورة|احتلال|معركة|دولة\s+إسلامية|استعمار|مقاومة|مؤتمر)\b/g,
+  };
+  const domainScore = (s: string, key: keyof typeof DOMAIN_WORDS): number =>
+    (s.match(DOMAIN_WORDS[key]) ?? []).length;
   const own = /جغراف/.test(input.subject) ? "geo" : /مدني/.test(input.subject) ? "civics" : "history";
-  if (situation.length >= 40 && subjectOf(situation) && subjectOf(situation) !== own) situation = "";
+  const foreign = (["history", "geo", "civics"] as const)
+    .filter((k) => k !== own)
+    .map((k) => ({ k, score: domainScore(situation, k) }))
+    .sort((a, b) => b.score - a.score)[0];
+  if (situation.length >= 40 && foreign && foreign.score >= 2 && foreign.score > domainScore(situation, own)) {
+    situation = "";
+  }
 
   /* منع سياق يذكر درسًا آخر صريحًا */
   if (situation.length >= 40 && /درس «([^»]+)»/.test(situation) && !situation.includes(lessonTitle)) {
@@ -1330,7 +1364,14 @@ export function buildGroundedIntegration(input: {
      العتبة الثلاثية وأسقطت سياقًا حقيقيًا. وحزم المذكرات تحمل مشكلة **الدرس**
      لا المقطع، فالمعيار يبقى: ألّا يكون السياق عامًّا للمقطع. */
   const memoSourced = /teacher-memo/.test(pack?.provenance ?? "");
-  const situationBelongsToLesson = situation.length >= 40 && overlap.length >= (memoSourced ? 2 : 3);
+  /* ═══ ذكر الدرس في السياق = ملكية صريحة ═══
+     سياق مدنية 2م («تشاجر سكان حيكم… كيف تقنع أبناء حيكم بأهمية الحوار؟»)
+     لا يتقاطع لفظيًّا مع **تعريفات** الدرس، لأن التقاطع يقيس المفاهيم لا
+     الوضعية. وذكر اسم الدرس في السياق دليل ملكية أقوى من تقاطع الكلمات،
+     فلا يُسقَط سياق حقيقي بحجّة أنه لا يشبه التعريفات. */
+  const mentionsLesson = norm(situation).includes(norm(lessonTitle)) && norm(lessonTitle).length >= 5;
+  const situationBelongsToLesson =
+    situation.length >= 40 && (mentionsLesson || overlap.length >= (memoSourced ? 2 : 3));
   if (situation.length >= 40 && !situationBelongsToLesson) {
     situation = "";
   }
@@ -1361,6 +1402,14 @@ export function buildGroundedIntegration(input: {
   const META_LESSON =
     /(تقديم الوضعية|الوضعية المشكلة الجزئية|مناقشتها|الشروع في معالجة|المكتسبات القبلية|بناء التعلمات|الحصة|مرحلة|التقويم المرحلي|السندات والتعليمات)/;
   if (situation && META_LESSON.test(situation)) situation = "";
+  /* ═══ سياقٌ هو **تعليمة الإدماج** لا مشكلته ═══
+     رُصد في مذكرات 2م: الوضعية الإدماجية تُخزَّن بجملة هندستها — «اعتمادا على
+     السندات ومكتسباتك القبلية حرر فقرة توضح الأمر» — وهي تعليمة لا حادثة.
+     تُرفَض ويُشتق سياق مقيَّد بدلًا منها. */
+  const INTEG_INSTRUCTION = /(حرر فقرة|حرّر فقرة|اعتمادا على السندات|اعتمادًا على السندات|مكتسباتك القبلية|توضح الأمر|أنتج فقرة|اكتب فقرة)/;
+  if (situation && INTEG_INSTRUCTION.test(situation) && !/[.؟]\s*\S/.test(situation.slice(0, 60))) {
+    situation = "";
+  }
   const segClean = (segment ?? "").replace(/^مقطع\s*/, "").trim();
   const anchorLine = segClean ? `سياق من درس في مقطع «${segClean}»: ` : "";
   let picked = situation.slice(0, 420);
@@ -1374,14 +1423,21 @@ export function buildGroundedIntegration(input: {
       if (stop > 80) picked = picked.slice(0, stop + 1).trim();
     }
   }
+  /* ═══ السياق المُشتق: **قضية محدَّدة** لا «موقفٌ يتصل بالمقطع» ═══
+     قِيس على ورقة أستاذ حقيقية (مدنية 2م/الحوار): الإدماج يُعطى حادثة بعينها
+     («تشاجر سكان حيّك حول لعب الأطفال أمام الأبواب ومكان رمي القمامة»)،
+     والسياق المُشتق عندنا كان «في محيطك موقفٌ يتصل بمقطع…» — عبارة تصلح لأي
+     درس في المادة، وهي أضعف ما في الورقة (8 نقاط على مجهول).
+     والقاعدة تبقى: **لا نلفّق حادثة**. البديل الصادق أن يختار التلميذ حادثة
+     من محيطه **مُقيَّدة بالمفهومين** ويصفها في سطر قبل المعالجة — فيصير
+     المطلوب محدَّدًا ومسنَدًا، ويُعلَن في الورقة أن المشكلة من عند التلميذ. */
+  const DERIVED = DERIVED_CONTEXT_MARK;
   const context =
     picked.length >= 40
       ? `${anchorLine}${picked}`
-      /* السياق المُشتق يذكر المقطع لا الدرس (الاسم في الترويسة)، ويصوغ
-         **موقفًا** لا جملة تعليمات. */
-      : `في محيطك موقفٌ يتصل ب${segClean ? ` مقطع «${segClean}»` : " درسك"}: ${
+      : `${DERIVED} اختر حادثة واحدة من مدرستك أو حيّك تجد فيها ${
           first.named ? `«${first.name}»` : "عناصر الدرس"
-        }${second ? ` و«${second.name}»` : ""} حاضران فيه، ويُطلب منك أن تبيّن كيف توظّفهما في موقف من محيطك.`;
+        }${second ? ` و«${second.name}»` : ""}، ثم اكتبها في سطر واحد قبل أن تعالج المطلوب.`;
 
   /* ═══ سلم الإدماج ═══
      كان التوزيع يُقرَّب كل بند على حدة (30%+35%+20%+15%) فيخرج المجموع 16
@@ -1411,10 +1467,15 @@ export function buildGroundedIntegration(input: {
     text: context.startsWith("سياق من مقطع") ? context : `السياق: ${context}`,
     instruction: `انطلاقًا من السياق${supports.length ? " والسند" : ""} ومكتسباتك من الدرس، حرّر فقرة من ستة إلى ثمانية أسطر توظّف فيها ${phrase(first)}${
       second ? ` و${phrase(second)}` : ""
-    }${second ? "، مع الاستشهاد بعنصر واحد على الأقل من الدرس لكل منهما" : "، مع الاستشهاد بعنصرين على الأقل من الدرس"}، وأبدِ موقفك معلَّلًا في السطر الأخير.${civicDemand}`,
+    }${second ? "، مع الاستشهاد بعنصر واحد على الأقل من الدرس لكل منهما" : "، مع الاستشهاد بعنصرين على الأقل من الدرس"}، وأبدِ موقفك معلَّلًا في السطر الأخير.${
+      context.startsWith(DERIVED) ? " (السطر الأول: الحادثة التي اخترتها باختصار.)" : ""
+    }${civicDemand}`,
     answer:
       `عناصر الإجابة المنتظرة:\n` +
       expected.map((e) => `• ${e}`).join("\n") +
+      (context.startsWith(DERIVED)
+        ? `\n• السطر الأول (الحادثة المختارة): يُقبل كل حادثة صالحة، ويُخصم 0.5 ن إن لم يصفها التلميذ.`
+        : "") +
       `\n\nمعايير التقييم (${points} نقاط):\n• الملاءمة مع الوضعية (فهم التعليمة واحترام عدد الأسطر): ${grid[0]} ن\n• استعمال أدوات المادة ومفاهيمها (توظيف العنصرين بدقة): ${grid[1]} ن\n• الانسجام (مقدمة/عرض/خاتمة وتسلسل الأفكار): ${grid[2]} ن\n• الإتقان وسلامة اللغة: ${grid[3]} ن`,
     sources: supports.map((t, i) => ({
       label: `السند ${i + 1}`,
