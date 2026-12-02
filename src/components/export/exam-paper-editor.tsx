@@ -11,6 +11,7 @@ import { ExamPaperDocument, type ExamPaperTeacher } from "@/components/export/ex
 import { api, ApiClientError } from "@/lib/api-client";
 import { assessmentPaperExportUrl, type AssessmentPaperExportFormat } from "@/lib/export/assessment-paper-links";
 import { deriveDocumentStatus } from "@/lib/document-lifecycle";
+import { DocumentStatus } from "@/components/documents/document-status";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import {
   assessmentContentSchema,
@@ -327,6 +328,9 @@ export function ExamPaperEditor({
           </div>
         );
       })()}
+
+      {/* P1-4: حالة الوثيقة وشارة مطابقة المصدر (رسمي/محتمل/غير مطابق) ظاهرتان للأستاذ في المحرر */}
+      <DocumentStatus content={content} />
 
       {content.approval?.status !== "approved" && (documentStatus.status === "needs_review" || content.needsReview) ? (
         <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
