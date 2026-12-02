@@ -184,7 +184,25 @@ export function buildSemesterPaper(input: SemesterInput): SemesterPaper {
   const subjects = combinedExamSubjects(subject);
   const combined = getCombinedExamStructure(level, subject);
   const segs = segmentsOf(level, subject);
-  const segment = segs[semester - 1] ?? segs[0] ?? "الأول";
+  /* ═══ مقطع الورقة المشتركة: من مذكراتها لا من الشرطة ═══
+     `segmentsOf(level, "التاريخ والجغرافيا")` يقع على مفتاح مادة واحدة
+     (الجغرافيا) لأنه يقرأ أول مفتاح مطابق — فتُعلن الترويسة «المجال
+     الجغرافي» وأسئلة التاريخ كلها من «الوثائق التاريخية». قِيس في 12 ورقة
+     من 12 مشتركة. المقطع الآن من الوضعيات المتاحة فعلًا لكل مادة،
+     والترويسة تُسمّي الاثنين حين يختلفان. */
+  const segmentOfSubject = (subj: string): string => {
+    const list = segmentsOf(level, subj);
+    return list[semester - 1] ?? list[0] ?? "الأول";
+  };
+  const segmentBySubject = new Map<string, string>(
+    combinedExamSubjects(subject).map((s) => [s, segmentOfSubject(s)]),
+  );
+  const segmentValues = [...new Set(segmentBySubject.values())];
+  const segment =
+    segmentValues.length === 1
+      ? segmentValues[0]!
+      : segmentValues.join(" · ");
+  const baseSegment = segmentBySubject.get(combinedExamSubjects(subject)[0]!) ?? segs[semester - 1] ?? segs[0] ?? "الأول";
   const notes: string[] = [];
 
   /* ═══ 1) حزم المصادر لكل مادة: مذكرات الأستاذ أولًا، ثم الوضعيات الرسمية ═══ */
@@ -201,7 +219,7 @@ export function buildSemesterPaper(input: SemesterInput): SemesterPaper {
   for (const subj of subjects) {
     /* المقطع الموازي في المادة الأخرى: مقاطع التاريخ والجغرافيا متوازية بالمعنى */
     const subjSegs = segmentsOf(level, subj);
-    const subjSegment = subjSegs[semester - 1] ?? segs[semester - 1] ?? segment;
+    const subjSegment = segmentBySubject.get(subj) ?? subjSegs[semester - 1] ?? segs[semester - 1] ?? baseSegment;
     /* المقطع **الفعلي** لهذه المادة: كان المرشّح يُختار باسم مقطع الورقة
        (مقطع التاريخ) ثم تُفلتر به مذكرات الجغرافيا فلا يبقى إلا ما يوافقه
        بالرتبة — فدخلت مذكرة التاريخ في ورقة الجغرافيا (رُصد في 4م/ف3:
@@ -1184,7 +1202,14 @@ function buildQuestionsForSubject(args: {
   }
 
   const paperStems = args.seenStems ?? new Set<string>();
-  for (const q of kept) out.push(toSemesterQuestion(q, subject, richSit, 1, 0, q.lessonTitle, paperStems));
+  /* مقطع كل درس من وضعيات مادته: كانت كل الأسئلة تُنسب إلى مقطع الدرس الغني،
+     فتُقرأ أسئلة التاريخ «من مقطع الجغرافيا» (قِيس في 12 ورقة مشتركة). */
+  const segmentOfLesson = new Map<string, string>();
+  for (const x of sits) if (!segmentOfLesson.has(x.title)) segmentOfLesson.set(x.title, x.segment);
+  for (const q of kept)
+    out.push(
+      toSemesterQuestion(q, subject, richSit, 1, 0, q.lessonTitle, paperStems, segmentOfLesson.get(q.lessonTitle ?? richSit.title)),
+    );
 
   /* ═══ التكميل من الأنماط الرسمية عند نقص العدد ═══ */
   const patterns = SIMPLE_QUESTION_PATTERNS[/مدني/.test(subject) ? "التربية المدنية" : /جغراف/.test(subject) ? "الجغرافيا" : "التاريخ"] ?? [];
@@ -1513,6 +1538,8 @@ function toSemesterQuestion(
   lessonTitleOf?: string,
   /** جذوع الورقة المطبوعة: تكرار الجذع يعني سؤالًا واحدًا بصيغتين */
   seenStems?: Set<string>,
+  /** مقطع درس السؤال: الورقة المشتركة تحمل مقطعين، والنسبة إلى الغني خطأ */
+  segmentOf?: string,
 ): SemesterQuestion {
   /* ═══ سؤالان بجذع واحد في ورقة مشتركة ═══
      مادتا الورقة تُبنيان ببرنامجين مستقلّين، فإذا وقع السؤالان في الرتبة
@@ -1563,7 +1590,7 @@ function toSemesterQuestion(
     meta: {
       ...(q.grounding ? { grounding: q.grounding } : {}),
       lessonTitle: lessonTitleOf ?? sit.title,
-      segment: sit.segment,
+      segment: segmentOf ?? sit.segment,
     },
   };
 }

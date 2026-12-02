@@ -309,7 +309,39 @@ const PRONOUN_RE = /^(أنواعها|أنواعه|عناصرها|عناصره|أ
 export function lessonAnchored(name: string, lessonTitle: string): string {
   const n = (name ?? "").trim();
   if (!PRONOUN_RE.test(n) || !lessonTitle) return n;
-  return `${n}» من درس «${lessonTitle}`;
+  /* «أهميته» من درس «كذا» يذكر الدرس ولا يذكر ما يعود عليه الضمير. الصيغة
+     المفهومة: «أهميته — أي <العنوان الحقيقي>» متبوعًا بالدرس عند الحاجة.
+     (قِيس بالمعاينة: 10 مواضع مطبوعة، منها خيارات اختيار في 1م و2م.) */
+  return `${pronounExpanded(n, lessonTitle) ?? n} (وردت في درس «${lessonTitle}»)`;
+}
+
+/** توسيع الاسم الضميري بعنوان درسه: «أنواعها» + «الوثيقة التاريخية» ⇒
+ *  «أنواع الوثيقة التاريخية». العنوان من الورقة نفسها، فلا اختلاق مضمون:
+ *  الضمير يعود على موضوع الدرس، وهذا كل ما يقوله النصّ لا أكثر. */
+const PRONOUN_HEAD: Record<string, string> = {
+  أنواعها: "أنواع", أنواعه: "أنواع",
+  أهميته: "أهمية", أهميتها: "أهمية",
+  خصائصه: "خصائص", خصائصها: "خصائص",
+  مراحله: "مراحل", مراحلها: "مراحل",
+  تعريفه: "تعريف", تعريفها: "تعريف",
+  عناصره: "عناصر", عناصرها: "عناصر",
+  مكوناته: "مكونات", مكوناتها: "مكونات",
+  مظاهره: "مظاهر", مظاهرها: "مظاهر",
+  أشكاله: "أشكال", أشكالها: "أشكال",
+  طبيعته: "طبيعة", طبيعتها: "طبيعة",
+  دلالاتها: "دلالات", شروطها: "شروط", شروطه: "شروط",
+  خطواته: "خطوات", خطواتها: "خطوات", "خطوات دراستها": "خطوات دراسة",
+};
+
+export function pronounExpanded(name: string, lessonTitle: string): string | null {
+  const raw = (name ?? "").trim();
+  /* الصيغ الطويلة («خطوات دراستها»، «خطوات دراسته») لها رأسها الخاص، وإلا
+     قُطع الضمير فبقي «خطوات» وحدها بلا موضوع. */
+  const head = PRONOUN_HEAD[raw] ?? PRONOUN_HEAD[raw.replace(/\s.*$/, "")];
+  if (!head) return null;
+  const topic = (lessonTitle ?? "").trim();
+  if (!topic) return null;
+  return `${head} ${topic}`;
 }
 
 export function buildGroundedQuestions(
@@ -382,10 +414,19 @@ export function buildGroundedQuestions(
       for (let i = bank.length - 1; i >= 0; i--) if (bank.indexOf(bank[i]!) !== i) bank.splice(i, 1);
       wrong = [...wrong, ...bank].slice(0, 3);
     }
-    const frame = (text: string, elName: string) =>
-      (text ?? "").split(/\s+/).filter(Boolean).length >= 3
-        ? text
-        : `${text} — من عناصر «${lessonAnchored(elName || el.name, opts.lessonTitle)}»`;
+    /* ═══ خيار مفهوم لا اسم ضميري مجرَّد ═══
+       «ينتمي إلى «أهميته» من درس «…»» يذكر الدرس ولا يذكر ما يعود عليه
+       الضمير — والتلميذ لا يعرف أهميّة ماذا. الاسم الضميري يُستبدل بعنوانه
+       الحقيقي (عنوان العنصر المسمّى)، والخيار الطويل القصير يُنسب إلى درسه. */
+    const frame = (text: string, elName: string) => {
+      const t = (text ?? "").trim();
+      const pron = /^(أنواعها|أنواعه|أهميته|أهميتها|خصائصه|خصائصها|مراحله|مراحلها|تعريفه|تعريفها|عناصره|عناصرها|مكوناته|مكوناتها|مظاهره|مظاهرها|أشكاله|أشكالها|طبيعته|طبيعتها|دلالاتها|خطواته|خطواتها|خطوات دراستها)$/.test(t);
+      if (pron) {
+        const owner = elements.find((e) => e.named && e.name && e.name !== t && (e.facts ?? []).length > 0);
+        return owner ? `${t} — أي ${owner.name}` : `${t} — من درس «${opts.lessonTitle ?? ""}»`;
+      }
+      return t.split(/\s+/).filter(Boolean).length >= 3 ? t : `${t} — من عناصر «${lessonAnchored(elName || el.name, opts.lessonTitle)}»`;
+    };
     /* ═══ لا خياران بنصّ واحد ═══
        مذكرات المصدر تُكرّر الحقيقة نفسها في عنصرين («المفاهيم الأساسية: …
        كربون» في «علم الآثار» و«علماء الآثار»)، فيخرج السؤال بأربعة خيارات
@@ -444,9 +485,14 @@ export function buildGroundedQuestions(
        فحجبُ سؤالٍ واحد كان يجرّ «تعذّر التوليد» إلى دروس سليمة (قِيس). */
     if (wrong.length < 3) {
       const frameOpt = (w: string): string => {
-        if (w.split(/\s+/).filter(Boolean).length >= 3) return w;
-        const owner = elements.find((e) => e.facts.includes(w))?.name ?? el.name;
-        return `${w} — من عناصر «${lessonAnchored(owner, opts.lessonTitle)}»`;
+        const t = (w ?? "").trim();
+        if (/^(أنواعها|أنواعه|أهميته|أهميتها|خصائصه|خصائصها|مراحله|مراحلها|تعريفه|تعريفها|عناصره|عناصرها|مكوناته|مكوناتها|مظاهره|مظاهرها|أشكاله|أشكالها|طبيعته|طبيعتها|دلالاتها|خطواته|خطواتها|خطوات دراستها)$/.test(t)) {
+          const named2 = elements.find((e) => e.named && e.name && e.name !== t && (e.facts ?? []).length > 0);
+          return named2 ? `${t} — أي ${named2.name}` : `${t} — من درس «${opts.lessonTitle ?? ""}»`;
+        }
+        if (t.split(/\s+/).filter(Boolean).length >= 3) return t;
+        const owner = elements.find((e) => e.facts.includes(t))?.name ?? el.name;
+        return `${t} — من عناصر «${lessonAnchored(owner, opts.lessonTitle)}»`;
       };
       const bank = (opts.bankOptions ?? []).filter((b) => b && b !== fact && !wrong.includes(b));
       wrong = [...wrong, ...bank.map(frameOpt)].slice(0, 3);
@@ -456,8 +502,14 @@ export function buildGroundedQuestions(
        «الجلسة العلنية» وحدها لا تُقارن بجملة، والتلميذ يختارها بالشكل لا
        بالمعرفة. الخيار الصحيح القصير يُنسب إلى درسه («… في درس «كذا»»)،
        والمشتت القصير يُستبعد. (قِيس في 4م/مدنية ف1.) */
-    const frame = (w: string): string =>
-      w.split(/\s+/).filter(Boolean).length >= 3 ? w : `${w} — من مضمون ${lessonAnchored(el.name, opts.lessonTitle)}`;
+    const frame = (w: string): string => {
+      const t = (w ?? "").trim();
+      if (/^(أنواعها|أنواعه|أهميته|أهميتها|خصائصه|خصائصها|مراحله|مراحلها|تعريفه|تعريفها|عناصره|عناصرها|مكوناته|مكوناتها|مظاهره|مظاهرها|أشكاله|أشكالها|طبيعته|طبيعتها|دلالاتها|خطواته|خطواتها|خطوات دراستها)$/.test(t)) {
+        const named3 = elements.find((e) => e.named && e.name && e.name !== t && (e.facts ?? []).length > 0);
+        return named3 ? `${t} — أي ${named3.name}` : `${t} — من درس «${opts.lessonTitle ?? ""}»`;
+      }
+      return t.split(/\s+/).filter(Boolean).length >= 3 ? t : `${t} — من مضمون ${lessonAnchored(el.name, opts.lessonTitle)}`;
+    };
     const options = [
       { text: frame(fact), isCorrect: true },
       ...wrong.map((w) => ({ text: frame(w), isCorrect: false })),
@@ -1292,7 +1344,10 @@ export function buildGroundedIntegration(input: {
      التلميذ لا يعرف. فتُقدَّم العناصر المسمّاة بمفهوم صريح، وإن لم يبقَ إلا
      الضميريُّ نُسِب إلى درسِه في التعليمة. */
   /* الصيغ تُملأ باسم العنصر؛ والاسم الضميري يُنسَب إلى درسه في كل موضع. */
-  const PRONOUN_NAME = /^(أنواعها|أنواعه|عناصرها|عناصره|أهميته|أهميتها|خصائصه|خصائصها|مراحلها|مراحله|تعريفها|تعريفه|تعريف|مكوناتها|مكوناته|مظاهره|مظاهرها|خطواتها|خطواته|شروطها|شروطه)/;
+  /* الصيغ الطويلة تُذكر أولًا: «خطوات دراستها» لا يطابقها البدء بـ«خطواتها»،
+     فكانت تمرّ ضميريةً مجرَّدة في التعليمة المطبوعة (قِيس في 4م/ف1). */
+  const PRONOUN_NAME =
+    /^(خطوات دراستها|خطوات دراسته|خطواتها|خطواته|أنواعها|أنواعه|عناصرها|عناصره|أهميته|أهميتها|خصائصه|خصائصها|مراحلها|مراحله|تعريفها|تعريفه|تعريف|مكوناتها|مكوناته|مظاهره|مظاهرها|أشكاله|أشكالها|طبيعته|طبيعتها|دلالاتها|شروطها|شروطه)/;
   const explicit = namedRich.filter((e) => !PRONOUN_NAME.test(e.name.trim()));
   const pool =
     explicit.length >= 2
@@ -1302,8 +1357,16 @@ export function buildGroundedIntegration(input: {
         : namedRich.length === 1
           ? [namedRich[0]!, ...rich.filter((e) => !e.named)]
           : rich;
-  const first = pool[0];
-  const second = pool[1];
+  /* ═══ لا ضميري في التعليمة إن وُجد مسمّى صريح ═══
+     قِيس في 4م/ف1: «توظّف فيها «خطوات دراستها» و«أنواع الوثيقة التاريخية»» —
+     ضمير أولًا ومسمّى ثانيًا في تعليمة واحدة. تُقدَّم العناصر المسمّاة
+     الصريحة، ويُستعمل الضميري عند انعدامها فقط. */
+  const ordered = [
+    ...pool.filter((e) => e.named && !PRONOUN_NAME.test(e.name.trim())),
+    ...pool.filter((e) => !(e.named && !PRONOUN_NAME.test(e.name.trim()))),
+  ];
+  const first = ordered[0] ?? pool[0];
+  const second = ordered[1] ?? pool[1];
   if (!first) return null;
 
   /* ═══ سندٌ يبدأ من منتصف جملة ليس سندًا ═══
@@ -1390,7 +1453,24 @@ export function buildGroundedIntegration(input: {
      نقص السند إن لم يبقَ نصّ حقيقي. */
   const pageRef = (t: string): boolean =>
     (/\bص\s*\d|من\s+\d+\s+إلى\s+\d+|\d{2,}\s*[\-–]\s*\d{2,}/.test(t) && t.split(/\s+/).length <= 12);
-  const packSupports = realSupports(pack).filter((t) => !pageRef(t) && (goodSupport(t) || looseSupport(t))).slice(0, 2);
+  /* ═══ السند لا يكون الوضعية نفسها ═══
+     `problemSituation` هو نصّ الوضعية الذي يُطبع سياقًا في السؤال؛ عرضُه
+     سندًا يعني تكرار الفقرة نفسها مرتين («السند 1» = «السياق»). قِيس في
+     1م/ف2: تشابه 97% بين السند والسياق. يُستبعد السند الذي تتجاوز كلماته
+     المشتركة مع الوضعية 60% — وتُجلب سندات أخرى من المذكرة. */
+  const isEchoOfWork = (t: string): boolean => {
+    const work = (pack?.problemSituation ?? "").replace(/\s+/g, " ").trim();
+    if (work.length < 40) return false;
+    const words = (x: string) => x.replace(/[«»،.:؛؟!\-_]/g, " ").split(/\s+/).filter((w) => w.length > 2);
+    const set = new Set(words(work));
+    const mine = words(t);
+    if (mine.length < 4) return false;
+    const hit = mine.filter((w) => set.has(w)).length / mine.length;
+    return hit > 0.6;
+  };
+  const packSupports = realSupports(pack)
+    .filter((t) => !pageRef(t) && !isEchoOfWork(t) && (goodSupport(t) || looseSupport(t)))
+    .slice(0, 2);
   /* ═══ سندان لا سند ═══
      الورقة الرسمية تعطي سندين («السند 1» و«السند 2»). وكان الاختيار
      «سندات الحزمة أو سندات الدرس» — فإن حملت الحزمة سندًا واحدًا سُلِّم
@@ -1411,6 +1491,9 @@ export function buildGroundedIntegration(input: {
   };
   const ranked = [...packSupports, ...lessonSupports().filter((t) => !packSupports.includes(t))]
     .filter((t) => !openList(t))
+    /* السند لا يعيد سياق الوضعية: نصّها سيُطبع في السؤال، وتكراره سندًا
+       يقرأ فقرة واحدة مرتين (قِيس: 1م/ف2، تشابه 97%). */
+    .filter((t) => !isEchoOfWork(t))
     .filter((t, i, arr) => arr.indexOf(t) === i)
     .sort((x, y) => Number(/[:：]/.test(y)) - Number(/[:：]/.test(x)) || nameWords(y) - nameWords(x))
     .slice(0, 2);
@@ -1496,7 +1579,19 @@ export function buildGroundedIntegration(input: {
      ماذا. `withLesson` تُلحق الدرس بالاسم الضميري، وكانت تُستعمل في
      التعليمات المتأخرة فقط — فنصّ الاختيار وصح/خطأ والقصير ظلّت تسأل عن
      «أنواعها» عاريةً (قِيس: 7 أسئلة في 24 ورقة). الآن كل ظهور يمرّ بها. */
-  const pronounced = (e: ElementFact): string => (PRONOUN_NAME.test(e.name.trim()) ? `${e.name}» من درس «${lessonTitle}` : e.name);
+  /* الاسم الضميري يُوسَّع بعنوان درسه («أنواعها» ⇒ «أنواع الوثيقة التاريخية»)،
+     وإن تعذّر التوسيع أُلحق بالدرس. الصيغة القديمة كانت تُنتج «أنواعها» من
+     درس «…» — تُسمّي المصدر ولا تُسمّي المعنى. */
+  const pronounced = (e: ElementFact): string => {
+    const raw = e.name.trim().replace(/^«|»$/g, "").trim();
+    if (!PRONOUN_NAME.test(raw)) return e.name;
+    /* الاسم يُمرَّر كما هو: «خطوات دراستها» مفتاحها بطوله، وقطعه إلى
+       «خطوات» يُنتج «خطوات الوثيقة التاريخية» بدل «خطوات دراسة …». */
+    const wide = pronounExpanded(raw, lessonTitle);
+    return wide ? wide : `${e.name}» من درس «${lessonTitle}`;
+  };
+  /* «توظّف فيها «أنواعها»» لا يُفهم خارج الورقة — أنواع ماذا؟ الاسم الضميري
+     يُقرن بالعنوان الحقيقي داخل التعليمة المطبوعة. */
   const phrase = (e: ElementFact) => (e.named ? `«${pronounced(e)}»` : "عناصر الدرس الأساسية");
 
   /* ═══ عيبان رُصدا في ورقة أستاذ حقيقية ═══
@@ -1596,11 +1691,32 @@ export function buildGroundedIntegration(input: {
         ? `\n• السطر الأول (الحادثة المختارة): يُقبل كل حادثة صالحة، ويُخصم 0.5 ن إن لم يصفها التلميذ.`
         : "") +
       `\n\nمعايير التقييم (${points} نقاط):\n• الملاءمة مع الوضعية (فهم التعليمة واحترام عدد الأسطر): ${grid[0]} ن\n• استعمال أدوات المادة ومفاهيمها (توظيف العنصرين بدقة): ${grid[1]} ن\n• الانسجام (مقدمة/عرض/خاتمة وتسلسل الأفكار): ${grid[2]} ن\n• الإتقان وسلامة اللغة: ${grid[3]} ن`,
-    sources: supports.map((t, i) => ({
-      label: `السند ${i + 1}`,
-      text: /[.؟!]$/.test(t) ? t.slice(0, 260) : `${t.slice(0, 260)} …`,
-      origin: pack?.sourceLabels?.[i] ?? pack?.sourceRef ?? (sourceNote || "مذكرة القسم"),
-    })),
+    /* ═══ سندٌ لا يكرّر السياق ═══
+       حين لا تحمل المذكرة إلا الوضعية نفسها، كان نصّها يُطبع سندًا ويسطّر
+       سياقًا في السؤال — فقرة واحدة مرتين (قِيس في 1م/ف2). البديل من
+       **مضمون الدرس**: جملة معطيات من عناصره، مصدرها معلَن («من مضمون
+       الدرس») لا منقولًا عن كتاب. */
+    sources: (() => {
+      const out = supports.map((t, i) => ({
+        label: `السند ${i + 1}`,
+        text: /[.؟!]$/.test(t) ? t.slice(0, 260) : `${t.slice(0, 260)} …`,
+        origin: pack?.sourceLabels?.[i] ?? pack?.sourceRef ?? (sourceNote || "مذكرة القسم"),
+      }));
+      if (!out.length) {
+        const solid = elements
+          .filter((e) => e.named && (e.facts ?? []).length >= 2)
+          .map((e) => ({ head: e.name.trim(), body: (e.facts ?? []).slice(0, 3).join("، ") }))
+          .filter((x) => x.head && x.body.length >= 12);
+        if (solid.length) {
+          out.push({
+            label: "السند 1",
+            text: solid.slice(0, 2).map((x) => `${x.head}: ${x.body}`).join(" — ").slice(0, 280) + " …",
+            origin: "من مضمون الدرس",
+          });
+        }
+      }
+      return out;
+    })(),
     /* الإدماج يُسنَد إلى **العناصر** لا إلى حقيقة مفردة: تكرار الحقيقة نفسها
        في الإدماج وسؤال سابق يُقرأ تكرارًا للفكرة (وقد رُصد في التدقيق). */
     grounding: { element: [first.name, second?.name].filter(Boolean).join(" + "), origin: "problem_situation" },
