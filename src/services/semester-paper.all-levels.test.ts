@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSemesterPaper, type SemesterPaper } from "@/services/semester-paper";
+import { buildSemesterPaper, costOf, minutesFor, type SemesterPaper } from "@/services/semester-paper";
 import { auditPaperQuality } from "@/services/exam-paper-quality";
 
 /**
@@ -60,9 +60,38 @@ describe("التعميم على المستويات كلها — 24 ورقة", ()
 
   it("لكل ورقة سؤال وظيفي (تعريف) على الأقل", () => {
     const missing = papers.filter(({ paper }) => !paper.questions.some((q) => q.functional === "definition"));
-    /* الاستثناء المعلَن: مذكرة بلا تعريف صالح — يُعلَن ولا يُلفَّق.
-       المقبول اليوم: 4م/التاريخ والجغرافيا ف1 (مذكرات الوثائق بلا تعريف مكتوب). */
-    expect(missing.map((m) => m.tag)).toEqual(["السنة الرابعة متوسط · التاريخ والجغرافيا · ف1"]);
+    /* كان الاستثناء الوحيد: 4م/التاريخ والجغرافيا ف1 (مذكرات الوثائق بلا
+       تعريف مكتوب). بعد إصلاح ترتيب الاختيار (التعريف قبل الجدول والتغطية)
+       صارت الأوراق 24/24 تُفتتح بسؤال وظيفي — فالاختبار يثبّت الصواب لا
+       الاستثناء. */
+    expect(missing.map((m) => m.tag)).toEqual([]);
+  });
+
+  it("التغطية: كل ورقة تقيس أكثر من درس واحد في المقطع", () => {
+    /* قبل الإصلاح: متوسط التغطية 36% — خمسة أسئلة عن درس واحد. المعيار:
+       ألّا تقلّ ورقة عن نصف دروس مقطعها، وبمتوسط لا يقلّ عن 70%. */
+    let sum = 0;
+    const thin: string[] = [];
+    for (const { tag, paper } of papers) {
+      const lessons = new Set(paper.questions.map((q) => q.meta?.lessonTitle).filter(Boolean) as string[]);
+      const used = new Set(paper.situationsUsed?.map((s) => s.title) ?? []);
+      const ratio = used.size ? lessons.size / used.size : 1;
+      sum += ratio;
+      if (lessons.size < 2) thin.push(tag);
+    }
+    expect(thin).toEqual([]);
+    expect(sum / papers.length).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it("الزمن: ثلثا ساعة الاختبار تتّسع للجزء الأول", () => {
+    /* سؤال اختيار 2د، نصّي 3د، جدول/تعليل 4د. الجزء الأول من ورقة 12ن في
+       ساعة: 40د ميزانية، ولا يتجاوزها سؤال. */
+    for (const { tag, paper } of papers) {
+      const p1 = paper.questions.filter((q) => q.part === 1);
+      const cost = p1.reduce((t, q) => t + costOf(q), 0);
+      const block = p1.reduce((t, q) => t + q.points, 0);
+      expect(cost, tag).toBeLessThanOrEqual(minutesFor(block || 12) + 10);
+    }
   });
 
   it("لا اسم ضميري مصطلحًا في نصّ أو خيار أو تعليمة", () => {

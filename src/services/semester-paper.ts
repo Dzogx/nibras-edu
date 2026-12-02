@@ -196,6 +196,8 @@ export function buildSemesterPaper(input: SemesterInput): SemesterPaper {
     pack: ExamSourcePack;
   }
   const sits: Sit[] = [];
+  /* جذوع مطبوعة في الورقة كلها: تكرارها بين مادتَيها سؤال واحد بصيغتين */
+  const paperSeenStems = new Set<string>();
   for (const subj of subjects) {
     /* المقطع الموازي في المادة الأخرى: مقاطع التاريخ والجغرافيا متوازية بالمعنى */
     const subjSegs = segmentsOf(level, subj);
@@ -302,7 +304,7 @@ export function buildSemesterPaper(input: SemesterInput): SemesterPaper {
     }
     /* كتلة الجزء الأول وحدها هنا؛ الإدماج يُبنى أدناه بنقطته الرسمية كاملة */
     const part1 = rule.blueprint.part1Points;
-    const built = buildQuestionsForSubject({ level, subject: subj, rule, sits: mine, part1, notes });
+    const built = buildQuestionsForSubject({ level, subject: subj, rule, sits: mine, part1, notes, seenStems: paperSeenStems });
     /* مادة كل سؤال تُثبَّت على مادته: مدقّق التنويع يبحث دور تاريخ 4م القيمي
        في `question.subject`، وكان يُترك بلا مادة (undefined) فيُبلَّغ
        «تاريخ السنة الرابعة بلا وضعية قيمية» ووضعيتها موجودة. */
@@ -446,6 +448,8 @@ function buildQuestionsForSubject(args: {
   sits: { title: string; segment: string; pack: ExamSourcePack }[];
   part1: number;
   notes: string[];
+  /** جذوع مطبوعة سابقًا في الورقة (المادة الأخرى) */
+  seenStems?: Set<string>;
 }): SemesterQuestion[] {
   const { level, subject, rule, sits, part1, notes } = args;
   const maxQ = Math.max(rule.blueprint.part1MinQuestions, Math.min(rule.blueprint.part1MaxQuestions, 5));
@@ -521,16 +525,41 @@ function buildQuestionsForSubject(args: {
      الكتلة الرسمية توزَّع بوحدات نصف نقطة، والسؤال الأصغر 1.5ن. فورقة
      المدنية (12ن) تحمل 8 أسئلة كأقصى، و«6+4» المشتركة تحمل 4 لكل مادة.
      الأسئلة الزائدة عن السعة تُسقَط من الذيل (لا تُوزَّع عليها نقاط كسرية). */
-  const capacity = Math.max(rule.blueprint.part1MinQuestions, Math.min(maxQ, Math.floor(part1 / 1.5)));
+  /* ═══ السعة مزدوجة: ما تحمله النقاط × ما تحمله الدقائق ═══
+     الكتلة وحدها تسمح بثمانية أسئلة في 12ن (1.5ن للسؤال)، لكن سؤالًا نصّيًّا
+     يستهلك 3 دقائق و40 دقيقة لا تتّسع لثمانية — فيخرج التلميذ قبل نهاية
+     الورقة. السعة = التقاطع بين ما تسمح به الكتلة وما تسمح به الدقائق، مرفوعًا
+     إلى الحدّ الأدنى الرسمي. */
+  const lessonsInSegment = Math.max(1, sits.length);
+  const capacityByPoints = Math.max(rule.blueprint.part1MinQuestions, Math.min(maxQ, Math.floor(part1 / 1.5)));
+  const capacityByTime = Math.max(rule.blueprint.part1MinQuestions, Math.floor((minutesFor(part1) - 3) / 3));
+  const capacity = Math.min(
+    Math.max(capacityByPoints, Math.min(lessonsInSegment, Math.floor(part1 / 1.5))),
+    Math.max(capacityByTime, Math.min(lessonsInSegment, capacityByPoints)),
+  );
   /* جدول تصنيف واحد لكل مادة كأقصى: ثلاثة جداول في ورقة واحدة رتابة لا تنويع
      (قِيس: 3 جداول في ورقة 4م/ف1). */
   let tableSeen = false;
   /* كل سؤال يحمل مادته: الورقة المشتركة تُبنى مادةً مادةً، وسقف الجدول
      يُطبَّق **لكل مادة** لا على الورقة كلها (وإلا سقط جدول الجغرافيا لأن
      التاريخ سبقها بجدوله). */
-  type Kept = BuiltQuestion & { subject?: string };
+  /* ═══ رتبة اهتمام واحدة لكل مسارات الاختيار ═══
+     كان لكل حارس ترتيبه، فتسقط الأسئلة الوظيفية: الجدول يسبق التعريف في
+     القطع، ثم يأخذ سؤال التطبيق مكان النصّي، فتخرج 8 أوراق بلا «عرّف
+     المصطلحين» رغم توفّره في المخزون. الرتبة: التعريف ← التنقيح ← الجدول ←
+     التطبيق ← القيمي ← الفهم ← التذكّر. */
+  const RANK = (q: BuiltQuestion): number => {
+    const f = (q as { functional?: string }).functional;
+    if (f === "definition") return 0;
+    if (f === "discrimination") return 1;
+    if (q.type === "matching") return 2;
+    if (q.bloom === "apply") return 3;
+    if (q.bloom === "evaluate") return 4;
+    return q.type === "mcq" ? 5 : 6;
+  };
+  type Kept = BuiltQuestion & { subject?: string; lessonTitle?: string };
   const kept: Kept[] = built.questions
-    .map((q) => ({ ...q, subject }))
+    .map((q) => ({ ...q, subject, lessonTitle: richSit.title }))
     .filter((q) => q.type === "mcq" || q.type === "matching" || q.type === "true_false" || q.type === "short")
     .filter((q) => {
       if (q.type !== "matching") return true;
@@ -547,16 +576,83 @@ function buildQuestionsForSubject(args: {
          المدنية تفتتح ورقتها بـ«عرّف المصطلحين»، والتنقيح الوظيفي هو ما يفرّق
          بين ورقة تقيس وبين ورقة توافق. كانت المرتبة تعطي العنوان الشكلي
          (اختيار/صح-خطأ) تقدّمًا، فيُقطع سؤال التعريف عند سعة الكتلة (قِيس). */
-      const rank = (q: BuiltQuestion): number => {
+      return RANK(a) - RANK(b);
+    });
+  /* ═══ التقويم التحصيلي يقيس **المقطع** لا الدرس الغني ═══
+     قِيس على 24 ورقة: متوسط تغطية دروس المقطع 36% — ورقة 2م/ف1 خمسة أسئلة
+     كلها عن درس «الحوار». التلميذ يُقاس على ثلث ما تعلّم. هنا سؤال واحد لكل
+     درس آخر، من **نصّ ذلك الدرس** لا من غيره. ولا اختلاق: إن لم يحمل الدرس
+     عنصرًا صالحًا يُعلَن النقص ولا يُلفَّق سؤال. */
+  const coverage: Kept[] = [];
+  for (const other of sits.filter((x) => x.title !== richSit.title)) {
+    const els = parseElements(other.pack.learningElements ?? []);
+    if (!els.length) continue;
+    const sub = buildGroundedQuestions(els, {
+      lessonTitle: other.title,
+      segment: other.segment,
+      subject,
+      points: part1,
+      maxQuestions: 2,
+      minQuestions: 1,
+      bankOptions,
+    });
+    /* سؤال التغطية بلا تعريف: «عرّف المصطلحين» مرة واحدة في الورقة، وتكرارها
+       يقرأ سؤالين متشابهين. والتنقيح لا يتكرّر. */
+    const seen = new Set(kept.map((q) => (q as { functional?: string }).functional ?? q.type));
+    const pick = sub.questions
+      .filter((q) => {
         const f = (q as { functional?: string }).functional;
-        if (f === "definition") return 0.5;
-        if (q.type === "matching") return 0;
-        if (f === "discrimination") return 1;
-        return q.bloom === "apply" ? 2 : q.bloom === "evaluate" ? 3 : 4;
-      };
-      return rank(a) - rank(b);
-    })
-    .slice(0, capacity);
+        if (f === "definition") return false;
+        if (f === "discrimination") return !seen.has("discrimination");
+        return q.type === "mcq" || q.type === "true_false" || q.type === "short" || q.type === "matching";
+      })
+      .sort((a, b) => RANK(a) - RANK(b))[0];
+    if (!pick) continue;
+    coverage.push({ ...pick, subject, lessonTitle: other.title });
+  }
+
+  /* ═══ القطع بمرحلتين: «درسٌ درسٌ» ثم أهمّ ما تبقّى ═══
+     كان القطع يأخذ أول `capacity` سؤالًا في ترتيب تعليمي لا مقطعي، فيتكدّس
+     الدرس الغني وتغيب بقية الدروس. المرحلة (أ): ممثّل لكل درس. المرحلة (ب):
+     تُملأ السعة المتبقية بأفضل ما تبقّى. */
+  const perLesson = new Map<string, Kept[]>();
+  for (const q of [...kept, ...coverage]) {
+    const key = q.lessonTitle ?? richSit.title;
+    perLesson.set(key, [...(perLesson.get(key) ?? []), q]);
+  }
+  const stageA: Kept[] = [];
+  const stageB: Kept[] = [];
+  for (const [, list] of perLesson) {
+    const first = list[0];
+    if (first) stageA.push(first);
+    stageB.push(...list.slice(1));
+  }
+  /* ممثّل الدرس الأفضل رتبةً لا الأول: التعريف والجدول ركنان لا يُقدَّمان
+     بترتيب المصادفة. */
+  for (const [key, list] of perLesson) {
+    const best = [...list].sort((a, b) => RANK(a) - RANK(b))[0];
+    const at = stageA.findIndex((q) => (q.lessonTitle ?? richSit.title) === key);
+    if (best && at >= 0) stageA[at] = best;
+  }
+  stageA.sort((a, b) => Number(b.lessonTitle === richSit.title) - Number(a.lessonTitle === richSit.title));
+  const kept2: Kept[] = stageA.slice(0, capacity);
+  /* التعريف والدور القيمي أولًا عند ضيق السعة، ثم الجدول، ثم التطبيق */
+  if (kept2.length < capacity) {
+    const rest = [...stageA.slice(capacity), ...stageB].sort((a, b) => RANK(a) - RANK(b));
+    for (const q of rest) {
+      if (kept2.length >= capacity) break;
+      kept2.push(q);
+    }
+  }
+  kept.length = 0;
+  kept.push(...kept2);
+
+  /* ═══ سؤال درسٍ وحيد لا يُستبدل ═══
+     حرّاس «ضمان التطبيق» و«ركن الجدول» كانا يستبدلان آخر سؤال فهم — وهو في
+     الفرض القصير سؤال تغطية درسٍ من المقطع فيسقط الدرس بصمت. */
+  const isOnlyOfLesson = (title?: string): boolean =>
+    Boolean(title) && kept.filter((q) => q.lessonTitle === title).length <= 1;
+
   /* ═══ ضمان «تطبيق» في ورقة الفصل ═══
      قِيس على 4 تركيبات: صفر سؤال تطبيق. سبب ذلك أن مولّد الأسئلة المسنَدة
      يُدرج التطبيق عند نضوب الحقيقة الغنية فقط، وكتلة الفصل (6 أو 12ن) تنفد
@@ -573,22 +669,17 @@ function buildQuestionsForSubject(args: {
       /* السؤال الوظيفي (تعريف/تنقيح) لا يُستبدل بسؤال التطبيق: كان التطبيق
          يأخذ مكان التعريف لأن كليهما «درجة 1» ويسود آخر المصفوفة (قِيس: ورقة
          المدنية بلا تعريف رغم توفّره في المخزون). */
+      /* الوظيفي والجدول لا يُزاحمان: التطبيق يأخذ من الفهم والتذكّر. */
       const score = (q: BuiltQuestion): number =>
-        (q as { functional?: string }).functional
-          ? -2
-          : q.type === "matching"
-            ? -1
-            : q.bloom === "understand" && q.type === "mcq"
-              ? 3
-              : q.type === "mcq"
-                ? 2
-                : 1;
+        RANK(q) <= 2 ? -2 : q.bloom === "understand" && q.type === "mcq" ? 1 : q.type === "mcq" ? 2 : 3;
       let at = -1;
       kept.forEach((q, i) => {
-        if (score(q) > 0 && (at < 0 || score(q) >= score(kept[at]!))) at = i;
+        if (score(q) <= 0) return;
+        if (isOnlyOfLesson(q.lessonTitle)) return;
+        if (at < 0 || score(q) >= score(kept[at]!)) at = i;
       });
-      if (at >= 0) kept[at] = applied;
-      else if (kept.length < capacity) kept.push(applied);
+      if (at >= 0) kept[at] = { ...applied, lessonTitle: kept[at]!.lessonTitle };
+      else if (kept.length < capacity) kept.push({ ...applied, lessonTitle: richSit.title });
     }
   }
 
@@ -613,7 +704,22 @@ function buildQuestionsForSubject(args: {
        إن كانت عنوانًا معقولًا)، والخانة تُطبع بالعنوان لا بالجملة. */
     const withTitles = (list: typeof allElements): typeof allElements =>
       list.map((e) => (e.named ? { ...e, name: cleanTitle(e.name) } : e));
-    const mine = withTitles(allElements.filter((e) => !e.subject || e.subject === subject));
+    /* ═══ مطابقة مادة العنصر بمادة الورقة لا بنصّها ═══
+       الورقة المشتركة تُبنى «التاريخ والجغرافيا»، وعناصرها موسومة «التاريخ»
+       أو «الجغرافيا» — فالمقارنة الحرفية تُرجع صفرًا، ويُبنى جدول التاريخ من
+       عناصر الجغرافيا أو لا يُبنى (قِيس: 4م/ف3). */
+    const ownSubject = (v: string): string => {
+      const t = v.trim();
+      if (!t) return subject;
+      if (/تاريخ/i.test(t) && !/جغراف/i.test(t)) return "التاريخ";
+      if (/جغراف/i.test(t) && !/تاريخ/i.test(t)) return "الجغرافيا";
+      if (/مدني/i.test(t)) return "التربية المدنية";
+      return t;
+    };
+    const paperSubject = ownSubject(subject);
+    const mine = withTitles(
+      allElements.filter((e) => !e.subject || ownSubject(e.subject) === paperSubject || e.subject === subject),
+    );
     const pick = (list: typeof allElements): ReturnType<typeof parseElements> => {
       /* الخانة عنوان مفهوم لا تصنيفًا مصدريًّا («عناصر من الدرس» ليست خانة):
          تُقدَّم المسمّاة، وتُقبل غير المسمّاة فقط إن كان في حقائقها عنوان
@@ -644,6 +750,20 @@ function buildQuestionsForSubject(args: {
     }
     if (pairs.length < 3) return null;
     return { pairs, answer: pairs.map((p) => `«${p.left}» ← «${p.right}»`).join(" · ") };
+  };
+  /* ═══ معيار الصفّ السليم (يقرأه المحرّك والمدقّق) ═══
+     المعطى يصنّف إذا كان **اسمًا معتبرًا**: كلمة واحدة مضمونة (بلد، مفهوم،
+     بُعد) أو عبارة. الحشو وحده يُرفض: ضمير مفرد، أو معطى بلا معنى. رفض
+     الكلمة الواحدة بإطلاقه كان يُسقط تعداد المذكرة الحقيقي («سياسي، عسكري،
+     اقتصادي، ديني» في 4م/تاريخ) ويترك الورقة بلا جدول (قِيس في 4م/ف3). */
+  const FILLER_WORD = /^(?:هو|هي|هما|هم|ذلك|هذا|هذه|تلك|كذا|مثل|نحو|إلى|من|في|على|عن|ثم|أو|و|أيضا|أيضًا)$/;
+  const solidPair = (r: { left?: string; right?: string }): boolean => {
+    const left = (r.left ?? "").trim();
+    const right = (r.right ?? "").trim();
+    if (!left || !right || NOT_A_CELL.test(right)) return false;
+    const words = left.split(/\s+/).filter(Boolean);
+    if (!words.length || words.length > 12) return false;
+    return !words.every((w) => FILLER_WORD.test(w));
   };
   const tableOk = (q: BuiltQuestion): boolean =>
     q.type === "matching" &&
@@ -689,11 +809,22 @@ function buildQuestionsForSubject(args: {
         answer: builtTable.answer,
         grounding: { element: builtTable.pairs[0]!.right, fact: builtTable.pairs[0]!.left, origin: "element_fact" },
       };
-      const swap = kept.map((q) => (q.type === "short" || q.type === "true_false" ? 1 : 0)).lastIndexOf(1);
-      if (swap >= 0) kept[swap] = table;
-      else if (kept.length < capacity) kept.push(table);
-      else kept[kept.length - 1] = table;
-      notes.push(`«${subject}»: أُعيد جدول التصنيف (ركن الورقة) بثلاثة أزواج مكان سؤال نصّي.`);
+      let swap = -1;
+      kept.forEach((q, i) => {
+        if (RANK(q) <= 1) return;
+        if (isOnlyOfLesson(q.lessonTitle)) return;
+        if (q.type === "short" || q.type === "true_false") swap = i;
+      });
+      if (swap >= 0) {
+        kept[swap] = { ...table, lessonTitle: kept[swap]!.lessonTitle };
+        notes.push(`«${subject}»: أُعيد جدول التصنيف (ركن الورقة) بثلاثة أزواج مكان سؤال نصّي.`);
+      } else if (kept.length < capacity) {
+        kept.push({ ...table, lessonTitle: richSit.title });
+        notes.push(`«${subject}»: أُضيف جدول التصنيف (ركن الورقة) بسعة الكتلة المتبقية.`);
+      } else {
+        /* كل درسٍ سؤالُه: الورقة القصيرة تختار تغطية المقطع على الركن */
+        notes.push(`«${subject}»: الجدول ركن لكنه لم يجد موضعًا بلا إسقاط درسٍ من المقطع — تُقدَّم تغطية المقطع.`);
+      }
     }
   }
   /* ═══ الدور التطبيقي يبقى حين يزحمه الجدول ═══
@@ -708,17 +839,19 @@ function buildQuestionsForSubject(args: {
       /* الضحية: سؤال نصّي تذكّر، ثم اختيار فهم، ثم أي صح/خطأ — ولا يُمسّ
          الجدول ولا الدور القيمي. */
       const rank = (q: BuiltQuestion): number =>
-        q.type === "matching" || q.bloom === "evaluate" || q.bloom === "apply"
+        RANK(q) <= 2 || q.bloom === "evaluate" || q.bloom === "apply"
           ? -1
           : q.type === "short" && q.bloom === "remember" ? 3
           : q.type === "mcq" ? 2
           : 1;
       let at = -1;
       kept.forEach((q, i) => {
-        if (rank(q) > 0 && (at < 0 || rank(q) >= rank(kept[at]!))) at = i;
+        if (rank(q) <= 0) return;
+        if (isOnlyOfLesson(q.lessonTitle)) return;
+        if (at < 0 || rank(q) >= rank(kept[at]!)) at = i;
       });
-      if (kept.length < capacity) kept.push(applied);
-      else if (at >= 0) kept[at] = applied;
+      if (kept.length < capacity) kept.push({ ...applied, lessonTitle: richSit.title });
+      else if (at >= 0) kept[at] = { ...applied, lessonTitle: kept[at]!.lessonTitle };
       else notes.push(`«${subject}»: كتلة ${part1}ن لا تتّسع لسؤال تطبيق مع ركنَي الجدول والقيمة.`);
     } else {
       /* لا معطى قابلًا للتطبيق في هذه المذكرة: يُعلَن السبب **هنا** بدل أن
@@ -775,20 +908,16 @@ function buildQuestionsForSubject(args: {
            (قِيس مرتين: في القطع ثم هنا). الدور القيمي يبقى ركنًا في التاريخ
            4م حيث لا وظيفي، ويُعلَن إسقاطه في المدنية بدل حجب التعريف. */
         const rank = (q: BuiltQuestion): number =>
-          (q as { functional?: string }).functional
-            ? -2
-            : q.type === "matching" || q.bloom === "apply"
-              ? -1
-              : q.bloom === "remember"
-                ? 3
-                : q.type === "mcq"
-                  ? 2
-                  : 1;
+          RANK(q) <= 2 || q.bloom === "apply" ? -1 : q.bloom === "remember" ? 3 : q.type === "mcq" ? 2 : 1;
         let at = -1;
         kept.forEach((q, i) => {
-          if (rank(q) > 0 && (at < 0 || rank(q) >= rank(kept[at]!))) at = i;
+          if (rank(q) <= 0) return;
+          /* لا يُسقط سؤال درسٍ وحيد: القضية القيمية ركن في 4م/تاريخ، وتغطية
+             المقطع ركن في الورقة القصيرة، وهما يجتمعان إن بقيت سعة. */
+          if (isOnlyOfLesson(q.lessonTitle)) return;
+          if (at < 0 || rank(q) >= rank(kept[at]!)) at = i;
         });
-        if (at >= 0) kept[at] = values;
+        if (at >= 0) kept[at] = { ...values, lessonTitle: kept[at]!.lessonTitle };
         else notes.push(`«${subject}»: الدور القيمي لم يجد موضعًا — كتلة ${part1}ن ممتلئة بأسئلة أعلى حاجة.`);
       }
     } else if (wantsValues) {
@@ -1003,25 +1132,59 @@ function buildQuestionsForSubject(args: {
   for (let i = 0; i < kept.length; i++) {
     const q = kept[i]!;
     if (q.type !== "matching" || !q.pairs) continue;
-    const rows = q.pairs.filter((r) => nameWords(r.left ?? "") >= 2 && (r.right ?? "").trim());
+    const rows = q.pairs.filter(solidPair);
     if (rows.length === q.pairs.length) continue;
     if (rows.length >= 3) {
       kept[i] = { ...q, pairs: rows, answer: rows.map((r) => `«${r.left}» ← «${r.right}»`).join(" · ") };
     } else {
-      kept[i] = {
-        type: "short",
-        part: 1,
-        bloom: "understand",
-        text: `صنّف في ذهنك المعطيات الآتية ثم اشرحها: ${rows.map((r) => `«${r.left}»`).join(" و")}.`,
-        instruction: "اشرح في سطرين العلاقة بين كل معطى وخانته، ولا تكتفِ بسرد العنوان.",
-        answer: rows.map((r) => `«${r.left}» ← «${r.right}»`).join(" · ") || "لا جدول صالحًا في هذه المذكرة.",
-        grounding: { element: rows[0]?.right ?? elements[0]?.name ?? "", fact: rows[0]?.left ?? "", origin: "element_fact" },
-      };
+      /* ═══ الجدول يُكمَّل لا يُطوى ═══
+         كان نزول الصفوف تحت ثلاثة يحوّل الجدول إلى سؤال شرح **بلا درس**
+         فيغيب ركن التصنيف (VE-13) ويضيع درس من المقطع (قِيس: 4م/ف3). المسار:
+         صفوف سليمة من تعداد عناوين المقطع، ثم من عناصرها، وإلا يُعلَن النقص. */
+      const counted = (() => {
+        const out: { left: string; right: string }[] = [];
+        for (const el of elsOf()) {
+          if (out.length >= 3) break;
+          const items = (el.facts ?? []).map((f) => f.trim()).filter(Boolean);
+          if (items.length < 3) continue;
+          const cell = cleanTitle(el.name).replace(/[.،]$/, "").trim();
+          if (cell.length < 3 || NOT_A_CELL.test(cell)) continue;
+          const strong = items.filter((x) => solidPair({ left: x, right: cell }));
+          if (strong.length < 3) continue;
+          for (const x of strong.slice(0, 3)) {
+            if (out.some((r) => r.left === x || r.right === cell)) continue;
+            out.push({ left: clipWords(x, 60), right: cell });
+          }
+        }
+        return out;
+      })();
+      const candidates = [
+        counted.length >= 3 ? { pairs: counted, answer: counted.map((r) => `«${r.left}» ← «${r.right}»`).join(" · ") } : null,
+        elementTable(elsOf()),
+      ].filter(Boolean) as { pairs: { left: string; right: string }[]; answer: string }[];
+      const rebuilt = candidates.find((c) => c.pairs.length >= 3 && c.pairs.every(solidPair)) ?? null;
+      if (rebuilt) {
+        kept[i] = {
+          type: "matching",
+          part: 1,
+          bloom: "understand",
+          lessonTitle: (q as { lessonTitle?: string }).lessonTitle,
+          text: "صنّف المعطيات الآتية في خانتها.",
+          instruction: "رتّب كل عنصر من العمود الأول أمام خانته من العمود الثاني، ثم وضّح معيار ترتيبك.",
+          pairs: rebuilt.pairs,
+          answer: rebuilt.answer,
+          grounding: { element: rebuilt.pairs[0]!.right, fact: rebuilt.pairs[0]!.left, origin: "element_fact" },
+        };
+        notes.push(`«${subject}»: أُعيد بناء الجدول بثلاثة صفوف سليمة بعد إسقاط صفوفٍ بمعطى غير معتبر.`);
+      } else {
+        notes.push(`«${subject}»: جدول التصنيف بقي بصفوفٍ قصيرة — عناصر المقطع لا تكفي ثلاثة صفوف سليمة (نقص معلن).`);
+      }
       notes.push(`«${subject}»: جدول التصنيف نزل تحت ثلاثة صفوف بعد إسقاط صفوف مفردة — صار سؤال شرح، والعجز معلن.`);
     }
   }
 
-  for (const q of kept) out.push(toSemesterQuestion(q, subject, richSit, 1, 0));
+  const paperStems = args.seenStems ?? new Set<string>();
+  for (const q of kept) out.push(toSemesterQuestion(q, subject, richSit, 1, 0, q.lessonTitle, paperStems));
 
   /* ═══ التكميل من الأنماط الرسمية عند نقص العدد ═══ */
   const patterns = SIMPLE_QUESTION_PATTERNS[/مدني/.test(subject) ? "التربية المدنية" : /جغراف/.test(subject) ? "الجغرافيا" : "التاريخ"] ?? [];
@@ -1346,6 +1509,10 @@ function toSemesterQuestion(
   sit: { title: string; segment: string },
   part: 1 | 2,
   points: number,
+  /** الدرس الذي يخصّه السؤال: أسئلة التغطية تُنسب إلى دروسها لا إلى الغني */
+  lessonTitleOf?: string,
+  /** جذوع الورقة المطبوعة: تكرار الجذع يعني سؤالًا واحدًا بصيغتين */
+  seenStems?: Set<string>,
 ): SemesterQuestion {
   /* ═══ سؤالان بجذع واحد في ورقة مشتركة ═══
      مادتا الورقة تُبنيان ببرنامجين مستقلّين، فإذا وقع السؤالان في الرتبة
@@ -1353,12 +1520,25 @@ function toSemesterQuestion(
      التاريخ وسؤال الجغرافيا). والجذع في ورقة واحدة يعني: فكرة واحدة
      بصيغتين. يُنوَّع الجذع بحسب المادة، ولا يُغيَّر مضمونه. */
   const sharedStem = /^(صنّف المعطيات الآتية في خانتها|صنّف العناصر الآتية في خانتها)\.$/;
+  /* ═══ جذع مكرّر = سؤال واحد بصيغتين ═══
+     مادتا الورقة تُبنيان مستقلّتين، ودروس المقطع كذلك، فيقع السؤالان في
+     الجذع نفسه («أيُّ ما يلي يندرج فعليًا ضمن «تقديم الوثيقة»؟» مرتين في
+     4م/ف1). يُلحق بالجذع اسم درس السؤال — تسمية لا تغيير مضمون. */
+  let stemText = q.text ?? "";
+  if (seenStems) {
+    const key = stemText.replace(/\s+/g, " ").trim();
+    if (seenStems.has(key)) {
+      const lesson = (lessonTitleOf ?? sit.title).trim();
+      stemText = `${key.replace(/[.؟]$/, "")} (درس «${lesson}»).`;
+    }
+    seenStems.add(stemText.replace(/\s+/g, " ").trim());
+  }
   const text =
     q.type === "matching" && sharedStem.test((q.text ?? "").trim())
       ? /جغراف/.test(subject)
         ? "أيُّ خانة من العمود الثاني ينتسب إليها كل معطى في العمود الأول؟"
         : "صنّف كل معطى من العمود الأول في خانته من العمود الثاني."
-      : q.text;
+      : stemText;
   return {
     id: rid(),
     type: q.type,
@@ -1382,11 +1562,27 @@ function toSemesterQuestion(
       : {}),
     meta: {
       ...(q.grounding ? { grounding: q.grounding } : {}),
-      lessonTitle: sit.title,
+      lessonTitle: lessonTitleOf ?? sit.title,
       segment: sit.segment,
     },
   };
 }
+
+/* ─────────────────────────── الزمن ─────────────────────────── */
+
+/**
+ * دقائق الجزء الأول: 40 دقيقة لكتلة 12ن (ورقة حقيقية في ساعة).
+ * الكتلة 6ن ⇒ 20د، و9ن ⇒ 30د، و12ن ⇒ 40د.
+ */
+export const minutesFor = (part1: number): number => Math.max(12, Math.round((part1 / 12) * 40));
+
+/**
+ * كلفة السؤال بالدقائق: الاختيار 2، النصّي 3، الجدول والتعليل 4.
+ * التلميذ يقرأ أربعة خيارات ويقارنها، ويكتب سطرين في النصّي، ويرتّب أزواجًا
+ * ويعلّل في الجدول — والزمن هو ما يقرّر إن كانت الورقة تُنجَز في حصتها.
+ */
+export const costOf = (q: { type?: string; bloom?: string }): number =>
+  q.type === "matching" || q.bloom === "evaluate" || q.bloom === "analyze" ? 4 : q.type === "mcq" ? 2 : 3;
 
 /* ─────────────────────────── النقاط ─────────────────────────── */
 

@@ -452,9 +452,15 @@ export function buildGroundedQuestions(
       wrong = [...wrong, ...bank.map(frameOpt)].slice(0, 3);
     }
     if (wrong.length < 3 && !opts.allowBankFill) return null;
+    /* ═══ لا خيار من كلمة أو كلمتين ═══
+       «الجلسة العلنية» وحدها لا تُقارن بجملة، والتلميذ يختارها بالشكل لا
+       بالمعرفة. الخيار الصحيح القصير يُنسب إلى درسه («… في درس «كذا»»)،
+       والمشتت القصير يُستبعد. (قِيس في 4م/مدنية ف1.) */
+    const frame = (w: string): string =>
+      w.split(/\s+/).filter(Boolean).length >= 3 ? w : `${w} — من مضمون ${lessonAnchored(el.name, opts.lessonTitle)}`;
     const options = [
-      { text: fact, isCorrect: true },
-      ...wrong.map((w) => ({ text: w, isCorrect: false })),
+      { text: frame(fact), isCorrect: true },
+      ...wrong.map((w) => ({ text: frame(w), isCorrect: false })),
     ];
     return {
       type: "mcq",
@@ -1378,7 +1384,13 @@ export function buildGroundedIntegration(input: {
     const generic = (!namedPronoun && PRONOUN_TERM.test(head)) || (GENERIC_HEAD.test(head) && head.split(/\s+/).length < 3);
     return nameWords(t) >= 5 && /[،.؛:]/.test(t) && !generic;
   };
-  const packSupports = realSupports(pack).filter((t) => goodSupport(t) || looseSupport(t)).slice(0, 2);
+  /* ═══ إحالة صفحات ليست سندًا ═══
+     «النصوص، الوثائق ص من 44 إلى 56 …» عنوانُ صفحاتٍ لا نصّ يُوظَّف، وكان
+     يُطبع سندًا ثانيًا في الإدماج (رُصد في 3م/ف2). يُستبعد من السندات، ويُعلن
+     نقص السند إن لم يبقَ نصّ حقيقي. */
+  const pageRef = (t: string): boolean =>
+    (/\bص\s*\d|من\s+\d+\s+إلى\s+\d+|\d{2,}\s*[\-–]\s*\d{2,}/.test(t) && t.split(/\s+/).length <= 12);
+  const packSupports = realSupports(pack).filter((t) => !pageRef(t) && (goodSupport(t) || looseSupport(t))).slice(0, 2);
   /* ═══ سندان لا سند ═══
      الورقة الرسمية تعطي سندين («السند 1» و«السند 2»). وكان الاختيار
      «سندات الحزمة أو سندات الدرس» — فإن حملت الحزمة سندًا واحدًا سُلِّم
