@@ -12,6 +12,8 @@ export interface AssessmentBlueprint {
   level: string;
   subject: string;
   segment: string;
+  /** P1-7: المقاطع المطلوبة صراحةً حين تتعدد (ترتيب 1..3 + اسم)؛ فارغة/مفردة = السلوك القديم */
+  segments?: { order: number; name: string }[];
   semester: 1 | 2 | 3;
   totalPoints: number;
   itemCount: number;
@@ -38,6 +40,7 @@ export function buildBlueprint(opts: {
   level: string;
   subject: string;
   segment: string;
+  segments?: { order: number; name: string }[];
   semester: 1 | 2 | 3;
   coverageGraph: Graph;
   taughtTitles: string[];
@@ -54,13 +57,18 @@ export function buildBlueprint(opts: {
   const spec = DOCUMENT_SPECS[opts.documentType ?? "semester_exam"];
   const bloomTarget = spec?.bloomTarget ?? { lower: 0.6, higher: 0.4 };
 
-  // توزيع بلووم من المواصفة
+  // توزيع بلووم من المواصفة. P1-7: «التطبيق» من المستويات الدنيا لا إضافة فوقها
+  // (كان 0.24+0.36+0.15+0.2+0.2 = 115%)؛ والباقي يُحسب بالطرح فيبقى المجموع lower+higher بالضبط.
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const remember = round2(bloomTarget.lower * 0.35);
+  const understand = round2(bloomTarget.lower * 0.4);
+  const analyze = round2(bloomTarget.higher * 0.5);
   const bloomDistribution: Record<string, number> = {
-    remember: Math.round(bloomTarget.lower * 0.4 * 100) / 100,
-    understand: Math.round(bloomTarget.lower * 0.6 * 100) / 100,
-    apply: 0.15,
-    analyze: Math.round(bloomTarget.higher * 0.5 * 100) / 100,
-    synthesize: Math.round(bloomTarget.higher * 0.5 * 100) / 100,
+    remember,
+    understand,
+    apply: round2(bloomTarget.lower - remember - understand),
+    analyze,
+    synthesize: round2(bloomTarget.higher - analyze),
   };
 
   // أنواع الأسئلة من المواصفة + القواعد الوطنية
@@ -90,6 +98,7 @@ export function buildBlueprint(opts: {
     level: opts.level,
     subject: opts.subject,
     segment: opts.segment,
+    segments: opts.segments && opts.segments.length > 1 ? opts.segments : undefined,
     semester: opts.semester,
     totalPoints: combined.totalPoints,
     itemCount: isCombined
@@ -114,7 +123,9 @@ export function buildBlueprint(opts: {
 export function blueprintToPromptConstraints(bp: AssessmentBlueprint): string {
   return `
 ## Blueprint — قيود Graph (الـ LLM لا يقررها — ينفذها فقط)
-- المقطع: ${bp.segment} — الفصل ${bp.semester}
+${bp.segments && bp.segments.length > 1
+    ? `- المقاطع المطلوبة: ${bp.segments.map((s) => `${s.order}) ${s.name}`).join(" + ")} — يجب أن تغطي الورقة كل مقطع منها بسؤال واحد على الأقل مبنيّ على إحدى وضعياته، ولا تُركّز على مقطع واحد`
+    : `- المقطع: ${bp.segment} — الفصل ${bp.semester}`}
 - المصدر: ${bp.coverage.source === "taught" ? `مذكرات الأستاذ (${bp.coverage.taught.length} وضعية)` : bp.coverage.source === "official_fallback" ? `الوضعيات الرسمية للمقطع (${bp.concepts.length} وضعية)` : bp.coverage.source === "mixed" ? `مختلط: ${bp.coverage.taught.length} من المذكرات + ${bp.coverage.supplemented.length} رسمية` : `مفاهيم خصصها الأستاذ (${bp.coverage.custom.length})`}
 - الوضعيات الرسمية المكملة: ${bp.coverage.supplemented.join("، ") || "لا يوجد"}
 - مفاهيم الأستاذ المخصصة: ${bp.coverage.custom.join("، ") || "لا يوجد"}
