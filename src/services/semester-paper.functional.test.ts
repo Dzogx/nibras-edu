@@ -47,7 +47,10 @@ describe("مولّد التقويم الوظيفي — التربية المدن
   it("تحتوي سؤال تعريف واحدًا يفتتح الجزء الأول", () => {
     const defs = part1.filter((q) => q.functional === "definition");
     expect(defs).toHaveLength(1);
-    expect(defs[0]!.text).toMatch(/^عرّف المصطلحين الآتيين/);
+    /* الجذع قُصِّر بطلب الأستاذ: «عرّف المصطلحات التالية:» — لا «عرّف
+       المصطلحين الآتيين». والمصطلحات ثلاثة حيث يتوفّر ثالث. */
+    expect(defs[0]!.text).toMatch(/^عرّف المصطلحات التالية:/);
+    expect((defs[0]!.text.match(/«[^»]+»/g) ?? []).length).toBeGreaterThanOrEqual(2);
     /* الترتيب التعليمي: التعريف أول ما يقرأه التلميذ */
     expect(part1[0]!.functional).toBe("definition");
   });

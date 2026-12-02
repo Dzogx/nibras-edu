@@ -800,27 +800,29 @@ export function buildGroundedQuestions(
     if (questions.some((q) => q.type === "short" && /^عرّف /.test(q.text))) return null;
     /* **مصطلحان** لا ثلاثة: الورقة الحقيقية تطلب «عرّف المصطلحين الآتيين».
        والقرين يُختار قريبًا في الطول لا عشوائيًّا، ومفهومًا مستقلًّا لا جزءًا. */
-    const terms = named
-      .filter((x) => x.detail && x.detail.length >= 25 && comparablePair(el, x) && !usedPairs.has(pairKey(el, x)))
+    /* ═══ ثلاثة مصطلحات في سؤال التعريف ═══
+       طلب الأستاذ: سؤال التعريفات أقصر. الجذع كان طويلًا («عرّف المصطلحين
+       الآتيين») ويحمل مصطلحين؛ صار: «عرّف المصطلحات التالية:» بثلاثة
+       مصطلحات — جذعٌ أقصر ومطلبٌ أوفر في السطر نفسه. */
+    const mates = named
+      .filter((x) => x !== el && x.detail && x.detail.length >= 25 && comparablePair(el, x) && !usedPairs.has(pairKey(el, x)))
       .sort((a, b) => Math.abs(a.detail.length - el.detail.length) - Math.abs(b.detail.length - el.detail.length))
-      .slice(0, 1)
-      .map((x) => termLabel(x.name));
-    if (!terms.length) return null;
+      .slice(0, 2);
+    if (!mates.length) return null;
+    const terms = mates.map((x) => termLabel(x.name));
     /* الزوج يُستهلك: كان التنقيح يستعمل **نفسه** فيُسأل عن «الحوار/الجمعيات»
        مرتين في ورقة واحدة (رُصد في التشغيل الأول). */
-    const mate = named.find((x) => termLabel(x.name) === terms[0])!;
-    usedPairs.add(pairKey(el, mate));
+    for (const mate of mates) usedPairs.add(pairKey(el, mate));
+    const allTerms = [`«${termLabel(el.name)}»: ${el.detail}`, ...mates.map((m) => `«${termLabel(m.name)}»: ${m.detail}`)];
     return {
       type: "short",
       part: 1,
-      text: `عرّف المصطلحين الآتيين: «${termLabel(el.name)}»، «${terms.join("»، «")}».`,
+      text: `عرّف المصطلحات التالية: «${termLabel(el.name)}»، ${terms.map((t) => `«${t}»`).join("، ")}.`,
       instruction: "عرّف كل مصطلح كما ورد في الدرس (المعنى الجامع أولًا، ثم ما يميّزه).",
       answer:
-        `عناصر الإجابة:\n• «${termLabel(el.name)}»: ${el.detail}\n` +
-        terms
-          .map((t) => `• «${t}»: ${mate.detail}`)
-          .join("\n") +
-        `\nيُقبل: المعنى الصحيح ولو بأسلوب التلميذ، بشرط ذكر ما يميّز المصطلح.\nلا يُقبل: الخلط بين المصطلحين أو تعريف عام لا يمتّ إلى الدرس.\nتوزيع العلامة: نصف العلامة لكل تعريف صحيح مكتمل.`,
+        `عناصر الإجابة:\n` +
+        allTerms.map((t) => `• ${t}`).join("\n") +
+        `\nيُقبل: المعنى الصحيح ولو بأسلوب التلميذ، بشرط ذكر ما يميّز المصطلح.\nلا يُقبل: الخلط بين المصطلحات أو تعريف عام لا يمتّ إلى الدرس.\nتوزيع العلامة: تُقسم علامة السؤال على عدد المصطلحات بالتساوي.`,
       bloom: "remember",
       functional: "definition",
       grounding: { element: el.name, origin: "element_name" },
