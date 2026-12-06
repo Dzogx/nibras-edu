@@ -73,6 +73,12 @@ export const questionSchema = z.object({
     label: z.string().default("السند"),
     text: z.string(),
     origin: z.string().optional(),
+    /** EXECUTION 06: بيان علاقة السند بالمهمة — يُطبع مع السند */
+    relevance: z.string().optional(),
+    /** EXECUTION 06.3: مصدر السند المعلن (مقطع/مذكرة) — يُطبع مع السند */
+    provenance: z.string().optional(),
+    /** EXECUTION 06.1: دور السند في حلّ المشكلة (مشكلة/معطى/منهج) */
+    role: z.enum(["problem", "resource", "method"]).optional(),
   })).optional(),
   /** التعليمة: الفعل الإجرائي المطلوب من المتعلم */
   instruction: z.string().optional(),
@@ -84,7 +90,39 @@ export const questionSchema = z.object({
   answerTable: z.object({
     headers: z.array(z.string().max(120)).max(8).default([]),
     rows: z.array(z.array(z.string().max(240)).max(8)).max(24).default([]),
+    /**
+     * EXECUTION 06.2: خانة معطى تُطبع في ورقة التلميذ، والبقية تُخفى بنقاط
+     * (جدول إجابة يملؤه التلميذ). غيابها = جدول معطيات يُطبع كاملًا.
+     */
+    studentVisibleCols: z.array(z.number().int().min(0)).optional(),
   }).optional(),
+  /**
+   * سلم تنقيط مفصّل (EXECUTION 06): مؤشرات قابلة للتصحيح، ولكل مؤشر نقطته.
+   * مجموع `points` يجب أن يساوي `points` السؤال — والمدقق VE-05 يقرأ النقاط
+   * من `answer` بالصيغة «N ن»، فتُكتب هذه الشبكة هناك أيضًا (شبكة واحدة،
+   * لا نسختان للتوزيع). تُستعمل للعرض والنقل إلى أدوات التصحيح.
+   */
+  answerRubric: z
+    .array(
+      z.object({
+        rubric: z.string().optional(),
+        indicator: z.string().min(3),
+        points: z.coerce.number().min(0).max(20),
+        /** EXECUTION 06.1: درجات الأداء — تقيس جودة المعالجة لا حضورها */
+        levels: z
+          .array(
+            z.object({
+              label: z.string().min(1),
+              criterion: z.string().min(3),
+              points: z.coerce.number().min(0).max(20),
+            }),
+          )
+          .optional(),
+      }),
+    )
+    .optional(),
+  /** إجابات بديلة مقبولة علميًا للنقاط نفسها (لا تُنقص العلامة) */
+  altAnswers: z.array(z.string().min(2)).optional(),
   /** وسوم وصفية للعرض (بيئة/السند/فعل التعليمات/تنبيهات المراجعة) — لا تغيّر التقويم */
   meta: z.record(z.string(), z.unknown()).optional(),
 })
