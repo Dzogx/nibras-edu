@@ -13,6 +13,8 @@ export interface ExamPreviewPanelProps {
   loading: boolean;
   /** رسالة خطأ آمنة للعرض (من `toPreviewErrorMessage`) أو null عند غياب الخطأ */
   errorMessage: string | null;
+  /** بيانات صالحة مخزنة في الكاش: فشل إعادة الجلب تنبيه غير حاجب فوق القائمة السابقة، لا لوحة خطأ تخفيها */
+  hasCachedData: boolean;
   onRetry: () => void;
   /** نجاح فعلي مع قائمة فارغة — لا يُستعمل عند وجود خطأ */
   isEmpty: boolean;
@@ -60,6 +62,7 @@ export function isValidPreviewResponse(body: unknown): boolean {
 export function ExamPreviewPanel({
   loading,
   errorMessage,
+  hasCachedData,
   onRetry,
   isEmpty,
   children,
@@ -70,6 +73,23 @@ export function ExamPreviewPanel({
     );
   }
   if (errorMessage) {
+    /* فشل إعادة جلب مع بيانات صالحة مخزنة: تنبيه غير حاجب فوق القائمة
+       السابقة — تبقى ظاهرة مع زر إعادة المحاولة، ولا فراغ كاذب */
+    if (hasCachedData) {
+      return (
+        <>
+          <div role="alert" className="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <p className="font-bold">تعذّر تحديث المعاينة</p>
+            <p className="mt-1 text-xs">{errorMessage} — تُعرض البيانات السابقة كما هي حتى ينجح التحديث.</p>
+            <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
+              إعادة المحاولة
+            </Button>
+          </div>
+          {children}
+        </>
+      );
+    }
+    /* فشل التحميل الأولي دون أي بيانات: لوحة الخطأ الحاجبة */
     return (
       <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-900">
         <p className="font-bold">تعذّر تحميل الوضعيات</p>

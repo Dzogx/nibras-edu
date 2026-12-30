@@ -18,6 +18,7 @@ function renderPanel(props: {
   errorMessage?: string | null;
   onRetry?: () => void;
   isEmpty?: boolean;
+  hasCachedData?: boolean;
   children?: React.ReactNode;
 }) {
   return renderToStaticMarkup(
@@ -26,6 +27,7 @@ function renderPanel(props: {
       errorMessage={props.errorMessage ?? null}
       onRetry={props.onRetry ?? (() => undefined)}
       isEmpty={props.isEmpty ?? false}
+      hasCachedData={props.hasCachedData ?? false}
     >
       {props.children ?? <p>قائمة الوضعيات التجريبية</p>}
     </ExamPreviewPanel>,
@@ -64,6 +66,31 @@ describe("ExamPreviewPanel — حالات المعاينة الأربع", () => 
     expect(html).not.toContain(EMPTY_TEXT);
   });
 
+  it("فشل إعادة الجلب مع بيانات مخزنة: تنبيه غير حاجب والقائمة السابقة باقية ظاهرة", () => {
+    const html = renderPanel({
+      errorMessage: "تعذّر الاتصال بالخادم. تحقق من اتصالك.",
+      hasCachedData: true,
+    });
+    expect(html).toContain("تعذّر تحديث المعاينة");
+    expect(html).toContain("تعذّر الاتصال بالخادم. تحقق من اتصالك.");
+    expect(html).toContain("إعادة المحاولة");
+    expect(html).toContain("قائمة الوضعيات التجريبية");
+    expect(html).not.toContain(EMPTY_TEXT);
+    expect(html).not.toContain("تعذّر تحميل الوضعيات");
+  });
+
+  it("الفشل الأولي دون بيانات: لوحة الخطأ الحاجبة وحدها دون القائمة", () => {
+    const html = renderPanel({
+      errorMessage: "الجلسة منتهية — سجّل الدخول من جديد.",
+      hasCachedData: false,
+    });
+    expect(html).toContain("تعذّر تحميل الوضعيات");
+    expect(html).toContain("الجلسة منتهية — سجّل الدخول من جديد.");
+    expect(html).toContain("إعادة المحاولة");
+    expect(html).not.toContain("قائمة الوضعيات التجريبية");
+    expect(html).not.toContain(EMPTY_TEXT);
+  });
+
   it("ربط إعادة المحاولة: onClick الزر هو الدالة الممرَّرة (refetch)", () => {
     const onRetry = vi.fn();
     const tree = ExamPreviewPanel({
@@ -71,6 +98,7 @@ describe("ExamPreviewPanel — حالات المعاينة الأربع", () => 
       errorMessage: "تعذّر الاتصال بالخادم. تحقق من اتصالك.",
       onRetry,
       isEmpty: false,
+      hasCachedData: false,
       children: null,
     });
     const clicks = collectOnClicks(tree);

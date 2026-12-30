@@ -504,6 +504,7 @@ export default function ExamBuilderPage() {
             errorMessage={previewFailureMessage}
             onRetry={() => void refetchPreview()}
             isEmpty={displaySituations.length === 0}
+            hasCachedData={preview !== undefined}
           >
               <div className="grid gap-2 sm:grid-cols-2">
                 {displaySituations.map((s, i) => {
