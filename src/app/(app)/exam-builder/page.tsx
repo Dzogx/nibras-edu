@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { api, ApiClientError, streamGeneration } from "@/lib/api-client";
 import { findFreshResource } from "@/lib/exam-builder-recovery";
+import { ExamPreviewPanel, isValidPreviewResponse, toPreviewErrorMessage } from "./preview-panel";
 import { Button } from "@/components/ui/button";
 import { Badge, Card, CardContent } from "@/components/ui/card";
 import { Label, Select } from "@/components/ui/form-controls";
@@ -93,14 +94,27 @@ export default function ExamBuilderPage() {
   const [genStage, setGenStage] = React.useState<string | null>(null);
   const [genElapsed, setGenElapsed] = React.useState(0);
 
-  const { data: preview, isLoading: previewLoading } = useQuery({
+  const {
+    data: preview,
+    isLoading: previewLoading,
+    error: previewError,
+    isError: previewErrorShown,
+    refetch: refetchPreview,
+  } = useQuery({
     queryKey: ["exam-preview", level, subject],
-    queryFn: () =>
-      api<PreviewResponse>(
+    queryFn: async () => {
+      const body = await api<PreviewResponse>(
         `/api/generate/semester-exam?level=${encodeURIComponent(level)}&subject=${encodeURIComponent(subject)}`,
-      ),
+      );
+      /* W4: استجابة غير صالحة البنية خطأ صريح — لا نجاح فارغ متنكّر */
+      if (!isValidPreviewResponse(body)) {
+        throw new ApiClientError("استجابة غير صالحة من الخادم أثناء تحميل المعاينة.", "INVALID_RESPONSE", 502);
+      }
+      return body;
+    },
     enabled: Boolean(level && subject),
   });
+  const previewFailureMessage = previewErrorShown ? toPreviewErrorMessage(previewError) : null;
 
   const activeSemesters = selectedSemesters.length ? selectedSemesters : [semester];
   const taught = activeSemesters.flatMap((n) => preview?.bySemester?.[String(n)] ?? []);
@@ -485,15 +499,12 @@ export default function ExamBuilderPage() {
             {customConcepts && <span className="ms-2 font-bold text-violet-700">· مفاهيم مخصصة ({customConcepts.length})</span>}
           </p>
 
-          {previewLoading ? (
-            <div className="rounded-xl border border-sand-200 bg-sand-50 p-4 text-sm text-ink-500">يُحمّل…</div>
-          ) : displaySituations.length === 0 ? (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-              <p className="font-bold">لا وضعيات في هذا المقطع</p>
-              <p className="mt-1 text-xs">تحقق من اختيار المستوى والمادة — أو تواصل إن كان المقطع غير ظاهر.</p>
-            </div>
-          ) : (
-            <>
+          <ExamPreviewPanel
+            loading={previewLoading}
+            errorMessage={previewFailureMessage}
+            onRetry={() => void refetchPreview()}
+            isEmpty={displaySituations.length === 0}
+          >
               <div className="grid gap-2 sm:grid-cols-2">
                 {displaySituations.map((s, i) => {
                   const key = sitKey(s);
@@ -584,8 +595,7 @@ export default function ExamBuilderPage() {
                   مفاهيم مخصصة محفوظة — سيولّد التقويم منها بدقة (يمكنك التعديل من البطاقة أدناه).
                 </p>
               )}
-            </>
-          )}
+          </ExamPreviewPanel>
 
           {hasCorrections ? (
             <div className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900">
