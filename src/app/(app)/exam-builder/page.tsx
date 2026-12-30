@@ -67,6 +67,7 @@ interface GenerateResponse {
   usedOfficialSupplement?: boolean;
   needsReview?: boolean;
   groundingIssues?: string[];
+  validationIssues?: string[];
   /** «detector» = مولّد الورقة الحتمي · «ai» = مزوّد الذكاء — يُذكر للأستاذ صراحةً */
   paperSource?: "detector" | "ai";
   message: string;
@@ -230,9 +231,9 @@ export default function ExamBuilderPage() {
       const finishSuccess = async (res: GenerateResponse) => {
         push({
           tone: res.needsReview ? "warning" : "success",
-          title: res.needsReview ? "وُلّد كمسودة تحتاج مراجعة استناد" : "وُلّد التقويم التحصيلي",
+          title: res.needsReview ? "وُلّد كمسودة تحتاج مراجعة" : "وُلّد التقويم التحصيلي",
           description: [
-            res.needsReview ? (res.groundingIssues?.[0] ?? null) : null,
+            res.needsReview ? (res.groundingIssues?.[0] ?? res.validationIssues?.[0] ?? null) : null,
             res.paperSource === "detector" ? "من مولّد الورقة الحتمي" : null,
           ]
             .filter(Boolean)

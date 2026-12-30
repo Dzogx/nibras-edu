@@ -117,6 +117,13 @@ vi.mock("@/lib/auth/session", () => ({
   requireUser: async () => ({ id: "teacher-1", fullName: "أستاذ التجربة" }),
   UnauthorizedError: class MockUnauthorized extends Error {},
 }));
+/* W1: عدّاد المعدل الذاكري مشترك عبر هذا الملف وحده؛ نداءات POST الكثيرة هنا
+   تتجاوز نافذته قبل اختبارات W1. لا اختبار في هذا الملف يتحقق من 429،
+   وسلوك المحدّد نفسه مختبر في ملفاته الخاصة. */
+vi.mock("@/lib/rate-limit", () => ({
+  checkRateLimit: () => ({ allowed: true, remaining: 999, resetInMs: 0 }),
+  checkRateLimitShared: async () => ({ allowed: true, remaining: 999, resetInMs: 0 }),
+}));
 
 import { POST as semesterExamPOST, GET as semesterExamGET } from "@/app/api/generate/semester-exam/route";
 import { POST as correctPOST } from "@/app/api/correct/route";
@@ -687,5 +694,123 @@ describe("التوصيل الفعلي — الحزمة الكاملة عبر ا�
     const saved = repoMock.state.resources.find((r) => r.type === "lesson_plan") as { content: Record<string, unknown> };
     const prov = saved.content.provenance as { matchingStatus: string };
     expect(prov.matchingStatus).toBe("unmatched");
+  });
+});
+
+/* ═══════════ W1 — إشارة نجاح التوليد لا تخفي قضايا التحقق المدمجة ═══════════ */
+
+describe("W1 — needsReview حدث done يُشتق من حالة التحقق النهائية الموحدة", () => {
+  beforeEach(() => {
+    providerMock.reset();
+    repoMock.reset();
+  });
+
+  function seedTaughtLesson() {
+    seedLesson({ meta: { ...META, unit: SEG1, sequence: "الوثيقة التاريخية", title: "الوثيقة التاريخية" } });
+  }
+
+  function savedAssessmentContent(): Record<string, unknown> {
+    const saved = repoMock.state.resources.find((r) => r.type === "assessment") as
+      | { content: Record<string, unknown> }
+      | undefined;
+    expect(saved).toBeDefined();
+    return saved!.content;
+  }
+
+  function resultValidationIssues(body: unknown): string[] {
+    const v = (body as Record<string, unknown>).validationIssues;
+    return Array.isArray(v) ? (v as string[]) : [];
+  }
+
+  it("1) نتيجة سليمة بلا قضايا → needsReview=false (نجاح صحيح)", async () => {
+    seedTaughtLesson();
+    providerMock.setResponder(demoResponder);
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: META.level, subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const { result: body } = await readExamSSE(res);
+    expect(body.needsReview).toBe(false);
+    expect(body.groundingIssues).toEqual([]);
+    expect(savedAssessmentContent().needsReview).toBeUndefined();
+  });
+
+  it("2) groundingIssues غير فارغة → needsReview=true", async () => {
+    seedTaughtLesson();
+    providerMock.setResponder((req) => {
+      const demo = demoResponder(req) as { questions: { text?: string }[] };
+      const questions = demo.questions.map((q, i) =>
+        i === 0 ? { ...q, text: `${q.text ?? ""} كما ورد في جريدة جزائرية.` } : q,
+      );
+      return { ...demo, questions };
+    });
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: META.level, subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const { result: body } = await readExamSSE(res);
+    expect(body.groundingIssues.length).toBeGreaterThan(0);
+    expect(body.needsReview).toBe(true);
+  });
+
+  it("3) قضية validation مدمجة (عنوان مسرّب) رغم groundingIssues فارغة → needsReview=true وتفاصيل القضايا في النتيجة", async () => {
+    seedTaughtLesson();
+    providerMock.setResponder((req) => {
+      const demo = demoResponder(req) as { questions: { text?: string }[] };
+      const questions = demo.questions.map((q, i) =>
+        i === 0 ? { ...q, text: `التقويم التحصيلي: ${q.text ?? ""}` } : q,
+      );
+      return { ...demo, questions };
+    });
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: META.level, subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const { result: body } = await readExamSSE(res);
+    /* شرط الضبط: العيب المقصود هو pipeline-فقط — المحتوى المخزّن needs_review بلا قضية استناد */
+    expect(savedAssessmentContent().needsReview).toBe(true);
+    expect(body.groundingIssues).toEqual([]);
+    /* الإشارة التي يبني عليها الـToast نبرته يجب أن تقول الحقيقة نفسها */
+    expect(body.needsReview).toBe(true);
+    expect(resultValidationIssues(body).length).toBeGreaterThan(0);
+  });
+
+  it("4) النوعان معًا (validation + grounding) → needsReview=true وكل القضايا حاضرة", async () => {
+    seedTaughtLesson();
+    providerMock.setResponder((req) => {
+      const demo = demoResponder(req) as { totalPoints: number; questions: { text?: string }[] };
+      const questions = demo.questions.map((q, i) =>
+        i === 0 ? { ...q, text: `${q.text ?? ""} كما ورد في جريدة جزائرية.` } : q,
+      );
+      return { ...demo, totalPoints: 99, questions };
+    });
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: META.level, subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const { result: body } = await readExamSSE(res);
+    expect(body.groundingIssues.length).toBeGreaterThan(0);
+    expect(body.needsReview).toBe(true);
+    expect(resultValidationIssues(body).length).toBeGreaterThan(0);
+  });
+
+  it("5) فشل المزود/pipeline → حدث error بلا done وبلا حفظ (لا نجاح كاذب من اكتمال البث)", async () => {
+    seedTaughtLesson();
+    providerMock.setResponder(() => {
+      throw new Error("provider down");
+    });
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: META.level, subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    const events = text
+      .split("\n\n")
+      .map((c) => c.trim())
+      .filter(Boolean)
+      .map((c) => JSON.parse(c.replace(/^data: /, "")) as { type: string });
+    expect(events.some((e) => e.type === "done")).toBe(false);
+    expect(events.some((e) => e.type === "error")).toBe(true);
+    expect(repoMock.state.resources.find((r) => r.type === "assessment")).toBeUndefined();
   });
 });
