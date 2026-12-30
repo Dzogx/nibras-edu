@@ -234,3 +234,104 @@ describe("بوابة دورة الحياة في ملف التفتيش (F1)", () 
     expect(JSON.stringify(body)).not.toContain("F1BODYNR");
   });
 });
+
+describe("بوابة سجل التقويم في ملف التفتيش (متابعة مراجعة PR #131)", () => {
+  const NR = {
+    state: "needs_review",
+    checkedAt: "2026-01-01T00:00:00Z",
+    issues: ["قضية حجب تقويم F1LOGISSUE"],
+    score: 50,
+  };
+
+  async function seedValid() {
+    const segment = Object.keys(SITUATIONS["2AM"]!["sub-geo"]!)[0]!;
+    await generateReserveBatch("u1", {
+      level: "2AM",
+      subjectKey: "sub-geo",
+      segments: [segment],
+    });
+  }
+
+  /* يحجب أول وثيقة تقويم (NR) ويمنحها عنواناً وتاريخاً مميزين،
+     ويضيف وثيقة تقويم سليمة مرافقة في الدرس نفسه للتحقق من بقاء السجل سليماً */
+  async function blockFirstAssessment() {
+    const logs = mocks.repo.resources.filter(
+      (r) => r.type === "assessment" || r.type === "rubric",
+    );
+    const target = logs[0]!;
+    target.title = "تقويم محجوب للتحقق F1LOGNR";
+    target.createdAt = "2026-02-03T00:00:00Z";
+    const c = target.content as Record<string, unknown>;
+    c.validation = NR;
+    c.approval = { status: "draft" };
+    c.__f1logBodyMarker = "F1LOGBODY";
+    const otherTitle = "تقويم سليم للتحقق F1LOGOK";
+    await mocks.repo.createResource("u1", {
+      lessonId: target.lessonId,
+      type: "assessment",
+      kind: "formative",
+      title: otherTitle,
+      content: { title: otherTitle },
+      createdAt: "2026-02-04T00:00:00Z",
+    });
+    return { otherTitle };
+  }
+
+  it("النهائي: عنصر سجل تقويم محجوب لا يظهر في السجل ولا يتسرب محتواه — يُوثَّق على الغلاف فقط", async () => {
+    await seedValid();
+    const { otherTitle } = await blockFirstAssessment();
+    const response = await inspectionPost(makeRequest({ level: "2AM", subjectKey: "sub-geo" }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-inspection-lessons")).toBe("4");
+    expect(response.headers.get("x-inspection-excluded")).toBe("1");
+
+    const xml = await docxXml(Buffer.from(await response.arrayBuffer()));
+    // العنوان يظهر مرة واحدة فقط: توثيق الاستبعاد على الغلاف — لا في سجل التقويم
+    expect(xml.split("F1LOGNR").length - 1).toBe(1);
+    // عنوان قسم الاستبعاد محايد: يغطي المذكرات وعناصر سجل التقويم معاً
+    expect(xml).toContain("وثيقة محجوبة نهائياً");
+    expect(xml).toContain("NEEDS_REVIEW_EXPORT_BLOCKED");
+    expect(xml).not.toContain("F1LOGBODY");
+    expect(xml).not.toContain("F1LOGISSUE");
+    // وثيقة تقويم سليمة أخرى تبقى في السجل كما هي
+    expect(xml).toContain(otherTitle);
+  });
+
+  it("المسودة: عنصر السجل المحجوب يظهر بالعنوان والنوع فقط — تاريخه يُستبدل بوسم مسودة (حد أدنى للبيانات)", async () => {
+    await seedValid();
+    await blockFirstAssessment();
+    const response = await inspectionPost(
+      makeRequest({ level: "2AM", subjectKey: "sub-geo", draft: true }),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-inspection-excluded")).toBe("0");
+
+    const xml = await docxXml(Buffer.from(await response.arrayBuffer()));
+    expect(xml.split("F1LOGNR").length - 1).toBe(1); // في السجل فقط (لا استبعاد على الغلاف)
+    expect(xml).not.toContain("F1LOGBODY"); // السجل لا يعرض أجسام الوثائق أصلاً
+    const expectedDate = new Date("2026-02-03T00:00:00Z").toLocaleDateString("ar-DZ");
+    expect(xml).not.toContain(expectedDate); // تاريخ العنصر المحجوب لا يُعرَض في وضع المسودة
+  });
+
+  it("مذكرة معتمدة من الأستاذ رغم NR تبقى في التصدير النهائي (أسبقية الاعتماد في البوابة)", async () => {
+    await seedValid();
+    const plan = mocks.repo.resources.find((r) => r.type === "lesson_plan")!;
+    const c = plan.content as Record<string, unknown>;
+    c.validation = NR;
+    c.approval = { status: "approved" };
+    const meta = c.meta as Record<string, unknown>;
+    meta.title = "مذكرة معتمدة رغم NR F1APPR";
+    const comp = c.competency as Record<string, unknown>;
+    comp.target = `${comp.target ?? ""} F1APPBODY`;
+
+    const response = await inspectionPost(
+      makeRequest({ level: "2AM", subjectKey: "sub-geo", onlyApproved: true }),
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-inspection-lessons")).toBe("1");
+    expect(response.headers.get("x-inspection-excluded")).toBe("0");
+
+    const xml = await docxXml(Buffer.from(await response.arrayBuffer()));
+    expect(xml).toContain("F1APPBODY");
+  });
+});

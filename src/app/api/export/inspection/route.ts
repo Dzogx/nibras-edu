@@ -130,6 +130,9 @@ export async function POST(request: Request) {
                   resourceTypeLabels.assessment)
                 : resourceTypeLabels.rubric,
             date: r.createdAt,
+            /* محجوب نهائياً لكن مضمَّن بطلب مسودة صريح: يُوسم كمسودة في السجل
+               (يُعرض عنوانه ونوعه فقط دون تاريخه — انظر منشئ DOCX) */
+            ...(logGate.mode === "draft" ? { draftExport: true } : {}),
           });
         }
       }
