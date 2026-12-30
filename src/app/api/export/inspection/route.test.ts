@@ -161,3 +161,76 @@ describe("ZIP الاحتياطي — صفحات التلاميذ", () => {
     expect(Object.keys(zip.files).filter((n) => n.endsWith(".html")).length).toBe(0);
   });
 });
+
+describe("بوابة دورة الحياة في ملف التفتيش (F1)", () => {
+  type PlanContentLike = {
+    validation?: unknown;
+    approval?: unknown;
+    meta: { title: string };
+    competency: { target: string };
+  };
+
+  async function seedMixed(allBlocked = false) {
+    const segment = Object.keys(SITUATIONS["2AM"]!["sub-geo"]!)[0]!;
+    await generateReserveBatch("u1", {
+      level: "2AM",
+      subjectKey: "sub-geo",
+      segments: [segment],
+    });
+    const plans = mocks.repo.resources.filter((r) => r.type === "lesson_plan");
+    const put = (i: number, validation: unknown, title: string, marker: string) => {
+      const c = plans[i]!.content as PlanContentLike;
+      c.validation = validation;
+      c.approval = { status: "draft" };
+      c.meta.title = title;
+      c.competency.target = `${c.competency.target || ""} ${marker}`;
+    };
+    put(0, { state: "needs_review", checkedAt: "2026-01-01T00:00:00Z", issues: ["قضية حجب مميزة F1NRISSUE"], score: 50 }, "مذكرة محجوبة للتحقق F1NR", "F1BODYNR");
+    put(1, { state: "draft", checkedAt: "2026-01-01T00:00:00Z", issues: [], score: 90 }, "مذكرة معدلة بعد التحقق F1ED", "F1BODYED");
+    if (allBlocked) {
+      put(2, { state: "needs_review", checkedAt: "2026-01-01T00:00:00Z", issues: ["قضية حجب"], score: 50 }, "مذكرة محجوبة إضافية F1NR2", "F1BODYNR2");
+      put(3, { state: "needs_review", checkedAt: "2026-01-01T00:00:00Z", issues: ["قضية حجب"], score: 50 }, "مذكرة محجوبة إضافية F1NR3", "F1BODYNR3");
+    }
+  }
+
+  it("النهائي يستبعد مذكرات NR والمعدلة بعد التحقق ويوثّق الاستبعاد دون تسريب أجسامها", async () => {
+    await seedMixed();
+    const response = await inspectionPost(makeRequest({ level: "2AM", subjectKey: "sub-geo" }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-inspection-lessons")).toBe("2");
+    expect(response.headers.get("x-inspection-excluded")).toBe("2");
+
+    const xml = await docxXml(Buffer.from(await response.arrayBuffer()));
+    // أجسام المحجوبات وقضاياهما لا تتسربان إلى الملف النهائي
+    expect(xml).not.toContain("F1BODYNR");
+    expect(xml).not.toContain("F1BODYED");
+    expect(xml).not.toContain("F1NRISSUE");
+    // الاستبعاد شفاف بالعنوان وكود البوابة على الغلاف
+    expect(xml).toContain("F1NR");
+    expect(xml).toContain("F1ED");
+    expect(xml).toContain("NEEDS_REVIEW_EXPORT_BLOCKED");
+    expect(xml).toContain("EDITED_NOT_REVALIDATED");
+  });
+
+  it("طلب المسودة الصريح يضمّن المحجوبات موسومةً بوسم تصدير المسودة داخل كل مذكرة", async () => {
+    await seedMixed();
+    const response = await inspectionPost(makeRequest({ level: "2AM", subjectKey: "sub-geo", draft: true }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-inspection-lessons")).toBe("4");
+    expect(response.headers.get("x-inspection-excluded")).toBe("0");
+
+    const xml = await docxXml(Buffer.from(await response.arrayBuffer()));
+    expect(xml).toContain("F1BODYNR");
+    expect(xml).toContain("F1BODYED");
+    expect(xml).toContain("تصدير مسودة تحتاج مراجعة");
+  });
+
+  it("إذا حُجبت كل المذكرات نهائياً يرفض الطلب دون أي محتوى مذكرة في الاستجابة", async () => {
+    await seedMixed(true);
+    const response = await inspectionPost(makeRequest({ level: "2AM", subjectKey: "sub-geo" }));
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error?: string };
+    expect(body.error).toContain("محجوبة");
+    expect(JSON.stringify(body)).not.toContain("F1BODYNR");
+  });
+});
