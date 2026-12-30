@@ -244,6 +244,8 @@ describe("الاحتياطي — التوليد الدفعي المحلي", () =
 
     /* المحتوى سليم البنية وفق مخطط التقويم */
     expect(() => assessmentContentSchema.parse(exams[0]!.content)).not.toThrow();
+    /* W2: ورقة الاحتياطي المحلية مختومة demo صراحة عند الإنشاء */
+    expect((exams[0]!.content as { paperSource?: string }).paperSource).toBe("demo");
 
     /* مذكرة الإدماج الكلي أنشئت ضمن الدفعة */
     expect(result.created.length).toBe(4);

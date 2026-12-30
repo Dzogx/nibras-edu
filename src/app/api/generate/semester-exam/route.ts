@@ -114,8 +114,9 @@ type ExamSSEEvent =
         groundingIssues: string[];
         /** كل قضايا التحقق النهائية المدمجة في المحتوى (pipeline + استناد + مفتش) */
         validationIssues: string[];
-        /** «detector» = مولّد الورقة الحتمي · «ai» = مزوّد الذكاء */
-        paperSource: "detector" | "ai";
+        /** «detector» = مولّد الورقة الحتمي · «ai» = مزوّد ذكاء حقيقي ·
+         * «demo» = الوضع التجريبي (محرك القوالب) — من مسار التوليد الفعلي */
+        paperSource: "detector" | "ai" | "demo";
         message: string;
       };
     }
@@ -629,8 +630,13 @@ export async function POST(request: Request) {
       send({ type: "stage", stage: "validation", status: "running" });
 
       const examId = randomUUID();
+      /* W2: مصدر الورقة من حقيقة المسار الفعلي — نتيجة المزود (isDemo)،
+         لا ختم «ai» قسري: ورقة الوضع التجريبي تُعلن demo في الحدث والتخزين */
+      const paperSource: "ai" | "demo" =
+        run.isDemo === true || (run.isDemo === undefined && run.provider === "demo") ? "demo" : "ai";
       const content = {
         ...applyPipelineMeta(run.data as Record<string, unknown>, run),
+        paperSource,
         title: paperTitle,
         durationMin: combined.durationMin,
         blueprint, // Phase 2: Graph يقرر القيود قبل LLM
@@ -722,12 +728,18 @@ export async function POST(request: Request) {
         needsReview: deriveValidationState(content) === "needs_review",
         groundingIssues,
         validationIssues: finalValidationIssues(content as Record<string, unknown>),
-        paperSource: "ai" as const,
-        message: usedOfficialFallback
-          ? `وُلّد التقويم التحصيلي ${semLabel} — مقطع «${segName}» من الوضعيات الرسمية (${bySubjCount}) — راجعه في المكتبة واعتمده، وعدّل أي سؤال قبل الطباعة`
-          : usedOfficialSupplement
-            ? `وُلّد التقويم التحصيلي ${semLabel} من مذكراتك (${situations.filter((s) => s.source === "taught").length}) مع استكمال المادة الأخرى بوضعياتها الرسمية (${bySubjCount}) — تحقّق من المواد والمصادر قبل الاعتماد`
-            : `وُلّد اختبار ${semLabel} — ورقة ${examSubject} من ${bySubjCount || `${situations.length} وضعية`}${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""} — محفوظ في المكتبة`,
+        paperSource,
+        /* W2: رسالة الحدث نفسها تُفصح عن التجريبي — لا نجاح أخضر صامتًا بورقة قوالب */
+        message: (() => {
+          const base = usedOfficialFallback
+            ? `وُلّد التقويم التحصيلي ${semLabel} — مقطع «${segName}» من الوضعيات الرسمية (${bySubjCount}) — راجعه في المكتبة واعتمده، وعدّل أي سؤال قبل الطباعة`
+            : usedOfficialSupplement
+              ? `وُلّد التقويم التحصيلي ${semLabel} من مذكراتك (${situations.filter((s) => s.source === "taught").length}) مع استكمال المادة الأخرى بوضعياتها الرسمية (${bySubjCount}) — تحقّق من المواد والمصادر قبل الاعتماد`
+              : `وُلّد اختبار ${semLabel} — ورقة ${examSubject} من ${bySubjCount || `${situations.length} وضعية`}${overallWeakest ? ` — مع تركيز على ${overallWeakest}` : ""} — محفوظ في المكتبة`;
+          return paperSource === "demo"
+            ? `${base} — تنبيه: ورقة تجريبية من الوضع التجريبي (محرك القوالب المحلي) بلا مزود ذكاء اصطناعي حقيقي، محفوظة كمسودة للمراجعة`
+            : base;
+        })(),
       };
       send({ type: "done", result });
         } catch (error) {

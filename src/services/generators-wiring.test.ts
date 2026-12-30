@@ -17,14 +17,20 @@ const providerMock = vi.hoisted(() => {
     input?: unknown;
   }[] = [];
   let responder: ((req: { task: string; input?: unknown; schema?: unknown }) => unknown) | null = null;
+  let demoMode = false;
   return {
     calls,
     setResponder(fn: typeof responder) {
       responder = fn;
     },
+    /* W2: محاكاة مزوّد تجريبي حقيقي النتيجة (isDemo=true من complete نفسه) */
+    setDemoMode(v: boolean) {
+      demoMode = v;
+    },
     reset() {
       calls.length = 0;
       responder = null;
+      demoMode = false;
     },
     provider: {
       name: "mock-provider",
@@ -38,7 +44,10 @@ const providerMock = vi.hoisted(() => {
         const raw = responder ? responder(req) : {};
         const data = req.schema ? req.schema.parse(raw) : raw;
         return {
-          data, provider: "mock-provider", model: "mock-model-1", isDemo: false,
+          data,
+          provider: demoMode ? "demo" : "mock-provider",
+          model: demoMode ? "template-engine-v1" : "mock-model-1",
+          isDemo: demoMode,
           usage: { inputTokens: 10, outputTokens: 10 }, attempts: 1, durationMs: 1,
         };
       },
@@ -263,7 +272,7 @@ async function readExamSSE(res: Response): Promise<{
     resourceId: string;
     needsReview: boolean;
     groundingIssues: string[];
-    paperSource: "detector" | "ai";
+    paperSource: "detector" | "ai" | "demo";
     message: string;
   };
 }> {
@@ -812,5 +821,109 @@ describe("W1 — needsReview حدث done يُشتق من حالة التحقق �
     expect(events.some((e) => e.type === "done")).toBe(false);
     expect(events.some((e) => e.type === "error")).toBe(true);
     expect(repoMock.state.resources.find((r) => r.type === "assessment")).toBeUndefined();
+  });
+});
+
+/* ═══════════ W2 — إفصاح مصدر الورقة: demo لا تُختم ai قسرًا ═══════════ */
+
+describe("W2 — مصدر ورقة التحصيلي مشتق من المسار الفعلي (SSE + تخزين)", () => {
+  beforeEach(() => {
+    providerMock.reset();
+    repoMock.reset();
+  });
+
+  function seedTaughtW2() {
+    seedLesson({ meta: { ...META, unit: SEG1, sequence: "الوثيقة التاريخية", title: "الوثيقة التاريخية" } });
+  }
+
+  function savedAssessmentW2(): Record<string, unknown> {
+    const saved = repoMock.state.resources.find((r) => r.type === "assessment") as
+      | { content: Record<string, unknown> }
+      | undefined;
+    expect(saved).toBeDefined();
+    return saved!.content;
+  }
+
+  it("Demo: حدث done والمحتوى المخزّن يعلنان demo صراحة (لا ai قسرًا)", async () => {
+    seedTaughtW2();
+    providerMock.setDemoMode(true);
+    providerMock.setResponder((req) => demoResponder(req));
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: META.level, subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const { result: body } = await readExamSSE(res);
+    expect(body.paperSource).toBe("demo");
+    expect(body.message).toContain("تجريبي");
+
+    const content = savedAssessmentW2();
+    expect(content.paperSource).toBe("demo");
+    const meta = content.meta_info as { provider?: string; note?: string; model?: string };
+    expect(meta.provider).toBe("demo");
+    expect(meta.note).toContain("الوضع التجريبي");
+    expect((content.provenance as { model?: string }).model).toBe("template-engine-v1");
+  });
+
+  it("AI حقيقي: paperSource=ai، بلا وسم demo وبلا ملاحظة تجريبية في الختم الخادمي", async () => {
+    seedTaughtW2();
+    providerMock.setResponder((req) => demoResponder(req));
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: META.level, subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const { result: body } = await readExamSSE(res);
+    expect(body.paperSource).toBe("ai");
+    expect(body.message).not.toContain("تجريبي");
+
+    const content = savedAssessmentW2();
+    expect(content.paperSource).toBe("ai");
+    const meta = content.meta_info as { provider?: string; note?: string };
+    expect(meta.provider).not.toBe("demo");
+    expect(meta.note ?? "").not.toContain("الوضع التجريبي");
+  });
+
+  it("AI مزوّد بيانات تحمل meta_info demo مزوّرة → الختم الخادمي يجرّدها ويبقي ai", async () => {
+    seedTaughtW2();
+    providerMock.setResponder((req) => ({
+      ...(demoResponder(req) as Record<string, unknown>),
+      meta_info: {
+        provider: "demo",
+        model: "template-engine-v1",
+        note: "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفي.",
+      },
+    }));
+    const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+      level: META.level, subject: "التاريخ", semester: 1,
+    }));
+    expect(res.status).toBe(200);
+    const { result: body } = await readExamSSE(res);
+    expect(body.paperSource).toBe("ai");
+
+    const content = savedAssessmentW2();
+    expect(content.paperSource).toBe("ai");
+    const meta = content.meta_info as { provider?: string; note?: string };
+    expect(meta.provider).toBe("mock-provider");
+    expect(meta.note ?? "").not.toContain("الوضع التجريبي");
+  });
+
+  it("Detector: paperSource=detector في الحدث والتخزين، بلا أي علامة demo", async () => {
+    const previous = process.env.SEMESTER_PAPER_ENGINE;
+    process.env.SEMESTER_PAPER_ENGINE = "deterministic";
+    try {
+      const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+        level: "السنة الرابعة متوسط", subject: "التاريخ", semester: 2,
+      }));
+      expect(res.status).toBe(200);
+      const { result: body } = await readExamSSE(res);
+      expect(body.paperSource).toBe("detector");
+      expect(body.message).not.toContain("تجريبي");
+
+      const content = savedAssessmentW2();
+      expect(content.paperSource).toBe("detector");
+      expect(content.meta_info).toBeUndefined();
+    } finally {
+      if (previous === undefined) delete process.env.SEMESTER_PAPER_ENGINE;
+      else process.env.SEMESTER_PAPER_ENGINE = previous;
+    }
   });
 });

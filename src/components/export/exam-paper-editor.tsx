@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { ExamPaperDocument, type ExamPaperTeacher } from "@/components/export/exam-paper-document";
 import { api, ApiClientError } from "@/lib/api-client";
 import { assessmentPaperExportUrl, type AssessmentPaperExportFormat } from "@/lib/export/assessment-paper-links";
-import { deriveDocumentStatus, isDetectorExamPaper } from "@/lib/document-lifecycle";
+import { deriveDocumentStatus, isDetectorExamPaper, derivePaperSource, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import {
   assessmentContentSchema,
@@ -331,6 +331,13 @@ export function ExamPaperEditor({
           </div>
         );
       })()}
+
+      {derivePaperSource(content) === "demo" ? (
+        <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          <span><b>ورقة تجريبية.</b> {DEMO_PAPER_NOTICE} تحرير الأسئلة لا يزيل هذا الإفصاح — يُحفظ مصدر الورقة خادميًا.</span>
+        </div>
+      ) : null}
 
       {content.approval?.status !== "approved" && (documentStatus.status === "needs_review" || content.needsReview) ? (
         <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">

@@ -61,3 +61,29 @@ describe("تصدير LaTeX لورقة الاختبار", () => {
     expect(tex).toContain("نموذج الإجابة");
   });
 });
+
+/* W2 — تصدير LaTeX لورقة تجريبية يحمل تنبيه الإفصاح داخل الملف نفسه */
+describe("W2 — تنبيه Demo في تصدير LaTeX", () => {
+  const demoMeta = {
+    provider: "demo",
+    model: "template-engine-v1",
+    note: "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفي.",
+  };
+
+  it("ورقة demo (مختومة أو قديمة بـmeta): التنبيه ظاهر في .tex", () => {
+    const stamped = assessmentContentSchema.parse({ ...content, paperSource: "demo", meta_info: demoMeta });
+    expect(assessmentToTex(stamped)).toContain("ورقة تجريبية");
+
+    const legacy = assessmentContentSchema.parse({ ...content, meta_info: demoMeta });
+    expect(assessmentToTex(legacy)).toContain("ورقة تجريبية");
+  });
+
+  it("ورقة ai: لا تنبيه تجريبي في .tex", () => {
+    const ai = assessmentContentSchema.parse({
+      ...content, paperSource: "ai",
+      provenance: { generator: "semester_exam", model: "mock-model-1" },
+      meta_info: { provider: "mock-provider", model: "mock-model-1" },
+    });
+    expect(assessmentToTex(ai)).not.toContain("ورقة تجريبية");
+  });
+});

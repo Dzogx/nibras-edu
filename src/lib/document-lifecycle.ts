@@ -289,6 +289,54 @@ export function isDetectorExamPaper(content: unknown): boolean {
   return c.kind === "exam" && (c.paperSource === "detector" || c.provenance?.generator === "detector");
 }
 
+/* ═══════════ W2 — مصدر الورقة الموحّد: detector / ai / demo ═══════════ */
+
+/** مصدر ورقة الامتحان كما ختمته جهة التوليد الفعلية (لا كما يتمناه العميل) */
+export type PaperSource = "detector" | "ai" | "demo";
+
+/** نص إفصاح الورقة التجريبية الذي يظهر داخل الورقة نفسها (معاينة/طباعة/تصدير) */
+export const DEMO_PAPER_NOTICE =
+  "ورقة تجريبية توضيحية — مولّدة في الوضع التجريبي (محرك القوالب المحلي، بدون مزود ذكاء اصطناعي حقيقي). راجِعها وعدّلها قبل الاستعمال الصفي، ولا تُقدَّم على أنها ورقة مولّدة بمزود حقيقي.";
+
+/**
+ * علامة توليد تجريبي في أي محتوى (امتحان أو تقويم تكويني):
+ * ختم `paperSource="demo"` الجديد، أو `meta_info.provider="demo"`،
+ * أو ملاحظة الوضع التجريبي في `meta_info.note` (وثائق demo القديمة
+ * قبل ختم paperSource — محرك القوالب يختمها بملاحظته DEMO_NOTE).
+ */
+export function hasDemoGenerationMark(content: unknown): boolean {
+  const c = (content ?? {}) as {
+    paperSource?: string;
+    meta_info?: { provider?: string; note?: string };
+  };
+  if (c.paperSource === "demo") return true;
+  if (c.meta_info?.provider === "demo") return true;
+  return typeof c.meta_info?.note === "string" && c.meta_info.note.includes("الوضع التجريبي");
+}
+
+/**
+ * مصدر ورقة الامتحان مشتقًا من الحقيقة المخزّنة — مرجع وحيد للخادم
+ * والواجهة حتى لا يتباعد SSE عن المحتوى المحفوظ:
+ * 1) detector أولًا (ختم provenance أو paperSource — W3).
+ * 2) ثم أي علامة demo (لا تُخفى أبدًا خلف قيمة ai مزروعة في الكائن).
+ * 3) ثم ai الصريحة أو نسب pipeline القديم (provenance.generator).
+ * بلا أي علامة → null: ورقة يدوية/مجهولة المصدر، لا نختلق لها مصدرًا.
+ * التراث: أوراق ai/demo القديمة بلا paperSource تُقرأ من meta/provenance.
+ */
+export function derivePaperSource(content: unknown): PaperSource | null {
+  const c = (content ?? {}) as {
+    kind?: string;
+    paperSource?: string;
+    provenance?: { generator?: string };
+  };
+  if (c.kind !== "exam") return null;
+  if (c.paperSource === "detector" || c.provenance?.generator === "detector") return "detector";
+  if (hasDemoGenerationMark(content)) return "demo";
+  if (c.paperSource === "ai") return "ai";
+  if (c.provenance?.generator === "semester_exam" || c.provenance?.generator === "exam") return "ai";
+  return null;
+}
+
 /**
  * أوراق الاختبار الرسمية المولَّدة آليًا (kind=exam بنسب semester_exam/exam/detector):
  * التصدير النهائي مشروط باعتماد الأستاذ حتى لو اجتازت التحقق الآلي.

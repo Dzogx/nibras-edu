@@ -21,6 +21,8 @@ import {
   type ValidationExtra,
 } from "./pedagogical-spec";
 import { validationRecordSchema, type ValidationRecord } from "@/lib/document-lifecycle";
+/* W2: ملاحظة الوضع التجريبي الرسمية — تُختم خادميًا على مخرجات المزود التجريبي */
+import { DEMO_NOTE } from "@/lib/ai/demo-engine";
 import { createTrace, logStep, finalizeTrace } from "@/graph/observability";
 
 /* ============================================================
@@ -89,6 +91,9 @@ export interface DocumentGeneratorRun<T> {
   promptUsed: PromptSpec;
   provider: string;
   model: string;
+  /** W2: هل جاء هذا الناتج فعلًا من المزود التجريبي (محرك القوالب)؟ —
+   * من نتيجة المزود نفسها (AIResult.isDemo)، لا من تسمية العقد أو بياناته */
+  isDemo: boolean;
 }
 
 /**
@@ -230,6 +235,7 @@ export async function runDocumentGenerator<T>(
     promptUsed,
     provider: result.provider,
     model: result.model,
+    isDemo: result.isDemo === true,
   };
 }
 
@@ -259,13 +265,46 @@ export function buildValidationRecord(
  */
 export function applyPipelineMeta(
   data: object,
-  run: { validation: ValidationResult; provenance: Provenance },
+  run: {
+    validation: ValidationResult;
+    provenance: Provenance;
+    /* W2: حقيقة المزود الفعلية — إن غابت (تشغيلات قديمة/وهمية) لا ختم */
+    provider?: string;
+    model?: string;
+    isDemo?: boolean;
+  },
 ): Record<string, unknown> {
   const out: Record<string, unknown> = {
     ...(data as Record<string, unknown>),
     provenance: run.provenance,
     validation: buildValidationRecord(run.validation),
   };
+  /* W2: ختم المصدر خادميًا من نتيجة المزود الفعلية لا من بياناته —
+     تجريبي ⇒ provider/model/ملاحظة الوضع التجريبي + paperSource=demo للامتحان؛
+     حقيقي ⇒ provider/model الحقيقيان ويُجرَّد أي وسم demo زارع في بيانات المزود. */
+  if (run.isDemo !== undefined) {
+    const meta: Record<string, unknown> = {
+      ...(((data as { meta_info?: Record<string, unknown> }).meta_info ?? {}) as Record<string, unknown>),
+    };
+    if (run.isDemo) {
+      meta.provider = "demo";
+      meta.model = run.model ?? (typeof meta.model === "string" ? meta.model : "template-engine-v1");
+      meta.note = DEMO_NOTE;
+    } else {
+      if (run.provider) meta.provider = run.provider;
+      if (run.model) meta.model = run.model;
+      if (meta.provider === "demo" && !run.provider) delete meta.provider;
+      if (typeof meta.note === "string" && meta.note.includes("الوضع التجريبي")) delete meta.note;
+    }
+    out.meta_info = meta;
+    if (out.kind === "exam") {
+      out.paperSource = run.isDemo
+        ? "demo"
+        : (data as { paperSource?: string }).paperSource === "detector"
+          ? "detector"
+          : "ai";
+    }
+  }
   if (!run.validation.passed) {
     /* توافق خلفي: الإشارات القديمة التي تقرأها الواجهات والاختبارات */
     out.needsReview = true;

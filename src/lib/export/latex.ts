@@ -7,6 +7,8 @@ import { bloomLevelLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
 import { assessmentPaperSettingsSchema } from "@/schemas/assessment";
 import { officialExamDisplayTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
+/* W2: إفصاح الورقة التجريبية داخل ملف LaTeX نفسه مشتق من المحتوى المخزّن */
+import { hasDemoGenerationMark, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
 
 /* ============================================================
  * تصدير LaTeX (XeLaTeX + polyglossia + خط أميري)
@@ -381,6 +383,9 @@ export function assessmentToTex(assessment: AssessmentContent, meta?: {
     `\\OfficialHeader{${esc(school)}}{${esc(level)}}{${esc(date)}}{${esc(title)}}{${assessment.durationMin} دقيقة}`,
     `\\noindent{\\small ${esc(directorate)}}\\par`,
     `\\AssessmentTitle{${esc(title)}}`,
+    hasDemoGenerationMark(assessment)
+      ? `\\begin{center}\\fbox{\\parbox{0.88\\linewidth}{\\centering \\textbf{${esc(DEMO_PAPER_NOTICE)}}}}\\end{center}`
+      : "",
     "\\StudentInfoBlock",
     `\\InstructionPanel{${esc(assessment.instructions || "اقرأ التعليمات جيدًا، ونظّم إجابتك، واستعمل المصطلحات المناسبة.")}}`,
     ...bodyParts,

@@ -34,6 +34,15 @@ describe("مخطط ورقة الاختبار — فصل الشكل عن المح
     expect(parsed.questions[0]?.text).toBe("س");
   });
 
+  it("W2: paperSource=demo قيمة مشروعة تُحفظ عند التحليل (ورقة تجريبية مختومة خادميًا)", () => {
+    const parsed = assessmentContentSchema.parse({
+      kind: "exam", questions: [{ type: "short", text: "س", points: 2 }],
+      paperSource: "demo",
+      meta_info: { provider: "demo", note: "هذا المحتوى مولَّد في الوضع التجريبي" },
+    });
+    expect(parsed.paperSource).toBe("demo");
+  });
+
   it("يقيد إعدادات التنسيق بقيم قابلة للطباعة", () => {
     expect(assessmentPaperSettingsSchema.parse({ marginsMm: 12, fontSizePt: 12 }).pageNumbers).toBe(true);
     expect(assessmentPaperSettingsSchema.safeParse({ marginsMm: 3 }).success).toBe(false);

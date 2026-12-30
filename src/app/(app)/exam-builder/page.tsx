@@ -68,8 +68,8 @@ interface GenerateResponse {
   needsReview?: boolean;
   groundingIssues?: string[];
   validationIssues?: string[];
-  /** «detector» = مولّد الورقة الحتمي · «ai» = مزوّد الذكاء — يُذكر للأستاذ صراحةً */
-  paperSource?: "detector" | "ai";
+  /** «detector» = مولّد الورقة الحتمي · «ai» = مزوّد ذكاء حقيقي · «demo» = الوضع التجريبي */
+  paperSource?: "detector" | "ai" | "demo";
   message: string;
 }
 
@@ -234,7 +234,11 @@ export default function ExamBuilderPage() {
           title: res.needsReview ? "وُلّد كمسودة تحتاج مراجعة" : "وُلّد التقويم التحصيلي",
           description: [
             res.needsReview ? (res.groundingIssues?.[0] ?? res.validationIssues?.[0] ?? null) : null,
-            res.paperSource === "detector" ? "من مولّد الورقة الحتمي" : null,
+            res.paperSource === "demo"
+              ? "ورقة تجريبية من الوضع التجريبي (بدون مزود ذكاء اصطناعي حقيقي)"
+              : res.paperSource === "detector"
+                ? "من مولّد الورقة الحتمي"
+                : null,
           ]
             .filter(Boolean)
             .join(" — ") || res.message,
