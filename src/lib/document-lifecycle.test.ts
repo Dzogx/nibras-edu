@@ -13,6 +13,8 @@ import {
   validationRecordSchema,
   MAX_VISIBLE_ISSUES,
   DRAFT_BANNER_TEXT,
+  derivePaperSource,
+  hasDemoGenerationMark,
 } from "./document-lifecycle";
 
 /* ============================================================
@@ -386,5 +388,78 @@ describe("W3 — بوابة اعتماد ورقة detector", () => {
 
   it("حد التراث: اختبار بلا أي علامة نسب يبقى بلا شرط اعتماد (لا تغيير على القديم الموثق)", () => {
     expect(requiresTeacherApprovalForFinal({ kind: "exam", approval: { status: "draft" } })).toBe(false);
+  });
+});
+
+/* ============================================================
+ * W2 — إفصاح مصدر الورقة: اشتقاق موحّد (خادم/واجهة) بين
+ * detector / ai / demo، مع توافق الورق القديم:
+ * - demo قديمة: meta_info.provider="demo" أو ملاحظة الوضع التجريبي
+ *   بلا paperSource إطلاقًا — يجب أن تُقرأ demo لا ai.
+ * - demo جديدة: paperSource="demo" صريح حتى لو حُذفت meta_info.
+ * - ai قديمة: provenance.generator من pipeline بلا علامة demo.
+ * - بلا أي علامة: null (يدوي/مجهول) — لا اختلاق مصدر.
+ * ============================================================ */
+describe("W2 — derivePaperSource / hasDemoGenerationMark", () => {
+  const demoMeta = {
+    provider: "demo",
+    model: "template-engine-v1",
+    note: "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفي.",
+  };
+
+  it("ورقة demo قديمة (meta_info فقط، بلا paperSource) → demo", () => {
+    const c = { kind: "exam", meta_info: demoMeta, provenance: { generator: "semester_exam", model: "template-engine-v1" } };
+    expect(derivePaperSource(c)).toBe("demo");
+    expect(hasDemoGenerationMark(c)).toBe(true);
+  });
+
+  it("ورقة demo بالختم الجديد paperSource=demo حتى بلا meta_info → demo", () => {
+    const c = { kind: "exam", paperSource: "demo", meta_info: {} };
+    expect(derivePaperSource(c)).toBe("demo");
+    expect(hasDemoGenerationMark(c)).toBe(true);
+  });
+
+  it("ملاحظة الوضع التجريبي وحدها علامة demo (حتى لو غاب provider)", () => {
+    const c = { kind: "exam", meta_info: { note: demoMeta.note } };
+    expect(hasDemoGenerationMark(c)).toBe(true);
+    expect(derivePaperSource(c)).toBe("demo");
+  });
+
+  it("ورقة ai صريحة بلا علامة demo → ai بلا وسم demo كاذب", () => {
+    const c = { kind: "exam", paperSource: "ai", meta_info: { provider: "groq", model: "x" } };
+    expect(derivePaperSource(c)).toBe("ai");
+    expect(hasDemoGenerationMark(c)).toBe(false);
+  });
+
+  it("ورقة ai قديمة بـprovenance من pipeline وmeta_info فارغة → ai", () => {
+    const c = { kind: "exam", meta_info: {}, provenance: { generator: "semester_exam", model: "gpt-x" } };
+    expect(derivePaperSource(c)).toBe("ai");
+    expect(hasDemoGenerationMark(c)).toBe(false);
+  });
+
+  it("detector مختومة أو قديمة تتقدم على أي قيمة ai مزوّرة في الكائن", () => {
+    expect(derivePaperSource({ kind: "exam", paperSource: "detector", provenance: { generator: "detector" } })).toBe("detector");
+    expect(derivePaperSource({ kind: "exam", paperSource: "ai", provenance: { generator: "detector" } })).toBe("detector");
+    expect(derivePaperSource({ kind: "exam", paperSource: "detector" })).toBe("detector");
+    expect(hasDemoGenerationMark({ kind: "exam", paperSource: "detector" })).toBe(false);
+  });
+
+  it("علامة demo تتقدم على paperSource=ai المزروع في كائن قديم (لا إخفاء للتجريبي)", () => {
+    const c = { kind: "exam", paperSource: "ai", meta_info: demoMeta };
+    expect(derivePaperSource(c)).toBe("demo");
+  });
+
+  it("تقويم تكويني: علامة demo عامة تُقرأ، لكن مصدر الورقة null (ليس ورقة امتحان)", () => {
+    const c = { kind: "formative", meta_info: demoMeta };
+    expect(hasDemoGenerationMark(c)).toBe(true);
+    expect(derivePaperSource(c)).toBeNull();
+  });
+
+  it("بلا أي علامة نسب أو كائن فارغ → null / false (لا اختلاق لمصدر)", () => {
+    expect(derivePaperSource({ kind: "exam", title: "يدوي" })).toBeNull();
+    expect(derivePaperSource(null)).toBeNull();
+    expect(derivePaperSource(undefined)).toBeNull();
+    expect(hasDemoGenerationMark(null)).toBe(false);
+    expect(hasDemoGenerationMark({ meta_info: { provider: "groq" } })).toBe(false);
   });
 });

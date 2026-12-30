@@ -265,7 +265,8 @@ async function createSegmentExam(
     type: "assessment",
     kind: "exam",
     title: `التقويم التحصيلي: ${segment}`,
-    content: { ...checkedExam, approval: { status: "draft" } },
+    /* W2: ورقة الاحتياطي مولّدة محليًا صراحة (بلا أي مزود) — تُختم demo عند الإنشاء */
+    content: { ...checkedExam, approval: { status: "draft" }, paperSource: "demo" as const },
     isFavorite: false,
     tags: [RESERVE_TAG],
   });

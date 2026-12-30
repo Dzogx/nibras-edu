@@ -6,6 +6,8 @@
 import type * as React from "react";
 import { assessmentKindLabels, type AssessmentContent, type AssessmentPaperSettings, type Question } from "@/schemas/assessment";
 import { resolvePaperTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
+/* W2: إفصاح الورقة التجريبية مشتق من المحتوى المخزّن نفسه (ختم demo أو meta قديمة) */
+import { derivePaperSource, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
 
 export interface ExamPaperTeacher {
   wilaya?: string;
@@ -216,6 +218,8 @@ export function ExamPaperDocument({
      فتُضاف صراحةً حتى لا يختلط تلميذ النسخة ب بتلميذ النسخة أ. */
   const variantMark = (content as unknown as { meta_info?: { variant?: string } }).meta_info?.variant;
   const title = variantMark ? `${baseTitle} — نسخة ${variantMark}` : baseTitle;
+  /* W2: الورقة التجريبية تُعلن نفسها داخل الورقة (تظهر في المعاينة والطباعة وPDF) */
+  const demoNotice = derivePaperSource(content) === "demo" ? DEMO_PAPER_NOTICE : null;
   const groups = questionGroups(content.questions);
   const tableBorder = `${settings.tableBorderPt}pt solid #111`;
   const duration = durationPhrase(content.durationMin ?? content.examMeta?.durationMin ?? content.blueprint?.durationMin, subject);
@@ -239,6 +243,7 @@ export function ExamPaperDocument({
         .exam-student-row { display:flex; gap:3mm; align-items:center; border-bottom:${tableBorder}; padding:1mm 2mm; flex-wrap:wrap; font-size:${Math.max(9, settings.fontSizePt - 2)}pt; }
         .exam-fill { display:inline-block; min-width:35mm; border-bottom:.35pt dotted #111; height:1.15em; }
         .exam-body { padding:3mm 4mm 2mm; flex:1; }
+        .exam-demo-notice { border:0.9pt solid #111; padding:2mm 3mm; margin:0 0 3mm; font-weight:800; text-align:center; font-size:${Math.max(9, settings.fontSizePt - 1)}pt; line-height:1.5; }
         .exam-subject-banner { display:inline-block; background:#d0d0d0; font-weight:800; padding:1.2mm 4mm; margin:0 0 3mm; }
         .exam-part-line { font-weight:800; margin:2.5mm 0 3mm; }
         .exam-u { text-underline-offset: 2px; }
@@ -302,6 +307,7 @@ export function ExamPaperDocument({
           </div>
         ) : null}
         <div className="exam-body">
+          {demoNotice ? <p className="exam-demo-notice">{demoNotice}</p> : null}
           {content.instructions?.trim() ? <p style={{ marginBottom: "3mm" }}>{content.instructions}</p> : null}
           {groups.map((group, gi) => {
             const prev = groups[gi - 1];

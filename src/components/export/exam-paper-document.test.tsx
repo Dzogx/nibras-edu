@@ -135,3 +135,53 @@ describe("عنوان الترويسة لا يسقط إلى نقاط (انحدا�
     expect(html).not.toContain("التقويم التحصيلي ........");
   });
 });
+
+/* ============================================================
+ * W2 — إفصاح Demo على سطح الورقة (معاينة/طباعة PDF وWord):
+ * الورقة التجريبية تحمل تنبيهًا صريحًا داخل الورقة نفسها،
+ * وورقتا ai/detector لا تحملانه.
+ * ============================================================ */
+describe("W2 — تنبيه الورقة التجريبية في المعاينة والتصدير", () => {
+  const demoMetaW2 = {
+    provider: "demo",
+    model: "template-engine-v1",
+    note: "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفي.",
+  };
+
+  it("ورقة demo مختومة: تنبيه تجريبي صريح داخل المعاينة المطبوعة", () => {
+    const demo = assessmentContentSchema.parse({ ...content, paperSource: "demo", meta_info: demoMetaW2 });
+    const html = renderToStaticMarkup(ExamPaperDocument({ content: demo, settings }));
+    expect(html).toContain("ورقة تجريبية");
+  });
+
+  it("ورقة demo قديمة بلا paperSource (meta_info فقط): التنبيه يظهر اشتقاقًا", () => {
+    const legacy = assessmentContentSchema.parse({ ...content, meta_info: demoMetaW2 });
+    const html = renderToStaticMarkup(ExamPaperDocument({ content: legacy, settings }));
+    expect(html).toContain("ورقة تجريبية");
+  });
+
+  it("ورقة ai وورقة detector: لا تنبيه تجريبي كاذب", () => {
+    const ai = assessmentContentSchema.parse({
+      ...content, paperSource: "ai",
+      provenance: { generator: "semester_exam", model: "mock-model-1" },
+      meta_info: { provider: "mock-provider", model: "mock-model-1" },
+    });
+    expect(renderToStaticMarkup(ExamPaperDocument({ content: ai, settings }))).not.toContain("ورقة تجريبية");
+
+    const det = assessmentContentSchema.parse({
+      ...content, paperSource: "detector",
+      provenance: { generator: "detector", model: "semester-paper-engine" },
+      meta_info: {},
+    });
+    expect(renderToStaticMarkup(ExamPaperDocument({ content: det, settings }))).not.toContain("ورقة تجريبية");
+  });
+
+  it("تصدير Word: نص الورقة التجريبية يحمل التنبيه، وورقة ai لا تحمله", async () => {
+    const demo = assessmentContentSchema.parse({ ...content, paperSource: "demo", meta_info: demoMetaW2 });
+    const demoText = (await mammoth.extractRawText({ buffer: await docxToBuffer(assessmentToDocx(demo)) })).value;
+    expect(demoText).toContain("ورقة تجريبية");
+
+    const aiText = (await mammoth.extractRawText({ buffer: await docxToBuffer(assessmentToDocx(content)) })).value;
+    expect(aiText).not.toContain("ورقة تجريبية");
+  });
+});

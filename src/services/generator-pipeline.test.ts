@@ -16,14 +16,19 @@ const providerMock = vi.hoisted(() => {
     input?: unknown;
   }[] = [];
   let responder: ((req: { task: string; input?: unknown }) => unknown) | null = null;
+  let demoMode = false;
   return {
     calls,
     setResponder(fn: ((req: { task: string; input?: unknown }) => unknown) | null) {
       responder = fn;
     },
+    setDemoMode(v: boolean) {
+      demoMode = v;
+    },
     reset() {
       calls.length = 0;
       responder = null;
+      demoMode = false;
     },
     provider: {
       name: "mock-provider",
@@ -42,9 +47,9 @@ const providerMock = vi.hoisted(() => {
         const data = req.schema ? req.schema.parse(raw) : raw;
         return {
           data,
-          provider: "mock-provider",
-          model: "mock-model-1",
-          isDemo: false,
+          provider: demoMode ? "demo" : "mock-provider",
+          model: demoMode ? "template-engine-v1" : "mock-model-1",
+          isDemo: demoMode,
           usage: { inputTokens: 10, outputTokens: 10 },
           attempts: 1,
           durationMs: 1,
@@ -380,5 +385,63 @@ describe("عقد التوليد الموحد — الوحدة", () => {
     expect(prov.model).toBe("local_grounded");
     expect(prov.matchingStatus).toBe("confirmed");
     expect(prov.confidence).toBe(0.95);
+  });
+});
+
+/* ============================================================
+ * W2 — ختم المصدر في العقد: isDemo من نتيجة المزود الفعلية،
+ * وapplyPipelineMeta يختم meta_info/paperSource خادميًا:
+ * demo تُختم demo بملاحظة الوضع التجريبي، وغير demo تُجرَّد
+ * من أي علامة demo زارعة في بيانات المزود.
+ * ============================================================ */
+describe("W2 — ختم pipeline لمصدر التوليد (demo/ai)", () => {
+  beforeEach(() => {
+    providerMock.reset();
+    repoMock.reset();
+  });
+
+  const genExam = () =>
+    runDocumentGenerator({
+      task: "assessment",
+      documentType: "semester_exam",
+      prompt: { system: "sys", user: "أنشئ الاختبار", version: "test-v1" },
+      schema: assessmentContentSchema,
+      userId: "t1",
+      anchor: ANCHOR,
+    });
+
+  it("مزود تجريبي: run.isDemo=true والختم يضع paperSource=demo وmeta تجريبية", async () => {
+    providerMock.setDemoMode(true);
+    providerMock.setResponder(() => assessment20);
+    const run = await genExam();
+    expect(run.isDemo).toBe(true);
+    expect(run.provider).toBe("demo");
+
+    const content = applyPipelineMeta(run.data as Record<string, unknown>, run);
+    expect(content.paperSource).toBe("demo");
+    const meta = content.meta_info as { provider?: string; note?: string; model?: string };
+    expect(meta.provider).toBe("demo");
+    expect(meta.model).toBe("template-engine-v1");
+    expect(meta.note).toContain("الوضع التجريبي");
+  });
+
+  it("مزود حقيقي ببيانات تحمل meta demo مزوّرة: isDemo=false والختم يجرّد العلامة ويضع ai", async () => {
+    providerMock.setResponder(() => ({
+      ...assessment20,
+      meta_info: {
+        provider: "demo",
+        model: "template-engine-v1",
+        note: "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفي.",
+      },
+    }));
+    const run = await genExam();
+    expect(run.isDemo).toBe(false);
+    expect(run.provider).toBe("mock-provider");
+
+    const content = applyPipelineMeta(run.data as Record<string, unknown>, run);
+    expect(content.paperSource).toBe("ai");
+    const meta = content.meta_info as { provider?: string; note?: string };
+    expect(meta.provider).toBe("mock-provider");
+    expect(meta.note ?? "").not.toContain("الوضع التجريبي");
   });
 });

@@ -147,8 +147,9 @@ export const assessmentContentSchema = z.object({
   /** بيانات دورة حياة المورد ومصدره — تحفظ كما هي عند تحرير الورقة */
   provenance: z.record(z.string(), z.unknown()).optional(),
   /** مصدر الورقة كما ختمته جهة التوليد؛ يُحفظ عبر المحرر حتى تبقى أوراق
-      detector القديمة (بلا provenance) داخل بوابة الاعتماد وإعادة التحقق */
-  paperSource: z.enum(["detector", "ai"]).optional(),
+      detector القديمة (بلا provenance) داخل بوابة الاعتماد وإعادة التحقق.
+      W2: «demo» = ورقة الوضع التجريبي (محرك القوالب) — ختم خادمي فقط. */
+  paperSource: z.enum(["detector", "ai", "demo"]).optional(),
   validation: z.record(z.string(), z.unknown()).optional(),
   needsReview: z.boolean().optional(),
   validationIssues: z.array(z.string()).optional(),

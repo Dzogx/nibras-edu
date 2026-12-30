@@ -29,6 +29,8 @@ import { bloomLevelLabels, difficultyLabels } from "@/schemas/common";
 import { activityTypeLabels } from "@/schemas/activities";
 import { assessmentKindLabels, assessmentPaperSettingsSchema, questionTypeLabels } from "@/schemas/assessment";
 import { officialExamDisplayTitle, INTEGRATION_RUBRIC } from "@/data/assessment-rules";
+/* W2: إفصاح الورقة التجريبية داخل ملف Word نفسه مشتق من المحتوى المخزّن */
+import { hasDemoGenerationMark, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
 
 /* ============================================================
  * تصدير DOCX — عربي RTL بالكامل، جاهز للطباعة A4
@@ -578,6 +580,7 @@ export function assessmentToDocx(content: AssessmentContent, opts?: DocxExportOp
     const basic: (Paragraph | Table)[] = [
       rtl(content.title || assessmentKindLabels[content.kind], { align: AlignmentType.CENTER, bold: true, size: 32, color: BRAND }),
       rtl(`المدة: ${content.durationMin} دقيقة — مجموع النقاط: ${content.totalPoints}`, { align: AlignmentType.CENTER, size: 22 }),
+      ...(hasDemoGenerationMark(content) ? [rtl(DEMO_PAPER_NOTICE, { bold: true, size: 22, color: AMBER })] : []),
       rtl(content.instructions || "", { size: 22 }),
     ];
     for (const [i, q] of content.questions.entries()) {
@@ -624,6 +627,7 @@ export function assessmentToDocx(content: AssessmentContent, opts?: DocxExportOp
     rtl("الاسم واللقب: ......................................................     القسم: ...................", { size: settings.fontSizePt * 2, font: settings.fontFamily }),
   ];
   if (content.sourceNote) children.push(rtl(`مصدر الوضعيات: ${content.sourceNote}`, { size: Math.max(18, (settings.fontSizePt - 2) * 2), font: settings.fontFamily }));
+  if (hasDemoGenerationMark(content)) children.push(rtl(DEMO_PAPER_NOTICE, { bold: true, size: settings.fontSizePt * 2, color: AMBER, font: settings.fontFamily }));
   if (content.instructions?.trim()) children.push(rtl(`تعليمات عامة: ${content.instructions}`, { size: settings.fontSizePt * 2, font: settings.fontFamily }));
 
   let lastGroup = "";

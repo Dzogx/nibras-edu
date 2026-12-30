@@ -409,3 +409,87 @@ describe("B1 — PATCH عادي لا يزوّر الاعتماد ولا علام
     expect((storedContent().approval as { status: string }).status).not.toBe("approved");
   });
 });
+
+/* ============================================================
+ * W2 — العميل لا يزوّر ولا يمحو إشارة مصدر الورقة عبر PATCH:
+ * demo المخزّنة (صريحة أو قديمة بـmeta_info) لا تنقلب ai،
+ * وورقة ai لا تُلبَس علامة demo زورًا.
+ * ============================================================ */
+
+const DEMO_NOTE_W2 =
+  "هذا المحتوى مولَّد في الوضع التجريبي (محرك القوالب المحلي بدون مزود ذكاء اصطناعي) — راجعه وعدّله قبل الاستعمال الصفي.";
+
+function demoExamContent(legacy: boolean): Record<string, unknown> {
+  const base = detectorContent(false) as Record<string, unknown>;
+  const { paperSource: _drop, ...rest } = base;
+  return {
+    ...rest,
+    ...(legacy ? {} : { paperSource: "demo" }),
+    provenance: { generator: "semester_exam", model: "template-engine-v1", generatedAt: "2026-01-01T00:00:00Z" },
+    meta_info: { provider: "demo", model: "template-engine-v1", note: DEMO_NOTE_W2 },
+  };
+}
+
+describe("W2 — PATCH لا يغيّر إشارة مصدر الورقة", () => {
+  it("ورقة demo صريحة + paperSource=ai وmeta_info مزوّرة → تُستعاد علامتا demo المخزّنتان", async () => {
+    seedAssessment(demoExamContent(false));
+    const stored = storedContent();
+    const res = await approveOnce({
+      content: {
+        ...stored,
+        title: "معدّلة",
+        paperSource: "ai",
+        meta_info: { provider: "ai", model: "x", note: "محتوى حقيقي موثق" },
+        provenance: { generator: "exam", model: "x" },
+      },
+    });
+    expect(res.status).toBe(200);
+    const after = storedContent();
+    expect(after.paperSource).toBe("demo");
+    const meta = after.meta_info as { provider?: string; note?: string };
+    expect(meta.provider).toBe("demo");
+    expect(meta.note).toContain("الوضع التجريبي");
+    expect((after.provenance as { generator: string }).generator).toBe("semester_exam");
+  });
+
+  it("ورقة demo قديمة بلا paperSource + حذف meta_info وزرع ai → تُختم demo اشتقاقًا وتُستعاد الملاحظة", async () => {
+    seedAssessment(demoExamContent(true));
+    const stored = storedContent();
+    expect(stored.paperSource).toBeUndefined();
+    const res = await approveOnce({
+      content: { ...stored, title: "معدّلة", paperSource: "ai", meta_info: {} },
+    });
+    expect(res.status).toBe(200);
+    const after = storedContent();
+    expect(after.paperSource).toBe("demo");
+    const meta = after.meta_info as { provider?: string; note?: string };
+    expect(meta.provider).toBe("demo");
+    expect(meta.note).toContain("الوضع التجريبي");
+  });
+
+  it("ورقة ai + زرع علامة demo كاذبة عبر PATCH → لا تُقبل: تبقى ai بلا ملاحظة تجريبية", async () => {
+    const base = detectorContent(false) as Record<string, unknown>;
+    const { paperSource: _drop, ...rest } = base;
+    seedAssessment({
+      ...rest,
+      paperSource: "ai",
+      provenance: { generator: "semester_exam", model: "mock-model-1", generatedAt: "2026-01-01T00:00:00Z" },
+      meta_info: { provider: "mock-provider", model: "mock-model-1" },
+    });
+    const stored = storedContent();
+    const res = await approveOnce({
+      content: {
+        ...stored,
+        title: "معدّلة",
+        paperSource: "demo",
+        meta_info: { provider: "demo", model: "template-engine-v1", note: DEMO_NOTE_W2 },
+      },
+    });
+    expect(res.status).toBe(200);
+    const after = storedContent();
+    expect(after.paperSource).toBe("ai");
+    const meta = after.meta_info as { provider?: string; note?: string };
+    expect(meta.provider).not.toBe("demo");
+    expect(meta.note ?? "").not.toContain("الوضع التجريبي");
+  });
+});

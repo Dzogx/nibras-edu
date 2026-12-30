@@ -10,6 +10,8 @@ import {
   outstandingForApproval,
   unacknowledgedIssues,
 } from "@/services/exam-revalidation";
+/* W2: اشتقاق مصدر الورقة من النسخة المخزّنة — العميل لا يزرع ولا يمحو demo */
+import { derivePaperSource, hasDemoGenerationMark, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
 
 const patchSchema = z.object({
   title: z.string().min(1).optional(),
@@ -99,6 +101,37 @@ export async function PATCH(
           next[provenanceKey] = prev[provenanceKey];
         } else {
           delete next[provenanceKey];
+        }
+      }
+      /* W2: مصدر الورقة المشتق من النسخة المخزّنة سلطته للخادم أيضًا —
+         ورقة demo قديمة بلا paperSource صريح (meta_info فقط) تُختم demo
+         اشتقاقًا فلا يقلبها تعديلٌ عاديّ ai، وعلامة meta_info التجريبية
+         تُستعاد كما زُرعت؛ وبالمقابل لا تُقبل علامة demo يزرعها العميل
+         على ورقة ai مخزّنة (تُجرَّد وتُستعاد قيم المخزّن). */
+      const derivedSource = derivePaperSource(prev);
+      if (derivedSource) next.paperSource = derivedSource;
+      {
+        const prevMeta = ((prev as { meta_info?: Record<string, unknown> }).meta_info ?? {}) as Record<string, unknown>;
+        const nextMeta = next.meta_info as Record<string, unknown> | undefined;
+        const nextHasDemoMark =
+          nextMeta?.provider === "demo" ||
+          (typeof nextMeta?.note === "string" && nextMeta.note.includes("الوضع التجريبي"));
+        if (hasDemoGenerationMark(prev)) {
+          const meta = { ...(nextMeta ?? {}) };
+          meta.provider = "demo";
+          if (typeof prevMeta.model === "string") meta.model = prevMeta.model;
+          meta.note =
+            typeof prevMeta.note === "string" && prevMeta.note.includes("الوضع التجريبي")
+              ? prevMeta.note
+              : DEMO_PAPER_NOTICE;
+          next.meta_info = meta;
+        } else if (nextMeta && nextHasDemoMark) {
+          const meta = { ...nextMeta };
+          if (typeof prevMeta.provider === "string") meta.provider = prevMeta.provider;
+          else delete meta.provider;
+          if (typeof prevMeta.note === "string" && !prevMeta.note.includes("الوضع التجريبي")) meta.note = prevMeta.note;
+          else delete meta.note;
+          next.meta_info = meta;
         }
       }
       /* B1: kind داخل المحتوى جزء من التصنيف الخادمي — يُستعاد من المخزّن متى
