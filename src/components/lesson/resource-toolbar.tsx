@@ -380,7 +380,7 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
           </a>
           {resource.type !== "mind_map" ? (
             <a
-              href={`/api/export/tex/${resource.type}/${resource.id}`}
+              href={`/api/export/tex/${resource.type}/${resource.id}${draftQuery}`}
               title="ملف LaTeX يُجمَّع PDF بجودة نشر على overleaf.com مجانًا"
             >
               <Button variant="outline" size="sm">
