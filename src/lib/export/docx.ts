@@ -787,6 +787,8 @@ export interface InspectionLessonEntry {
   plan: LessonPlanContent;
   approval: "approved" | "draft";
   preparedAt?: string;
+  /** مضمّنة بطلب مسودة صريح (بوابة دورة الحياة): يُختم جسمها بوسم المسودة */
+  draftExport?: boolean;
 }
 
 export interface InspectionAssessmentEntry {
@@ -804,6 +806,8 @@ export interface InspectionFileInput {
   subject: string;
   lessons: InspectionLessonEntry[];
   assessmentLog: InspectionAssessmentEntry[];
+  /** مذكرات استبعدتها بوابة دورة الحياة من الملف النهائي — تُوثّق على الغلاف بالعنوان والكود دون محتواها */
+  excludedLessons?: { title: string; code: string }[];
 }
 
 function pageBreak(): Paragraph {
@@ -922,6 +926,16 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
       `تتضمن هذه الوثيقة ${input.lessons.length} مذكرة تحضير بترتيب المخطط السنوي الرسمي، مع فهرس الوضعيات وسجل التقويم.`,
       { align: AlignmentType.CENTER, size: 22, color: "57534e" },
     ),
+    ...(input.excludedLessons && input.excludedLessons.length > 0
+      ? [
+          rtl(`تنبيه: استُبعدت ${input.excludedLessons.length} مذكرة محجوبة نهائياً من هذا الملف (بوابة دورة الحياة):`, {
+            align: AlignmentType.CENTER, bold: true, size: 20, color: AMBER,
+          }),
+          ...input.excludedLessons.map((e) =>
+            rtl(`• ${e.title} (${e.code})`, { align: AlignmentType.CENTER, size: 20, color: "57534e" }),
+          ),
+        ]
+      : []),
     rtl("أُعدّت بواسطة منصة نبراس التعليمية — راجعها واعتمدها قبل التقديم", {
       align: AlignmentType.CENTER, size: 20, color: "6b7280",
     }),
@@ -956,12 +970,17 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
 
   /* ── المذكرات كاملة ── */
   input.lessons.forEach((entry, i) => {
+    /* مذكرة مضمّنة بطلب مسودة صريح: تُختم بوسم المسودة أعلى جسمها وأسفله،
+       كما في المنافذ الفردية (document(opts.draftExport)) */
+    const body = entry.draftExport
+      ? [draftExportBanner(), ...lessonPlanBody(entry.plan), draftExportBanner()]
+      : lessonPlanBody(entry.plan);
     children.push(
       pageBreak(),
       rtl(`الوثيقة ${String(i + 1).padStart(2, "0")} — ${entry.plan.meta.unit || ""}`, {
         size: 20, color: BRAND, bold: true,
       }),
-      ...lessonPlanBody(entry.plan),
+      ...body,
     );
   });
 
