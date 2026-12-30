@@ -299,6 +299,22 @@ export function isOfficialSituationTitle(
   );
 }
 
+/** تعليمة منهجية بصيغتيها (نص | {text,supports,knowledge}) كسطر مقروء للموجّه */
+export function instructionLine(v: unknown): string {
+  if (typeof v === "string") return v.trim();
+  if (!v || typeof v !== "object") return "";
+  const o = v as { text?: unknown; supports?: unknown; knowledge?: unknown };
+  const text = typeof o.text === "string" ? o.text.trim() : "";
+  if (!text) return "";
+  const extras: string[] = [];
+  if (typeof o.supports === "string" && o.supports.trim()) extras.push(`السندات: ${o.supports.trim()}`);
+  if (typeof o.knowledge === "string" && o.knowledge.trim()) {
+    const k = o.knowledge.trim();
+    extras.push(`المضامين المعرفية: ${k.length > 160 ? `${k.slice(0, 160)}…` : k}`);
+  }
+  return extras.length ? `${text} (${extras.join(" — ")})` : text;
+}
+
 /**
  * حقن السياق في موجّه AI — يوفر على كل مولد بناء سياقه الخاص.
  */
@@ -345,8 +361,10 @@ function knowledgeBasePromptSection(ctx: TeacherContext): string {
     ];
     let n = 1;
     for (const key of order) {
-      const v = ext.instructions[key];
-      if (v) lines.push(`${n++}. ${v}`);
+      /* P1-7: التعليمة قد تكون كائنًا {text,supports,knowledge} (378 تعليمة في الخريطة)؛
+         كانت تُطبع «[object Object]» فيتلقى النموذج تعليمات بلا معنى */
+      const line = instructionLine(ext.instructions[key]);
+      if (line) lines.push(`${n++}. ${line}`);
     }
     if (lines.length > 1) parts.push(lines.join("\n"));
   }

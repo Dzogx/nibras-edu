@@ -19,6 +19,8 @@ import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestions
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import { mergeFindingsIntoValidation } from "@/lib/document-lifecycle";
+import { segmentCoverageIssues } from "@/services/segment-coverage";
+import { buildExamProvenance } from "@/services/exam-provenance";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 import { buildDeterministicPaper, deterministicEngineEnabled } from "@/services/semester-paper-engine";
 
@@ -373,6 +375,15 @@ export async function POST(request: Request) {
       level: body.level,
       subject: body.subject,
       segment: segName,
+      /* P1-7: الموجّه يذكر كل مقطع مطلوب (كان يذكر مقطعًا واحدًا فتتركّز الأسئلة فيه) */
+      segments: [...pickedSemesters].sort().map((n) => ({
+        order: n,
+        name:
+          [...new Set(situations.filter((s) => segmentOrderForLesson(s.segment, s.subject, body.level) === n - 1).map((s) => s.segment).filter(Boolean))].join(" / ") ||
+          segNamesOfficial[n - 1] ||
+          ["الأول", "الثاني", "الثالث"][n - 1] ||
+          String(n),
+      })),
       semester: body.semester,
       coverageGraph,
       taughtTitles: situations.filter((s) => s.source === "taught").map((s) => s.title),
@@ -415,6 +426,8 @@ export async function POST(request: Request) {
       /* رقم الفصل (1/2/3) — يحفظه المولّد ليطبع قالب الورقة «الأول/الثاني/الثالث»
          بلا اشتقاق نصي هش. متعدد المقاطع ← بلا رتبة. */
       semesterNumber: pickedSemesters.length === 1 ? pickedSemesters[0] : undefined,
+      /* P1-3: المقاطع المطلوبة صراحةً (1..3) — متعدد المقاطع لا يحتاج رتبة واحدة */
+      segments: [...pickedSemesters],
       durationMin: combined.durationMin,
       learnerCount: 32,
       situationType: includeIntegration ? ("integration" as const) : ("learning" as const),
@@ -607,6 +620,14 @@ export async function POST(request: Request) {
       const examId = randomUUID();
       const content = {
         ...applyPipelineMeta(run.data as Record<string, unknown>, run),
+        /* P1-4: مصدر الورقة المشتركة يُحسب من الوضعيات المغذّاة فعلًا، لا من سياق أول درس */
+        provenance: buildExamProvenance({
+          base: run.provenance,
+          level: body.level,
+          subject: examSubject,
+          situations,
+          officialTitles: pickedSemesters.flatMap((n) => officialSituationsForSemester(body.level, body.subject, n)).map((s) => s.title),
+        }),
         title: paperTitle,
         durationMin: combined.durationMin,
         blueprint, // Phase 2: Graph يقرر القيود قبل LLM
@@ -652,7 +673,17 @@ export async function POST(request: Request) {
         totalPoints: 20,
         isBem: /الرابعة|4AM/.test(body.level),
       });
+      /* P1-3: لكل مقطع مطلوب سؤال يلمس إحدى وضعياته المغذّاة، وإلا قضية (F5/S3) */
+      const segmentIssues = segmentCoverageIssues({
+        requested: pickedSemesters,
+        fed: situations.flatMap((s) => {
+          const idx = segmentOrderForLesson(s.segment, s.subject, body.level);
+          return idx >= 0 ? [{ title: s.title, segmentOrder: idx + 1, subject: s.subject }] : [];
+        }),
+        questions: examQuestions,
+      });
       const groundingIssues = [
+        ...segmentIssues,
         ...auditExamGrounding(examQuestions, packCorpus(packs)),
         ...auditExamCoverage(examQuestions, packs),
         ...inspector.issues,

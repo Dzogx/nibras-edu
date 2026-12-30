@@ -15,6 +15,7 @@ import { compareBloom } from "./bloom-validator";
 import { prepareScopeCheck, checkQuestionScope } from "./scope-checker";
 import { levelShortFromName } from "./teacher-context";
 import { getCombinedExamStructure } from "@/data/assessment-rules";
+import { findDanglingReferences } from "./dangling-reference";
 
 /* ═══════════════ نموذج الوثيقة الموحد ═══════════════ */
 
@@ -608,6 +609,11 @@ export function validateAssessment(
     if (integration.length === 0) {
       issues.push("لا وضعية إدماجية في التقويم التحصيلي");
       score -= 25;
+    }
+    /* P1-1: تعليمة تحيل إلى مورد مرفق لا وجود له في الورقة (حتمي) */
+    for (const issue of findDanglingReferences(qs)) {
+      issues.push(issue);
+      score -= 8;
     }
     if (extra.sourceAvailability === "titles_only" && integration.some((q) => (q.sources?.length ?? 0) > 0)) {
       issues.push("السندات المولدة غير موثقة: أُعطي النموذج عناوين الوضعيات فقط بلا نصوص مصادر؛ استبدلها بسند حقيقي قبل الاعتماد [UNVERIFIED_GENERATED_SOURCES]");
