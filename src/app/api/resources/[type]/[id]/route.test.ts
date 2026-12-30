@@ -3,6 +3,7 @@ import { PATCH } from "./route";
 import { buildDeterministicPaper } from "@/services/semester-paper-engine";
 import { SITUATIONS } from "@/data/situations";
 import type { TaughtSituation } from "@/prompts/semester-exam";
+import { checkExportGate, printDraftMark } from "@/lib/document-lifecycle";
 
 /* ============================================================
  * W3 — اعتماد ورقة detector يمر بإعادة التحقق الصارمة الخادمية
@@ -153,5 +154,258 @@ describe("W3 — اعتماد detector عبر PATCH يعيد التحقق الص
     const content = (state.resource as { content: Record<string, unknown> }).content;
     expect((content.approval as { status: string }).status).toBe("approved");
     expect((content.validation as { checkedBy?: string }).checkedBy).toBe("approval-revalidation");
+  });
+});
+
+/* ============================================================
+ * B1 (NIBRAS-P1-W3-B1-FIX-01) — تزوير حقول الاعتماد عبر PATCH عادي
+ * حقول النظام (approval / provenance / paperSource / kind) سلطتها
+ * للخادم: تعديل المحتوى العادي لا يعتمد ولا يمحو/يبدّل علامات detector
+ * ولا يغيّر التصنيف. الاعتماد النهائي عبر مسار approve الصريح فقط،
+ * بعد إعادة التحقق الخادمية وإقرار القضايا حيث يلزم.
+ * ============================================================ */
+
+function storedContent(): Record<string, unknown> {
+  return (state.resource as { content: Record<string, unknown> }).content;
+}
+
+function seedAssessment(content: Record<string, unknown>, kind = "exam") {
+  state.resource = {
+    id: "exam-1", userId: "u1", type: "assessment", kind,
+    title: "اختبار", content, version: 1,
+  };
+}
+
+async function approveStrict(): Promise<number> {
+  const first = await approveOnce({ approve: true });
+  if (first.status === 409) {
+    expect(first.body.code).toBe("NEEDS_REVIEW_ACK");
+    const issues = first.body.issues as string[];
+    expect(Array.isArray(issues) && issues.length > 0).toBe(true);
+    const second = await approveOnce({ approve: true, acknowledgedIssues: issues });
+    expect(second.status).toBe(200);
+    return second.status;
+  }
+  expect(first.status).toBe(200);
+  return first.status;
+}
+
+describe("B1 — PATCH عادي لا يزوّر الاعتماد ولا علامات detector", () => {
+  it("A: نسخة detector مختومة مسودة + approval={status:approved} في PATCH محتوى عادي → تبقى مسودة والتصدير النهائي ممنوع", async () => {
+    const original = detectorContent(true);
+    seedAssessment(original);
+    const forged = {
+      ...original,
+      title: "معدّلة",
+      approval: { status: "approved", approvedAt: "2026-01-01T00:00:00Z" },
+    };
+    const res = await approveOnce({ content: forged });
+    expect(res.status).toBe(200);
+    const after = storedContent();
+    expect((after.approval as { status: string }).status).not.toBe("approved");
+    expect(checkExportGate(after).allowed).toBe(false);
+    expect(checkExportGate(after).mode).not.toBe("final");
+    expect(printDraftMark(after)).not.toBeNull();
+  });
+
+  it("A: نسخة detector قديمة (paperSource فقط) + approval مزوّر → تبقى مسودة", async () => {
+    const original = detectorContent(false);
+    seedAssessment(original);
+    const forged = {
+      ...original,
+      approval: { status: "approved", approvedAt: "2026-01-01T00:00:00Z" },
+    };
+    const res = await approveOnce({ content: forged });
+    expect(res.status).toBe(200);
+    expect((storedContent().approval as { status: string }).status).not.toBe("approved");
+    expect(checkExportGate(storedContent()).allowed).toBe(false);
+  });
+
+  it("B: استبدال provenance.generator بـ exam و paperSource بـ ai → تُستعاد علامتا detector المخزّنتان", async () => {
+    const original = detectorContent(true);
+    seedAssessment(original);
+    const forged = {
+      ...original,
+      title: "معدّلة",
+      paperSource: "ai",
+      provenance: { generator: "exam", model: "semester-paper-engine", generatedAt: "2026-01-01T00:00:00Z" },
+    };
+    const res = await approveOnce({ content: forged });
+    expect(res.status).toBe(200);
+    const after = storedContent();
+    expect(after.paperSource).toBe("detector");
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+    expect(after.kind).toBe("exam");
+  });
+
+  it("B: ورقة قديمة — paperSource مستبدَل بـ ai وprovenance مزوّر بـ exam → يبقى paperSource=detector ولا يُقبل provenance العميل، والاعتماد الصارم لا يُتجاوَز", async () => {
+    const original = detectorContent(false);
+    seedAssessment(original);
+    const forged = {
+      ...original,
+      paperSource: "ai",
+      provenance: { generator: "exam", model: "x" },
+    };
+    const res = await approveOnce({ content: forged });
+    expect(res.status).toBe(200);
+    const after = storedContent();
+    expect(after.paperSource).toBe("detector");
+    expect((after.provenance as { generator?: string } | undefined)?.generator).not.toBe("exam");
+    await approveStrict();
+    const final = storedContent();
+    expect((final.approval as { status: string }).status).toBe("approved");
+    expect((final.validation as { checkedBy?: string }).checkedBy).toBe("approval-revalidation");
+    expect(final.paperSource).toBe("detector");
+  });
+
+  it("B: حذف العلامتين من الحمولة لا يُسقطهما (استعادة من النسخة المخزّنة)", async () => {
+    const original = detectorContent(true);
+    seedAssessment(original);
+    const { provenance: _p, paperSource: _s, ...stripped } = original;
+    const res = await approveOnce({ content: { ...stripped, title: "معدّلة" } });
+    expect(res.status).toBe(200);
+    const after = storedContent();
+    expect(after.paperSource).toBe("detector");
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+  });
+
+  it("C: تغيير kind داخل المحتوى من exam إلى formative → التصنيف الخادمي exam يبقى وبوابة الاعتماد لا تسقط", async () => {
+    const original = detectorContent(true);
+    seedAssessment(original);
+    const res = await approveOnce({ content: { ...original, kind: "formative", title: "معدّلة" } });
+    expect(res.status).toBe(200);
+    const after = storedContent();
+    expect(after.kind).toBe("exam");
+    expect(printDraftMark(after)).not.toBeNull();
+    expect(checkExportGate(after).mode).not.toBe("final");
+  });
+
+  it("C: تغيير العمود الخارجي kind وحده إلى formative يُرفض ولا يتغير؛ kind الموافق يُقبل", async () => {
+    seedAssessment(detectorContent(true));
+    const rejected = await approveOnce({ kind: "formative" });
+    expect(rejected.status).toBeGreaterThanOrEqual(400);
+    expect((state.resource as { kind: string }).kind).toBe("exam");
+    expect(storedContent().kind).toBe("exam");
+
+    const accepted = await approveOnce({ kind: "exam" });
+    expect(accepted.status).toBe(200);
+    expect((state.resource as { kind: string }).kind).toBe("exam");
+  });
+
+  it("C: kind خارجي مخالف مع محتوى في الطلب نفسه يُرفض قبل أي تخزين", async () => {
+    const original = detectorContent(true);
+    seedAssessment(original);
+    const res = await approveOnce({ kind: "formative", content: { ...original, title: "لا تُحفظ" } });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(storedContent().title).toBe(original.title);
+  });
+
+  it("D: قضية مخزّنة — الاعتماد الصريح بلا إقرار يُرفض 409 ويبقى مسودة، ومع الإقرار بنصّها يُعتمد بإعادة تحقق خادمية", async () => {
+    const original = detectorContent(true);
+    const issue = "قضية اختبار مخزّنة تستلزم إقرار الأستاذ";
+    seedAssessment({
+      ...original,
+      validation: { state: "needs_review", checkedAt: "2026-01-01T00:00:00Z", score: 50, issues: [issue], checkedBy: "generator-pipeline" },
+      needsReview: true,
+      validationIssues: [issue],
+    });
+    const first = await approveOnce({ approve: true });
+    expect(first.status).toBe(409);
+    expect(first.body.code).toBe("NEEDS_REVIEW_ACK");
+    expect((storedContent().approval as { status: string }).status).not.toBe("approved");
+
+    const acked = first.body.issues as string[];
+    const second = await approveOnce({ approve: true, acknowledgedIssues: acked });
+    expect(second.status).toBe(200);
+    const after = storedContent();
+    expect((after.approval as { status: string }).status).toBe("approved");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("approval-revalidation");
+  });
+
+  it("D: بعد محاولة تزوير (اعتماد + علامات) يبقى الاعتماد الشرعي وحده — عبر approve الصريح وإعادة التحقق", async () => {
+    const original = detectorContent(true);
+    seedAssessment(original);
+    const forgedSave = await approveOnce({
+      content: {
+        ...original,
+        title: "معدّلة",
+        kind: "formative",
+        paperSource: "ai",
+        provenance: { generator: "exam" },
+        approval: { status: "approved", approvedAt: "2026-01-01T00:00:00Z" },
+      },
+    });
+    expect(forgedSave.status).toBe(200);
+    expect((storedContent().approval as { status: string }).status).not.toBe("approved");
+
+    await approveStrict();
+    const after = storedContent();
+    expect((after.approval as { status: string }).status).toBe("approved");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("approval-revalidation");
+    expect(after.kind).toBe("exam");
+    expect(after.paperSource).toBe("detector");
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+    expect(after.title).toBe("معدّلة");
+  });
+
+  it("E: ورقة pipeline (semester_exam) — تزوير approval في تعديل عادي يُنزَل مسودة، والاعتماد الصريح الصارم يبقى يعمل", async () => {
+    const base = detectorContent(true);
+    const pipeline = {
+      ...base,
+      provenance: { generator: "semester_exam", model: "t", generatedAt: "2026-01-01T00:00:00Z" },
+    };
+    seedAssessment(pipeline);
+    const saved = await approveOnce({
+      content: { ...pipeline, title: "معدّلة و pipeline", approval: { status: "approved", approvedAt: "2026-01-01T00:00:00Z" } },
+    });
+    expect(saved.status).toBe(200);
+    let after = storedContent();
+    expect((after.approval as { status: string }).status).not.toBe("approved");
+    expect((after.provenance as { generator: string }).generator).toBe("semester_exam");
+
+    await approveStrict();
+    after = storedContent();
+    expect((after.approval as { status: string }).status).toBe("approved");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("approval-revalidation");
+  });
+
+  it("E: تقويم تكويني غير detector — التعديل العادي يعمل، approval المزوّر يُنزَل، والاعتماد الصريح العام يبقى يعمل", async () => {
+    const formative = {
+      kind: "formative",
+      title: "تقويم تكويني",
+      instructions: "",
+      questions: [{ type: "short", text: "اذكر عاصمة الجزائر", points: 5 }],
+      totalPoints: 5,
+      durationMin: 20,
+      approval: { status: "draft" },
+    };
+    seedAssessment(formative, "formative");
+
+    const forgedSave = await approveOnce({
+      content: { ...formative, title: "عنوان معدّل", approval: { status: "approved" } },
+    });
+    expect(forgedSave.status).toBe(200);
+    expect(storedContent().title).toBe("عنوان معدّل");
+    expect((storedContent().approval as { status: string }).status).not.toBe("approved");
+    expect(storedContent().kind).toBe("formative");
+
+    const approved = await approveOnce({ approve: true });
+    expect(approved.status).toBe(200);
+    expect((storedContent().approval as { status: string }).status).toBe("approved");
+  });
+
+  it("E: مورد من نوع آخر (lesson_plan) — تعديل المحتوى العادي يبقى يعمل", async () => {
+    state.resource = {
+      id: "exam-1", userId: "u1", type: "lesson_plan", kind: null,
+      title: "مذكرة", content: { title: "مذكرة الدرس", approval: { status: "draft" } }, version: 1,
+    };
+    const lessonCtx = { params: Promise.resolve({ type: "lesson_plan", id: "exam-1" }) };
+    const res = await PATCH(
+      patchRequest({ content: { title: "مذكرة معدّلة", approval: { status: "approved" } } }),
+      lessonCtx,
+    );
+    expect(res.status).toBe(200);
+    expect(storedContent().title).toBe("مذكرة معدّلة");
+    expect((storedContent().approval as { status: string }).status).not.toBe("approved");
   });
 });

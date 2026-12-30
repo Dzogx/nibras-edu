@@ -56,6 +56,22 @@ export async function PATCH(
     const existing = await repo.getResource(user.id, parsedType.data, id);
     if (!existing) return ok({ error: "المورد غير موجود." }, { status: 404 });
 
+    /* B1: العمود الخارجي kind في التقويم إسقاطٌ من content.kind — تصنيفٌ خادميّ
+       لا يملكه العميل. قيمة مخالفة للتصنيف المخزّن تُرفض قبل أي نسخة أو تحديث
+       (وإلا أمكن إخراج ورقة detector من قواعدها بتغيير التصنيف وحده).
+       القيمة الموافقة تمرّ كما هي (لا عميل شرعي يرسل kind خارجيًا أصلًا). */
+    if (patch.kind !== undefined && parsedType.data === "assessment") {
+      const prevContentKind = (existing.content as { kind?: unknown } | null)?.kind;
+      const authoritativeKind = typeof prevContentKind === "string" ? prevContentKind : existing.kind;
+      if (patch.kind !== authoritativeKind) {
+        return fail(
+          "تصنيف التقويم محفوظ خادميًا ولا يتغيّر عبر PATCH. أعد تحميل المورد ثم حاول مجددًا.",
+          "KIND_MISMATCH",
+          409,
+        );
+      }
+    }
+
     // تعديل المحتوى = نسخة جديدة في تاريخ النسخ + رفع الإصدار
     if (patch.content !== undefined) {
       await repo.addVersion(user.id, parsedType.data, id, existing.content);
@@ -66,19 +82,30 @@ export async function PATCH(
         approval?: { status?: string; approvedAt?: string };
         validation?: { state?: string };
         approvalHistory?: unknown[];
-        /* حقول النسب (P4.3) — تُستعاد من النسخة السابقة إن غابت */
+        /* حقول النسب (P4.3) وتصنيف المحتوى — سلطتها للخادم من النسخة المخزّنة */
+        kind?: unknown;
         provenance?: unknown;
         paperSource?: unknown;
         chain?: unknown;
         remediationMeta?: unknown;
       };
-      /* P4.3/W3: provenance / paperSource / chain / remediationMeta حقول نظام
-         لا يحررها الأستاذ — تبقى عبر التعديلات (وإلا ضاع نسب تقويم التحقق
-         ولقطة المعالجة، أو سقط وسم detector القديمة قبل الاعتماد) */
+      /* P4.3/W3/B1: provenance / paperSource / chain / remediationMeta حقول نظام
+         لا يحررها الأستاذ — تُفرض من النسخة المخزّنة دائمًا: الغياب لا يُسقطها
+         والقيمة المستبدَلة لا تُبقي تغيير العميل (وإلا ضاع نسب تقويم التحقق
+         ولقطة المعالجة، أو سقط/تغيّر وسم detector فتفلت الورقة من إعادة التحقق
+         الصارمة وبوابة الاعتماد). ما لم تحمله النسخة المخزّنة يُحذف من الحمولة. */
       for (const provenanceKey of ["provenance", "paperSource", "chain", "remediationMeta"] as const) {
-        if (prev[provenanceKey] !== undefined && next[provenanceKey] === undefined) {
+        if (prev[provenanceKey] !== undefined) {
           next[provenanceKey] = prev[provenanceKey];
+        } else {
+          delete next[provenanceKey];
         }
+      }
+      /* B1: kind داخل المحتوى جزء من التصنيف الخادمي — يُستعاد من المخزّن متى
+         وُجد، فلا يغيّر تعديلٌ عاديّ تصنيف ورقة (exam ← formative) لتفلت من
+         بوابة الاعتماد وإعادة التحقق، ولا يُسقطه غيابُه من حمولة المحرر. */
+      if (prev.kind !== undefined) {
+        next.kind = prev.kind;
       }
       if (prev.validation?.state) {
         next.validation = { ...prev.validation, state: "draft", checkedAt: new Date().toISOString(), checkedBy: "teacher-edit" };
@@ -118,6 +145,19 @@ export async function PATCH(
             reason: "content-edit",
           },
         ];
+      } else {
+        /* B1: الاعتماد وسجلّه خادميان في تعديل المحتوى — approvalHistory تُستعاد
+           من المخزّن (أو تُحذف إن لم توجد)، ولا يُعتمد موردٌ أبدًا لأن العميل
+           أرسل approval={status:"approved"}: الاعتماد النهائي يمرّ حصرًا عبر
+           مسار approve الصريح أدناه (إعادة تحقق خادمية + إقرار حيث يلزم). */
+        if (prev.approvalHistory !== undefined) {
+          next.approvalHistory = prev.approvalHistory;
+        } else {
+          delete next.approvalHistory;
+        }
+        if ((next.approval as { status?: string } | undefined)?.status === "approved") {
+          next.approval = { status: "draft" };
+        }
       }
       patch.content = next;
     }
