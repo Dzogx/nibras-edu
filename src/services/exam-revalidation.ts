@@ -1,4 +1,5 @@
 import { getCombinedExamStructure } from "@/data/assessment-rules";
+import { isDetectorExamPaper } from "@/lib/document-lifecycle";
 import { auditExamGrounding } from "@/services/exam-grounding";
 import { deterministicNormalize, validateDocument } from "@/services/pedagogical-spec";
 
@@ -12,13 +13,16 @@ import { deterministicNormalize, validateDocument } from "@/services/pedagogical
  * - الفحص هنا حتمي بالكامل (علامات، بنية، إدماج، سندات بلا أصل) — لا استنتاج دلالي ولا AI.
  * - ما يتطلب حزم المصادر (إشارة إلى وسيلة إعلام غير واردة، تاريخ خارج الحزمة،
  *   معايير المفتش) لا يُعاد حسابه هنا؛ يُحمَل كما خُزِّن ولا يُمحى بالتعديل.
- * - يقتصر على أوراق التحصيلي (provenance.generator = semester_exam) حتى لا يتغير
- *   سلوك بقية أنواع التقويم.
+ * - يقتصر على أوراق التحصيلي المولَّدة عبر pipeline
+ *   (provenance.generator = semester_exam) وأوراق detector الحتمية
+ *   (مختومة بـgenerator=detector أو قديمة بـpaperSource=detector)، حتى لا
+ *   يتغير سلوك بقية أنواع التقويم — ومنها فروض pipeline (generator=exam).
  * ============================================================ */
 
 interface ExamLike {
   kind?: string;
   questions?: unknown[];
+  paperSource?: string;
   provenance?: { generator?: string };
   examMeta?: { level?: string; subject?: string };
   paperSettings?: { level?: string; subject?: string };
@@ -31,7 +35,7 @@ export function isRevalidatableExam(content: unknown): boolean {
   const c = (content ?? {}) as ExamLike;
   return (
     c.kind === "exam" &&
-    c.provenance?.generator === "semester_exam" &&
+    (c.provenance?.generator === "semester_exam" || isDetectorExamPaper(c)) &&
     Array.isArray(c.questions) &&
     c.questions.length > 0
   );

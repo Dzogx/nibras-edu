@@ -13,7 +13,7 @@ describe("مخطط ورقة الاختبار — فصل الشكل عن المح
       examMeta: { level: "السنة الرابعة متوسط", subject: "التربية المدنية", unit: "الحياة الجماعية" },
       paperSettings: { institution: "متوسطة الشهيد العربي بن مهدي", marginsMm: 14, pageNumbers: true },
       sourceNote: "وضعيات رسمية", linkedLessons: ["lesson-1"], blueprint: { totalPoints: 20 },
-      provenance: { matchingStatus: "confirmed" }, needsReview: true, validationIssues: ["سند يحتاج مراجعة"],
+      provenance: { matchingStatus: "confirmed" }, paperSource: "detector", needsReview: true, validationIssues: ["سند يحتاج مراجعة"],
       meta_info: {},
     });
     expect(parsed.examMeta?.unit).toBe("الحياة الجماعية");
@@ -23,6 +23,7 @@ describe("مخطط ورقة الاختبار — فصل الشكل عن المح
     expect(parsed.questions[0]?.answerTable?.headers).toEqual(["المعيار", "الإجابة"]);
     expect(parsed.sourceNote).toBe("وضعيات رسمية");
     expect(parsed.linkedLessons).toEqual(["lesson-1"]);
+    expect(parsed.paperSource).toBe("detector");
     expect(parsed.needsReview).toBe(true);
     expect(parsed.validationIssues).toContain("سند يحتاج مراجعة");
   });
