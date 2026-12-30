@@ -20,7 +20,7 @@ import { Drawer } from "@/components/ui/overlay";
 import { Dropdown, DropdownItem } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { DocumentStatus } from "@/components/documents/document-status";
-import { deriveDocumentStatus } from "@/lib/document-lifecycle";
+import { needsDraftExportParam } from "@/lib/document-lifecycle";
 import { api } from "@/lib/api-client";
 import { formatDateAr } from "@/lib/utils";
 import type { ResourceInfo } from "./lesson-view";
@@ -38,8 +38,10 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
   const [diffLoading, setDiffLoading] = React.useState<"support" | "enrichment" | null>(null);
 
   const canDifferentiate = resource.type === "assessment" || resource.type === "activities";
-  const documentStatus = deriveDocumentStatus(resource.content);
-  const draftQuery = documentStatus.status === "needs_review" ? "?draft=1" : "";
+  /* ?draft=1 لكل وثيقة تحجبها البوابة عن النهائي وتسمح بمسودة موسومة
+     (NR / معدّلة بعد التحقق / تحصيلية بانتظار الاعتماد) — بنفس حكم الخادم،
+     حتى لا يصطدم أي رابط تصدير (PDF/DOCX/TeX) بخطأ بوابة خام. */
+  const draftQuery = needsDraftExportParam(resource.content) ? "?draft=1" : "";
   const isExam = resource.type === "assessment" && (resource.kind === "exam" || (resource.content as { kind?: string } | null)?.kind === "exam");
 
   async function differentiate(variant: "support" | "enrichment") {
