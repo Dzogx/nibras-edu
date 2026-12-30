@@ -18,7 +18,7 @@ import { examLevelShort, parseCustomExamConcepts, segmentOrderForLesson } from "
 import { anyVerifiedPack, buildExamSourcePack, filterPackElements, fillQuestionsFromPacks, mergeLessonPlanIntoPack, type FillableExamQuestion } from "@/services/exam-source-pack";
 import { auditExamCoverage, auditExamGrounding, packCorpus } from "@/services/exam-grounding";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
-import { mergeFindingsIntoValidation } from "@/lib/document-lifecycle";
+import { deriveValidationState, mergeFindingsIntoValidation } from "@/lib/document-lifecycle";
 import { listCurriculumCatalog } from "@/data/curriculum-map-lookup";
 import { buildDeterministicPaper, deterministicEngineEnabled } from "@/services/semester-paper-engine";
 
@@ -30,6 +30,18 @@ function subjectIdOf(subject: string): string {
   if (/جغراف/.test(subject)) return "sub-geo";
   if (/مدني/.test(subject)) return "sub-civ";
   return "sub-hist";
+}
+
+/**
+ * W1: قضايا التحقق النهائية كما استقرّت في المحتوى بعد كل عمليات الدمج
+ * (validation المهيكل + الحقل القديم validationIssues) — مصدر واحد للحقيقة
+ * كي لا تعرض الواجهة نجاحًا بينما المحتوى needs_review بمصدر قضايا آخر.
+ */
+function finalValidationIssues(content: Record<string, unknown>): string[] {
+  const fromField = Array.isArray(content.validationIssues) ? (content.validationIssues as string[]) : [];
+  const recordIssues = (content.validation as { issues?: unknown } | undefined)?.issues;
+  const fromRecord = Array.isArray(recordIssues) ? (recordIssues as string[]) : [];
+  return [...new Set([...fromRecord, ...fromField].map((x) => String(x ?? "").trim()).filter(Boolean))];
 }
 /** الوضعيات الرسمية لمقطع معين — fallback عندما لا يملك الأستاذ مذكرات بعد */
 function officialSituationsForSemester(
@@ -100,6 +112,8 @@ type ExamSSEEvent =
         usedOfficialSupplement: boolean;
         needsReview: boolean;
         groundingIssues: string[];
+        /** كل قضايا التحقق النهائية المدمجة في المحتوى (pipeline + استناد + مفتش) */
+        validationIssues: string[];
         /** «detector» = مولّد الورقة الحتمي · «ai» = مزوّد الذكاء */
         paperSource: "detector" | "ai";
         message: string;
@@ -545,8 +559,10 @@ export async function POST(request: Request) {
               overallWeakest: overallWeakest ?? null,
               usedOfficialFallback,
               usedOfficialSupplement,
-              needsReview: warnings.length > 0,
+              /* W1: من الحالة النهائية الموحدة للمحتوى، لا من warnings وحدها */
+              needsReview: deriveValidationState(content) === "needs_review",
               groundingIssues: warnings,
+              validationIssues: finalValidationIssues(content),
               paperSource: "detector",
               message: `وُلّدت ورقة ${semLabel} بمولّد الورقة الحتمي (${paper.questions.length} سؤالًا · ${paper.totalPoints} نقطة) من ${paper.situationsUsed.length} وضعية — محفوظة في المكتبة كمسودة، راجعها واعتمدها`,
             },
@@ -701,8 +717,11 @@ export async function POST(request: Request) {
         overallWeakest: overallWeakest ?? null,
         usedOfficialFallback,
         usedOfficialSupplement,
-        needsReview: groundingIssues.length > 0,
+        /* W1: إشارة النجاح من الحالة الموحدة النهائية — تشمل قضايا pipeline
+           المدمجة وقضية العنوان المسرّب، لا grounding وحدها */
+        needsReview: deriveValidationState(content) === "needs_review",
         groundingIssues,
+        validationIssues: finalValidationIssues(content as Record<string, unknown>),
         paperSource: "ai" as const,
         message: usedOfficialFallback
           ? `وُلّد التقويم التحصيلي ${semLabel} — مقطع «${segName}» من الوضعيات الرسمية (${bySubjCount}) — راجعه في المكتبة واعتمده، وعدّل أي سؤال قبل الطباعة`
