@@ -4,6 +4,7 @@ import {
   deriveDocumentStatus,
   checkExportGate,
   exportMarkingFor,
+  needsDraftExportParam,
   wasMachineValidated,
   isTeacherApproved,
   validationRecordSchema,
@@ -246,5 +247,40 @@ describe("وسم الإخراج الموحد — exportMarkingFor (كل المن
     const m = exportMarkingFor(legacyNeedsReview, true);
     expect(m.mode).toBe("draft");
     expect(m.showDraftBanner).toBe(true);
+  });
+});
+
+describe("معامل رابط المسودة للواجهة — needsDraftExportParam", () => {
+  const edited = {
+    validation: { state: "draft", checkedAt: "2026-01-01T00:00:00Z", issues: [], score: 90 },
+  };
+  const generatedExamUnapproved = {
+    kind: "exam",
+    provenance: { generator: "exam" },
+    validation: { state: "validated", checkedAt: "2026-01-01T00:00:00Z", issues: [], score: 95 },
+  };
+
+  it("تحتاج مراجعة → المعامل لازم (وإلا خطأ بوابة خام)", () => {
+    expect(needsDraftExportParam(needsReview)).toBe(true);
+    expect(needsDraftExportParam(legacyNeedsReview)).toBe(true);
+  });
+
+  it("معدّلة بعد التحقق → المعامل لازم", () => {
+    expect(needsDraftExportParam(edited)).toBe(true);
+  });
+
+  it("ورقة تحصيلية مولّدة بانتظار الاعتماد → المعامل لازم", () => {
+    expect(needsDraftExportParam(generatedExamUnapproved)).toBe(true);
+  });
+
+  it("معتمدة من الأستاذ (حتى مع قضايا) → لا معامل إطلاقاً", () => {
+    expect(needsDraftExportParam({ ...needsReview, approval: { status: "approved" } })).toBe(false);
+    expect(needsDraftExportParam({ ...generatedExamUnapproved, approval: { status: "approved" } })).toBe(false);
+  });
+
+  it("متحقق آلياً غير تحصيلي / تراثية بلا سجل → لا معامل", () => {
+    expect(needsDraftExportParam(validated)).toBe(false);
+    expect(needsDraftExportParam({ title: "دفتر تنقيط" })).toBe(false);
+    expect(needsDraftExportParam({ validation: { state: "generated", checkedAt: "2026-01-01T00:00:00Z" } })).toBe(false);
   });
 });

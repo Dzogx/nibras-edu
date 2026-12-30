@@ -28,10 +28,14 @@ import { useToast } from "@/components/ui/toast";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
 import { assessmentKindLabels } from "@/schemas/assessment";
 import { timeAgoAr } from "@/lib/utils";
+import { needsDraftExportParam } from "@/lib/document-lifecycle";
 import type { ResourceListItem } from "@/schemas/api";
 
 interface LibraryResource extends ResourceListItem {
   lessonId?: string | null;
+  /* مسار القائمة يعيد السجلات كاملة وقت التشغيل (بلا تجريد للمحتوى) —
+     يُستعمل فقط لحكم معامل المسودة في روابط التصدير، لا للعرض */
+  content?: unknown;
 }
 
 const typeIcons: Record<ResourceType, React.ComponentType<{ className?: string }>> = {
@@ -238,7 +242,10 @@ export default function LibraryPage() {
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {resources.map((resource) => {
             const Icon = typeIcons[resource.type];
-            const isExamPaper = resource.type === "assessment" && (resource.kind === "exam" || (resource as LibraryResource & { content?: { kind?: string } }).content?.kind === "exam");
+            const isExamPaper = resource.type === "assessment" && (resource.kind === "exam" || (resource.content as { kind?: string } | undefined)?.kind === "exam");
+            /* ?draft=1 فقط للوثائق المحجوبة نهائياً والمسموحة مسودةً موسومة
+               (بنفس بوابة الخادم) — لا لأوراق الامتحان المعتمدة ولا للسليمة */
+            const needsDraft = needsDraftExportParam(resource.content);
             return (
               <Card key={`${resource.type}:${resource.id}`} className="group flex min-w-0 flex-col overflow-hidden transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg">
                 <CardContent className="flex flex-1 flex-col gap-2 p-4">
@@ -289,13 +296,13 @@ export default function LibraryPage() {
                         <Globe className="size-4" aria-hidden />
                         فتح
                       </DropdownItem>
-                      <a href={`/api/export/pdf/${resource.type}/${resource.id}${isExamPaper ? "?draft=1" : ""}`} target="_blank" rel="noopener noreferrer">
+                      <a href={`/api/export/pdf/${resource.type}/${resource.id}${needsDraft ? "?draft=1" : ""}`} target="_blank" rel="noopener noreferrer">
                         <DropdownItem>
                           <Printer className="size-4" aria-hidden />
                           طباعة / PDF
                         </DropdownItem>
                       </a>
-                      <a href={`/api/export/docx/${resource.type}/${resource.id}${isExamPaper ? "?draft=1" : ""}`}>
+                      <a href={`/api/export/docx/${resource.type}/${resource.id}${needsDraft ? "?draft=1" : ""}`}>
                         <DropdownItem>
                           <FileText className="size-4" aria-hidden />
                           تحميل ملف Word

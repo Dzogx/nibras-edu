@@ -410,6 +410,18 @@ export function exportMarkingFor(content: unknown, draftRequested = false): Expo
   };
 }
 
+/**
+ * هل يحتاج رابط تصدير الواجهة إلى `?draft=1`؟
+ * صحيح فقط عندما تحجب البوابة التصدير النهائي وتسمح بمسودة موسومة
+ * (NR / معدّلة بعد التحقق / مولّدة تحصيلية بانتظار الاعتماد).
+ * تستعمله روابط الواجهة (شريط الأدوات والمكتبة) حتى لا يصطدم المستخدم
+ * بخطأ بوابة خام — بينما يبقى الإنفاذ خادمياً: البوابة نفسها تقرر عند الطلب،
+ * والوثائق المسموحة نهائياً لا تحمل المعامل إطلاقاً.
+ */
+export function needsDraftExportParam(content: unknown): boolean {
+  return checkExportGate(content, { draftRequested: true }).mode === "draft";
+}
+
 /** وسم واضح يُطبع على تصدير المسودة */
 export const DRAFT_BANNER_TEXT =
   "⚠ مسودة تحتاج مراجعة — ليست وثيقة نهائية ولا تعتمد صفيًّا حتى مراجعة الأستاذ واعتماده";

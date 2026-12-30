@@ -795,6 +795,9 @@ export interface InspectionAssessmentEntry {
   title: string;
   kindLabel: string;
   date?: string;
+  /** مضمّنة بطلب مسودة صريح رغم حجبها نهائياً (بوابة دورة الحياة):
+      يظهر عنوانها ونوعها فقط — تاريخها لا يُعرَض (حد أدنى للبيانات الوصفية) */
+  draftExport?: boolean;
 }
 
 export interface InspectionFileInput {
@@ -806,7 +809,7 @@ export interface InspectionFileInput {
   subject: string;
   lessons: InspectionLessonEntry[];
   assessmentLog: InspectionAssessmentEntry[];
-  /** مذكرات استبعدتها بوابة دورة الحياة من الملف النهائي — تُوثّق على الغلاف بالعنوان والكود دون محتواها */
+  /** وثائق (مذكرات وعناصر سجل تقويم) استبعدتها بوابة دورة الحياة من الملف النهائي — تُوثّق على الغلاف بالعنوان والكود دون محتواها */
   excludedLessons?: { title: string; code: string }[];
 }
 
@@ -928,7 +931,7 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
     ),
     ...(input.excludedLessons && input.excludedLessons.length > 0
       ? [
-          rtl(`تنبيه: استُبعدت ${input.excludedLessons.length} مذكرة محجوبة نهائياً من هذا الملف (بوابة دورة الحياة):`, {
+          rtl(`تنبيه: استُبعدت ${input.excludedLessons.length} وثيقة محجوبة نهائياً من هذا الملف (بوابة دورة الحياة):`, {
             align: AlignmentType.CENTER, bold: true, size: 20, color: AMBER,
           }),
           ...input.excludedLessons.map((e) =>
@@ -994,7 +997,9 @@ export function inspectionFileToDocx(input: InspectionFileInput): Document {
           ...input.assessmentLog.map((a) => [
             a.title,
             a.kindLabel,
-            a.date ? new Date(a.date).toLocaleDateString("ar-DZ") : "—",
+            /* عنصر محجوب مُضمَّن بطلب مسودة: العنوان والنوع يكفيان لتحديده
+               ومراجعته — تاريخه بيان وصفي غير لازم فلا يُعرَض */
+            a.draftExport ? "مسودة" : a.date ? new Date(a.date).toLocaleDateString("ar-DZ") : "—",
           ]),
         ],
         [56, 20, 24],
