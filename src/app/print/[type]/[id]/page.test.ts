@@ -128,4 +128,44 @@ describe("صفحة الطباعة — وسم موحّد واحد بلا تكرا
     expect(html).toContain("سؤال بلا جواب");
     expect(html).not.toContain("print:hidden");
   });
+
+  it("W3 — detector نظيفة غير معتمدة (مختومة): عنوان عدم اعتماد واحد وبلا إخفاء طباعة", async () => {
+    const content = {
+      kind: "exam",
+      paperSource: "detector",
+      provenance: { generator: "detector", model: "semester-paper-engine", generatedAt: "2026-01-01T00:00:00Z" },
+      approval: { status: "draft" },
+      questions: [],
+    };
+    const html = await render(content);
+    expect(count(html, UNAPPROVED_PRINT_MARK)).toBe(1);
+    expect(count(html, DRAFT_BANNER_TEXT)).toBe(0);
+    expect(count(html, "data-print-draft-mark")).toBe(1);
+    expect(html).not.toContain("print:hidden");
+  });
+
+  it("W3 — detector قديمة بـpaperSource فقط غير معتمدة: عنوان عدم اعتماد واحد", async () => {
+    const content = {
+      kind: "exam",
+      paperSource: "detector",
+      approval: { status: "draft" },
+      questions: [],
+    };
+    const html = await render(content);
+    expect(count(html, UNAPPROVED_PRINT_MARK)).toBe(1);
+    expect(count(html, "data-print-draft-mark")).toBe(1);
+  });
+
+  it("W3 — detector معتمدة: بلا عنوان عدم اعتماد", async () => {
+    const content = {
+      kind: "exam",
+      paperSource: "detector",
+      provenance: { generator: "detector", model: "semester-paper-engine", generatedAt: "2026-01-01T00:00:00Z" },
+      approval: { status: "approved", approvedAt: "2026-01-02T00:00:00Z" },
+      questions: [],
+    };
+    const html = await render(content);
+    expect(count(html, UNAPPROVED_PRINT_MARK)).toBe(0);
+    expect(count(html, "data-print-draft-mark")).toBe(0);
+  });
 });

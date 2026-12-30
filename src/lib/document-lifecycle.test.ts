@@ -7,6 +7,9 @@ import {
   needsDraftExportParam,
   wasMachineValidated,
   isTeacherApproved,
+  requiresTeacherApprovalForFinal,
+  printDraftMark,
+  UNAPPROVED_PRINT_MARK,
   validationRecordSchema,
   MAX_VISIBLE_ISSUES,
   DRAFT_BANNER_TEXT,
@@ -282,5 +285,106 @@ describe("معامل رابط المسودة للواجهة — needsDraftExport
     expect(needsDraftExportParam(validated)).toBe(false);
     expect(needsDraftExportParam({ title: "دفتر تنقيط" })).toBe(false);
     expect(needsDraftExportParam({ validation: { state: "generated", checkedAt: "2026-01-01T00:00:00Z" } })).toBe(false);
+  });
+});
+
+/* ============================================================
+ * W3 — الورقة الحتمية (detector) لا تتجاوز بوابة الاعتماد:
+ * نظيفةً كانت أم قديمة بلا provenance، النهائي محجوب حتى الاعتماد،
+ * والمسودة موسومة، والطباعة تحمل عنوان عدم الاعتماد.
+ * ============================================================ */
+describe("W3 — بوابة اعتماد ورقة detector", () => {
+  const detectorStampedClean = {
+    kind: "exam",
+    paperSource: "detector",
+    provenance: { generator: "detector", model: "semester-paper-engine", generatedAt: "2026-01-01T00:00:00Z" },
+    approval: { status: "draft" },
+  };
+  const detectorOldClean = {
+    kind: "exam",
+    paperSource: "detector",
+    approval: { status: "draft" },
+  };
+  const detectorNeedsReview = {
+    kind: "exam",
+    paperSource: "detector",
+    provenance: { generator: "detector", model: "semester-paper-engine", generatedAt: "2026-01-01T00:00:00Z" },
+    validation: {
+      state: "needs_review",
+      checkedAt: "2026-01-01T00:00:00Z",
+      issues: ["الوضعية 1: سند بلا أصل موثق"],
+      score: 60,
+    },
+    approval: { status: "draft" },
+  };
+  const approved = { status: "approved", approvedAt: "2026-01-02T00:00:00Z" };
+
+  it("detector نظيفة غير معتمدة (مختومة) → النهائي ممنوع APPROVAL_REQUIRED", () => {
+    const gate = checkExportGate(detectorStampedClean);
+    expect(gate.allowed).toBe(false);
+    expect(gate.code).toBe("APPROVAL_REQUIRED_FOR_FINAL_EXPORT");
+    expect(gate.httpStatus).toBe(403);
+  });
+
+  it("detector نظيفة غير معتمدة → المسودة مسموحة موسومة ومعامل الرابط لازم", () => {
+    const gate = checkExportGate(detectorStampedClean, { draftRequested: true });
+    expect(gate.allowed).toBe(true);
+    expect(gate.mode).toBe("draft");
+    expect(exportMarkingFor(detectorStampedClean, true).showDraftBanner).toBe(true);
+    expect(needsDraftExportParam(detectorStampedClean)).toBe(true);
+  });
+
+  it("detector نظيفة معتمدة → نهائي مسموح بلا وسم وبلا معامل", () => {
+    const content = { ...detectorStampedClean, approval: approved };
+    const gate = checkExportGate(content);
+    expect(gate.allowed).toBe(true);
+    expect(gate.mode).toBe("final");
+    expect(needsDraftExportParam(content)).toBe(false);
+  });
+
+  it("detector قديمة بلا provenance (paperSource فقط) → النهائي ممنوع حتى الاعتماد", () => {
+    const gate = checkExportGate(detectorOldClean);
+    expect(gate.allowed).toBe(false);
+    expect(gate.code).toBe("APPROVAL_REQUIRED_FOR_FINAL_EXPORT");
+    expect(requiresTeacherApprovalForFinal(detectorOldClean)).toBe(true);
+    expect(needsDraftExportParam(detectorOldClean)).toBe(true);
+  });
+
+  it("detector قديمة معتمدة → نهائي مسموح", () => {
+    const gate = checkExportGate({ ...detectorOldClean, approval: approved });
+    expect(gate.allowed).toBe(true);
+    expect(gate.mode).toBe("final");
+  });
+
+  it("detector ذات قضايا مراجعة → النهائي ممنوع NEEDS_REVIEW والمسودة موسومة فقط", () => {
+    const gate = checkExportGate(detectorNeedsReview);
+    expect(gate.allowed).toBe(false);
+    expect(gate.code).toBe("NEEDS_REVIEW_EXPORT_BLOCKED");
+    const draft = checkExportGate(detectorNeedsReview, { draftRequested: true });
+    expect(draft.allowed).toBe(true);
+    expect(draft.mode).toBe("draft");
+  });
+
+  it("printDraftMark: detector غير معتمدة موسومة (جديدة وقديمة) والمعتمدة بلا وسم", () => {
+    expect(printDraftMark(detectorStampedClean)).toBe(UNAPPROVED_PRINT_MARK);
+    expect(printDraftMark(detectorOldClean)).toBe(UNAPPROVED_PRINT_MARK);
+    expect(printDraftMark({ ...detectorStampedClean, approval: approved })).toBeNull();
+  });
+
+  it("حفظ سلوك pipeline: semester_exam غير معتمدة محجوبة نهائيًا ومعتمدة مسموحة", () => {
+    const pipelineClean = {
+      kind: "exam",
+      provenance: { generator: "semester_exam", matchingStatus: "confirmed", sourceTitle: "x", confidence: 1 },
+      validation: { state: "validated", checkedAt: "2026-01-01T00:00:00Z", issues: [], score: 100, checkedBy: "generator-pipeline" },
+      approval: { status: "draft" },
+    };
+    expect(checkExportGate(pipelineClean).code).toBe("APPROVAL_REQUIRED_FOR_FINAL_EXPORT");
+    const ok = checkExportGate({ ...pipelineClean, approval: approved });
+    expect(ok.allowed).toBe(true);
+    expect(ok.mode).toBe("final");
+  });
+
+  it("حد التراث: اختبار بلا أي علامة نسب يبقى بلا شرط اعتماد (لا تغيير على القديم الموثق)", () => {
+    expect(requiresTeacherApprovalForFinal({ kind: "exam", approval: { status: "draft" } })).toBe(false);
   });
 });

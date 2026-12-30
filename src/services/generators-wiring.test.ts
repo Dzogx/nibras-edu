@@ -256,6 +256,7 @@ async function readExamSSE(res: Response): Promise<{
     resourceId: string;
     needsReview: boolean;
     groundingIssues: string[];
+    paperSource: "detector" | "ai";
     message: string;
   };
 }> {
@@ -297,6 +298,32 @@ describe("التوصيل الفعلي — مولد التقويم التحصيل
     expect((saved!.content.provenance as { generator: string }).generator).toBe("semester_exam");
     expect((saved!.content.provenance as { matchingStatus: string }).matchingStatus).toBeDefined();
     expect((saved!.content.provenance as { confidence: number }).confidence).toBeGreaterThan(0);
+  });
+
+  it("W3 — detector يُختم بـprovenance عند الإنشاء ولا يستدعي مزوّد AI", async () => {
+    const previous = process.env.SEMESTER_PAPER_ENGINE;
+    process.env.SEMESTER_PAPER_ENGINE = "deterministic";
+    try {
+      const res = await semesterExamPOST(postJson("https://app/api/generate/semester-exam", {
+        level: "السنة الرابعة متوسط", subject: "التاريخ", semester: 2,
+      }));
+      expect(res.status).toBe(200);
+      const { result: body } = await readExamSSE(res);
+      expect(body.paperSource).toBe("detector");
+      expect(providerMock.calls.filter((c) => c.task === "assessment")).toHaveLength(0);
+
+      const saved = repoMock.state.resources.find((r) => r.type === "assessment") as { content: Record<string, unknown> } | undefined;
+      expect(saved).toBeDefined();
+      const provenance = saved!.content.provenance as { generator?: string; model?: string; provider?: string };
+      expect(provenance.generator).toBe("detector");
+      expect(provenance.model).toBe("semester-paper-engine");
+      expect(provenance.provider).toBeUndefined();
+      expect(saved!.content.paperSource).toBe("detector");
+      expect((saved!.content.approval as { status?: string }).status).toBe("draft");
+    } finally {
+      if (previous === undefined) delete process.env.SEMESTER_PAPER_ENGINE;
+      else process.env.SEMESTER_PAPER_ENGINE = previous;
+    }
   });
 
   it("ورقة تاريخ+جغرافيا: إذا دُرّست مادة واحدة فقط، تُستكمل الأخرى رسميًا ويظهر المصدر المختلط", async () => {

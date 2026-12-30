@@ -68,12 +68,14 @@ export async function PATCH(
         approvalHistory?: unknown[];
         /* حقول النسب (P4.3) — تُستعاد من النسخة السابقة إن غابت */
         provenance?: unknown;
+        paperSource?: unknown;
         chain?: unknown;
         remediationMeta?: unknown;
       };
-      /* P4.3: provenance / chain / remediationMeta حقول نظام لا يحررها الأستاذ —
-         تبقى عبر التعديلات (وإلا ضاع نسب تقويم التحقق ولقطة المعالجة) */
-      for (const provenanceKey of ["provenance", "chain", "remediationMeta"] as const) {
+      /* P4.3/W3: provenance / paperSource / chain / remediationMeta حقول نظام
+         لا يحررها الأستاذ — تبقى عبر التعديلات (وإلا ضاع نسب تقويم التحقق
+         ولقطة المعالجة، أو سقط وسم detector القديمة قبل الاعتماد) */
+      for (const provenanceKey of ["provenance", "paperSource", "chain", "remediationMeta"] as const) {
         if (prev[provenanceKey] !== undefined && next[provenanceKey] === undefined) {
           next[provenanceKey] = prev[provenanceKey];
         }

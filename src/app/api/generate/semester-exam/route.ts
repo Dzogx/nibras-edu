@@ -492,6 +492,14 @@ export async function POST(request: Request) {
             blueprint,
             linkedLessons: linkedLessonIds,
             approval: { status: "draft" },
+            /* W3: ختم نسب صريح للمولّد الحتمي نفسه — بلا مزوّد/نموذج AI مختلق.
+               بلا هذا الختم كانت الورقة النظيفة تتجاوز بوابة الاعتماد لأن
+               البوابة تبحث عن provenance.generator. */
+            provenance: {
+              generator: "detector",
+              model: "semester-paper-engine",
+              generatedAt: new Date().toISOString(),
+            },
             paperSource: "detector",
             paperSettings: {
               examTitle: paper.title,
@@ -543,8 +551,8 @@ export async function POST(request: Request) {
               message: `وُلّدت ورقة ${semLabel} بمولّد الورقة الحتمي (${paper.questions.length} سؤالًا · ${paper.totalPoints} نقطة) من ${paper.situationsUsed.length} وضعية — محفوظة في المكتبة كمسودة، راجعها واعتمدها`,
             },
           });
-          clearInterval(heartbeat);
-          controller.close();
+          /* الإغلاق الوحيد في finally أدناه — إغلاقه هنا ثم return كان
+             يرفع Invalid state عند الإغلاق الثاني. */
           return;
         }
         logger.warn("semester paper engine fell back to AI", {

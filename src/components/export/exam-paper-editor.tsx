@@ -10,7 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { ExamPaperDocument, type ExamPaperTeacher } from "@/components/export/exam-paper-document";
 import { api, ApiClientError } from "@/lib/api-client";
 import { assessmentPaperExportUrl, type AssessmentPaperExportFormat } from "@/lib/export/assessment-paper-links";
-import { deriveDocumentStatus } from "@/lib/document-lifecycle";
+import { deriveDocumentStatus, isDetectorExamPaper } from "@/lib/document-lifecycle";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import {
   assessmentContentSchema,
@@ -184,9 +184,13 @@ export function ExamPaperEditor({
 
   async function approve() {
     if (dirty && !(await save())) return;
-    /* أوراق التحصيلي: الخادم يعيد التحقق ويعيد قائمة القضايا (409 NEEDS_REVIEW_ACK)،
-       ولا اعتماد إلا بإقرار الأستاذ بكل قضية بنصّها. غيرها يبقى على التأكيد العام القديم. */
-    const strictExam = content.kind === "exam" && (content.provenance as { generator?: string } | undefined)?.generator === "semester_exam";
+    /* أوراق التحصيلي وdetector: الخادم يعيد التحقق ويعيد قائمة القضايا
+       (409 NEEDS_REVIEW_ACK)، ولا اعتماد إلا بإقرار الأستاذ بكل قضية بنصّها.
+       غيرها يبقى على التأكيد العام القديم. */
+    const strictExam =
+      content.kind === "exam" &&
+      ((content.provenance as { generator?: string } | undefined)?.generator === "semester_exam" ||
+        isDetectorExamPaper(content));
     if (!strictExam && documentStatus.status === "needs_review" && !window.confirm("راجعت القضايا المعروضة يدويًا. هل تعتمد هذه النسخة على مسؤوليتك؟")) return;
     try {
       const patchApprove = (extra: Record<string, unknown>) =>

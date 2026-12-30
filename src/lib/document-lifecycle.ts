@@ -66,6 +66,7 @@ interface ContentShape {
   validationScore?: number;
   approval?: { status?: string; approvedAt?: string };
   exportedAt?: string;
+  paperSource?: string;
   provenance?: {
     sourceTitle?: string;
     matchingStatus?: "confirmed" | "probable_needs_review" | "unmatched";
@@ -273,13 +274,34 @@ export function checkExportGate(content: unknown, opts: { draftRequested?: boole
 }
 
 /**
- * أوراق الاختبار الرسمية المولَّدة آليًا (kind=exam بنسب semester_exam/exam):
+ * ورقة مولّدة بمحرك الورقة الحتمي (detector).
+ *
+ * الصور المقبولة:
+ * - الجديدة: provenance.generator = "detector" (يُختم عند الإنشاء، بلا أي
+ *   مزوّد/نموذج ذكاء اصطناعي مختلق).
+ * - القديمة المخزّنة قبل ختم provenance: paperSource = "detector" وحده.
+ *
+ * لا يكفي أن تكون الورقة نظيفة من قضايا التحقق؛ هذه العلامة هي ما يُدخلها
+ * في شرط اعتماد الأستاذ وإعادة التحقق الصارمة.
+ */
+export function isDetectorExamPaper(content: unknown): boolean {
+  const c = (content ?? {}) as { kind?: string; paperSource?: string; provenance?: { generator?: string } };
+  return c.kind === "exam" && (c.paperSource === "detector" || c.provenance?.generator === "detector");
+}
+
+/**
+ * أوراق الاختبار الرسمية المولَّدة آليًا (kind=exam بنسب semester_exam/exam/detector):
  * التصدير النهائي مشروط باعتماد الأستاذ حتى لو اجتازت التحقق الآلي.
- * الوثائق الأخرى والأوراق القديمة بلا نسب لا تتغير (لا كسر للتراث).
+ * الوثائق الأخرى والأوراق القديمة بلا أي علامة نسب لا تتغير (لا كسر للتراث).
  */
 export function requiresTeacherApprovalForFinal(content: unknown): boolean {
   const c = (content ?? {}) as { kind?: string; provenance?: { generator?: string } };
-  return c.kind === "exam" && (c.provenance?.generator === "semester_exam" || c.provenance?.generator === "exam");
+  return (
+    c.kind === "exam" &&
+    (c.provenance?.generator === "semester_exam" ||
+      c.provenance?.generator === "exam" ||
+      isDetectorExamPaper(c))
+  );
 }
 
 export const UNAPPROVED_PRINT_MARK =
