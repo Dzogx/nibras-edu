@@ -3,6 +3,7 @@ import {
   deriveValidationState,
   deriveDocumentStatus,
   checkExportGate,
+  exportMarkingFor,
   wasMachineValidated,
   isTeacherApproved,
   validationRecordSchema,
@@ -187,5 +188,63 @@ describe("needsReview persistence — الإشارة لا تضيع", () => {
     expect(deriveValidationState({ ...needsReview })).toBe("needs_review");
     const edited = { ...needsReview, validation: { ...needsReview.validation!, state: "draft" as const } };
     expect(deriveValidationState(edited)).toBe("draft");
+  });
+});
+
+describe("وسم الإخراج الموحد — exportMarkingFor (كل المنافذ)", () => {
+  const editedAfterValidation = {
+    ...validated,
+    validation: { ...validated.validation, state: "draft" as const, issues: [] },
+  };
+  const approvedWithIssues = {
+    ...needsReview,
+    approval: { status: "approved", approvedAt: "2026-01-02T00:00:00Z" },
+  };
+
+  it("Needs Review + طلب مسودة → وسم مسودة واجب مع القضايا", () => {
+    const m = exportMarkingFor(needsReview, true);
+    expect(m.mode).toBe("draft");
+    expect(m.showDraftBanner).toBe(true);
+    expect(m.issues[0]).toContain("مجموع النقاط");
+  });
+
+  it("Needs Review بلا طلب مسودة → ممنوع (لا وسم مبرر)", () => {
+    const m = exportMarkingFor(needsReview, false);
+    expect(m.mode).toBe("none");
+    expect(m.showDraftBanner).toBe(false);
+    expect(m.code).toBe("NEEDS_REVIEW_EXPORT_BLOCKED");
+  });
+
+  it("معدّلة بعد التحقق + مسودة → وسم واجب؛ وبلا طلب → ممنوعة", () => {
+    const draft = exportMarkingFor(editedAfterValidation, true);
+    expect(draft.mode).toBe("draft");
+    expect(draft.showDraftBanner).toBe(true);
+    const blocked = exportMarkingFor(editedAfterValidation, false);
+    expect(blocked.mode).toBe("none");
+    expect(blocked.code).toBe("EDITED_NOT_REVALIDATED");
+  });
+
+  it("معتمدة من الأستاذ → نهائية بلا وسم حتى مع قضايا سابقة", () => {
+    const m = exportMarkingFor(approvedWithIssues, true);
+    expect(m.mode).toBe("final");
+    expect(m.showDraftBanner).toBe(false);
+  });
+
+  it("متحققة آلياً → نهائية بلا وسم", () => {
+    const m = exportMarkingFor(validated, true);
+    expect(m.mode).toBe("final");
+    expect(m.showDraftBanner).toBe(false);
+  });
+
+  it("تراثية بلا سجل تحقق → نهائية بلا وسم (لا كسر للسلوك الحالي)", () => {
+    const m = exportMarkingFor({ title: "دفتر تنقيط" }, true);
+    expect(m.mode).toBe("final");
+    expect(m.showDraftBanner).toBe(false);
+  });
+
+  it("توافق خلفي P0/P1 (needsReview قديم) + مسودة → وسم واجب", () => {
+    const m = exportMarkingFor(legacyNeedsReview, true);
+    expect(m.mode).toBe("draft");
+    expect(m.showDraftBanner).toBe(true);
   });
 });

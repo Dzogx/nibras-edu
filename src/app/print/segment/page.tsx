@@ -6,6 +6,7 @@ import { PrintTrigger } from "@/components/export/print-trigger";
 import { PrintTeacher } from "@/components/export/formal-sheet";
 import type { LessonMetaInfo } from "@/components/export/formal-sheet";
 import type { Metadata } from "next";
+import { exportMarkingFor, DRAFT_BANNER_TEXT } from "@/lib/document-lifecycle";
 
 import { Amiri } from "next/font/google";
 
@@ -97,6 +98,12 @@ export default async function PrintSegmentPage({
   );
 
   const valid = lessons.filter((l): l is NonNullable<typeof l> => Boolean(l));
+
+  /* وسم الإخراج الموحد لكل مذكرة في السلسلة (نفس قاعدة المنافذ الفردية):
+     المحجوب نهائياً يُطبع موسوماً مسودة داخل ورقته لا نظيف الشكل */
+  const markings = new Map(
+    valid.map((l) => [l.plan.id, exportMarkingFor(l.plan.content, true)] as const),
+  );
   if (valid.length === 0) notFound();
 
   return (
@@ -112,6 +119,11 @@ export default async function PrintSegmentPage({
               className="print-sheet rounded-2xl border border-sand-200 bg-white p-8 shadow-soft md:p-10"
               style={{ fontFamily: "var(--font-amiri), 'Noto Naskh Arabic', serif" }}
             >
+              {markings.get(lesson.plan.id)?.showDraftBanner ? (
+                <div className="mb-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3">
+                  ⚠ {DRAFT_BANNER_TEXT}
+                </div>
+              ) : null}
               <PrintDocument
                 type="lesson_plan"
                 content={lesson.plan.content}

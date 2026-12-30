@@ -5,6 +5,7 @@ import { RESERVE_TAG } from "@/services/reserve";
 import { lessonPlanContentSchema } from "@/schemas/lesson";
 import type { LessonPlanContent } from "@/schemas/lesson";
 import { logger } from "@/lib/logger";
+import { checkExportGate } from "@/lib/document-lifecycle";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -43,11 +44,14 @@ interface ExportedLesson {
   phases: ExportedPhase[];
   assessment: string;
   generatedAt: string;
+  /** حاضر فقط في تصدير المسودة الصريح (?draft=1) للوثائق المحجوبة نهائياً */
+  draft?: boolean;
 }
 
 function toExportedLesson(
   lesson: { id: string; title: string; createdAt: string },
   plan: LessonPlanContent,
+  opts?: { draft?: boolean },
 ): ExportedLesson {
   const memo = plan.dailyMemo;
   const situation =
@@ -71,6 +75,7 @@ function toExportedLesson(
     })),
     assessment: String(plan.assessment ?? ""),
     generatedAt: lesson.createdAt,
+    ...(opts?.draft ? { draft: true } : {}),
   };
 }
 
@@ -84,6 +89,9 @@ export async function GET(request: Request) {
 
     // موازاة كاملة: كل الدروس تُسحب معًا لا واحدًا واحدًا —
     // 12 مذكرة كانت تستغرق 20-40 ثانية متسلسلة، وتصير ثوانٍ معدودة.
+    const draftRequested = new URL(request.url).searchParams.get("draft") === "1";
+    let withheldCount = 0;
+
     const exported = (
       await Promise.all(
         lessons.map(async (lesson): Promise<ExportedLesson | null> => {
@@ -94,7 +102,18 @@ export async function GET(request: Request) {
             const planResource = resources.find((r) => r.type === "lesson_plan");
             if (!planResource) return null; // درس بلا مذكرة لا يفيد الجهاز
             const plan = lessonPlanContentSchema.parse(planResource.content);
-            return toExportedLesson(lesson, plan);
+            /* نفس بوابة المنافذ الفردية: المحجوب نهائياً لا يُصدَّر للجهاز
+               إلا بطلب مسودة صريح، وعندها يُعلَّم draft:true في الحزمة */
+            const gate = checkExportGate(planResource.content, { draftRequested });
+            if (!gate.allowed) {
+              withheldCount++;
+              logger.warn("reserve export: withheld by lifecycle gate", {
+                lessonId: lesson.id,
+                code: gate.code,
+              });
+              return null;
+            }
+            return toExportedLesson(lesson, plan, { draft: gate.mode === "draft" });
           } catch {
             // مذكرة تالفة أو بنية غير متوقعة — نتخطى الدرس ولا نُفشل التصدير
             logger.warn("reserve export: skipped lesson", {
@@ -110,6 +129,8 @@ export async function GET(request: Request) {
       exportedAt: new Date().toISOString(),
       count: exported.length,
       lessons: exported,
+      withheld: withheldCount,
+      draftExport: draftRequested,
     });
   });
 }

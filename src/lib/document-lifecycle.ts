@@ -379,6 +379,37 @@ function editedNotRevalidatedGate(
   };
 }
 
+/* ═══════════ وسم الإخراج الموحد (جميع المنافذ) ═══════════ */
+
+export interface ExportMarking {
+  /** نتيجة البوابة نفسها: نهائي مسموح / مسودة موسومة / ممنوع */
+  mode: "final" | "draft" | "none";
+  /** هل يجب أن يحمل المخرج وسم المسودة الصريح؟ */
+  showDraftBanner: boolean;
+  issues: string[];
+  code: string;
+  reason?: string;
+}
+
+/**
+ * وسم الإخراج الموحد — مصدر وحيد لدلالة «هل هذا المخرج مسودة موسومة؟»
+ * تستعمله كل منافذ الإخراج (Word/TeX/ZIP/طباعة/صفحة التلميذ/الموبايل)
+ * بدل إعادة اشتقاق الحالة في كل موضع. المنافذ التي تعرض الوثيقة نفسها
+ * (صفحات الطباعة) تمرر draftRequested=true لأن فتحها للطباعة طلب إخراج
+ * بحد ذاته: لا تُمنع، بل تُلزَم بالوسم. المنافذ التي تنزّل ملفاً تمرر
+ * طلب المستخدم الصريح draft=1 فقط، وإلا كان المنع هو السلوك.
+ */
+export function exportMarkingFor(content: unknown, draftRequested = false): ExportMarking {
+  const gate = checkExportGate(content, { draftRequested });
+  return {
+    mode: gate.mode,
+    showDraftBanner: gate.mode === "draft",
+    issues: gate.issues,
+    code: gate.code,
+    reason: gate.reason,
+  };
+}
+
 /** وسم واضح يُطبع على تصدير المسودة */
 export const DRAFT_BANNER_TEXT =
   "⚠ مسودة تحتاج مراجعة — ليست وثيقة نهائية ولا تعتمد صفيًّا حتى مراجعة الأستاذ واعتماده";
