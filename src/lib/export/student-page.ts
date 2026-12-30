@@ -1,6 +1,7 @@
 import type { LessonMeta } from "@/schemas/lesson";
 import { questionSchema, type Question } from "@/schemas/assessment";
 import { branchColor } from "@/lib/mindmap/layout";
+import { DRAFT_BANNER_TEXT } from "@/lib/document-lifecycle";
 
 /** الحقول التي تحتاجها الصفحة من المذكرة (متسامحة — الدرس الحقيقي أغنى) */
 export interface StudentPlanLike {
@@ -39,6 +40,8 @@ export interface StudentPageInput {
   plan?: StudentPlanLike | null;
   mindMap?: StudentMindMapLike | null;
   assessment?: { questions?: Question[] } | null;
+  /** تصدير مسودة (بوابة دورة الحياة): يوسم الصفحة بوسم المسودة الصريح في رأسها */
+  draftBanner?: boolean;
 }
 
 /** إنقاذ الأسئلة السليمة من تقويم فشل تحليله كاملًا */
@@ -166,7 +169,7 @@ function challengeSection(plan: StudentPlanLike): string {
 /* ── بناء الصفحة ── */
 
 export function buildStudentPageHtml(input: StudentPageInput): string {
-  const { meta, plan, mindMap, assessment } = input;
+  const { meta, plan, mindMap, assessment, draftBanner } = input;
   const memo = plan?.dailyMemo;
   const situation = memo?.entrySituation?.trim() || plan?.summary?.trim() || "";
   const quizQuestions = (assessment?.questions ?? [])
@@ -287,6 +290,7 @@ footer.page{text-align:center;color:var(--muted);font-size:12px;margin-top:26px;
 </style>
 </head>
 <body>
+${draftBanner ? `<div style="background:#fdf3e3;border:2px dashed #d97706;color:#92400e;padding:12px 16px;border-radius:8px;margin:16px auto;max-width:820px;text-align:center;font-weight:700">⚠ ${esc(DRAFT_BANNER_TEXT)}</div>` : ""}
 <div class="wrap">
 <header class="page">
   <p class="crumbs">${esc(meta.subject)} • ${esc(meta.level)}</p>

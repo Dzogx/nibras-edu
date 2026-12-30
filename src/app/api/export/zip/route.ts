@@ -29,6 +29,7 @@ import { rubricContentSchema, type RubricContent } from "@/schemas/rubric";
 import { resourceTypeLabels, type ResourceType } from "@/schemas/common";
 import type { LessonRecord, ResourceRecord } from "@/lib/data/types";
 import { logger } from "@/lib/logger";
+import { checkExportGate } from "@/lib/document-lifecycle";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -41,6 +42,8 @@ const bodySchema = z.object({
   segments: z.array(z.string()).optional(),
   /** إضافة صفحة التلميذ (HTML مستقلة) لكل وضعية */
   includeStudentPages: z.boolean().optional(),
+  /** تصدير مسودة موسومة للوثائق المحجوبة نهائياً (نظير ?draft=1 في المنافذ الفردية) */
+  draft: z.boolean().optional(),
 });
 
 /* ============================================================
@@ -67,27 +70,27 @@ const TYPE_ORDER: ResourceType[] = [
   "rubric",
 ];
 
-async function resourceToDocx(resource: ResourceRecord): Promise<Buffer | null> {
+async function resourceToDocx(resource: ResourceRecord, draftExport = false): Promise<Buffer | null> {
   try {
     let doc: import("docx").Document;
     switch (resource.type) {
       case "lesson_plan":
-        doc = lessonPlanToDocx(lessonPlanContentSchema.parse(resource.content) as LessonPlanContent);
+        doc = lessonPlanToDocx(lessonPlanContentSchema.parse(resource.content) as LessonPlanContent, { draftExport });
         break;
       case "active_card":
-        doc = activeCardToDocx(activeCardContentSchema.parse(resource.content) as ActiveCardContent);
+        doc = activeCardToDocx(activeCardContentSchema.parse(resource.content) as ActiveCardContent, { draftExport });
         break;
       case "mind_map":
-        doc = mindMapToDocx(mindMapContentSchema.parse(resource.content) as MindMapContent);
+        doc = mindMapToDocx(mindMapContentSchema.parse(resource.content) as MindMapContent, { draftExport });
         break;
       case "activities":
-        doc = activitiesToDocx(activitiesContentSchema.parse(resource.content) as ActivitiesContent);
+        doc = activitiesToDocx(activitiesContentSchema.parse(resource.content) as ActivitiesContent, { draftExport });
         break;
       case "assessment":
-        doc = assessmentToDocx(assessmentContentSchema.parse(resource.content) as AssessmentContent);
+        doc = assessmentToDocx(assessmentContentSchema.parse(resource.content) as AssessmentContent, { draftExport });
         break;
       case "rubric":
-        doc = rubricToDocx(rubricContentSchema.parse(resource.content) as RubricContent);
+        doc = rubricToDocx(rubricContentSchema.parse(resource.content) as RubricContent, { draftExport });
         break;
       default:
         return null;
@@ -103,7 +106,7 @@ async function resourceToDocx(resource: ResourceRecord): Promise<Buffer | null> 
   }
 }
 
-function readmeText(lessons: LessonRecord[], scope: string): string {
+function readmeText(lessons: LessonRecord[], scope: string, blockedCount = 0): string {
   return [
     "نبراس — الاحتياطي التربوي (صندوق الأمان)",
     "==========================================",
@@ -118,6 +121,12 @@ function readmeText(lessons: LessonRecord[], scope: string): string {
     "الإدماج الجزئي مضمّن داخل كل مذكرة (جدول التعليمات الأخير).",
     "",
     `ملاحظة الجودة: ${RESERVE_NOTE}`,
+    ...(blockedCount > 0
+      ? [
+          `ملاحظة البوابة: ${blockedCount} وثيقة محجوبة عن هذا الأرشيف لأنها تحتاج مراجعة أو تغيّرت بعد التحقق — انظر ملف «وثائق-محجوبة-تحتاج-مراجعة.txt» داخل الأرشيف.`,
+          "",
+        ]
+      : []),
     "",
     "نصيحة: احتفظ بهذا الملف في هاتفك وانسخه في مفتاح USB —",
     "يظل جاهزًا حتى عند انقطاع الأنترنت أو تعطل مزودي الذكاء الاصطناعي.",
@@ -170,6 +179,10 @@ export async function POST(request: Request) {
     const root = zip.folder("نبراس-الاحتياطي-التربوي")!;
     let fileCount = 0;
     const failedFiles: string[] = [];
+    /* بوابة دورة الحياة: وثائق محجوبة نهائياً (needs_review / معدّلة بعد التحقق)
+       لا تدخل الأرشيف أبداً وتُوثَّق بالاسم والسبب في ملف داخل الأرشيف */
+    const blockedFiles: string[] = [];
+    const blockedResourceIds = new Set<string>();
     const lessonNumbers = new Map<string, number>(); // segment → آخر رقم
 
     for (const lesson of lessons) {
@@ -188,7 +201,14 @@ export async function POST(request: Request) {
 
       for (const resource of resources) {
         const label = resourceTypeLabels[resource.type] ?? resource.type;
-        const buffer = await resourceToDocx(resource);
+        /* نفس بوابة المنافذ الفردية (docx/pdf/tex) على كل وثيقة قبل إضافتها */
+        const gate = checkExportGate(resource.content, { draftRequested: !!body.draft });
+        if (!gate.allowed) {
+          blockedResourceIds.add(resource.id);
+          blockedFiles.push(`${title} — ${label} (${gate.code})`);
+          continue;
+        }
+        const buffer = await resourceToDocx(resource, gate.mode === "draft");
         if (!buffer) {
           failedFiles.push(`${title} — ${label}`);
           continue;
@@ -210,15 +230,29 @@ export async function POST(request: Request) {
           const assessmentRes = resources.find(
             (r) => r.type === "assessment" && r.kind !== "exam",
           );
-          if (plan) {
-            const html = buildStudentPageHtml({
-              meta: lesson.meta,
-              plan: lessonPlanContentSchema.parse(plan.content) as LessonPlanContent,
-              mindMap: (mindMapRes?.content ?? null) as never,
-              assessment: (assessmentRes?.content ?? null) as never,
-            });
-            folder.file(`${prefix}-صفحة-التلميذ-${title}.html`, html);
-            fileCount++;
+          if (plan && !blockedResourceIds.has(plan.id)) {
+            const planGate = checkExportGate(plan.content, { draftRequested: !!body.draft });
+            if (!planGate.allowed) {
+              blockedFiles.push(`${title} — صفحة التلميذ (${planGate.code})`);
+            } else {
+              /* مكوّنات الصفحة المركّبة تخضع للبوابة نفسها: محجوب نهائياً يُحذف
+                 من الصفحة النهائية، ولا يدخل إلا مسودة موسومة بوسم الصفحة */
+              const mmGate = mindMapRes
+                ? checkExportGate(mindMapRes.content, { draftRequested: !!body.draft })
+                : null;
+              const assGate = assessmentRes
+                ? checkExportGate(assessmentRes.content, { draftRequested: !!body.draft })
+                : null;
+              const html = buildStudentPageHtml({
+                meta: lesson.meta,
+                plan: lessonPlanContentSchema.parse(plan.content) as LessonPlanContent,
+                mindMap: (mmGate?.allowed ? mindMapRes?.content : null) as never,
+                assessment: (assGate?.allowed ? assessmentRes?.content : null) as never,
+                draftBanner: [planGate, mmGate, assGate].some((g) => g?.mode === "draft"),
+              });
+              folder.file(`${prefix}-صفحة-التلميذ-${title}.html`, html);
+              fileCount++;
+            }
           }
         } catch (error) {
           logger.warn("reserve-zip: student page failed", {
@@ -240,11 +274,28 @@ export async function POST(request: Request) {
     const levelNm = body.level ? levelName(body.level) : null;
     const subjectNm = body.subjectKey ? subjectName(body.subjectKey) : null;
     const scope = [levelNm, subjectNm].filter(Boolean).join(" — ") || "كل الاحتياطي";
-    root.file("اقرأني.txt", readmeText(lessons, scope));
+    root.file("اقرأني.txt", readmeText(lessons, scope, blockedFiles.length));
     if (failedFiles.length > 0) {
       root.file(
         "ملفات-متعذرة.txt",
         ["تعذّر تحويل هذه الموارد (راجعها من الموقع):", ...failedFiles].join("\n"),
+      );
+    }
+
+    if (blockedFiles.length > 0) {
+      root.file(
+        "وثائق-محجوبة-تحتاج-مراجعة.txt",
+        [
+          "وثائق لم تُضمَّن في هذا الأرشيف لأن بوابة دورة الحياة منعت إخراجها النهائي:",
+          "تحتاج مراجعة (needs_review) أو تغيّرت بعد آخر تحقق آلي.",
+          ...(body.draft
+            ? []
+            : ["للحصول عليها كمسودة موسومة لمراجعتك الشخصية، أعد التصدير بطلب مسودة صريح."]),
+          "",
+          ...blockedFiles,
+          "",
+          "راجع الوثائق واعتمدها من صفحة الدرس على المنصة ثم أعد التصدير.",
+        ].join("\n"),
       );
     }
 

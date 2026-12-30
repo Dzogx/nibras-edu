@@ -6,6 +6,7 @@ import { LearnerSheet } from "@/components/export/learner-sheet";
 import { BoardPlan } from "@/components/export/board-plan";
 import { ExitTicket } from "@/components/export/exit-ticket";
 import { openingHook } from "@/lib/hook-line";
+import { exportMarkingFor, DRAFT_BANNER_TEXT } from "@/lib/document-lifecycle";
 import { PrintButton } from "@/components/export/print-button";
 import { BrokenDocSheet } from "@/components/export/broken-doc-sheet";
 
@@ -59,6 +60,8 @@ export default async function LessonDocPage({
     );
   }
   const content = parsed.data;
+  /* وسم الإخراج الموحد على المذكرة المصدر (الخام، قبل تجريد المخطط للحقول) */
+  const marking = exportMarkingFor(planRes.content, true);
   const meta = lesson.meta as LessonMeta;
   const profile = await repo.getProfile(user.id).catch(() => null);
   const school = ((profile as { settings?: Record<string, unknown> } | null)?.settings as { timetable?: { schoolName?: string } } | undefined)?.timetable?.schoolName;
@@ -68,8 +71,24 @@ export default async function LessonDocPage({
       <style>{`@page { size: A4 ${landscape ? "landscape" : "portrait"}; margin: 9mm; } @media print { .no-print { display: none !important; } }`}</style>
       <div className="no-print mx-auto mb-4 max-w-[820px] px-4 text-center">
         <PrintButton label={title} />
-        <p className="mt-1 text-[11px] text-ink-500">تُولَّد حتميًا من مذكرتك المعتمدة — بلا ذكاء اصطناعي وبلا اختلاق.</p>
+        <p className="mt-1 text-[11px] text-ink-500">
+          {marking.showDraftBanner
+            ? "تُولَّد من مذكرة تحتاج مراجعة — مسودة موسومة لا تُستعمل صفياً قبل اعتمادها من صفحة الدرس."
+            : "تُولَّد حتميًا من مذكرتك المعتمدة — بلا ذكاء اصطناعي وبلا اختلاق."}
+        </p>
       </div>
+      {marking.showDraftBanner ? (
+        <div className="mx-auto mb-4 max-w-[820px] rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3">
+          ⚠ {DRAFT_BANNER_TEXT}
+          {marking.issues.length > 0 ? (
+            <ul className="mt-2 list-inside list-disc text-right text-xs font-semibold">
+              {marking.issues.map((issue, i) => (
+                <li key={i}>{issue}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
       <div className="mx-auto max-w-[820px] bg-white px-6 py-5 print:max-w-none print:px-0 print:py-0" style={{ boxShadow: "0 1px 6px rgb(0 0 0 / .08)" }}>
         {doc === "board" ? <BoardPlan content={content} meta={meta} /> : null}
         {doc === "exit" ? <ExitTicket meta={meta} /> : null}

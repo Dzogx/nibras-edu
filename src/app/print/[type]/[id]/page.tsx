@@ -17,7 +17,7 @@ import { mindMapContentSchema } from "@/schemas/mind-map";
 import { activitiesContentSchema } from "@/schemas/activities";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { rubricContentSchema } from "@/schemas/rubric";
-import { deriveDocumentStatus, DRAFT_BANNER_TEXT, printDraftMark } from "@/lib/document-lifecycle";
+import { exportMarkingFor, DRAFT_BANNER_TEXT, printDraftMark } from "@/lib/document-lifecycle";
 
 /** اسم ملف PDF نظيف: بلا رموز يرفضها نظام الملفات وبلا اسم المنصة
     — المتصفح يعتمد عنوان الصفحة اسمًا افتراضيًا عند «حفظ كـ PDF» */
@@ -114,10 +114,13 @@ export default async function PrintPage({
     if (qrDataUrl) QR_CACHE.set(qrKey, qrDataUrl);
   }
 
-  const status = deriveDocumentStatus(resource.content);
-  const needsBanner = status.status === "needs_review";
-  /* D-1: ورقة تحصيلي مولَّدة لم يعتمدها الأستاذ تُطبع موسومة دائمًا
-     (الشريط أعلاه مخفي عند الطباعة في أوراق الاختبار، فلا يكفي وحده) */
+  /* وسم الإخراج الموحّد (A1): البوابة نفسها مصدر الدلالة لكل المنافذ —
+     أي وثيقة لا تُخرج نهائيًا تظهر موسومة مسودة هنا، بلا استثناء لورقة
+     الاختبار وبلا إخفاء عند الطباعة. */
+  const marking = exportMarkingFor(resource.content, true);
+  const needsBanner = marking.showDraftBanner;
+  /* D-1 (P0): ورقة تحصيلي مولَّدة لم يعتمدها الأستاذ تحمل عنوانها الدقيق
+     داخل الشريط الموحّد (لا شريط ثانٍ) متى انطبق printDraftMark. */
   const draftMark = isExamPaper ? printDraftMark(resource.content) : null;
 
   /* المذكرات تُحلَّل بمخططها قبل العرض. القاعدة الميدانية: لا «Application
@@ -152,24 +155,16 @@ export default async function PrintPage({
             <span className="text-xs font-normal text-ink-500">حفظ كـ PDF: ألغِ «الترويسات والتذييلات» حتى لا يظهر رابط المنصة. ترقيم الصفحات في تذييل الورقة.</span>
           </div>
         ) : null}
-        {draftMark ? (
+        {needsBanner || draftMark ? (
           <div
-            data-print-draft-mark
-            role="note"
-            className="mb-3 rounded-md border border-dashed border-ink-500 px-3 py-1 text-center text-xs font-bold text-ink-700 print:mb-2 print:border-black print:text-black"
-          >
-            {draftMark}
-          </div>
-        ) : null}
-        {needsBanner ? (
-          <div
-            className={`mb-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3 ${isExamPaper ? "print:hidden" : ""}`}
+            {...(draftMark ? { "data-print-draft-mark": "" } : {})}
+            className="mb-4 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 p-4 text-center text-sm font-bold text-amber-900 print:mb-3"
             role="alert"
           >
-            ⚠ {DRAFT_BANNER_TEXT}
-            {status.issues.length > 0 ? (
+            {draftMark ?? `⚠ ${DRAFT_BANNER_TEXT}`}
+            {marking.issues.length > 0 ? (
               <ul className="mt-2 list-inside list-disc text-right text-xs font-semibold">
-                {status.issues.map((issue, i) => (
+                {marking.issues.map((issue, i) => (
                   <li key={i}>{issue}</li>
                 ))}
               </ul>
