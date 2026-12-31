@@ -67,9 +67,15 @@ export async function POST(
     const snapshotProvenance = snapshot.provenance as { generator?: unknown } | undefined;
     const snapshotProvenanceTrusted =
       snapshotProvenance?.generator === "detector" || snapshotProvenance?.generator === "semester_exam";
+    /* موثوقية حقل provenance نفسه تُقاس بـgenerator الخاص به لا بالنسب
+       العام: paperSource=detector لدى الحالي لا يجعل provenance=ai
+       موثوقًا فيُحتفظ به على provenance=detector للقطة. */
+    const currentProvenance = current.provenance as { generator?: unknown } | undefined;
+    const currentProvenanceTrusted =
+      currentProvenance?.generator === "detector" || currentProvenance?.generator === "semester_exam";
     for (const provenanceKey of ["provenance", "paperSource", "chain", "remediationMeta"] as const) {
       if (provenanceKey === "provenance") {
-        if (currentLineage && current.provenance !== undefined) restored.provenance = current.provenance;
+        if (currentProvenanceTrusted) restored.provenance = current.provenance;
         else if (snapshotProvenanceTrusted) restored.provenance = snapshot.provenance;
         else if (current.provenance !== undefined) restored.provenance = current.provenance;
         else delete restored.provenance;

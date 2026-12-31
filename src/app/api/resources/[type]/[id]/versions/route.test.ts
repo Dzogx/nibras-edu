@@ -360,3 +360,33 @@ describe("W11-FINAL-PROVENANCE-PRIORITY — أولوية النسب الموثو
     expect(after2.kind).toBe("exam");
   });
 });
+
+describe("W11-FINAL-PROVENANCE-FIELD-PRIORITY — موثوقية generator نفسه لا النسب العام", () => {
+  it("حالي paperSource=detector مع provenance=ai ولقطة provenance=detector → يُحفظ ختم detector في provenance المسترجع", async () => {
+    seedRestore(
+      {
+        kind: "exam",
+        title: "حالي مختلط النسب",
+        instructions: "",
+        questions: [{ type: "short", text: "سؤال حالي", points: 2 }],
+        totalPoints: 2,
+        durationMin: 20,
+        approval: { status: "draft" },
+        paperSource: "detector",
+        provenance: { generator: "ai", model: "current-model" },
+        meta_info: { provider: "ai", model: "current-model" },
+      },
+      "exam",
+      lineageSnapshot({ provenance: { generator: "detector", model: "snapshot-model" } }),
+    );
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const after = savedContent();
+    const provenance = after.provenance as { generator: string; model?: string };
+    expect(provenance.generator).toBe("detector");
+    expect(provenance.model).toBe("snapshot-model");
+    expect(after.paperSource).toBe("detector");
+    expect(after.kind).toBe("exam");
+    expect((after.approval as { status: string }).status).toBe("draft");
+  });
+});
