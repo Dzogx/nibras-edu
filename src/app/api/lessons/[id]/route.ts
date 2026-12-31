@@ -1,14 +1,15 @@
 import { z } from "zod";
-import { handleRoute, ok, parseBody } from "@/lib/api-helpers";
+import { handleRoute, ok, fail, parseBody } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
+import { lessonMetaSchema } from "@/schemas/lesson";
 
 const patchSchema = z.object({
   title: z.string().min(1).optional(),
   isFavorite: z.boolean().optional(),
   tags: z.array(z.string()).optional(),
   status: z.enum(["draft", "generating", "complete"]).optional(),
-  meta: z.custom<import("@/schemas/lesson").LessonMeta>().optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
 });
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -35,13 +36,24 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (patch.meta !== undefined) {
       const existing = await repo.getLesson(user.id, id).catch(() => null);
       if (existing) {
+        const mergedMeta = { ...((existing.meta as Record<string, unknown> | undefined) ?? {}), ...patch.meta };
+        /* W11/C7: meta المدموجة تُتحقق بمخطط lessonMetaSchema قبل الكتابة —
+           الحمولة الجزئية المشروعة تمر بالدمج، وغير المطابقة تُرفض 400. */
+        const parsedMeta = lessonMetaSchema.safeParse(mergedMeta);
+        if (!parsedMeta.success) {
+          return fail(
+            parsedMeta.error.issues[0]?.message ?? "بيانات الدرس غير صالحة.",
+            "VALIDATION_ERROR",
+            400,
+          );
+        }
         merged = {
           ...patch,
-          meta: { ...((existing.meta as Record<string, unknown> | undefined) ?? {}), ...patch.meta },
+          meta: parsedMeta.data as unknown as Record<string, unknown>,
         };
       }
     }
-    const lesson = await repo.updateLesson(user.id, id, merged);
+    const lesson = await repo.updateLesson(user.id, id, merged as never);
     if (!lesson) return ok({ error: "الدرس غير موجود." }, { status: 404 });
     return ok({ lesson });
   });
