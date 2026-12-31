@@ -5,7 +5,7 @@ import { getRepository } from "@/lib/data";
 import { resourceTypeSchema } from "@/schemas/common";
 import { assessmentContentSchema } from "@/schemas/assessment";
 import { isRevalidatableExam, outstandingAfterEdit } from "@/services/exam-revalidation";
-import { derivePaperSource, hasDemoGenerationMark, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
+import { derivePaperSource, resolveAuthoritativeAssessmentKind, hasTrustedExamLineage, hasDemoGenerationMark, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
 
 const restoreSchema = z.object({ version: z.number().int().min(1) });
 
@@ -83,12 +83,11 @@ export async function POST(
       }
     }
 
-    const authoritativeKind =
-      typeof current.kind === "string" && current.kind
-        ? current.kind
-        : typeof existing.kind === "string" && existing.kind
-          ? existing.kind
-          : undefined;
+    /* W11-FINAL-CORRECTION-02: القرار التصنيفي نفسه في PATCH — موحّد هنا
+       عبر resolveAuthoritativeAssessmentKind على النسخة الحالية. */
+    const authoritativeKind = resolveAuthoritativeAssessmentKind(existing.content, existing.kind);
+    const isStrictLineageCurrent =
+      parsedType.data === "assessment" && authoritativeKind === "exam" && hasTrustedExamLineage(existing.content);
     if (authoritativeKind !== undefined) restored.kind = authoritativeKind;
     else delete restored.kind;
 
@@ -101,7 +100,7 @@ export async function POST(
     delete restored.needsReview;
     delete restored.validationIssues;
     delete restored.validationScore;
-    if (isRevalidatableExam(existing.content)) {
+    if (isRevalidatableExam(existing.content) || isStrictLineageCurrent) {
       const after = outstandingAfterEdit(existing.content, { ...restored, kind: restored.kind ?? current.kind });
       restored.validation = {
         ...(currentValidation ?? {}),
@@ -173,12 +172,14 @@ export async function POST(
     const resource = await repo.updateResource(user.id, parsedType.data, id, {
       content: restored,
     });
+    /* الإشعار عند أي إبطال اعتماد: لقطة معتمدة لا يُستعاد اعتمادها،
+       وحالي معتمد يُبطَل بالاسترجاع — لا إبطال صامتًا في الحالتين. */
     return ok({
       resource,
-      ...(snapshotApproved
+      ...(snapshotApproved || currentApproval?.status === "approved"
         ? {
             notice:
-              "استُعيدت النسخة بحالة مسودة — الاعتماد لا يُستعاد من نسخة تاريخية، ويتطلب اعتمادًا جديدًا بعد المراجعة.",
+              "استُعيدت النسخة بحالة مسودة — الاعتماد لا ينتقل عبر الاسترجاع (لا من النسخة التاريخية ولا من الحالة الحالية)، ويتطلب اعتمادًا جديدًا بعد المراجعة.",
           }
         : {}),
     });

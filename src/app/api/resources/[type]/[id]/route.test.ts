@@ -663,3 +663,79 @@ describe("W11 — ملكية الخادم لحالة التحقق (C3) والت�
     expect(meta.note).toBe("ملاحظة المخزّن");
   });
 });
+
+/* ============================================================
+ * W11-FINAL-CORRECTION-02/A — التصنيف السلطوي والنسب الموثوق:
+ * غياب kind من الموضعين أو تعارضه لا يُسقط الورقة الصارمة النسب
+ * إلى المسار العام أبدًا.
+ * ============================================================ */
+
+function kindlessDetector(): Record<string, unknown> {
+  const { kind: _dropKind, ...rest } = detectorContent(true) as Record<string, unknown>;
+  return rest;
+}
+
+function seedKindlessBoth(content: Record<string, unknown>) {
+  state.resource = {
+    id: "exam-1", userId: "u1", type: "assessment", kind: null,
+    title: "اختبار", content, version: 1,
+  };
+}
+
+async function approveStrictFlow(firstBody: Record<string, unknown>): Promise<void> {
+  const first = await approveOnce(firstBody);
+  if (first.status === 409) {
+    expect(first.body.code).toBe("NEEDS_REVIEW_ACK");
+    const issues = first.body.issues as string[];
+    const second = await approveOnce({ approve: true, acknowledgedIssues: issues });
+    expect(second.status).toBe(200);
+  } else {
+    expect(first.status).toBe(200);
+  }
+}
+
+describe("W11-FINAL/A — نسب صارم بلا kind وتعارض تصنيفي", () => {
+  it("غياب kind من الموضعين + نسب detector + أسئلة فارغة + اعتماد → 400 بلا كتابة ولا نسخة ولا اعتماد", async () => {
+    seedKindlessBoth({ ...kindlessDetector(), questions: [] });
+    const before = cloneContent(storedContent());
+    const res = await approveOnce({ approve: true, acknowledgeGrounding: true });
+    expect(res.status).toBe(400);
+    expect(state.versions).toHaveLength(0);
+    expect(storedContent()).toEqual(before);
+    expect((storedContent().approval as { status: string }).status).not.toBe("approved");
+  });
+
+  it("غياب kind من الموضعين + نسب detector + أسئلة سليمة → اعتماد بالمسار الصارم حصرًا ويُثبَّت kind=exam عند الكتابة", async () => {
+    seedKindlessBoth(kindlessDetector());
+    await approveStrictFlow({ approve: true });
+    const after = storedContent();
+    expect(after.kind).toBe("exam");
+    expect((after.approval as { status: string }).status).toBe("approved");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("approval-revalidation");
+  });
+
+  it("تعارض: content.kind=formative وعمود exam مع نسب detector → لا هبوط للمسار العام والفعال exam", async () => {
+    seedAssessment({ ...detectorContent(true), kind: "formative" }, "exam");
+    await approveStrictFlow({ content: { ...storedContent(), kind: "formative" }, approve: true });
+    const after = storedContent();
+    expect(after.kind).toBe("exam");
+    expect((after.approval as { status: string }).status).toBe("approved");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("approval-revalidation");
+  });
+
+  it("حمولة تحاول زرع formative/ai/provenance=exam على ورقة بلا kind مع نسب detector → لا تتجاوز القيم السلطوية والمسار الصارم", async () => {
+    seedKindlessBoth(kindlessDetector());
+    const manipulated = {
+      ...kindlessDetector(),
+      kind: "formative",
+      paperSource: "ai",
+      provenance: { generator: "exam", model: "evil" },
+    };
+    await approveStrictFlow({ content: manipulated, approve: true });
+    const after = storedContent();
+    expect(after.kind).toBe("exam");
+    expect(after.paperSource).toBe("detector");
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("approval-revalidation");
+  });
+});

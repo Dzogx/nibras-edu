@@ -289,6 +289,38 @@ export function isDetectorExamPaper(content: unknown): boolean {
   return c.kind === "exam" && (c.paperSource === "detector" || c.provenance?.generator === "detector");
 }
 
+/* W11-FINAL-CORRECTION-02: النسب الخادمي الموثوق — provenance/paperSource
+   المختومان عند التوليد في جهة الخادم — دليل مستقل على وجوب مسار
+   الاعتماد الصارم، يعمل حتى عند غياب kind من المحتوى والعمود معًا.
+   العميل لا يملك أيًّا من هذه القيم (تُفرض من النسخة المخزنة في المسارات). */
+export function hasTrustedExamLineage(content: unknown): boolean {
+  const c = (content ?? {}) as { paperSource?: unknown; provenance?: { generator?: unknown } };
+  return (
+    c.paperSource === "detector" ||
+    c.provenance?.generator === "detector" ||
+    c.provenance?.generator === "semester_exam"
+  );
+}
+
+/**
+ * التصنيف السلطوي الفعال لورقة تقويم — قرار واحد موحّد لكل مسارات الكتابة
+ * (PATCH/اعتماد/استرجاع نسخ)، مدخلاته من النسخة المخزنة فقط:
+ * النسب الموثوق أولًا (exam — الأكثر تحفظًا)، ثم أي تصريح صريح exam في
+ * المحتوى أو العمود، ثم أول تصريح صريح متاح. أي تعارض تصنيفي يُحسم
+ * نحو exam (المسار الصارم) ولا يهبط أبدًا إلى المسار العام.
+ */
+export function resolveAuthoritativeAssessmentKind(
+  content: unknown,
+  columnKind: unknown,
+): "exam" | "formative" | undefined {
+  if (hasTrustedExamLineage(content)) return "exam";
+  const c = (content ?? {}) as { kind?: unknown };
+  const fromContent = c.kind === "exam" || c.kind === "formative" ? c.kind : undefined;
+  const fromColumn = columnKind === "exam" || columnKind === "formative" ? columnKind : undefined;
+  if (fromContent === "exam" || fromColumn === "exam") return "exam";
+  return fromContent ?? fromColumn;
+}
+
 /* ═══════════ W2 — مصدر الورقة الموحّد: detector / ai / demo ═══════════ */
 
 /** مصدر ورقة الامتحان كما ختمته جهة التوليد الفعلية (لا كما يتمناه العميل) */

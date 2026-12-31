@@ -120,3 +120,71 @@ describe("W11/C8 — استرجاع النسخ بعد التنقية الخاد�
     expect(state.added).toHaveLength(1);
   });
 });
+
+describe("W11-FINAL/B+C — إشعار إبطال الاعتماد وتصنيف الاسترجاع", () => {
+  it("الحالي معتمد واللقطة مسودة → إشعار إبطال وسجل إبطال صحيح والنهاية draft", async () => {
+    seed({
+      ...currentContent(),
+      questions: [{ type: "short", text: "سؤال النسخة المسودة", points: 2 }],
+      approval: { status: "draft" },
+    });
+    const res0 = state.resource as { content: Record<string, unknown> };
+    res0.content = {
+      ...res0.content,
+      approval: { status: "approved", approvedAt: "2026-02-02T00:00:00Z" },
+      approvalHistory: [],
+    };
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { notice?: string };
+    expect(typeof body.notice).toBe("string");
+    expect(body.notice!.length).toBeGreaterThan(0);
+    const after = savedContent();
+    expect((after.approval as { status: string }).status).toBe("draft");
+    const history = after.approvalHistory as { status: string; approvedAt: string; reason: string }[];
+    expect(history).toHaveLength(1);
+    expect(history[0]!.status).toBe("approved");
+    expect(history[0]!.approvedAt).toBe("2026-02-02T00:00:00Z");
+    expect(history[0]!.reason).toBe("version-restore");
+  });
+
+  it("الحالي واللقطة مسودتان → لا إشعار والنهاية draft", async () => {
+    seed({
+      ...currentContent(),
+      questions: [{ type: "short", text: "سؤال أقدم سليم", points: 2 }],
+      approval: { status: "draft" },
+    });
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { notice?: string };
+    expect(body.notice).toBeUndefined();
+    expect((savedContent().approval as { status: string }).status).toBe("draft");
+  });
+
+  it("غياب kind من الموضعين مع نسب detector عند الاسترجاع → يُشتق exam ولا يفقد التحقق صرامته", async () => {
+    const { kind: _dropKind, ...kindlessCurrent } = currentContent();
+    state.resource = {
+      id: "exam-1", userId: "u1", type: "assessment", kind: null,
+      title: "اختبار", content: kindlessCurrent, version: 3,
+    };
+    state.versions = [{
+      version: 1,
+      snapshot: {
+        ...currentContent(),
+        questions: [{ type: "short", text: "سؤال النسخة القديمة", points: 2 }],
+        approval: { status: "draft" },
+      },
+    }];
+    state.added = [];
+    state.updates = 0;
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const after = savedContent();
+    expect(after.kind).toBe("exam");
+    expect((after.questions as { text: string }[])[0]?.text).toBe("سؤال النسخة القديمة");
+    const validation = after.validation as { state?: string; checkedBy?: string };
+    expect(validation.state).toBe("draft");
+    expect(validation.checkedBy).toBe("version-restore");
+    expect((after.approval as { status: string }).status).toBe("draft");
+  });
+});

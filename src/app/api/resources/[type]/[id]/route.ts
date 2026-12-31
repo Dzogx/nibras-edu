@@ -12,7 +12,7 @@ import {
   unacknowledgedIssues,
 } from "@/services/exam-revalidation";
 /* W2: اشتقاق مصدر الورقة من النسخة المخزّنة — العميل لا يزرع ولا يمحو demo */
-import { derivePaperSource, isDetectorExamPaper, hasDemoGenerationMark, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
+import { derivePaperSource, resolveAuthoritativeAssessmentKind, hasTrustedExamLineage, hasDemoGenerationMark, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
 
 const patchSchema = z.object({
   title: z.string().min(1).optional(),
@@ -59,13 +59,19 @@ export async function PATCH(
     const existing = await repo.getResource(user.id, parsedType.data, id);
     if (!existing) return ok({ error: "المورد غير موجود." }, { status: 404 });
 
-    /* B1: العمود الخارجي kind في التقويم إسقاطٌ من content.kind — تصنيفٌ خادميّ
-       لا يملكه العميل. قيمة مخالفة للتصنيف المخزّن تُرفض قبل أي نسخة أو تحديث
+    /* W11-FINAL-CORRECTION-02/C4+C2: قرار التصنيف والنسب موحّد من النسخة
+       المخزنة فقط (resolveAuthoritativeAssessmentKind): النسب الموثوق
+       يفرض exam والمسار الصارم حتى بلا kind مخزّن في أي موضع، وأي تعارض
+       تصنيفي يُحسم للأكثر تحفظًا (exam) — لا هبوط للمسار العام أبدًا. */
+    const authoritativeKind = resolveAuthoritativeAssessmentKind(existing.content, existing.kind);
+    const isStrictStoredLineage =
+      parsedType.data === "assessment" && authoritativeKind === "exam" && hasTrustedExamLineage(existing.content);
+
+    /* B1: العمود الخارجي kind في التقويم تصنيفٌ خادميّ لا يملكه العميل.
+       قيمة مخالفة للتصنيف السلطوي الفعال تُرفض قبل أي نسخة أو تحديث
        (وإلا أمكن إخراج ورقة detector من قواعدها بتغيير التصنيف وحده).
        القيمة الموافقة تمرّ كما هي (لا عميل شرعي يرسل kind خارجيًا أصلًا). */
     if (patch.kind !== undefined && parsedType.data === "assessment") {
-      const prevContentKind = (existing.content as { kind?: unknown } | null)?.kind;
-      const authoritativeKind = typeof prevContentKind === "string" ? prevContentKind : existing.kind;
       if (patch.kind !== authoritativeKind) {
         return fail(
           "تصنيف التقويم محفوظ خادميًا ولا يتغيّر عبر PATCH. أعد تحميل المورد ثم حاول مجددًا.",
@@ -74,26 +80,6 @@ export async function PATCH(
         );
       }
     }
-
-    /* W11/C4+C2: التصنيف والنسب السلطويان من النسخة المخزنة — لا من العميل */
-    const storedAny = (existing.content ?? {}) as {
-      kind?: unknown;
-      paperSource?: unknown;
-      provenance?: { generator?: unknown };
-    };
-    const authoritativeKind =
-      typeof storedAny.kind === "string" && storedAny.kind
-        ? storedAny.kind
-        : typeof existing.kind === "string" && existing.kind
-          ? existing.kind
-          : undefined;
-    const isStrictStoredLineage =
-      parsedType.data === "assessment" &&
-      authoritativeKind === "exam" &&
-      (storedAny.provenance?.generator === "semester_exam" ||
-        storedAny.provenance?.generator === "detector" ||
-        storedAny.paperSource === "detector" ||
-        isDetectorExamPaper(existing.content));
 
     // تعديل المحتوى = نسخة جديدة في تاريخ النسخ + رفع الإصدار
     // W11: اللقطة تُؤخذ فقط عند الكتابة الفعلية — أي رفض لاحق (بنيوي/اعتماد)
@@ -210,7 +196,7 @@ export async function PATCH(
       }
       /* P0-3: التعديل لا يمحو قضية — أوراق التحصيلي تُعاد لها القواعد الحتمية على المحتوى
          الجديد وتُحمل قضايا التأصيل السابقة؛ وحدها إعادة تحقق تثبت الزوال تمحوها */
-      if (isRevalidatableExam(prev)) {
+      if (isRevalidatableExam(prev) || isStrictStoredLineage) {
         const examNext = { ...next, kind: next.kind ?? (prev as { kind?: string }).kind };
         const after = outstandingAfterEdit(prev, examNext);
         next.validation = {
