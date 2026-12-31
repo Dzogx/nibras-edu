@@ -329,3 +329,34 @@ describe("W11-RESTORE-LINEAGE-FINAL — تصنيف اللقطة المسترجع
     expect(typeof body.notice).toBe("string");
   });
 });
+
+describe("W11-FINAL-PROVENANCE-PRIORITY — أولوية النسب الموثوق على مجرد الوجود", () => {
+  it("حالي provenance=ai ولقطة provenance=detector بلا paperSource → يبقى نسب اللقطة الموثوق في المحتوى المسترجع", async () => {
+    const { paperSource: _dropSource, ...snapshotDetectorNoPaperSource } = lineageSnapshot();
+    seedRestore(
+      plainCurrent({ provenance: { generator: "ai", model: "current-model" } }),
+      "formative",
+      snapshotDetectorNoPaperSource,
+    );
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const after = savedContent();
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+    expect(after.kind).toBe("exam");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("version-restore");
+    expect((after.approval as { status: string }).status).toBe("draft");
+
+    // paperSource أيضًا: detector اللقطة يسبق ai الحالي ولا يُستبدل باشتقاق الحالي
+    seedRestore(
+      plainCurrent({ provenance: { generator: "ai", model: "current-model" }, paperSource: "ai" }),
+      "formative",
+      lineageSnapshot(),
+    );
+    const res2 = await POST(restoreRequest(), ctx);
+    expect(res2.status).toBe(200);
+    const after2 = savedContent();
+    expect((after2.provenance as { generator: string }).generator).toBe("detector");
+    expect(after2.paperSource).toBe("detector");
+    expect(after2.kind).toBe("exam");
+  });
+});

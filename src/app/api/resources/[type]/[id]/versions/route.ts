@@ -59,23 +59,38 @@ export async function POST(
     const currentLineage = hasTrustedExamLineage(current);
     const snapshotLineage = hasTrustedExamLineage(snapshot);
 
+    /* أولوية النسب الموثوق على مجرد وجود الحقل: نسب موثوق لدى الحالي
+       يُحتفظ به؛ وإلا فنسب اللقطة الموثوق يُحفظ على المسترجع (لا يُفقد
+       ختم detector/semester لمجرد أن الحالي يحمل provenance غير موثوق
+       كـai)؛ وبلا أي نسب موثوق تسري سياسة التنقية السابقة (قيمة الحالي
+       إن وُجدت وإلا الحذف) — لا يُزرع نسب من مصدر غير موثوق أبدًا. */
+    const snapshotProvenance = snapshot.provenance as { generator?: unknown } | undefined;
+    const snapshotProvenanceTrusted =
+      snapshotProvenance?.generator === "detector" || snapshotProvenance?.generator === "semester_exam";
     for (const provenanceKey of ["provenance", "paperSource", "chain", "remediationMeta"] as const) {
-      if (current[provenanceKey] !== undefined) {
+      if (provenanceKey === "provenance") {
+        if (currentLineage && current.provenance !== undefined) restored.provenance = current.provenance;
+        else if (snapshotProvenanceTrusted) restored.provenance = snapshot.provenance;
+        else if (current.provenance !== undefined) restored.provenance = current.provenance;
+        else delete restored.provenance;
+      } else if (provenanceKey === "paperSource") {
+        if (current.paperSource === "detector") restored.paperSource = "detector";
+        else if (snapshot.paperSource === "detector") restored.paperSource = "detector";
+        else if (current.paperSource !== undefined) restored.paperSource = current.paperSource;
+        else delete restored.paperSource;
+      } else if (current[provenanceKey] !== undefined) {
         restored[provenanceKey] = current[provenanceKey];
-      } else if (
-        snapshotLineage &&
-        (provenanceKey === "provenance" || provenanceKey === "paperSource") &&
-        snapshot[provenanceKey] !== undefined
-      ) {
-        /* الحالي بلا نسب واللقطة ذات نسب موثوق: يُحفظ نسب اللقطة نفسه على
-           المحتوى المسترجع حتى لا يفقد دلالته — لا يُزرع نسب من عدم،
-           وغياب القيمة لدى الطرفين يحذفها كما كان. */
-        restored[provenanceKey] = snapshot[provenanceKey];
       } else {
         delete restored[provenanceKey];
       }
     }
-    const derivedSource = derivePaperSource(current) ?? (snapshotLineage ? derivePaperSource(snapshot) : undefined);
+    /* اشتقاق المصدر يخضع لأولوية النسب نفسها: لا يتجاوز detector اللقطة
+       باشتقاق ai من الحالي غير الموثوق. */
+    const derivedSource = currentLineage
+      ? derivePaperSource(current)
+      : snapshotLineage
+        ? derivePaperSource(snapshot)
+        : derivePaperSource(current);
     if (derivedSource) restored.paperSource = derivedSource;
 
     {
