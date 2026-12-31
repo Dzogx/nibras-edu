@@ -188,3 +188,144 @@ describe("W11-FINAL/B+C — إشعار إبطال الاعتماد وتصنيف 
     expect((after.approval as { status: string }).status).toBe("draft");
   });
 });
+
+/* ============================================================
+ * W11-RESTORE-LINEAGE-FINAL-01 — قرار تصنيف الاسترجاع يحمي
+ * المحتوى المسترجع نفسه: نسب اللقطة الموثوق يفرض exam الصارم
+ * حتى بلا نسب لدى الحالي، ونسب الحالي يمنع إضعاف اللقطة له،
+ * والتعارض يُحسم للأكثر تحفظًا. الاستعادة لا تعيد approved أبدًا.
+ * ============================================================ */
+
+function seedRestore(
+  current: Record<string, unknown>,
+  columnKind: string | null,
+  snapshot: unknown,
+) {
+  state.resource = {
+    id: "exam-1", userId: "u1", type: "assessment", kind: columnKind,
+    title: "اختبار", content: current, version: 3,
+  };
+  state.versions = [{ version: 1, snapshot }];
+  state.added = [];
+  state.updates = 0;
+}
+
+function plainCurrent(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    kind: "formative",
+    title: "تقويم حالي عادي",
+    instructions: "",
+    questions: [{ type: "short", text: "سؤال حالي عادي", points: 2 }],
+    totalPoints: 2,
+    durationMin: 20,
+    approval: { status: "draft" },
+    meta_info: { provider: "ai", model: "m1" },
+    ...extra,
+  };
+}
+
+function lineageSnapshot(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    kind: "exam",
+    title: "نسخة صارمة",
+    instructions: "",
+    questions: [{ type: "short", text: "سؤال النسخة الصارمة", points: 2 }],
+    totalPoints: 2,
+    durationMin: 20,
+    approval: { status: "draft" },
+    paperSource: "detector",
+    provenance: { generator: "detector", model: "engine-1" },
+    meta_info: { provider: "detector", model: "engine-1" },
+    ...extra,
+  };
+}
+
+describe("W11-RESTORE-LINEAGE-FINAL — تصنيف اللقطة المسترجعة", () => {
+  it("لقطة بنسب موثوق + حالي بلا نسب وبلا kind في الموضعين → exam صارم ونسب اللقطة محفوظ", async () => {
+    const { kind: _dropKind, ...plainKindless } = plainCurrent();
+    seedRestore(plainKindless, null, lineageSnapshot());
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const after = savedContent();
+    expect(after.kind).toBe("exam");
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+    expect(after.paperSource).toBe("detector");
+    const validation = after.validation as { state?: string; checkedBy?: string };
+    expect(validation.state).toBe("draft");
+    expect(validation.checkedBy).toBe("version-restore");
+    expect((after.questions as { text: string }[])[0]?.text).toBe("سؤال النسخة الصارمة");
+    expect((after.approval as { status: string }).status).toBe("draft");
+  });
+
+  it("حالي بنسب موثوق (بلا kind) + لقطة بلا نسب بزرع ai/exam معتمد → لا إضعاف ولا استعادة اعتماد", async () => {
+    const { kind: _dropKind2, ...kindlessLineageCurrent } = currentContent();
+    seedRestore(
+      kindlessLineageCurrent,
+      null,
+      plainCurrent({
+        questions: [{ type: "short", text: "سؤال لقطة عادية", points: 2 }],
+        paperSource: "ai",
+        provenance: { generator: "exam", model: "evil" },
+        approval: { status: "approved", approvedAt: "2026-01-01T00:00:00Z" },
+      }),
+    );
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { notice?: string };
+    const after = savedContent();
+    expect(after.kind).toBe("exam");
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+    expect(after.paperSource).toBe("detector");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("version-restore");
+    expect((after.approval as { status: string }).status).toBe("draft");
+    expect(typeof body.notice).toBe("string");
+  });
+
+  it("تعارض formative (حالي) مقابل exam صارم (لقطة) → الأكثر تحفظًا exam", async () => {
+    seedRestore(plainCurrent(), "formative", lineageSnapshot());
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const after = savedContent();
+    expect(after.kind).toBe("exam");
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+    expect((after.validation as { checkedBy?: string }).checkedBy).toBe("version-restore");
+  });
+
+  it("تعارض exam صارم (حالي) مقابل formative (لقطة) → exam يبقى ولا يضعف", async () => {
+    seedRestore(currentContent(), "exam", plainCurrent({
+      questions: [{ type: "short", text: "سؤال لقطة تكوينية", points: 2 }],
+    }));
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const after = savedContent();
+    expect(after.kind).toBe("exam");
+    expect((after.provenance as { generator: string }).generator).toBe("detector");
+    expect((after.approval as { status: string }).status).toBe("draft");
+  });
+
+  it("لقطة صارمة بأسئلة فارغة أو مشوّهة البنية → 400 بلا كتابة ولا لقطة", async () => {
+    for (const badQuestions of [[], [{ type: "short" }]]) {
+      seedRestore(plainCurrent(), "formative", lineageSnapshot({ questions: badQuestions }));
+      const res = await POST(restoreRequest(), ctx);
+      expect(res.status).toBe(400);
+      expect(state.updates).toBe(0);
+      expect(state.added).toHaveLength(0);
+      expect((savedContent().questions as { text: string }[])[0]?.text).toBe("سؤال حالي عادي");
+    }
+  });
+
+  it("لقطة صارمة معتمدة تاريخيًا فوق حالي عادي → لا يُستعاد approved أبدًا وإشعار ظاهر", async () => {
+    seedRestore(
+      plainCurrent(),
+      "formative",
+      lineageSnapshot({ approval: { status: "approved", approvedAt: "2026-03-03T00:00:00Z" } }),
+    );
+    const res = await POST(restoreRequest(), ctx);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { notice?: string };
+    const after = savedContent();
+    expect((after.approval as { status: string }).status).toBe("draft");
+    expect(after.kind).toBe("exam");
+    expect(typeof body.notice).toBe("string");
+  });
+});

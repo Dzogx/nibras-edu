@@ -43,9 +43,9 @@ export async function POST(
     if (!existing) return ok({ error: "المورد غير موجود." }, { status: 404 });
 
     /* W11/C8: الاسترجاع يعبر تنقية PATCH الخادمية نفسها قبل أي كتابة —
-       اللقطة التاريخية لا تملك اعتمادًا ولا نسبًا ولا تصنيفًا ولا حالة
-       تحقق؛ سلطتها كلها للنسخة الحالية المخزنة، والاعتماد لا يُستعاد
-       أبدًا من نسخة (الاسترجاع يعود مسودة صراحةً مع إشعار للمستخدم). */
+       اللقطة التاريخية لا تملك اعتمادًا ولا حالة تحقق؛ الاعتماد لا
+       يُستعاد أبدًا من نسخة. W11-RESTORE-LINEAGE-FINAL-01: قرار النسب
+       والتصنيف يحمي المحتوى المسترجع نفسه أيضًا (انظر أدناه). */
     const snapshot = target.snapshot as Record<string, unknown> | null;
     if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
       return fail("النسخة المسترجعة غير صالحة البنية — لم يُستعاد شيء.", "INVALID_CONTENT", 400);
@@ -54,11 +54,28 @@ export async function POST(
     const restored: Record<string, unknown> = { ...snapshot };
     const now = new Date().toISOString();
 
+    /* W11-RESTORE-LINEAGE-FINAL-01: نسبا الحالي واللقطة يُقرآن بالأداة
+       الموحّدة نفسها — قرار الاسترجاع لا يعتمد على الحالي وحده. */
+    const currentLineage = hasTrustedExamLineage(current);
+    const snapshotLineage = hasTrustedExamLineage(snapshot);
+
     for (const provenanceKey of ["provenance", "paperSource", "chain", "remediationMeta"] as const) {
-      if (current[provenanceKey] !== undefined) restored[provenanceKey] = current[provenanceKey];
-      else delete restored[provenanceKey];
+      if (current[provenanceKey] !== undefined) {
+        restored[provenanceKey] = current[provenanceKey];
+      } else if (
+        snapshotLineage &&
+        (provenanceKey === "provenance" || provenanceKey === "paperSource") &&
+        snapshot[provenanceKey] !== undefined
+      ) {
+        /* الحالي بلا نسب واللقطة ذات نسب موثوق: يُحفظ نسب اللقطة نفسه على
+           المحتوى المسترجع حتى لا يفقد دلالته — لا يُزرع نسب من عدم،
+           وغياب القيمة لدى الطرفين يحذفها كما كان. */
+        restored[provenanceKey] = snapshot[provenanceKey];
+      } else {
+        delete restored[provenanceKey];
+      }
     }
-    const derivedSource = derivePaperSource(current);
+    const derivedSource = derivePaperSource(current) ?? (snapshotLineage ? derivePaperSource(snapshot) : undefined);
     if (derivedSource) restored.paperSource = derivedSource;
 
     {
@@ -83,11 +100,18 @@ export async function POST(
       }
     }
 
-    /* W11-FINAL-CORRECTION-02: القرار التصنيفي نفسه في PATCH — موحّد هنا
-       عبر resolveAuthoritativeAssessmentKind على النسخة الحالية. */
-    const authoritativeKind = resolveAuthoritativeAssessmentKind(existing.content, existing.kind);
-    const isStrictLineageCurrent =
-      parsedType.data === "assessment" && authoritativeKind === "exam" && hasTrustedExamLineage(existing.content);
+    /* W11-RESTORE-LINEAGE-FINAL-01: القرار التصنيفي يجمع الحالي واللقطة
+       بالأداتين الموحّدتين نفسيهما — نسبٌ موثوق لدى أيٍّ منهما أو تصريح
+       exam لدى أيٍّ منهما يفرض exam الصارم على المحتوى المسترجع؛ تعارض
+       الحالي واللقطة يُحسم للأكثر تحفظًا ولا يُضعف الاسترجاع بوابةً. */
+    const currentKind = resolveAuthoritativeAssessmentKind(existing.content, existing.kind);
+    const snapshotKind = resolveAuthoritativeAssessmentKind(snapshot, undefined);
+    const authoritativeKind =
+      currentKind === "exam" || snapshotKind === "exam" ? "exam" : (currentKind ?? snapshotKind);
+    const isStrictLineageRestore =
+      parsedType.data === "assessment" &&
+      authoritativeKind === "exam" &&
+      (currentLineage || snapshotLineage);
     if (authoritativeKind !== undefined) restored.kind = authoritativeKind;
     else delete restored.kind;
 
@@ -100,7 +124,7 @@ export async function POST(
     delete restored.needsReview;
     delete restored.validationIssues;
     delete restored.validationScore;
-    if (isRevalidatableExam(existing.content) || isStrictLineageCurrent) {
+    if (isRevalidatableExam(existing.content) || isStrictLineageRestore) {
       const after = outstandingAfterEdit(existing.content, { ...restored, kind: restored.kind ?? current.kind });
       restored.validation = {
         ...(currentValidation ?? {}),
