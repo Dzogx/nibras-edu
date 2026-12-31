@@ -21,13 +21,24 @@ import { Dropdown, DropdownItem } from "@/components/ui/overlay";
 import { useToast } from "@/components/ui/toast";
 import { DocumentStatus } from "@/components/documents/document-status";
 import { needsDraftExportParam } from "@/lib/document-lifecycle";
-import { api } from "@/lib/api-client";
+import { api, ApiClientError } from "@/lib/api-client";
 import { formatDateAr } from "@/lib/utils";
 import type { ResourceInfo } from "./lesson-view";
 
 /* ============================================================
  * شريط أدوات المورد: حفظ/تفضيل/تصدير/نسخ/حذف + تاريخ النسخ
  * ============================================================ */
+
+/**
+ * W5: وصف تنبيه فشل الاعتماد من الشريط — رسالة الخادم (عبر ApiClientError) كما هي
+ * عند توفرها؛ أي خطأ آخر أو رسالة فارغة يستبدل بنص عام آمن، دون تسريب تفاصيل خام.
+ */
+export function approvalFailureDescription(error: unknown): string {
+  if (error instanceof ApiClientError && error.message.trim()) {
+    return error.message;
+  }
+  return "أعد المحاولة.";
+}
 
 export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: ResourceInfo; lessonId: string; lessonMeta?: { unit?: string; sequence?: string; title?: string } | null }) {
   const router = useRouter();
@@ -91,8 +102,12 @@ export function ResourceToolbar({ resource, lessonId, lessonMeta }: { resource: 
       });
       await queryClient.invalidateQueries();
       router.refresh();
-    } catch {
-      push({ tone: "error", title: "تعذّر تحديث حالة الاعتماد" });
+    } catch (err) {
+      push({
+        tone: "error",
+        title: "تعذّر تحديث حالة الاعتماد",
+        description: approvalFailureDescription(err),
+      });
     } finally {
       setApproving(false);
     }
