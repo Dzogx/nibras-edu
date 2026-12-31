@@ -101,7 +101,7 @@ export function DocumentStatus({ content }: { content: unknown }) {
                 <li key={i}>{issue}</li>
               ))}
               {status.moreIssues > 0 ? (
-                <li className="text-ink-500">+ {status.moreIssues} إشكالات أخرى — تُعرض كلها عند فتح الوثيقة للتحرير</li>
+                <li className="text-ink-500">+ {status.moreIssues} إشكالات أخرى</li>
               ) : null}
             </ul>
           ) : null}

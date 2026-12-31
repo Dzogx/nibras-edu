@@ -11,6 +11,7 @@ import { ExamPaperDocument, type ExamPaperTeacher } from "@/components/export/ex
 import { api, ApiClientError } from "@/lib/api-client";
 import { assessmentPaperExportUrl, type AssessmentPaperExportFormat } from "@/lib/export/assessment-paper-links";
 import { deriveDocumentStatus, isDetectorExamPaper, derivePaperSource, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
+import { ExamIssuesBanner } from "@/components/export/exam-issues-banner";
 import { auditExamInspector } from "@/services/exam-inspector-audit";
 import {
   assessmentContentSchema,
@@ -340,10 +341,7 @@ export function ExamPaperEditor({
       ) : null}
 
       {content.approval?.status !== "approved" && (documentStatus.status === "needs_review" || content.needsReview) ? (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          <span><b>هذه مسودة تحتاج مراجعتك.</b> تحرير الشكل أو تصدير Word لا يزيل حالة المراجعة ولا يعتمد الاختبار. {documentStatus.issues[0] ?? "راجع محتوى الأسئلة والسندات."}</span>
-        </div>
+        <ExamIssuesBanner issues={documentStatus.issues} moreIssues={documentStatus.moreIssues} />
       ) : null}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(340px,0.9fr)_minmax(0,1.2fr)]">
