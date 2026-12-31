@@ -156,14 +156,41 @@ describe.skipIf(!isW12IntegrationEnabled())(
       };
     }
 
+    /**
+     * F-04: إثبات استقلال الأجسام المتزامنة قبل الإطلاق — مراجع
+     * مختلفة على المستوى المتداخل، وطفرة مسبار في A لا تظهر في
+     * B ولا في الأساس (ثم تُزال الطفرة قبل الإرسال).
+     */
+    function assertDeepIndependent(
+      a: Record<string, unknown>,
+      b: Record<string, unknown>,
+      base: Record<string, unknown>
+    ) {
+      expect(a).not.toBe(b);
+      expect(a.questions).not.toBe(b.questions);
+      expect(a.questions).not.toBe(base.questions);
+      const probeList = a.questions as unknown[];
+      const probe = "w12-isolation-probe";
+      probeList.push(probe);
+      try {
+        expect(b.questions).not.toContain(probe);
+        expect(base.questions).not.toContain(probe);
+      } finally {
+        probeList.pop();
+      }
+    }
+
     it("CONC-01: PATCH×PATCH — هل يضيع تحديث؟ هل تتكرر أرقام اللقطات؟", async () => {
       for (let rep = 1; rep <= REPS; rep += 1) {
         const resource = await storePaper(`base-${rep}`);
         try {
-          const base = { ...(resource.content as Record<string, unknown>) };
+          const base = structuredClone(resource.content) as Record<string, unknown>;
+          const bodyA = { ...structuredClone(base), instructions: `A-${rep}` };
+          const bodyB = { ...structuredClone(base), instructions: `B-${rep}` };
+          assertDeepIndependent(bodyA, bodyB, base);
           const [statusA, statusB] = await Promise.all([
-            callPatch(resource.id, { content: { ...base, instructions: `A-${rep}` } }),
-            callPatch(resource.id, { content: { ...base, instructions: `B-${rep}` } }),
+            callPatch(resource.id, { content: bodyA }),
+            callPatch(resource.id, { content: bodyB }),
           ]);
           const final = await ctx.userA.repo.getResource(ctx.userA.id, "assessment", resource.id);
           const finalMarker = markerOf(final?.content);
@@ -197,14 +224,16 @@ describe.skipIf(!isW12IntegrationEnabled())(
       for (let rep = 1; rep <= REPS; rep += 1) {
         const resource = await storePaper(`snap-${rep}`);
         try {
-          const base = { ...(resource.content as Record<string, unknown>) };
+          const base = structuredClone(resource.content) as Record<string, unknown>;
           const setupStatus = await callPatch(resource.id, {
-            content: { ...base, instructions: `live-${rep}` },
+            content: { ...structuredClone(base), instructions: `live-${rep}` },
           });
           expect(setupStatus).toBe(200);
 
+          const editBody = { ...structuredClone(base), instructions: `edit-${rep}` };
+          assertDeepIndependent(editBody, structuredClone(base) as Record<string, unknown>, base);
           const [editStatus, restoreStatus] = await Promise.all([
-            callPatch(resource.id, { content: { ...base, instructions: `edit-${rep}` } }),
+            callPatch(resource.id, { content: editBody }),
             callRestore(resource.id, 1),
           ]);
           const final = await ctx.userA.repo.getResource(ctx.userA.id, "assessment", resource.id);
@@ -234,10 +263,12 @@ describe.skipIf(!isW12IntegrationEnabled())(
       for (let rep = 1; rep <= REPS; rep += 1) {
         const resource = await storePaper(`base-${rep}`);
         try {
-          const base = { ...(resource.content as Record<string, unknown>) };
+          const base = structuredClone(resource.content) as Record<string, unknown>;
+          const editBody = { ...structuredClone(base), instructions: `edit-${rep}` };
+          assertDeepIndependent(editBody, structuredClone(base) as Record<string, unknown>, base);
           const [approvalStatus, editStatus] = await Promise.all([
             callPatch(resource.id, { approve: true }),
-            callPatch(resource.id, { content: { ...base, instructions: `edit-${rep}` } }),
+            callPatch(resource.id, { content: editBody }),
           ]);
           const final = await ctx.userA.repo.getResource(ctx.userA.id, "assessment", resource.id);
           const finalMarker = markerOf(final?.content);

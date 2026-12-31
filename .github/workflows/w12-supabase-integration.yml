@@ -4,12 +4,19 @@ name: W12 Supabase Integration (staging only)
 # المالك أسرار المشروع المرحلي ومتغيراته في إعدادات المستودع،
 # وما لم يجتز حارس البيئة داخل الاختبارات (W12_SUPABASE_INTEGRATION=1
 # + مطابقة مرجع المشروع المرحلي + عدم مطابقة الإنتاج) قبل أي كتابة.
+# تنبيه مالك (لا يثبته هذا الملف): قواعد حماية GitHub Environment
+# (مراجعون إلزاميون، نطاق الأسرار على بيئة w12-staging فقط، وقيود
+# الفروع) تُضبط يدويًا في إعدادات المستودع — YAML وحده لا ينشئها.
 on:
   workflow_dispatch:
 
 jobs:
   integration:
     name: W12 integration (staging Supabase)
+    # F-03: لا تشغيل إلا من الفرع المخصص لهذا الاختبار — أي إطلاق
+    # يدوي من فرع آخر يتخطى الـjob كليًا (skipped) بلا أي خطوة
+    # وبلا أي اتصال أو كتابة.
+    if: github.ref == 'refs/heads/test/w12-supabase-write-integrity'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     # بيئة GitHub مستقلة لتمكين حماية/مراجعة لاحقة للأسرار

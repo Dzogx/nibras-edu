@@ -64,6 +64,9 @@ export function assertW12Environment(env: W12EnvLike = process.env): W12Config {
   if (parsed.protocol !== "https:" && !(parsed.protocol === "http:" && loopback)) {
     fail("URL_PROTOCOL", "بروتوكول العنوان يجب أن يكون https (أو http للمحلي فقط)");
   }
+  if (parsed.username || parsed.password) {
+    fail("URL_USERINFO", "عنوان Supabase يجب ألا يتضمن بيانات اعتماد مضمّنة في الرابط");
+  }
 
   const projectRef = loopback ? null : (parsed.hostname.split(".")[0] ?? null);
   const expectedRef = env.W12_SUPABASE_EXPECTED_PROJECT_REF?.trim() || null;
@@ -93,8 +96,13 @@ export function assertW12Environment(env: W12EnvLike = process.env): W12Config {
     if (expectedRef === productionRef) {
       fail("REF_COLLISION", "مرجع المشروع المرحلي المتوقع يطابق مرجع الإنتاج");
     }
-    if (projectRef !== expectedRef) {
-      fail("STAGING_REF_MISMATCH", "مرجع المشروع في العنوان لا يطابق المرجع المرحلي المتوقع");
+    // F-01 (مراجعة W12-REVIEW-01): المطابقة على المضيف الكامل حصرًا —
+    // مقارنة الشق الأول كانت تقبل ‎<ref>.supabase.co.evil.example.
+    if (parsed.hostname !== `${expectedRef}.supabase.co`) {
+      fail("STAGING_HOST_MISMATCH", "مضيف العنوان لا يطابق المضيف المرحلي المتوقع بصورة كاملة");
+    }
+    if (parsed.port) {
+      fail("STAGING_PORT", "عنوان المشروع المرحلي يجب ألا يحمل منفذًا صريحًا");
     }
   }
 

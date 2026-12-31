@@ -92,7 +92,7 @@ describe("W12 guard — بوابة التفعيل والهوية", () => {
       assertW12Environment(
         env({ NEXT_PUBLIC_SUPABASE_URL: "https://otherref000000000.supabase.co" })
       )
-    ).toThrow(/W12_GUARD_STAGING_REF_MISMATCH/);
+    ).toThrow(/W12_GUARD_STAGING_HOST_MISMATCH/);
   });
 
   it("يرفض تساوي المرجعين المتوقع والإنتاجي", () => {
@@ -130,5 +130,54 @@ describe("W12 guard — بوابة التفعيل والهوية", () => {
     expect(() =>
       assertW12Environment(env({ NEXT_PUBLIC_SUPABASE_URL: "ليس-عنوانًا" }))
     ).toThrow(/W12_GUARD_URL/);
+  });
+
+  it("F-01: يرفض المضيفات المزيّفة التي تبدأ بمرجع المشروع المتوقع", () => {
+    // لاحقة نطاق أجنبي بعد supabase.co
+    expect(() =>
+      assertW12Environment(
+        env({
+          NEXT_PUBLIC_SUPABASE_URL: `https://${STAGING_REF}.supabase.co.attacker.example`,
+        })
+      )
+    ).toThrow(/W12_GUARD_STAGING_HOST_MISMATCH/);
+
+    // بادئة صحيحة على نطاق مختلف كليًا
+    expect(() =>
+      assertW12Environment(
+        env({ NEXT_PUBLIC_SUPABASE_URL: `https://${STAGING_REF}.evil.example` })
+      )
+    ).toThrow(/W12_GUARD_STAGING_HOST_MISMATCH/);
+
+    // نقطة ختامية في المضيف (صيغة مختلفة عن المضيف المتوقع حرفيًا)
+    expect(() =>
+      assertW12Environment(
+        env({ NEXT_PUBLIC_SUPABASE_URL: `https://${STAGING_REF}.supabase.co.` })
+      )
+    ).toThrow(/W12_GUARD_STAGING_HOST_MISMATCH/);
+  });
+
+  it("F-01: يرفض رابط الإنتاج الدقيق حتى مع ضبط كل شيء آخر صح", () => {
+    expect(() =>
+      assertW12Environment(
+        env({ NEXT_PUBLIC_SUPABASE_URL: `https://${PRODUCTION_REF}.supabase.co` })
+      )
+    ).toThrow(/W12_GUARD_STAGING_HOST_MISMATCH/);
+  });
+
+  it("F-01: يرفض بيانات اعتماد مضمّنة في الرابط ومنفذًا صريحًا على المضيف المرحلي", () => {
+    expect(() =>
+      assertW12Environment(
+        env({
+          NEXT_PUBLIC_SUPABASE_URL: `https://user:pass@${STAGING_REF}.supabase.co`,
+        })
+      )
+    ).toThrow(/W12_GUARD_URL_USERINFO/);
+
+    expect(() =>
+      assertW12Environment(
+        env({ NEXT_PUBLIC_SUPABASE_URL: `https://${STAGING_REF}.supabase.co:8443` })
+      )
+    ).toThrow(/W12_GUARD_STAGING_PORT/);
   });
 });
