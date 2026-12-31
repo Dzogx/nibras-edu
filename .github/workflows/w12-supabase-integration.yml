@@ -1,0 +1,38 @@
+name: W12 Supabase Integration (staging only)
+
+# تشغيل يدوي فقط — بلا أي مشغلات تلقائية. لا يعمل ما لم يضبط
+# المالك أسرار المشروع المرحلي ومتغيراته في إعدادات المستودع،
+# وما لم يجتز حارس البيئة داخل الاختبارات (W12_SUPABASE_INTEGRATION=1
+# + مطابقة مرجع المشروع المرحلي + عدم مطابقة الإنتاج) قبل أي كتابة.
+on:
+  workflow_dispatch:
+
+jobs:
+  integration:
+    name: W12 integration (staging Supabase)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # بيئة GitHub مستقلة لتمكين حماية/مراجعة لاحقة للأسرار
+    environment: w12-staging
+    env:
+      W12_SUPABASE_INTEGRATION: "1"
+      W12_SUPABASE_PROJECT_KIND: ${{ vars.W12_SUPABASE_PROJECT_KIND }}
+      W12_SUPABASE_EXPECTED_PROJECT_REF: ${{ vars.W12_SUPABASE_EXPECTED_PROJECT_REF }}
+      W12_SUPABASE_PRODUCTION_PROJECT_REF: ${{ vars.W12_SUPABASE_PRODUCTION_PROJECT_REF }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      # المستودع لا يلتزم lockfile (نفس ملاحظة kb-integrity):
+      # نثبّت بـnpm install كما يفعل سير العمل الاعتيادي
+      - name: install
+        run: npm install --ignore-engines --no-audit --no-fund
+      - name: W12 integration suite (guard runs before any write)
+        run: npx vitest run --config vitest.integration.config.ts
+      - name: emergency cleanup of orphan test users
+        if: always()
+        run: npx tsx scripts/w12-cleanup-test-users.ts
