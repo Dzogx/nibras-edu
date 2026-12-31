@@ -1,8 +1,11 @@
 import { z } from "zod";
-import { handleRoute, ok, parseBody } from "@/lib/api-helpers";
+import { handleRoute, ok, fail, parseBody } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth/session";
 import { getRepository } from "@/lib/data";
 import { resourceTypeSchema } from "@/schemas/common";
+import { assessmentContentSchema } from "@/schemas/assessment";
+import { isRevalidatableExam, outstandingAfterEdit } from "@/services/exam-revalidation";
+import { derivePaperSource, hasDemoGenerationMark, DEMO_PAPER_NOTICE } from "@/lib/document-lifecycle";
 
 const restoreSchema = z.object({ version: z.number().int().min(1) });
 
@@ -38,11 +41,146 @@ export async function POST(
     if (!target) return ok({ error: "النسخة غير موجودة." }, { status: 404 });
     const existing = await repo.getResource(user.id, parsedType.data, id);
     if (!existing) return ok({ error: "المورد غير موجود." }, { status: 404 });
+
+    /* W11/C8: الاسترجاع يعبر تنقية PATCH الخادمية نفسها قبل أي كتابة —
+       اللقطة التاريخية لا تملك اعتمادًا ولا نسبًا ولا تصنيفًا ولا حالة
+       تحقق؛ سلطتها كلها للنسخة الحالية المخزنة، والاعتماد لا يُستعاد
+       أبدًا من نسخة (الاسترجاع يعود مسودة صراحةً مع إشعار للمستخدم). */
+    const snapshot = target.snapshot as Record<string, unknown> | null;
+    if (!snapshot || typeof snapshot !== "object" || Array.isArray(snapshot)) {
+      return fail("النسخة المسترجعة غير صالحة البنية — لم يُستعاد شيء.", "INVALID_CONTENT", 400);
+    }
+    const current = (existing.content ?? {}) as Record<string, unknown>;
+    const restored: Record<string, unknown> = { ...snapshot };
+    const now = new Date().toISOString();
+
+    for (const provenanceKey of ["provenance", "paperSource", "chain", "remediationMeta"] as const) {
+      if (current[provenanceKey] !== undefined) restored[provenanceKey] = current[provenanceKey];
+      else delete restored[provenanceKey];
+    }
+    const derivedSource = derivePaperSource(current);
+    if (derivedSource) restored.paperSource = derivedSource;
+
+    {
+      const prevMeta = ((current.meta_info as Record<string, unknown> | undefined) ?? {}) as Record<string, unknown>;
+      const snapMeta = restored.meta_info as Record<string, unknown> | undefined;
+      const snapIsObject = !!snapMeta && typeof snapMeta === "object" && !Array.isArray(snapMeta);
+      if (snapIsObject || Object.keys(prevMeta).length > 0 || hasDemoGenerationMark(current)) {
+        const meta = { ...((snapIsObject ? snapMeta : {}) as Record<string, unknown>) };
+        if (hasDemoGenerationMark(current)) {
+          meta.provider = "demo";
+          if (typeof prevMeta.model === "string") meta.model = prevMeta.model;
+          meta.note =
+            typeof prevMeta.note === "string" && prevMeta.note.includes("الوضع التجريبي")
+              ? prevMeta.note
+              : DEMO_PAPER_NOTICE;
+        }
+        for (const metaKey of ["provider", "model", "note"] as const) {
+          if (typeof prevMeta[metaKey] === "string") meta[metaKey] = prevMeta[metaKey];
+          else if (metaKey === "model" || !hasDemoGenerationMark(current)) delete meta[metaKey];
+        }
+        restored.meta_info = meta;
+      }
+    }
+
+    const authoritativeKind =
+      typeof current.kind === "string" && current.kind
+        ? current.kind
+        : typeof existing.kind === "string" && existing.kind
+          ? existing.kind
+          : undefined;
+    if (authoritativeKind !== undefined) restored.kind = authoritativeKind;
+    else delete restored.kind;
+
+    /* حالة التحقق تُعاد خادميًا من الحالي: مسودة بعد أي استرجاع، وقضايا
+       الورقة الصارمة تُعاد حسابها على المحتوى المستعاد. */
+    const currentValidation =
+      current.validation && typeof current.validation === "object" && !Array.isArray(current.validation)
+        ? (current.validation as Record<string, unknown>)
+        : undefined;
+    delete restored.needsReview;
+    delete restored.validationIssues;
+    delete restored.validationScore;
+    if (isRevalidatableExam(existing.content)) {
+      const after = outstandingAfterEdit(existing.content, { ...restored, kind: restored.kind ?? current.kind });
+      restored.validation = {
+        ...(currentValidation ?? {}),
+        state: "draft",
+        checkedAt: now,
+        checkedBy: "version-restore",
+        score: after.score,
+        issues: after.issues,
+      };
+      if (after.issues.length > 0) {
+        restored.needsReview = true;
+        restored.validationIssues = after.issues;
+        restored.validationScore = after.score;
+      }
+    } else if (currentValidation) {
+      restored.validation = { ...currentValidation, state: "draft", checkedAt: now, checkedBy: "version-restore" };
+      if (!currentValidation.state) {
+        const stringIssuesOf = (v: unknown): string[] =>
+          Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+        const carried = [
+          ...new Set([...stringIssuesOf(currentValidation.issues), ...stringIssuesOf(current.validationIssues)]),
+        ];
+        if (carried.length > 0) {
+          restored.validationIssues = carried;
+          restored.needsReview = true;
+        }
+      }
+    } else {
+      delete restored.validation;
+    }
+
+    /* الاعتماد لا يُستعاد أبدًا من لقطة: يُعاد مسودة، ويُحفظ سجل الحالي،
+       ومع إشعار صريح في الاستجابة إن كانت اللقطة تحمل اعتمادًا. */
+    const snapshotApproved =
+      (snapshot.approval as { status?: string } | undefined)?.status === "approved";
+    const currentApproval = current.approval as { status?: string; approvedAt?: string } | undefined;
+    restored.approval = { status: "draft" };
+    const currentHistory = Array.isArray(current.approvalHistory) ? [...current.approvalHistory] : [];
+    if (currentApproval?.status === "approved") {
+      restored.approvalHistory = [
+        ...currentHistory,
+        {
+          status: "approved",
+          approvedAt: currentApproval.approvedAt ?? null,
+          invalidatedAt: now,
+          reason: "version-restore",
+        },
+      ];
+    } else if (currentHistory.length > 0) {
+      restored.approvalHistory = currentHistory;
+    } else {
+      delete restored.approvalHistory;
+    }
+
+    /* تحقق بنيوي أخير قبل الكتابة: لقطة مشوّهة تُرفض 400 بلا أي أثر. */
+    if (parsedType.data === "assessment") {
+      const parsedRestored = assessmentContentSchema.safeParse(restored);
+      if (!parsedRestored.success) {
+        return fail(
+          `بنية النسخة المسترجعة غير صالحة: ${parsedRestored.error.issues[0]?.message ?? "بيانات غير مطابقة للمخطط"}`,
+          "INVALID_CONTENT",
+          400,
+        );
+      }
+    }
+
     // نحفظ الحالة الحالية أولًا ثم نسترجع القديمة
     await repo.addVersion(user.id, parsedType.data, id, existing.content);
     const resource = await repo.updateResource(user.id, parsedType.data, id, {
-      content: target.snapshot,
+      content: restored,
     });
-    return ok({ resource });
+    return ok({
+      resource,
+      ...(snapshotApproved
+        ? {
+            notice:
+              "استُعيدت النسخة بحالة مسودة — الاعتماد لا يُستعاد من نسخة تاريخية، ويتطلب اعتمادًا جديدًا بعد المراجعة.",
+          }
+        : {}),
+    });
   });
 }

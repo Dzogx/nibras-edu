@@ -329,10 +329,11 @@ describe("محتوى مشوّه: لا انهيار ولا مرور صامت", ()
     expect(((await res.json()) as { issues: string[] }).issues).toContain(UNVERIFIABLE_ISSUE);
   });
 
-  it("التعديل على محتوى مشوّه ينجح ويسجّل القضية (لا 500)", async () => {
+  it("التعديل على محتوى مشوّه يُرفض 400 بلا كتابة ولا نسخة (W11/C1: تحقق بنيوي قبل الحفظ)", async () => {
     seed(paper());
-    expect((await patch({ content: malformed() })).status).toBe(200);
-    expect(saved().validationIssues).toContain(UNVERIFIABLE_ISSUE);
+    const before = JSON.parse(JSON.stringify(saved())) as unknown;
+    expect((await patch({ content: malformed() })).status).toBe(400);
+    expect(saved()).toEqual(before);
   });
 });
 
