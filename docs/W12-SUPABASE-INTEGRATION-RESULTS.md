@@ -102,3 +102,23 @@
 - **لا يعني** أن أي مشروع مرحلي موجود أو جاهز: لم يُطبَّق أي مخطط على staging بعد، ولم يُتحقق منه، ولم تُضبط GitHub Environment. فحص الإنتاج لا يثبت شيئًا من ذلك.
 - **لا يعني** إغلاق F-02 تنفيذيًا بالكامل: ازدواجية ملفات migrations في المستودع (0008/0009 المكررتان والملف الجذري) ما تزال قائمة وتحتاج مهمة تنظيف مستقلة معتمدة قبل أي تطبيق CLI أعمى.
 - جدول النتائج أعلاه يبقى **BLOCKED كما هو**: اختبارات التكامل الحية ما تزال **NOT RUN** ومحظورة حتى توفير staging مستقل وتطبيق المخطط عليه والتحقق منه وضبط `w12-staging` في GitHub، ثم إطلاق يدوي من فرع الاختبار المخصص.
+
+
+---
+
+## تحديث تنظيف الهجرات (2026-12-31) — يلحق بالسجل ولا يعيد كتابة تاريخه
+
+نُفّذ خيار التنظيف (أ) في هذا التغيير (فرع مستقل من `main`، بانتظار الدمج) على مستوى ملفات المستودع فقط — بلا أي اتصال بـSupabase وبلا أي تنفيذ SQL وبلا إنشاء Staging وبلا أي اختبار تكامل (يبقى الجدول أعلاه NOT RUN كما هو):
+
+| القديم | الجديد / الحالة |
+|---|---|
+| `supabase/migrations/0008_corrections_backfill.sql` | `supabase/migrations/0009_corrections_backfill.sql` |
+| `supabase/migrations/0009_structured_curriculum_map.sql` | `supabase/migrations/0010_structured_curriculum_map.sql` |
+| `supabase/migrations/0010_extend_curriculum.sql` | `supabase/migrations/0011_extend_curriculum.sql` |
+| `supabase/migrations/0011_lesson_pending_resources.sql` | `supabase/migrations/0012_lesson_pending_resources.sql` |
+| `supabase/migrations/0012_institution_timetables.sql` | `supabase/migrations/0013_institution_timetables.sql` |
+| `supabase/migrations/0009_curriculum_map_144.sql` | `docs/migration-archive/0009_curriculum_map_144.sql` (متقاعد — لا يُطبَّق) |
+| `0009_migration.sql` (جذر المستودع) | محذوف (كان مطابقًا بايتيًا لملف structured) |
+| بقية الملفات `0001`–`0008_corrections.sql` | دون تغيير اسمًا أو محتوى |
+
+التحقق المرافق لهذا التغيير: بصمات SHA-256 لكل ملف محتفظ به مطابقة لما قبل التنظيف (التغيير أسماء/مواقع فقط)؛ البادئات النشطة فريدة ومتسلسلة `0001`–`0013`؛ وملف `supabase/seed_curriculum_144.sql` فُحص ووثّقت توصية أرشفته لاحقًا في `docs/migration-archive/README.md` دون نقله هنا. الإشارات القديمة المتبقية في أقسام هذا السجل أعلاه هي إشارات تاريخية مقصودة لسجلّها الزمني، لا تعليمات حية.
