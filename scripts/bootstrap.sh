@@ -125,7 +125,7 @@ fi
 step "6/6 — التحقق"
 FAIL=0
 for f in \
-  supabase/migrations/0010_extend_curriculum.sql \
+  supabase/migrations/0011_extend_curriculum.sql \
   src/schemas/curriculum.ts \
   src/data/curriculum-map.json \
   src/data/curriculum-map-lookup.ts \
